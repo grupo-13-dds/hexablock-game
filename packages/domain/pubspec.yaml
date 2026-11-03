@@ -1,0 +1,14 @@
+name: domain
+description: >-
+  HexaBlock Suite's domain layer in pure Dart: the hexagonal geometry, the
+  generic engine and the abstractions every variant implements.
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+# No dependencies: the domain imports no framework or library (baseline §2).
+# The dev dependencies are only for tests and static analysis.
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0
