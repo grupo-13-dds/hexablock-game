@@ -2,7 +2,7 @@
 
 > **Status:** draft v0, 2026-11-02, for the team to review. Once the three of you agree on it, freeze it and change it only as described in section 1.
 >
-> **Last change:** 2026-11-02, decisions D-16 to D-24.
+> **Last change:** 2026-11-03, AI-01 status to Partial (no new decisions). Before that: 2026-11-02, decisions D-16 to D-24.
 >
 > **Requirements source:** the assignment "Proyecto Semestral HexaBlock Suite", version 1.0, 2026-10-23. Every "§" below refers to a section of that document.
 >
@@ -146,7 +146,7 @@ These live in the separate backend repository. They're listed here because the a
 | REP-02 | Every member has significant commits (§9) | — |
 | DOC-01 | README in English with the sections listed in §6.1 | Not started |
 | DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Not started |
-| AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Not started |
+| AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Not started |
 | DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
 
