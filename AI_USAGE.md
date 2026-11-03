@@ -51,6 +51,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** This file, built from the Claude Code session records of 2026-11-03 through the skill's digest script, plus the README's AI Usage Documentation section.
 - **Team changes:** None yet.
 - **Lessons or limitations:** The log starts on 2026-11-03 by the member's choice. Earlier AI-assisted design sessions (2026-10-29 to 2026-11-02) are not logged here, and their code was deleted on 2026-11-02 so the team could rewrite it.
+- **Note (2026-11-03):** This entry's statement that the repository held no AI-written Dart code became false in entry 6, when two Dart scripts written by Claude were committed. Corrected in entry 7; see the "Incorrect or suboptimal results" table.
 
 ### 5. CI pipeline with GitHub Actions (2026-11-03, César Sánchez)
 
@@ -61,11 +62,37 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the file name (`ci.yml`), the job name (`analyze-and-test`), the SDK matrix (3.11.0 and stable) and adding commitlint on pull requests, from options Claude offered.
 - **Lessons or limitations:** The pipeline was only tested locally; its first real run happens after the push. (draft) An independent review caught a setting a single pass missed (see the table below).
 
+### 6. Branches, commits and pull requests #1 and #2 (2026-11-03, César Sánchez)
+
+- **Task:** Commit the work as reviewable units on branches, decide what belongs on each branch, prepare both pull requests, and handle the gentle-ai review requests along the way.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's review agents.
+- **Prompt:** "Create the branch and commit the changes on it, I'll test the rest on a pull request on my own", "Evaluate if the uncommited files should be on this branch or another one and be commited once the CI is done", "add the commit and then the chore/agent-setup", "Evaluate if the design-baseline.md should be commited and/or if it would break on other agents without this set of contexts", "do mark it sa started" and "Now draft message like the last merge's one for the chore/ merge".
+- **Result:** Branch `ci/setup` with three commits: the domain package shell, the CI pipeline, and the docs. Claude found that CI would fail without a package to check, so the package commit went first. Branch `chore/agent-setup` with four commits: `AGENTS.md`, the nine `hexa-*` skills with their two Dart helper scripts (written by Claude in an earlier session), `docs/design-baseline.md`, and requirement AI-01 marked Partial. Claude also drafted the titles and descriptions of pull requests #1 and #2. Three gentle-ai reviews approved the commits with non-blocking findings, listed in pull request #2's description. Separately, Claude added a personal, uncommitted `searcher` agent on a cheaper model for searches.
+- **Team changes:** The member chose the branch names and merged both pull requests with merge commits. Claude recommended a full log entry for the design sessions of 2026-10-29 to 2026-11-02. The member chose instead a one-sentence note (under "Usage log"), consistent with their earlier decision that pre-development ideation isn't development. The member also kept gentle-ai's generated `CLAUDE.md` untouched rather than shortening it.
+- **Lessons or limitations:** Claude did not update this log or the baseline statuses after these commits, and one of them made a sentence written in entry 4 false; see entry 7.
+
+### 7. Documentation compliance check and corrections (2026-11-03, César Sánchez)
+
+- **Task:** Check the documentation against the assignment, explain why the gaps found had not been handled automatically, and correct them on their own branch.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "check if the current doc files comply with the project's requirements", then "the problematic changes named before, like the incongruent parts of readme.md, ai_usage.md, missing work entries and stale statuses were supposed to be automatically handled, why weren't they", then "do fix those […] also please log the error you commited and how it was discovered and fixed as per the project's guidelines".
+- **Result:** Claude found three problems. The README and this file claimed the repository held no AI-written Dart code. This log had no entries after entry 5. Four baseline requirements (DOC-01, DOC-02, TST-08, REP-01) were still marked "Not started". Claude explained the cause: the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills only run when the agent applies their triggers, and Claude had not applied them after entry 5. On branch `docs/fix-ai-usage`, this entry and entry 6 were added, the false claim corrected here and in the README, the four statuses set to Partial, and a closing rule added to `AGENTS.md`.
+- **Team changes:** The member asked for the fixes on their own branch, chose its name, and approved the shared rule in `AGENTS.md`. They also reported that `main` can't be protected yet: branch protection needs a public repository or a paid GitHub plan.
+- **Lessons or limitations:** Skills are instructions, not automation; nothing runs them unless the agent applies them. Prevention: a rule in `AGENTS.md` and a memory note in the member's Claude Code setup. After each commit, the agent logs the AI use, updates the requirement statuses the commit moved, and re-checks the README and this file for claims the commit made false.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-As of 2026-11-03 the repository holds no Dart source code: `packages/domain` contains only its package files and empty folders. The share will be computed from git once code is committed, by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. On the documentation side, `README.md`, `AGENTS.md` and this file were written by Claude and reviewed by the member who ran each session.
+As of 2026-11-03 the app holds no Dart source code: `packages/domain` contains only its package files and empty folders. The share will be computed from git once app code is committed, by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`.
+
+Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
+
+- the two Dart helper scripts of the project's Claude Code skills, `.claude/skills/hexa-ai-usage-log/scripts/session_digest.dart` and `.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart`;
+- the nine `hexa-*` skills;
+- `docs/design-baseline.md`, from the team's decisions;
+- the CI workflow;
+- `README.md`, `AGENTS.md` and this file.
 
 ### Incorrect or suboptimal results
 
@@ -73,6 +100,8 @@ As of 2026-11-03 the repository holds no Dart source code: `packages/domain` con
 |---|---|---|---|
 | 2 | A README with two TODOs written as HTML comments, which GitHub doesn't display | Claude's own review in entry 3 | Rewritten as visible TODO lines |
 | 5 | A workflow where a new push to `main` cancelled the previous push's run, leaving that commit without a result | The independent reviewer agent | Cancellation limited to pull-request runs |
+| 4, 6 | The claim "no AI-written Dart code", true when written in entry 4, left in the README and this file after entry 6 committed two Dart scripts written by Claude | Claude's documentation compliance check, run at the member's request (entry 7) | Claim corrected in both files (entry 7) |
+| 6 | No log entries or baseline status updates after entry 5, although the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills say to do both after each piece of work | Claude's documentation compliance check; the member then pointed out these should have been automatic (entry 7) | Entries 6 and 7 added, four statuses updated, and a closing rule added to `AGENTS.md` (entry 7) |
 
 ### Team reflection
 
