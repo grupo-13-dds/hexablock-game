@@ -51,7 +51,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** This file, built from the Claude Code session records of 2026-11-03 through the skill's digest script, plus the README's AI Usage Documentation section.
 - **Team changes:** None yet.
 - **Lessons or limitations:** The log starts on 2026-11-03 by the member's choice. Earlier AI-assisted design sessions (2026-10-29 to 2026-11-02) are not logged here, and their code was deleted on 2026-11-02 so the team could rewrite it.
-- **Note (2026-11-03):** This entry's statement that the repository held no AI-written Dart code became false in entry 6, when two Dart scripts written by Claude were committed. Corrected in entry 7; see the "Incorrect or suboptimal results" table.
+- **Note (2026-11-03):** The statement that the repository held no AI-written Dart code, which this work wrote into the "AI-assisted share" section and the README's AI Usage section, became false in entry 6, when two Dart scripts written by Claude were committed. Corrected in entry 7; see the "Incorrect or suboptimal results" table.
 
 ### 5. CI pipeline with GitHub Actions (2026-11-03, César Sánchez)
 
@@ -78,7 +78,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "check if the current doc files comply with the project's requirements", then "the problematic changes named before, like the incongruent parts of readme.md, ai_usage.md, missing work entries and stale statuses were supposed to be automatically handled, why weren't they", then "do fix those […] also please log the error you commited and how it was discovered and fixed as per the project's guidelines".
 - **Result:** Claude found three problems. The README and this file claimed the repository held no AI-written Dart code. This log had no entries after entry 5. Four baseline requirements (DOC-01, DOC-02, TST-08, REP-01) were still marked "Not started". Claude explained the cause: the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills only run when the agent applies their triggers, and Claude had not applied them after entry 5. On branch `docs/fix-ai-usage`, this entry and entry 6 were added, the false claim corrected here and in the README, the four statuses set to Partial, and a closing rule added to `AGENTS.md`.
 - **Team changes:** The member asked for the fixes on their own branch, chose its name, and approved the shared rule in `AGENTS.md`. They also reported that `main` can't be protected yet: branch protection needs a public repository or a paid GitHub plan.
-- **Lessons or limitations:** Skills are instructions, not automation; nothing runs them unless the agent applies them. Prevention: a rule in `AGENTS.md` and a memory note in the member's Claude Code setup. After each commit, the agent logs the AI use, updates the requirement statuses the commit moved, and re-checks the README and this file for claims the commit made false.
+- **Lessons or limitations:** Skills are instructions, not automation; nothing runs them unless the agent applies them. Prevention: a rule in `AGENTS.md` and a memory note in the member's Claude Code setup. Each commit includes its own AI log entry, the requirement statuses it moves, and fixes to any claim in the README or this file that it makes false.
 
 ## Critical evaluation
 
@@ -102,6 +102,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 5 | A workflow where a new push to `main` cancelled the previous push's run, leaving that commit without a result | The independent reviewer agent | Cancellation limited to pull-request runs |
 | 4, 6 | The claim "no AI-written Dart code", true when written in entry 4, left in the README and this file after entry 6 committed two Dart scripts written by Claude | Claude's documentation compliance check, run at the member's request (entry 7) | Claim corrected in both files (entry 7) |
 | 6 | No log entries or baseline status updates after entry 5, although the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills say to do both after each piece of work | Claude's documentation compliance check; the member then pointed out these should have been automatic (entry 7) | Entries 6 and 7 added, four statuses updated, and a closing rule added to `AGENTS.md` (entry 7) |
+| 7 | The first wording of the `AGENTS.md` closing rule ("after each commit"), which made the documentation updates a follow-up commit that would itself need updating, and a note under entry 4 that pointed to a sentence not in entry 4 | gentle-ai's reliability review of the correction branch | Rule reworded so the updates go in the same commit; note now names the sections that held the claim |
 
 ### Team reflection
 
