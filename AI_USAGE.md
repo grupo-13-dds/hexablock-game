@@ -14,6 +14,8 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 
 Entries are numbered in order and never renumbered. Corrections are added as dated notes under the entry.
 
+Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced [docs/design-baseline.md](docs/design-baseline.md); those ideation sessions are not logged entry by entry.
+
 ### 1. Agent instructions file, AGENTS.md (2026-11-03, César Sánchez)
 
 - **Task:** Recover the planned content of the coding-agent instructions file, which had been left pending in an earlier design session, agree on its rules, and create it.
