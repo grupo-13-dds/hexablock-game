@@ -1,0 +1,25 @@
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# gentle-ai: a personal setup, not shared with the team. Its hooks call
+# gentle-ai and PowerShell, so they would fail for anyone without it.
+# The project's own skills (.claude/skills/hexa-*) are committed.
+.claude/CLAUDE.md
+.claude/settings.json
+.claude/agents/
+.claude/mcp/
+.claude/skills/_shared/
+.claude/skills/branch-pr/
+.claude/skills/chained-pr/
+.claude/skills/cognitive-doc-design/
+.claude/skills/skill-registry/
+.claude/skills/work-unit-commits/
+.mcp.json
+.atl/
+odd/
+
+# Agent working file (to-do and record of decisions); not part of the delivery.
+docs/design-baseline.md
+
+# Node tooling for commit message checks (package.json)
+node_modules/

@@ -1,0 +1,9 @@
+{
+  "name": "hexablock-game",
+  "private": true,
+  "description": "Repository tooling only: commit message checks. The app is Dart and Flutter.",
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4"
+  }
+}
