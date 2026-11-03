@@ -36,6 +36,7 @@ Run these inside a package folder, for example `packages/domain`:
 - Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect.
 - Commits follow Conventional Commits, in English.
 - Interfaces take an `I` prefix, type parameters are `T` plus their role (`TCell`, `TMove`, `TState`), and file names are snake_case.
+- After each commit, before reporting the work as done, log the AI use in `AI_USAGE.md`, update the requirement statuses the commit moved in `docs/design-baseline.md`, and re-check `README.md` and `AI_USAGE.md` for any claim the commit made false.
 
 ## Ask before
 
