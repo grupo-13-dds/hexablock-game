@@ -2,7 +2,7 @@
 
 > **Status:** draft v0, 2026-11-02, for the team to review. Once the three of you agree on it, freeze it and change it only as described in section 1.
 >
-> **Last change:** 2026-11-03, AI-01 status to Partial (no new decisions). Before that: 2026-11-02, decisions D-16 to D-24.
+> **Last change:** 2026-11-03, statuses of AI-01, DOC-01, DOC-02, TST-08 and REP-01 to Partial (no new decisions). Before that: 2026-11-02, decisions D-16 to D-24.
 >
 > **Requirements source:** the assignment "Proyecto Semestral HexaBlock Suite", version 1.0, 2026-10-23. Every "§" below refers to a section of that document.
 >
@@ -98,7 +98,7 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
 | TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
-| TST-08 | Tests run in CI on every pull request | Not started |
+| TST-08 | Tests run in CI on every pull request | Partial (CI runs on every pull request; no tests yet) |
 
 ### 3.7 Diagrams (§4)
 
@@ -142,10 +142,10 @@ These live in the separate backend repository. They're listed here because the a
 
 | ID | Requirement | Status |
 |---|---|---|
-| REP-01 | GitHub, protected branches, pull requests, a clean semantic commit history | Not started |
+| REP-01 | GitHub, protected branches, pull requests, a clean semantic commit history | Partial (pull requests and Conventional Commits history; branch protection needs a public repository or a paid GitHub plan) |
 | REP-02 | Every member has significant commits (§9) | — |
-| DOC-01 | README in English with the sections listed in §6.1 | Not started |
-| DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Not started |
+| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections, several still TODO) |
+| DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Not started |
 | DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
