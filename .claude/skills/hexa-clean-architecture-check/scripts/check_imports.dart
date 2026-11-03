@@ -1,0 +1,227 @@
+// Checks HexaBlock's layer boundaries by reading pubspec dependencies and
+// import/export directives:
+// - ARC-01: dependencies between packages point inward only;
+// - ARC-02: the domain depends on no package and imports no I/O, JSON or UI;
+// - ARC-03: use cases depend only on the domain and their own ports;
+// - ARC-05: the application layer imports no Flutter or I/O;
+// - 4.1: the domain's folders import each other in the baseline's order.
+//
+// Usage: dart check_imports.dart [repository root]
+// Exits with 0 when every rule holds, 1 when one is broken, 64 on bad
+// arguments. Only the Dart SDK is used, so it runs without a pubspec.
+import 'dart:io';
+
+// Baseline section 5, innermost first. A package may depend only on the
+// packages before it. The app at the repository root is the outermost layer
+// (frameworks and main), so it may depend on all of them.
+const _layers = ['domain', 'application', 'adapters'];
+
+// Baseline section 4.1 and D-23: which domain folders each folder may import.
+const _domainFolders = {
+  'geometry': {'geometry'},
+  'engine': {'geometry', 'engine'},
+  'shared': {'geometry', 'engine', 'shared'},
+  'lines': {'geometry', 'engine', 'shared', 'lines'},
+  'fit': {'geometry', 'engine', 'shared', 'fit'},
+  'sort': {'geometry', 'engine', 'shared', 'sort'},
+};
+
+// Dart libraries the inner layers may not import (baseline 4.1, §3.4).
+const _forbiddenInDomain = {
+  'dart:io',
+  'dart:convert',
+  'dart:html',
+  'dart:ui',
+  'dart:ffi',
+};
+const _forbiddenInApplication = {'dart:io', 'dart:html', 'dart:ui', 'dart:ffi'};
+
+final _directive = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
+
+void main(List<String> args) {
+  if (args.length > 1 || args.contains('-h') || args.contains('--help')) {
+    stderr.writeln('Usage: dart check_imports.dart [repository root]');
+    exitCode = 64;
+    return;
+  }
+  final root = Directory(args.isEmpty ? '.' : args.first);
+  final packages = _packages(root);
+  final appPubspec = File('${root.path}/pubspec.yaml');
+  final app = appPubspec.existsSync() ? _name(appPubspec) : null;
+  final internal = {...packages.keys, ?app};
+
+  final findings = <String>[];
+  var files = 0;
+  for (final MapEntry(key: name, value: dir) in packages.entries) {
+    final layer = _layers.indexOf(name);
+    if (layer < 0) {
+      findings.add(
+        'MAP     ${_rel(root, dir.path)}/pubspec.yaml  package "$name" has '
+        'no layer: add it to _layers in check_imports.dart',
+      );
+      continue;
+    }
+    final pubspec = File('${dir.path}/pubspec.yaml');
+    for (final dependency in _dependencies(pubspec)) {
+      final rule = _ruleFor(name, dependency, internal);
+      if (rule != null) {
+        findings.add(
+          '$rule  ${_rel(root, pubspec.path)}  depends on "$dependency"',
+        );
+      }
+    }
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in _dartFiles(lib)) {
+      files++;
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final uri = _directive.firstMatch(lines[i])?.group(1);
+        if (uri == null) continue;
+        final where = '${_rel(root, file.path)}:${i + 1}';
+        final rule = _importRule(name, uri, internal);
+        if (rule != null) {
+          findings.add('$rule  $where  imports $uri');
+        } else if (name == 'domain') {
+          final folderIssue = _folderIssue(lib, file, uri);
+          if (folderIssue != null) findings.add('4.1     $where  $folderIssue');
+        }
+      }
+    }
+  }
+
+  findings.forEach(stdout.writeln);
+  stdout.writeln(
+    findings.isEmpty
+        ? 'No violations in $files Dart files of ${packages.length} packages.'
+        : '${findings.length} finding(s) in $files Dart files.',
+  );
+  stdout.writeln(
+    'Not checked here: concrete classes named outside main, the contents of '
+    'the application layer (D-15, ARC-03) and variant conditionals in the '
+    'engine. Review those by hand.',
+  );
+  exitCode = findings.isEmpty ? 0 : 1;
+}
+
+/// The packages under packages/, by their pubspec name.
+Map<String, Directory> _packages(Directory root) {
+  final dir = Directory('${root.path}/packages');
+  if (!dir.existsSync()) return {};
+  return {
+    for (final package in dir.listSync().whereType<Directory>())
+      if (File('${package.path}/pubspec.yaml').existsSync())
+        _name(File('${package.path}/pubspec.yaml')) ?? '?': package,
+  };
+}
+
+String? _name(File pubspec) => RegExp(
+  r'^name:\s*(\S+)',
+  multiLine: true,
+).firstMatch(pubspec.readAsStringSync())?.group(1);
+
+/// The names directly under the top-level `dependencies:` key. A small
+/// reader, enough for pubspec files written by hand or by `dart pub add`.
+Set<String> _dependencies(File pubspec) {
+  final names = <String>{};
+  var inside = false;
+  int? indent;
+  for (final line in pubspec.readAsLinesSync()) {
+    final trimmed = line.trimLeft();
+    if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+    final depth = line.length - trimmed.length;
+    if (depth == 0) {
+      inside = trimmed.startsWith('dependencies:');
+      indent = null;
+      continue;
+    }
+    if (!inside) continue;
+    indent ??= depth;
+    final key = RegExp(r'^([A-Za-z_]\w*):').firstMatch(trimmed);
+    if (depth == indent && key != null) names.add(key.group(1)!);
+  }
+  return names;
+}
+
+/// The rule a package breaks by depending on [target], a package name.
+String? _ruleFor(String package, String target, Set<String> internal) {
+  if (target == package) return null;
+  final layer = _layers.indexOf(package);
+  if (internal.contains(target)) {
+    final targetLayer = _layers.indexOf(target);
+    // Unknown internal packages are the app, which is the outermost layer.
+    return targetLayer >= 0 && targetLayer < layer ? null : 'ARC-01';
+  }
+  return switch (package) {
+    'domain' => 'ARC-02',
+    'application' => target == 'flutter' ? 'ARC-05' : 'ARC-03',
+    _ => null,
+  };
+}
+
+/// The rule a file in [package] breaks by importing [uri].
+String? _importRule(String package, String uri, Set<String> internal) {
+  if (uri.startsWith('dart:')) {
+    if (package == 'domain' && _forbiddenInDomain.contains(uri)) {
+      return 'ARC-02';
+    }
+    if (package == 'application' && _forbiddenInApplication.contains(uri)) {
+      return 'ARC-05';
+    }
+    return null;
+  }
+  if (!uri.startsWith('package:')) return null;
+  final target = uri.substring('package:'.length).split('/').first;
+  return _ruleFor(package, target, internal);
+}
+
+/// Why an import inside the domain breaks the folder order, or null.
+String? _folderIssue(Directory lib, File file, String uri) {
+  final from = _folderOf(lib, file.absolute.uri);
+  if (from == null) return null; // A library entry file at lib/'s top.
+  final Uri target;
+  if (uri.startsWith('package:domain/')) {
+    target = lib.absolute.uri.resolve(uri.substring('package:domain/'.length));
+  } else if (!uri.contains(':')) {
+    target = file.absolute.uri.resolve(uri);
+  } else {
+    return null;
+  }
+  final to = _folderOf(lib, target);
+  if (to == null || to == from) return null;
+  final allowed = _domainFolders[from];
+  if (allowed == null) {
+    return 'folder "$from" has no import rule: add it to _domainFolders';
+  }
+  return allowed.contains(to) ? null : '$from may not import $to';
+}
+
+/// The domain folder a file belongs to: its first segment under lib/. A
+/// file at lib/'s top (such as lib/engine.dart) stands for the folder it
+/// names; a file elsewhere has none.
+String? _folderOf(Directory lib, Uri file) {
+  final base = lib.absolute.uri.path;
+  final path = file.path;
+  if (!path.toLowerCase().startsWith(base.toLowerCase())) return null;
+  final segments = path.substring(base.length).split('/')
+    ..removeWhere((s) => s.isEmpty);
+  if (segments.isEmpty) return null;
+  if (segments.length == 1) {
+    final name = segments.single.replaceAll('.dart', '');
+    return _domainFolders.containsKey(name) ? name : null;
+  }
+  return segments.first;
+}
+
+Iterable<File> _dartFiles(Directory dir) => dir
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((file) => file.path.endsWith('.dart'));
+
+String _rel(Directory root, String path) {
+  final base = '${root.absolute.path.replaceAll('\\', '/')}/';
+  final normalized = File(path).absolute.path.replaceAll('\\', '/');
+  return normalized.toLowerCase().startsWith(base.toLowerCase())
+      ? normalized.substring(base.length)
+      : normalized;
+}

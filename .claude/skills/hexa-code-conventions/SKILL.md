@@ -1,0 +1,76 @@
+---
+name: hexa-code-conventions
+description: HexaBlock Suite's conventions for Dart code under packages/ and the app. They cover naming (I prefix on interfaces, T plus role for type parameters, snake_case files), one main type per file, class modifiers that favor composition, immutable states, the pattern role in doc comments, and citing AI-provided or third-party algorithms (AI-02). It also requires asking the team before introducing any new name. Use it whenever HexaBlock Dart code is written, reviewed or renamed, for example a new class, interface, file, folder or type parameter, a question like "is this name right?" or "why snake_case?", a review of the team's code, or a borrowed algorithm such as a random generator, even if conventions aren't mentioned.
+---
+
+# hexa-code-conventions
+
+The team writes HexaBlock's code; Claude explains and reviews it. This skill is the yardstick for both. When reviewing, report each deviation with the convention it breaks and let the team decide; don't rewrite their code unless they ask.
+
+## Why these conventions
+
+The defense grades whether the team can explain its generics, patterns and layers (§7.1). Code that reads like the assignment helps: the `I` prefix and `T` names match §3.1, pattern roles stated in comments make the README's pattern table checkable, and immutable states are what makes Prototype and undo simple (D-06). Naming is the team's own: they defend the names, so they choose them.
+
+## Naming
+
+| What | Convention | Source |
+|---|---|---|
+| Interfaces | `I` prefix: `IShape`, `IGameRules`, `IUseCase` | D-16 |
+| Type parameters | `T` plus the role: `TCell`, `TMove`, `TState`, `TLevel`, `TPiece`, `TInput`, `TOutput` | D-16, D-24 |
+| Classes, enums, extension types | UpperCamelCase | Effective Dart |
+| Members, variables, parameters | lowerCamelCase | Effective Dart |
+| Files and folders | snake_case, named after the main type: `IShape` → `i_shape.dart`, `HexBoard<TCell>` → `hex_board.dart` | Effective Dart, the `file_names` lint |
+| Identifiers and comments | English | Course rule (README and commits in English, §6) |
+
+Snake_case file names are Dart's convention, not a compiler rule. Effective Dart asks for them because some file systems ignore case while import URIs don't, and the `file_names` lint in `package:lints` (which the domain's `analysis_options.yaml` uses) flags anything else. Classes stay UpperCamelCase inside those files.
+
+**Ask before naming.** Any new name (class, interface, file, folder, package, type parameter) is the team's choice. Offer two or three options with one recommended, and prefer the assignment's names when one fits (§3.1 says its names are indicative). Applying an agreed rule to an existing name, such as the `I` prefix, isn't a new name. Names that change the design go through `hexa-baseline-keeper`.
+
+## Files and folders
+
+- Domain code lives in `packages/domain/lib/<folder>/`, with no `lib/src/` (D-23). The folders are `geometry`, `engine`, `shared`, and later one per variant. `hexa-clean-architecture-check` checks their import order.
+- One main public type per file. Small private helpers it alone uses may share the file.
+- Tests mirror `lib/` under `test/`; their conventions belong to `hexa-test-conventions`.
+
+## Classes
+
+- **Interfaces** are `abstract interface class`, so they can be implemented but not extended. This is the team rule of composition over inheritance.
+- **Concrete classes** are `final class` unless the design asks for extension. The only class meant to be extended is `TurnTemplate` (`abstract base class`), the Template Method of §3.3 (D-19).
+- **States, pieces and shapes are immutable:** `final` fields, and operations that return a new object (`withCell`, `rotated`, `copyWith`) instead of changing this one. This is how the baseline does Prototype and undo (D-06).
+- **Value objects** (`HexCoord`, the IDs) override `==` and `hashCode`, or are extension types, so they can be map keys.
+- **Constructors take abstractions.** A class receives its ports and strategies; only `main` names concrete classes (D-07).
+
+## Doc comments
+
+- Every public type gets a `///` comment that says what it is, in one sentence a teammate can repeat at the defense.
+- A type that plays a role in a design pattern says so in its comment, one line per pattern, in this form:
+
+  ```dart
+  /// A set of hex coordinates: a board outline, a level figure or a piece
+  /// footprint.
+  ///
+  /// Composite pattern: the component. Leaves and composites answer the same
+  /// questions, so callers never ask which kind of shape they hold.
+  abstract interface class IShape {
+  ```
+
+  `hexa-design-docs` links the README's pattern table to these comments, so the pattern and role names must match the baseline's section 3.3.
+
+## Citations (AI-02)
+
+Any non-trivial algorithm, formula or explanation that came from an AI tool, a website, a book or another project gets a comment where it's used (§7.3; copying without citing is plagiarism under §9):
+
+```dart
+// mulberry32 pseudo-random generator.
+// Source: <URL or reference>. Suggested by Claude (Opus 5.5); reviewed and tested by the team.
+```
+
+Name the original source, not only the AI. If nobody knows the original source, say so in the comment and ask the team to find it before delivery. `hexa-ai-usage-log` records the session in which the AI supplied it.
+
+## Reviewing
+
+1. Run `dart analyze` in the package. The `analysis_options.yaml` uses `package:lints` with strict casts, inference and raw types; fix nothing yourself.
+2. Read the changed files against the sections above.
+3. Report each deviation as: file and line, the convention, and why it matters. Group naming questions separately, as choices for the team.
+
+Layer boundaries are `hexa-clean-architecture-check`'s job, and test style is `hexa-test-conventions`'.
