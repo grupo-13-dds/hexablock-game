@@ -81,7 +81,7 @@ TODO: the Flutter app's tests (`flutter test`), and a single command for the who
 
 ## AI Usage Documentation
 
-The team uses Claude Code (model `claude-opus-5-5`) for design consultation and for writing documentation, with Engram for memory between sessions and gentle-ai to configure that workflow. Every result is reviewed by the member who ran the session. As of 2026-11-03 the repository holds no AI-written Dart code; the share will be measured from git once code is committed. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
+The team uses Claude Code (model `claude-opus-5-5`) for design consultation and for writing documentation, with Engram for memory between sessions and gentle-ai to configure that workflow. Every result is reviewed by the member who ran the session. As of 2026-11-03 the app holds no Dart code yet; the AI-assisted share will be measured from git once app code is committed. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
 
 ## Contributing
 
