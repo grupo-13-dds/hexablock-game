@@ -91,7 +91,7 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for every core type; variant rule tests pending) |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for the core and for the Lines and Merge rules; Fit and Sort pending) |
 | TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
@@ -116,7 +116,7 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 | APP-01 | Home screen: suite name, settings, game selector | Not started |
 | APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Not started |
 | APP-03 | One working generic engine shared by all variants | Designed |
-| APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Not started (OPEN-01 for Merge) |
+| APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines, Fit) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |

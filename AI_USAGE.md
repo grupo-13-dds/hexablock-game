@@ -132,6 +132,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) Dart's integers are 64-bit, so the 32-bit generator needs explicit masking to match the reference.
 
+### 13. Hexa Lines variant (2026-11-04, César Sánchez)
+
+- **Task:** Implement Hexa Lines on the generic engine, with its rules, scoring and factory, and a test that plays whole games (task T5).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, one of two writers running in parallel on separate folders, working from baseline section 4.7 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement the Lines column of baseline section 4.7, reusing the core. That means `AxisLineIterator` for full lines, `WeightedPieceSource`, `SeededRandom`, `TurnTemplate`, and `BonusMultiplierDecorator` for the streak. The prompt quoted the assignment's §1.1 rules.
+- **Result:** `lib/variants/lines`: `Color`, `LinesConfig`, `LinesState`, `PlacePiece`, `LinesRules`, `LinesScoring`, `LinesFactory`, and the events `PiecePlaced`, `LinesCleared`, `TrayRefilled`. The rules test lines cleared on each of the three axes, a combo, a cell shared by two lines cleared once, rejections, the tray refill, game over and the streak multiplier. `lines_factory_test.dart` plays a 7-move game to an expected score of 38, with the arithmetic in comments, plus edge cases that end in `GameOverState` with `MatchLost`. The scoring values and the piece catalog are marked TENTATIVE (OPEN-12). Claude re-ran the full suite before committing: 220 tests passed.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A full line clears at once, so a Lines board never fills completely. A test of losing needs a multi-cell piece and isolated empty cells.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
