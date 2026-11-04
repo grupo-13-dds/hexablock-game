@@ -1,0 +1,57 @@
+import '../i_game_rules.dart';
+import '../i_game_state.dart';
+import '../turn_result.dart';
+import 'i_command.dart';
+import 'state_memento.dart';
+
+/// One move wrapped as a command.
+///
+/// Command pattern: the concrete command, shared by every variant. Memento
+/// pattern: it keeps the state before the move so [undo] can put it back. It
+/// reads and writes the live state through the functions the engine gives it,
+/// and hands every result (accepted or not) to [onResult].
+final class MoveCommand<
+  TCell extends Object,
+  TMove,
+  TState extends IGameState<TCell, TState>
+>
+    implements ICommand {
+  /// Creates the command for [move].
+  MoveCommand({
+    required IGameRules<TCell, TMove, TState> rules,
+    required TMove move,
+    required TState Function() readState,
+    required void Function(TState state) writeState,
+    required void Function(TurnResult<TState> result) onResult,
+  }) : _rules = rules,
+       _move = move,
+       _readState = readState,
+       _writeState = writeState,
+       _onResult = onResult;
+
+  final IGameRules<TCell, TMove, TState> _rules;
+  final TMove _move;
+  final TState Function() _readState;
+  final void Function(TState state) _writeState;
+  final void Function(TurnResult<TState> result) _onResult;
+  StateMemento<TState>? _before;
+
+  @override
+  bool execute() {
+    final current = _readState();
+    final memento = StateMemento<TState>(current);
+    final result = _rules.takeTurn(current, _move);
+    if (result.accepted) {
+      _before = memento;
+      _writeState(result.state);
+    }
+    _onResult(result);
+    return result.accepted;
+  }
+
+  @override
+  void undo() {
+    final before = _before;
+    if (before != null) _writeState(before.restore());
+  }
+}

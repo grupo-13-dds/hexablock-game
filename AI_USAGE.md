@@ -109,6 +109,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet; the member reviews this take and compares it with the other members' takes.
 - **Lessons or limitations:** (draft) Fixing every name and folder in the baseline before delegating let the writer work without inventing names.
 
+### 11. Domain core, part 2: the engine (2026-11-04, César Sánchez)
+
+- **Task:** Implement the generic engine with the turn Template Method, the six match states, Command + Memento, the domain events and the two rule decorators, tested on a fake game (task T3).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline section 4.5 exactly as named, and test the engine with a fake game defined in the tests so that it depends on no variant.
+- **Result:** `lib/engine` with `GameEngine`, `IGameRules`, `TurnTemplate`, `TurnResult`, `Validation`, `Outcome`, `IGameState`, `IClock`, `MatchTimer`, plus `states/` (`IMatchState`, `IMatchControl`, the six states), `commands/` (`ICommand`, `MoveCommand`, `StateMemento`, `CommandHistory`), `events/` (three interfaces, seven engine events) and `decorators/` (`GameRulesDecorator`, `TimedRulesDecorator`, `BonusMultiplierDecorator`). The tests use a counter game in `test/engine/fake_game.dart`. They cover the turn order, rejected moves leaving the state unchanged, every state transition, a move replayed from a listener during `ResolvingState` being rejected, undo and redo restoring the exact state, and both decorators. The writer added `transition` to `IMatchControl` so that `PlayingState` can enter `ResolvingState` while the rules run.
+- **Team changes:** None yet.
+- **Lessons or limitations:** A listener that answers every `MoveRejected` by playing again recurses without end; the engine doesn't guard against that misuse yet (tracked in the iteration-1 document).
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

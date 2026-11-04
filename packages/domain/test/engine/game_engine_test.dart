@@ -1,0 +1,500 @@
+import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/state_restored.dart';
+import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:test/test.dart';
+
+import 'fake_game.dart';
+
+GameEngine<FakeCell, int, FakeState> _engine({
+  CommandHistory? history,
+  MatchTimer? timer,
+  FakeState? state,
+}) => GameEngine<FakeCell, int, FakeState>(
+  FakeRules(),
+  state ?? FakeState(),
+  history: history,
+  timer: timer,
+);
+
+void main() {
+  group('GameEngine states', () {
+    test('should_be_in_menu_state_when_created', () {
+      // Arrange / Act
+      final engine = _engine();
+
+      // Assert
+      expect(engine.matchState.name, 'menu');
+    });
+
+    test('should_move_to_playing_and_announce_when_started', () {
+      // Arrange
+      final engine = _engine();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.start();
+
+      // Assert
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchStarted']);
+    });
+
+    test('should_reject_the_move_when_match_has_not_started', () {
+      // Arrange
+      final engine = _engine();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(1);
+
+      // Assert
+      expect(played, isFalse);
+      expect(engine.state.counter, 0);
+      expect(listener.events.single, isA<MoveRejected>());
+    });
+
+    test('should_reject_a_second_start_when_already_playing', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.start();
+
+      // Assert
+      expect(listener.names, ['MoveRejected']);
+      expect(engine.matchState.name, 'playing');
+    });
+
+    test('should_move_to_victory_and_announce_when_outcome_is_won', () {
+      // Arrange
+      final engine = _engine(state: FakeState(counter: 8))..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(2);
+
+      // Assert
+      expect(played, isTrue);
+      expect(engine.matchState.name, 'victory');
+      expect(listener.names, ['FakeEvent', 'MatchWon']);
+    });
+
+    test('should_move_to_game_over_and_announce_when_outcome_is_lost', () {
+      // Arrange
+      final engine = _engine(state: FakeState(counter: -4))..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.play(-1);
+
+      // Assert
+      expect(engine.matchState.name, 'game over');
+      expect(listener.names, ['FakeEvent', 'MatchLost']);
+    });
+
+    test('should_reject_moves_when_the_match_is_won', () {
+      // Arrange
+      final engine = _engine(state: FakeState(counter: 9))
+        ..start()
+        ..play(1);
+
+      // Act
+      final played = engine.play(1);
+
+      // Assert
+      expect(played, isFalse);
+      expect(engine.state.counter, 10);
+    });
+
+    test('should_pause_and_resume_with_announcements_when_requested', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.pause();
+      final pausedName = engine.matchState.name;
+      engine.resume();
+
+      // Assert
+      expect(pausedName, 'paused');
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchPaused', 'MatchResumed']);
+    });
+
+    test('should_reject_moves_when_the_match_is_paused', () {
+      // Arrange
+      final engine = _engine()
+        ..start()
+        ..pause();
+
+      // Act
+      final played = engine.play(1);
+
+      // Assert
+      expect(played, isFalse);
+      expect(engine.state.counter, 0);
+    });
+
+    test('should_reject_resume_when_the_match_is_not_paused', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.resume();
+
+      // Assert
+      expect(listener.names, ['MoveRejected']);
+    });
+
+    test(
+      'should_be_in_resolving_state_and_reject_play_when_listener_replays',
+      () {
+        // Arrange
+        final engine = _engine()..start();
+        final listener = RecordingListener();
+        final seenStates = <String>[];
+        bool? nestedResult;
+        var replayed = false;
+        listener.onEachEvent = (event) {
+          if (event.name == 'FakeEvent' && !replayed) {
+            replayed = true;
+            seenStates.add(engine.matchState.name);
+            nestedResult = engine.play(5);
+          }
+        };
+        engine.subscribe(listener);
+
+        // Act
+        final played = engine.play(1);
+
+        // Assert
+        expect(seenStates, ['resolving']);
+        expect(nestedResult, isFalse);
+        expect(played, isTrue);
+        expect(engine.state.counter, 1);
+        expect(engine.matchState.name, 'playing');
+        expect(listener.names, ['FakeEvent', 'MoveRejected']);
+      },
+    );
+  });
+
+  group('GameEngine moves', () {
+    test('should_apply_the_move_and_publish_rule_events_when_accepted', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(3);
+
+      // Assert
+      expect(played, isTrue);
+      expect(engine.state.counter, 3);
+      expect(engine.state.score, 3);
+      expect(listener.names, ['FakeEvent']);
+    });
+
+    test('should_keep_state_and_publish_rejection_when_move_is_invalid', () {
+      // Arrange
+      final engine = _engine(state: FakeState(counter: 2))..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(0);
+
+      // Assert
+      expect(played, isFalse);
+      expect(engine.state.counter, 2);
+      expect(listener.names, ['MoveRejected']);
+      expect(engine.matchState.name, 'playing');
+    });
+
+    test('should_return_a_copy_when_state_is_read', () {
+      // Arrange
+      final engine = _engine()..start();
+
+      // Act
+      engine.state.counter = 99;
+
+      // Assert
+      expect(engine.state.counter, 0);
+    });
+
+    test(
+      'should_not_change_the_initial_state_object_when_moves_are_played',
+      () {
+        // Arrange
+        final initial = FakeState();
+        final engine = _engine(state: initial)..start();
+
+        // Act
+        engine.play(4);
+
+        // Assert
+        expect(initial.counter, 0);
+      },
+    );
+  });
+
+  group('GameEngine listeners', () {
+    test('should_deliver_events_in_order_to_every_listener_when_playing', () {
+      // Arrange
+      final engine = _engine();
+      final a = RecordingListener();
+      final b = RecordingListener();
+      engine
+        ..subscribe(a)
+        ..subscribe(b);
+
+      // Act
+      engine
+        ..start()
+        ..play(1)
+        ..pause();
+
+      // Assert
+      expect(a.names, ['MatchStarted', 'FakeEvent', 'MatchPaused']);
+      expect(b.names, a.names);
+    });
+
+    test('should_stop_delivering_events_when_listener_unsubscribes', () {
+      // Arrange
+      final engine = _engine();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+      engine.start();
+
+      // Act
+      engine.unsubscribe(listener);
+      engine.play(1);
+
+      // Assert
+      expect(listener.names, ['MatchStarted']);
+    });
+
+    test('should_deliver_once_when_listener_subscribes_twice', () {
+      // Arrange
+      final engine = _engine();
+      final listener = RecordingListener();
+      engine
+        ..subscribe(listener)
+        ..subscribe(listener);
+
+      // Act
+      engine.start();
+
+      // Assert
+      expect(listener.names, ['MatchStarted']);
+    });
+  });
+
+  group('GameEngine undo and redo', () {
+    test('should_have_no_undoable_when_there_is_no_history', () {
+      // Arrange
+      final engine = _engine()..start();
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(engine.undoable, isNull);
+      expect(undone, isFalse);
+    });
+
+    test('should_restore_exact_state_and_publish_when_undone', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..play(2);
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(engine.state.counter, 3);
+      expect(engine.state.score, 3);
+      expect(listener.events.single, isA<StateRestored>());
+      expect((listener.events.single as StateRestored).wasUndo, isTrue);
+    });
+
+    test('should_replay_the_move_and_publish_when_redone', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..undo();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final redone = engine.redo();
+
+      // Assert
+      expect(redone, isTrue);
+      expect(engine.state.counter, 3);
+      expect(listener.names, ['FakeEvent', 'StateRestored']);
+    });
+
+    test('should_report_false_when_there_is_nothing_to_undo_or_redo', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())..start();
+
+      // Act
+      final undone = engine.undo();
+      final redone = engine.redo();
+
+      // Assert
+      expect(undone, isFalse);
+      expect(redone, isFalse);
+    });
+
+    test('should_forget_the_redo_when_a_new_move_is_played', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..undo()
+        ..play(1);
+
+      // Act
+      final redone = engine.redo();
+
+      // Assert
+      expect(redone, isFalse);
+      expect(engine.state.counter, 1);
+    });
+
+    test('should_undo_only_one_move_when_max_depth_is_one', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory(maxDepth: 1))
+        ..start()
+        ..play(3)
+        ..play(2);
+
+      // Act
+      final first = engine.undo();
+      final second = engine.undo();
+
+      // Assert
+      expect(first, isTrue);
+      expect(second, isFalse);
+      expect(engine.state.counter, 3);
+    });
+
+    test('should_not_record_a_rejected_move_when_history_is_present', () {
+      // Arrange
+      final history = CommandHistory();
+      final engine = _engine(history: history)
+        ..start()
+        ..play(0);
+
+      // Act
+      final canUndo = engine.undoable!.canUndo;
+
+      // Assert
+      expect(canUndo, isFalse);
+    });
+
+    test('should_return_to_playing_when_undo_follows_a_loss', () {
+      // Arrange
+      final engine =
+          _engine(history: CommandHistory(), state: FakeState(counter: -4))
+            ..start()
+            ..play(-1);
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(engine.matchState.name, 'playing');
+      expect(engine.state.counter, -4);
+    });
+
+    test('should_not_undo_when_the_match_is_won', () {
+      // Arrange
+      final engine =
+          _engine(history: CommandHistory(), state: FakeState(counter: 9))
+            ..start()
+            ..play(1);
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isFalse);
+      expect(engine.matchState.name, 'victory');
+    });
+
+    test('should_return_to_game_over_when_redo_replays_the_losing_move', () {
+      // Arrange
+      final engine =
+          _engine(history: CommandHistory(), state: FakeState(counter: -4))
+            ..start()
+            ..play(-1)
+            ..undo();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final redone = engine.redo();
+
+      // Assert
+      expect(redone, isTrue);
+      expect(engine.matchState.name, 'game over');
+      expect(listener.names, ['FakeEvent', 'StateRestored', 'MatchLost']);
+    });
+
+    test('should_reject_undo_when_the_match_is_paused', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(1)
+        ..pause();
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isFalse);
+      expect(engine.state.counter, 1);
+    });
+  });
+
+  group('GameEngine clock', () {
+    test('should_not_count_paused_time_when_match_is_paused', () {
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock);
+      final engine = _engine(timer: timer)..start();
+
+      // Act
+      clock.time = const Duration(seconds: 5);
+      engine.pause();
+      clock.time = const Duration(seconds: 50);
+      engine.resume();
+      clock.time = const Duration(seconds: 52);
+
+      // Assert
+      expect(timer.elapsed, const Duration(seconds: 7));
+    });
+  });
+}

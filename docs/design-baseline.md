@@ -92,7 +92,7 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 | ID | Requirement | Status |
 |---|---|---|
 | TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Not started |
-| TST-02 | The generic engine tested with a test-double cell type | Not started |
+| TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Not started |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Not started |
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
@@ -202,7 +202,7 @@ These live in the separate backend repository. They're listed here because the a
 |---|---|---|---|
 | `IGameState<TCell, TState>` | interface | Prototype; implements `IClonable<TState>` | What every state has: `board`, `score` (settable). `TState` is the concrete state type, so `clone()` returns it (D-37) |
 | `IGameRules<TCell, TMove, TState extends IGameState<TCell, TState>>` | interface | Strategy | `validate(state, move) → Validation`, `takeTurn(state, move) → TurnResult<TState>`, `evaluate(state) → Outcome` |
-| `TurnTemplate<TCell, TMove, TState>` | abstract class | Template Method | `takeTurn`: validate → clone the state → apply → resolve → score → evaluate. `validate`, `apply`, `evaluate` are abstract; `resolve` is a hook that does nothing by default. Holds the `IScoringPolicy<TState>`. Not overridable by convention only (D-35) |
+| `TurnTemplate<TCell, TMove, TState>` | abstract class | Template Method | `takeTurn`: validate → clone the state → apply → resolve → score → evaluate. `validate`, `apply`, `evaluate` are abstract; `resolve` is a hook that does nothing by default; `score` is a hook (0 by default) that each variant delegates to its `IScoringPolicy`, which lives in `shared` and so can't be imported here. Not overridable by convention only (D-35) |
 | `TurnResult<TState>`, `Validation`, `Outcome` | values | — | The new state, its events, the points earned and the outcome; accepted or rejected with a reason; playing, won or lost |
 | `IClock`, `MatchTimer` | interface (port), final class | — | `now()`; `MatchTimer` implements `ITimed` with `start`, `pause`, `resume` |
 | `GameEngine<TCell, TMove, TState>` | final class | Observer subject, State context, Command client | One per match. Holds the rules, the current state, the match state, the optional `CommandHistory`, the optional `MatchTimer` and the listeners. `start`, `play`, `pause`, `resume`, `undoable` (null when the game has no history), `state` (a clone). Implements `IDomainEventPublisher` |
