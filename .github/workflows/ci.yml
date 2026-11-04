@@ -44,11 +44,17 @@ jobs:
               dart pub get
               dart format --output=none --set-exit-if-changed .
               dart analyze --fatal-infos
-              # `dart test` fails when a package has no tests yet, so skip it until the first one exists.
-              if [ -d test ] && [ -n "$(find test -name '*_test.dart' -print -quit)" ]; then
+              # `dart test` fails when a package has no tests, so it only runs once the first one exists.
+              # A package with code in lib/ and no tests fails here: the rule activates itself.
+              has_tests="$(find test -name '*_test.dart' -print -quit 2>/dev/null)"
+              has_code="$(find lib -name '*.dart' -print -quit 2>/dev/null)"
+              if [ -n "$has_tests" ]; then
                 dart test
+              elif [ -n "$has_code" ]; then
+                echo "::error::$dir has Dart code in lib/ but no *_test.dart file in test/"
+                exit 1
               else
-                echo "::notice::$dir has no tests yet; dart test skipped"
+                echo "::notice::$dir has no code and no tests yet; dart test skipped"
               fi
             )
             echo "::endgroup::"
