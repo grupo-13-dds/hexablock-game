@@ -16,14 +16,28 @@ import 'dart:io';
 // (frameworks and main), so it may depend on all of them.
 const _layers = ['domain', 'application', 'adapters'];
 
-// Baseline section 4.1 and D-23: which domain folders each folder may import.
+// Baseline section 4.1, D-23 and D-27: which domain folders each folder may
+// import. A variant is named by its second segment (`variants/lines`), so a
+// variant importing another variant is reported.
+const _core = {
+  'contracts',
+  'capabilities',
+  'geometry',
+  'board',
+  'engine',
+  'shared',
+};
 const _domainFolders = {
-  'geometry': {'geometry'},
-  'engine': {'geometry', 'engine'},
-  'shared': {'geometry', 'engine', 'shared'},
-  'lines': {'geometry', 'engine', 'shared', 'lines'},
-  'fit': {'geometry', 'engine', 'shared', 'fit'},
-  'sort': {'geometry', 'engine', 'shared', 'sort'},
+  'contracts': {'contracts'},
+  'capabilities': {'contracts', 'capabilities'},
+  'geometry': {'contracts', 'capabilities', 'geometry'},
+  'board': {'contracts', 'capabilities', 'geometry', 'board'},
+  'engine': {'contracts', 'capabilities', 'geometry', 'board', 'engine'},
+  'shared': _core,
+  'variants/lines': {..._core, 'variants/lines'},
+  'variants/merge': {..._core, 'variants/merge'},
+  'variants/fit': {..._core, 'variants/fit'},
+  'variants/sort': {..._core, 'variants/sort'},
 };
 
 // Dart libraries the inner layers may not import (baseline 4.1, §3.4).
@@ -209,6 +223,9 @@ String? _folderOf(Directory lib, Uri file) {
   if (segments.length == 1) {
     final name = segments.single.replaceAll('.dart', '');
     return _domainFolders.containsKey(name) ? name : null;
+  }
+  if (segments.first == 'variants' && segments.length > 2) {
+    return 'variants/${segments[1]}';
   }
   return segments.first;
 }

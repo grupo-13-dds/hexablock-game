@@ -28,15 +28,15 @@ Snake_case file names are Dart's convention, not a compiler rule. Effective Dart
 
 ## Files and folders
 
-- Domain code lives in `packages/domain/lib/<folder>/`, with no `lib/src/` (D-23). The folders are `geometry`, `engine`, `shared`, and later one per variant. `hexa-clean-architecture-check` checks their import order.
+- Domain code lives in `packages/domain/lib/<folder>/`, with no `lib/src/` (D-23). The folders are `contracts`, `capabilities`, `geometry`, `board`, `engine`, `shared` and `variants/<name>` (D-27). `hexa-clean-architecture-check` checks their import order.
 - One main public type per file. Small private helpers it alone uses may share the file.
 - Tests mirror `lib/` under `test/`; their conventions belong to `hexa-test-conventions`.
 
 ## Classes
 
 - **Interfaces** are `abstract interface class`, so they can be implemented but not extended. This is the team rule of composition over inheritance.
-- **Concrete classes** are `final class` unless the design asks for extension. The only class meant to be extended is `TurnTemplate` (`abstract base class`), the Template Method of §3.3 (D-19).
-- **States, pieces and shapes are immutable:** `final` fields, and operations that return a new object (`withCell`, `rotated`, `copyWith`) instead of changing this one. This is how the baseline does Prototype and undo (D-06).
+- **Concrete classes** are `final class` unless the design asks for extension. The only classes meant to be extended are `TurnTemplate`, the Template Method of §3.3, and `GameRulesDecorator`, the Decorator base (D-19, amended by D-33). Both are `abstract base class`.
+- **Boards, stacks and game states are mutable and implement `IClonable<T>`;** code that keeps a copy (undo, previews, iterators) clones first. This is how the baseline does Prototype and undo (D-26, superseding D-06). **Coordinates, shapes, pieces and small values stay immutable:** `final` fields, and operations such as `rotated` return a new object.
 - **Value objects** (`HexCoord`, the IDs) override `==` and `hashCode`, or are extension types, so they can be map keys.
 - **Constructors take abstractions.** A class receives its ports and strategies; only `main` names concrete classes (D-07).
 

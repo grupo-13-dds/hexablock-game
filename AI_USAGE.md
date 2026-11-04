@@ -90,6 +90,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member put the public-versus-private repository decision on hold until the teacher answers, since branch protection on a private organization repository needs a paid plan. The member chose to keep ODD task documents and per-variant spec files together.
 - **Lessons or limitations:** None so far.
 
+### 9. Domain redesign for the first implementation, iteration 1 (2026-11-04, César Sánchez)
+
+- **Task:** Turn the team's 18-point request for the domain layer into recorded design decisions before any code: which patterns go where, the folder layout, the names, and the bounds on the generics.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `hexa-baseline-keeper` skill.
+- **Prompt:** "Re-scan the project. Secondly, begin the implementation of the following elements using the described patterns for the domain layer, on each variable case make at least two variants." This was followed by 18 points, among them: "Abstract Factory pattern (IGameVariantFactory<TCell,TMove,TPiece,TState>) for the production of the family of games, Fit, Lines, Sort and Merge (As a team we decided to do all 4 to have a more robust defence)" and "Flyweight is only encouraged to optimize the use of the HexCoords, analyze if it's necessary and if the contribution is substantial".
+- **Result:** Claude compared the request with the baseline and listed where they conflicted: immutable states (D-06), Menu and Resolving outside the domain (D-12), the iterator as board methods (D-18), and inheritance only in `TurnTemplate` (D-19). It also found that `FileBoardBuilder` can't live in the domain (no `dart:io`), and that the `@nonVirtual` annotation needs a package. It asked the member six questions: variants, mutability, states, decorator base, folders and names. Then it recorded D-25…D-37 in `docs/design-baseline.md`, rewrote its section 4 as the design the code follows, closed OPEN-01, 06, 09 and 10, and opened OPEN-12. It also updated the architecture checker and the code-conventions skill for the new folders.
+- **Team changes:** The member chose Lines and Merge, mutable objects with `IClonable`, layered folders and the decorator base class. The member approved the name list after asking for an explanation of the new geometry and board classes. On the states, the member left the choice to Claude provided it was defensible: all six states are in the domain. The member also had their name and an iteration number added to the branch name, to compare this take with the other members' takes.
+- **Lessons or limitations:** (draft) Several of the request's examples contradicted earlier recorded decisions; listing each conflict before coding kept the baseline as the single design. The scoring values, piece catalog and spawn weights are left to the team (OPEN-12), so the code marks its defaults as TENTATIVE.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
