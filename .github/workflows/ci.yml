@@ -46,8 +46,9 @@ jobs:
               dart analyze --fatal-infos
               # `dart test` fails when a package has no tests, so it only runs once the first one exists.
               # A package with code in lib/ and no tests fails here: the rule activates itself.
-              # TENTATIVE: the team is waiting for the teacher to say how much unit testing is expected.
-              # Revisit this rule (and the verifier's, in .claude/agents/verifier.md) once he answers.
+              # TENTATIVE: the teacher commented in class that separate, unit-only tests may not be the right
+              # approach; the team is waiting for his explanation. Revisit this rule (and the verifier's,
+              # in .claude/agents/verifier.md) once he has explained.
               has_tests="$(find test -name '*_test.dart' -print -quit 2>/dev/null)"
               has_code="$(find lib -name '*.dart' -print -quit 2>/dev/null)"
               if [ -n "$has_tests" ]; then
