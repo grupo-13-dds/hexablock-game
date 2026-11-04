@@ -141,6 +141,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) A full line clears at once, so a Lines board never fills completely. A test of losing needs a multi-cell piece and isolated empty cells.
 
+### 14. Hexa Merge variant (2026-11-04, César Sánchez)
+
+- **Task:** Implement Hexa Merge on the generic engine, with its slide-and-merge rule written against the `IMergeable` bound, one-move undo and a test that plays whole games (task T6).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, one of two writers running in parallel on separate folders, working from baseline section 4.7 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement the Merge column of baseline section 4.7: `MergeRules<TTile extends IMergeable<TTile>>`, slides along the lines from `AxisLineIterator`, spawns through `WeightedPieceSource` and `SeededRandom`, and `CommandHistory(maxDepth: 1)`. The prompt quoted the assignment's §1.4 rules.
+- **Result:** `lib/variants/merge`: `MergeTile`, `MergeConfig`, `MergeState`, `SlideMove`, `MergeRules`, `MergeScoring`, `MergeFactory`, and the events `TilesMerged`, `TileSpawned`. The rules, state, events and scoring are generic over the tile, and `MergeScoring` reads a tile's value through a function. The tests cover:
+  - slides in all six directions;
+  - the 2048 rules: 2+2+2 merges the leading pair, and 2+2+2+2 gives 4+4;
+  - a rejected move that changes nothing, a win on the target and a blocked board.
+
+  `merge_factory_test.dart` plays a five-slide game to an expected score of 56 and `VictoryState`, plus edge cases: undo restores the exact state, a second undo fails, redo replays the same spawn, and a blocked board ends in `GameOverState`. The spawn weights and the number of starting tiles are marked TENTATIVE (OPEN-12).
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The core's lines run along each axis's positive step, so a slide in that direction must read each line backwards to start at the leading edge.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
