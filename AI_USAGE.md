@@ -8,6 +8,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
+| Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
 
@@ -98,6 +99,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** Claude compared the request with the baseline and listed where they conflicted: immutable states (D-06), Menu and Resolving outside the domain (D-12), the iterator as board methods (D-18), and inheritance only in `TurnTemplate` (D-19). It also found that `FileBoardBuilder` can't live in the domain (no `dart:io`), and that the `@nonVirtual` annotation needs a package. It asked the member six questions: variants, mutability, states, decorator base, folders and names. Then it recorded D-25…D-37 in `docs/design-baseline.md`, rewrote its section 4 as the design the code follows, closed OPEN-01, 06, 09 and 10, and opened OPEN-12. It also updated the architecture checker and the code-conventions skill for the new folders.
 - **Team changes:** The member chose Lines and Merge, mutable objects with `IClonable`, layered folders and the decorator base class. The member approved the name list after asking for an explanation of the new geometry and board classes. On the states, the member left the choice to Claude provided it was defensible: all six states are in the domain. The member also had their name and an iteration number added to the branch name, to compare this take with the other members' takes.
 - **Lessons or limitations:** (draft) Several of the request's examples contradicted earlier recorded decisions; listing each conflict before coding kept the baseline as the single design. The scoring values, piece catalog and spawn weights are left to the team (OPEN-12), so the code marks its defaults as TENTATIVE.
+
+### 10. Domain core, part 1: contracts, capabilities, geometry and board (2026-11-04, César Sánchez)
+
+- **Task:** Implement the bounds, the capabilities, the hexagonal geometry (with the shape Composite) and the board with its builders and iterators, with unit tests (task T2 of the iteration-1 tracking document).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline sections 4.1–4.4 exactly as named, in pure Dart with no packages, one public type per file, tests first, and run format, analyze, the tests and the import checker; this followed the member's request quoted in entry 9.
+- **Result:** `lib/contracts` (`IClonable`, `IMergeable`), `lib/capabilities` (`IUndoable`, `ITimed`, `IRandomSeeded`, `IRotatable`), `lib/geometry` (`HexCoord`, `HexAxis`, `IHexShapeComponent`, `HexCell`, `CompositeShape`, `ShapeOutlines`) and `lib/board` (`HexBoard`, `IHexIterator`, `AxisLineIterator`, `RingIterator`, `IBoardBuilder`, `ShapeBoardBuilder`, `LayoutBoardBuilder`), with tests. They include a radius-4 hexagon with 61 cells and 27 lines over the three axes, outlines with gaps split into separate lines, and iterators unaffected by later board changes. Claude re-ran the suite before committing: 138 tests passed in the whole core.
+- **Team changes:** None yet; the member reviews this take and compares it with the other members' takes.
+- **Lessons or limitations:** (draft) Fixing every name and folder in the baseline before delegating let the writer work without inventing names.
 
 ## Critical evaluation
 
