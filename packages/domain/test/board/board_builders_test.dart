@@ -137,21 +137,29 @@ void main() {
     });
 
     test(
-      'should_drop_cells_outside_the_shape_when_with_shape_follows_layout',
+      'should_throw_when_with_shape_leaves_a_layout_cell_outside_the_outline',
       () {
-        // Arrange
+        // Arrange: the layout places (2,0), the new outline lacks it.
         final builder = LayoutBoardBuilder<TagCell>(TagCell.new)
           ..fromLayout('1 2 3')
           ..withShape(ShapeOutlines.parallelogram(2, 1));
 
-        // Act
-        final board = builder.build();
+        // Act & Assert
+        expect(builder.build, throwsArgumentError);
+      },
+    );
 
-        // Assert
-        expect(board.cellCount, 2);
-        expect(board[const HexCoord(0, 0)], const TagCell('1'));
-        expect(board[const HexCoord(1, 0)], const TagCell('2'));
-        expect(board[const HexCoord(2, 0)], isNull);
+    test(
+      'should_throw_when_with_shape_leaves_a_placed_cell_outside_the_outline',
+      () {
+        // Arrange: a cell placed by hand before the outline shrinks.
+        final builder = LayoutBoardBuilder<TagCell>(TagCell.new)
+          ..fromLayout('. . .')
+          ..place(const HexCoord(2, 0), const TagCell('x'))
+          ..withShape(ShapeOutlines.parallelogram(2, 1));
+
+        // Act & Assert
+        expect(builder.build, throwsArgumentError);
       },
     );
   });

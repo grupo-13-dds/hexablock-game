@@ -46,12 +46,11 @@ final class LayoutBoardBuilder<TCell extends IClonable<TCell>>
     return this;
   }
 
-  /// Replaces the outline, whatever the layout set. Placed cells that lie
-  /// outside the new outline are dropped, so the board can still be built.
+  /// Replaces the outline, whatever the layout set. Placed cells are kept, so
+  /// a cell outside the new outline makes [build] throw instead of vanishing.
   @override
   LayoutBoardBuilder<TCell> withShape(IHexShapeComponent outline) {
     _outline = outline;
-    _placed.removeWhere((coord, _) => !outline.contains(coord));
     return this;
   }
 

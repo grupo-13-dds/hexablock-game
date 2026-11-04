@@ -205,6 +205,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** The writer reported a test for the game-over fix that it had not written. Claude found this by searching for the test before committing, wrote the test, and confirmed that it fails on the old code and passes on the fix.
 
+### 18. Fixes from the review of the fix commits (2026-11-04, César Sánchez)
+
+- **Task:** Fix the two warnings from gentle-ai's review of commits 6aefc66, ca6758c and 57d8e45, which had been too large to review with the rest of the branch.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's reliability review.
+- **Prompt:** (paraphrase) Fix the review's warnings after the member approved the review.
+- **Result:** The engine resets its last turn result before each command, so a command that reports no result fails fast instead of replaying the previous turn. `LayoutBoardBuilder.withShape` no longer drops cells silently: a cell left outside the new outline makes `build()` throw, as in `ShapeBoardBuilder`. Two tests pin that behavior. 251 tests pass. The review's third note is left open: `undo` still publishes `StateRestored` before the match state changes, unlike play and redo after D-39, and fixing it would change `IMatchControl` again.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A fix that makes one case convenient (dropping cells so that the board builds) can silently lose data in another case; failing loudly was the safer rule.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -233,6 +242,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 10 | `LayoutBoardBuilder` kept the cells of an earlier layout when `fromLayout` was called again | gentle-ai's reliability review of commit 2 | `fromLayout` resets the placed cells, with tests (entry 15) |
 | 11 | An engine where redo ran outside `ResolvingState`, a rejected redo published two rejections and kept playing after time was up, a throwing listener left a won match in playing, and a listener replaying on every rejection recursed without end | gentle-ai's reliability review of the engine commit (the recursion had been noted by the core writer) | Engine switches state before publishing, `landOn` callback in `IMatchControl` (D-39, entry 16) |
 | 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
+| 15 | A `LayoutBoardBuilder.withShape` that silently dropped cells outside a new outline, including cells placed by hand | gentle-ai's reliability review of the fix commits | Cells are kept and `build()` throws (entry 18) |
 
 ### Team reflection
 

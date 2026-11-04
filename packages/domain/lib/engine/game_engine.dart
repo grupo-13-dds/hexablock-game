@@ -228,6 +228,9 @@ final class _EngineControl<
       writeState: (state) => _engine._state = state,
       onResult: (result) => _lastResult = result,
     );
+    // Reset first, so a command that never reports a result fails fast here
+    // instead of returning the previous turn's result.
+    _lastResult = null;
     final history = _engine._history;
     if (history != null) {
       history.run(command);
