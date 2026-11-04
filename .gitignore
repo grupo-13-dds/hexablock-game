@@ -8,8 +8,8 @@
 .claude/settings.json
 # Agents are ignored except the two shared ones the team versions.
 .claude/agents/*
-!.claude/agents/verificador.md
-!.claude/agents/revisor-extensibilidad.md
+!.claude/agents/verifier.md
+!.claude/agents/extensibility-reviewer.md
 .claude/mcp/
 .claude/skills/_shared/
 .claude/skills/branch-pr/

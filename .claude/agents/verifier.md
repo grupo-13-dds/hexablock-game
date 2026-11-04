@@ -1,5 +1,5 @@
 ---
-name: verificador
+name: verifier
 description: Runs the repo's tests and lint and reports the real result. Use it before saying a task is done. It never edits code.
 tools: Read, Grep, Glob, Bash
 model: sonnet

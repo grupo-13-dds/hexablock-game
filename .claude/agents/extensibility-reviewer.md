@@ -1,5 +1,5 @@
 ---
-name: revisor-extensibilidad
+name: extensibility-reviewer
 description: Reviews a change against the architecture rules in AGENTS.md. Answers "was the engine touched?" and whether the change could have been a new class instead. Read-only.
 tools: Read, Grep, Glob, Bash
 model: sonnet
