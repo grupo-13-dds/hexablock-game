@@ -91,10 +91,10 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Not started |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for every core type; variant rule tests pending) |
 | TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
-| TST-03 | Mocks or stubs for repositories, network and the seeded generator | Not started |
-| TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Not started |
+| TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
+| TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
 | TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
@@ -147,7 +147,7 @@ These live in the separate backend repository. They're listed here because the a
 | DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections, several still TODO) |
 | DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
-| AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Not started |
+| AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Partial (mulberry32 cited in `SeededRandom`) |
 | DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
 
 ## 4. Domain design

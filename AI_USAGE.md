@@ -118,6 +118,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** A listener that answers every `MoveRejected` by playing again recurses without end; the engine doesn't guard against that misuse yet (tracked in the iteration-1 document).
 
+### 12. Domain core, part 3: shared pieces, sources, scoring, progress and the factory (2026-11-04, César Sánchez)
+
+- **Task:** Implement what the variants share: pieces, the random source, two piece sources, the scoring and progress strategies and the Abstract Factory interface, with tests (task T4).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline section 4.6 exactly as named, with a deterministic seeded generator citing its algorithm.
+- **Result:** `lib/shared`:
+  - `Piece`, `GameId`, `IRandomSource` and `SeededRandom`. `SeededRandom` uses mulberry32 and cites it in a comment; its outputs match the reference values for seeds 1 and 12345.
+  - `IPieceSource`, `WeightedPieceSource` and `FixedPieceSource`.
+  - `IScoringPolicy`, `GameResult`, `Progress`, `IProgressModel`, `HighScoreProgress`, `LevelStarsProgress` and `IGameVariantFactory`.
+
+  The tests use a stub random source for the weighted pick.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) Dart's integers are 64-bit, so the 32-bit generator needs explicit masking to match the reference.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
