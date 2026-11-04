@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../geometry/composite_shape.dart';
 import '../geometry/hex_cell.dart';
 import '../geometry/hex_coord.dart';
@@ -12,7 +13,7 @@ import 'i_board_builder.dart';
 /// board, `.` is an empty cell and any other token is converted into a cell by
 /// the injected function. Blank lines are ignored and each line is trimmed.
 /// Reading a layout from a file belongs to the adapters, not the domain.
-final class LayoutBoardBuilder<TCell extends Object>
+final class LayoutBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
   /// Creates a builder that turns layout tokens into cells with [parseCell].
   LayoutBoardBuilder(this._parseCell);
@@ -22,8 +23,10 @@ final class LayoutBoardBuilder<TCell extends Object>
   final Map<HexCoord, TCell> _placed = {};
 
   /// Reads [layout]: its non-hole tokens become the outline and its cell
-  /// tokens the placed cells.
+  /// tokens the placed cells. Calling it again replaces the outline and the
+  /// placed cells with the new layout's, so nothing of an earlier layout stays.
   LayoutBoardBuilder<TCell> fromLayout(String layout) {
+    _placed.clear();
     final shape = <HexCell>[];
     var r = 0;
     for (final line in layout.split('\n')) {
@@ -43,10 +46,12 @@ final class LayoutBoardBuilder<TCell extends Object>
     return this;
   }
 
-  /// Replaces the outline, whatever the layout set.
+  /// Replaces the outline, whatever the layout set. Placed cells that lie
+  /// outside the new outline are dropped, so the board can still be built.
   @override
   LayoutBoardBuilder<TCell> withShape(IHexShapeComponent outline) {
     _outline = outline;
+    _placed.removeWhere((coord, _) => !outline.contains(coord));
     return this;
   }
 

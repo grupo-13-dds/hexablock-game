@@ -4,7 +4,8 @@ import 'i_random_source.dart';
 /// Draws pieces at random, each with its own weight.
 ///
 /// Strategy pattern: a concrete strategy.
-final class WeightedPieceSource<TPiece> implements IPieceSource<TPiece> {
+final class WeightedPieceSource<TPiece extends Object>
+    implements IPieceSource<TPiece> {
   /// Creates the source from `(piece, weight)` pairs; the list is copied.
   ///
   /// Throws [ArgumentError] when [weighted] is empty or a weight is not

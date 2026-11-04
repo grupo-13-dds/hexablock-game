@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import 'i_game_state.dart';
 import 'outcome.dart';
 import 'turn_result.dart';
@@ -9,8 +10,8 @@ import 'validation.dart';
 /// Strategy pattern: the strategy. The engine plays any variant through this
 /// interface and never learns which one it holds. Decorators also implement it.
 abstract interface class IGameRules<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 > {
   /// Checks whether [move] is legal in [state].

@@ -7,7 +7,7 @@ import 'i_match_state.dart';
 /// State pattern: a concrete state. It rejects every action, so a listener that
 /// reacts to an event by playing again is refused instead of re-entering the
 /// turn.
-final class ResolvingState<TMove> implements IMatchState<TMove> {
+final class ResolvingState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   ResolvingState(this._control);
 

@@ -8,7 +8,7 @@ import '../geometry/i_hex_shape_component.dart';
 /// Prototype pattern: implements [IClonable]. It is immutable, so rotating
 /// returns a new piece. It has a footprint but is not a node of the shape
 /// composite (D-28).
-final class Piece<TCell extends Object>
+final class Piece<TCell extends IClonable<TCell>>
     implements IRotatable<Piece<TCell>>, IClonable<Piece<TCell>> {
   /// Creates a piece whose cells are [footprint], each holding [fill].
   const Piece(this.footprint, this.fill);
@@ -27,11 +27,7 @@ final class Piece<TCell extends Object>
   Piece<TCell> rotated(int steps) =>
       Piece<TCell>(footprint.rotated(steps), fill);
 
-  /// Returns an equal piece; the fill is cloned when it is [IClonable].
+  /// Returns an equal piece; the fill is cloned through the `TCell` bound.
   @override
-  Piece<TCell> clone() {
-    final f = fill;
-    final copy = f is IClonable<Object?> ? f.clone() as TCell : f;
-    return Piece<TCell>(footprint, copy);
-  }
+  Piece<TCell> clone() => Piece<TCell>(footprint, fill.clone());
 }

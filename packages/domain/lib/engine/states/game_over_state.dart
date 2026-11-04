@@ -7,7 +7,7 @@ import 'playing_state.dart';
 ///
 /// State pattern: a concrete state. A successful undo returns to
 /// [PlayingState].
-final class GameOverState<TMove> implements IMatchState<TMove> {
+final class GameOverState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   GameOverState(this._control);
 

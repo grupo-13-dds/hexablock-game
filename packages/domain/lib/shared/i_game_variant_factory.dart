@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../board/i_board_builder.dart';
 import '../engine/commands/command_history.dart';
 import '../engine/i_game_rules.dart';
@@ -14,9 +15,9 @@ import 'i_scoring_policy.dart';
 /// goes to the factory constructor (D-31). The engine and the use cases only
 /// see this interface.
 abstract interface class IGameVariantFactory<
-  TCell extends Object,
-  TMove,
-  TPiece,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TPiece extends Object,
   TState extends IGameState<TCell, TState>
 > {
   /// The identifier of the variant.

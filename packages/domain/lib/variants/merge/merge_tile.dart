@@ -16,6 +16,10 @@ final class MergeTile implements IMergeable<MergeTile> {
   /// The number on the tile.
   final int value;
 
+  /// Returns this tile: it is immutable, so sharing it between boards is safe.
+  @override
+  MergeTile clone() => this;
+
   @override
   bool canMergeWith(MergeTile other) => value == other.value;
 

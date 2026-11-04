@@ -13,7 +13,7 @@ import 'victory_state.dart';
 /// State pattern: a concrete state. Playing a move passes through
 /// [ResolvingState] while the rules run, then lands in the state the outcome
 /// calls for.
-final class PlayingState<TMove> implements IMatchState<TMove> {
+final class PlayingState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   PlayingState(this._control);
 

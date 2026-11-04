@@ -10,7 +10,7 @@ import 'ring_iterator.dart';
 /// Iterator pattern: the aggregate, which creates its iterators over a copy of
 /// its cells (D-29). Prototype pattern: implements [IClonable]. The board is
 /// mutable; its outline is an immutable shape, so any shape can back a board.
-final class HexBoard<TCell extends Object>
+final class HexBoard<TCell extends IClonable<TCell>>
     implements IClonable<HexBoard<TCell>> {
   /// Creates an empty board on [outline].
   HexBoard(this.outline);
@@ -54,29 +54,24 @@ final class HexBoard<TCell extends Object>
 
   /// Walks every line along [axes] over a copy of this board.
   AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.standard]) =>
-      AxisLineIterator<TCell>(outline, _copyCells(), axes);
+      AxisLineIterator<TCell>(outline, _cells, axes);
 
   /// Walks the cells at [distance] from [center] over a copy of this board.
   RingIterator<TCell> ring(HexCoord center, int distance) =>
-      RingIterator<TCell>(outline, _copyCells(), center, distance);
+      RingIterator<TCell>(outline, _cells, center, distance);
 
   /// Returns an independent board on the same outline.
   ///
-  /// The outline is immutable, so it is shared. Cells that are [IClonable] are
-  /// cloned, because a mutable cell shared between two boards would change in
-  /// both; other cells are copied by reference, because they are assumed
-  /// immutable.
+  /// The outline is immutable, so it is shared. Every cell is cloned through
+  /// the `TCell extends IClonable<TCell>` bound, because a mutable cell shared
+  /// between two boards would change in both. Immutable cells return
+  /// themselves from `clone()`.
   @override
   HexBoard<TCell> clone() {
     final copy = HexBoard<TCell>(outline);
-    copy._cells.addAll(_copyCells());
+    for (final entry in _cells.entries) {
+      copy._cells[entry.key] = entry.value.clone();
+    }
     return copy;
   }
-
-  Map<HexCoord, TCell> _copyCells() => {
-    for (final entry in _cells.entries)
-      entry.key: entry.value is IClonable<Object?>
-          ? (entry.value as IClonable<Object?>).clone() as TCell
-          : entry.value,
-  };
 }

@@ -1,3 +1,4 @@
+import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../turn_result.dart';
 import 'game_rules_decorator.dart';
@@ -8,8 +9,8 @@ import 'game_rules_decorator.dart';
 /// condition looks at the events of the turn. The extra points go to both the
 /// returned state score and the result points.
 final class BonusMultiplierDecorator<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     extends GameRulesDecorator<TCell, TMove, TState> {

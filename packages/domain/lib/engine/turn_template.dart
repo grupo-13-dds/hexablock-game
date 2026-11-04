@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import 'events/i_domain_event.dart';
 import 'events/move_rejected.dart';
 import 'i_game_rules.dart';
@@ -15,8 +16,8 @@ import 'validation.dart';
 /// contract. Dart has no annotation for this without a package, so it is
 /// documented instead (D-35).
 abstract base class TurnTemplate<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     implements IGameRules<TCell, TMove, TState> {

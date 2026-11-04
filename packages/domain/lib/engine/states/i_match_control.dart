@@ -6,7 +6,7 @@ import 'i_match_state.dart';
 ///
 /// State pattern: the context seen by the states. The engine implements it with
 /// a private class (D-10), so a state never touches the engine itself.
-abstract interface class IMatchControl<TMove> {
+abstract interface class IMatchControl<TMove extends Object> {
   /// Runs one turn for [move], publishes its events and returns the outcome.
   Outcome playMove(TMove move);
 

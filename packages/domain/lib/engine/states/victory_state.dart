@@ -5,7 +5,7 @@ import 'i_match_state.dart';
 /// The match was won; nothing more can be done.
 ///
 /// State pattern: a concrete state that rejects every action.
-final class VictoryState<TMove> implements IMatchState<TMove> {
+final class VictoryState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   VictoryState(this._control);
 

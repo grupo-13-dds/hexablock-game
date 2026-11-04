@@ -17,8 +17,9 @@ import 'dart:io';
 const _layers = ['domain', 'application', 'adapters'];
 
 // Baseline section 4.1, D-23 and D-27: which domain folders each folder may
-// import. A variant is named by its second segment (`variants/lines`), so a
-// variant importing another variant is reported.
+// import. Any `variants/<name>` folder may import the core folders and itself,
+// never another variant, so a new variant needs no entry here. A file placed
+// directly under `variants/` belongs to no variant and has no rule.
 const _core = {
   'contracts',
   'capabilities',
@@ -34,11 +35,13 @@ const _domainFolders = {
   'board': {'contracts', 'capabilities', 'geometry', 'board'},
   'engine': {'contracts', 'capabilities', 'geometry', 'board', 'engine'},
   'shared': _core,
-  'variants/lines': {..._core, 'variants/lines'},
-  'variants/merge': {..._core, 'variants/merge'},
-  'variants/fit': {..._core, 'variants/fit'},
-  'variants/sort': {..._core, 'variants/sort'},
 };
+final _variantFolder = RegExp(r'^variants/[^/]+$');
+
+/// The folders [folder] may import, or null when it has no rule.
+Set<String>? _allowedFor(String folder) => _variantFolder.hasMatch(folder)
+    ? {..._core, folder}
+    : _domainFolders[folder];
 
 // Dart libraries the inner layers may not import (baseline 4.1, §3.4).
 const _forbiddenInDomain = {
@@ -203,7 +206,7 @@ String? _folderIssue(Directory lib, File file, String uri) {
   }
   final to = _folderOf(lib, target);
   if (to == null || to == from) return null;
-  final allowed = _domainFolders[from];
+  final allowed = _allowedFor(from);
   if (allowed == null) {
     return 'folder "$from" has no import rule: add it to _domainFolders';
   }
@@ -224,8 +227,8 @@ String? _folderOf(Directory lib, Uri file) {
     final name = segments.single.replaceAll('.dart', '');
     return _domainFolders.containsKey(name) ? name : null;
   }
-  if (segments.first == 'variants' && segments.length > 2) {
-    return 'variants/${segments[1]}';
+  if (segments.first == 'variants') {
+    return segments.length > 2 ? 'variants/${segments[1]}' : 'variants';
   }
   return segments.first;
 }

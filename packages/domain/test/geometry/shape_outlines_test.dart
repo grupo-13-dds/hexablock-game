@@ -72,6 +72,21 @@ void main() {
       expect(rotated.cells, shape.cells);
     });
 
+    test('should_turn_every_cell_when_rotated_one_step', () {
+      // Arrange
+      final shape = ShapeOutlines.parallelogram(3, 1);
+
+      // Act
+      final rotated = shape.rotated(1);
+
+      // Assert
+      expect(rotated.cells, {
+        const HexCoord(0, 0),
+        const HexCoord(1, -1),
+        const HexCoord(2, -2),
+      });
+    });
+
     test('should_move_every_cell_when_translated', () {
       // Arrange
       final shape = ShapeOutlines.parallelogram(2, 1);

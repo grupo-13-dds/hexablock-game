@@ -7,7 +7,7 @@ import 'playing_state.dart';
 /// The match is paused and its clock stopped.
 ///
 /// State pattern: a concrete state. Only [resume] does anything here.
-final class PausedState<TMove> implements IMatchState<TMove> {
+final class PausedState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   PausedState(this._control);
 

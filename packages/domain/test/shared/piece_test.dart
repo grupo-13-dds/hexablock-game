@@ -4,6 +4,7 @@ import 'package:domain/geometry/shape_outlines.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:test/test.dart';
+import '../support/tag_cell.dart';
 
 final class _Fill implements IClonable<_Fill> {
   _Fill(this.value);
@@ -17,7 +18,10 @@ void main() {
   group('Piece', () {
     test('should_cover_the_footprint_moved_to_the_anchor_when_placed', () {
       // Arrange
-      final piece = Piece<String>(ShapeOutlines.parallelogram(2, 1), 'x');
+      final piece = Piece<TagCell>(
+        ShapeOutlines.parallelogram(2, 1),
+        const TagCell('x'),
+      );
 
       // Act
       final cells = piece.cellsAt(const HexCoord(3, 3)).toSet();
@@ -28,13 +32,16 @@ void main() {
 
     test('should_return_a_new_piece_and_keep_the_fill_when_rotated', () {
       // Arrange
-      final piece = Piece<String>(ShapeOutlines.parallelogram(2, 1), 'x');
+      final piece = Piece<TagCell>(
+        ShapeOutlines.parallelogram(2, 1),
+        const TagCell('x'),
+      );
 
       // Act
       final rotated = piece.rotated(1);
 
       // Assert
-      expect(rotated.fill, 'x');
+      expect(rotated.fill, const TagCell('x'));
       expect(rotated.footprint.cells, {
         const HexCoord(0, 0),
         const HexCoord(1, -1),
@@ -44,7 +51,10 @@ void main() {
 
     test('should_cover_the_same_cells_when_rotated_six_steps', () {
       // Arrange
-      final piece = Piece<String>(ShapeOutlines.triangle(3), 'x');
+      final piece = Piece<TagCell>(
+        ShapeOutlines.triangle(3),
+        const TagCell('x'),
+      );
 
       // Act
       final rotated = piece.rotated(6);

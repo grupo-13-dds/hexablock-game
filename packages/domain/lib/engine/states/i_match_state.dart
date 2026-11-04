@@ -3,7 +3,7 @@
 /// State pattern: the state. Each action returns the state that follows; an
 /// action that does not fit the phase returns the same state and announces a
 /// rejection.
-abstract interface class IMatchState<TMove> {
+abstract interface class IMatchState<TMove extends Object> {
   /// The name of the phase.
   String get name;
 

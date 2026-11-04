@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../geometry/hex_coord.dart';
 import '../geometry/i_hex_shape_component.dart';
 import 'hex_board.dart';
@@ -7,7 +8,7 @@ import 'hex_board.dart';
 /// Builder pattern: the builder. Each variant picks how its board is made
 /// (from a shape, from a text layout, later from a file) without the engine
 /// knowing.
-abstract interface class IBoardBuilder<TCell extends Object> {
+abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
   /// Sets the outline of the board.
   IBoardBuilder<TCell> withShape(IHexShapeComponent outline);
 

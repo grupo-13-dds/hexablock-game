@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../geometry/hex_coord.dart';
 import '../geometry/i_hex_shape_component.dart';
 import 'hex_board.dart';
@@ -6,7 +7,7 @@ import 'i_board_builder.dart';
 /// Builds a board from an outline and cells placed in code.
 ///
 /// Builder pattern: a concrete builder.
-final class ShapeBoardBuilder<TCell extends Object>
+final class ShapeBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
   /// Creates a builder with no outline and no cells.
   ShapeBoardBuilder();

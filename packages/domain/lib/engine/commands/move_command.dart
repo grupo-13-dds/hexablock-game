@@ -1,3 +1,4 @@
+import '../../contracts/i_clonable.dart';
 import '../i_game_rules.dart';
 import '../i_game_state.dart';
 import '../turn_result.dart';
@@ -11,8 +12,8 @@ import 'state_memento.dart';
 /// reads and writes the live state through the functions the engine gives it,
 /// and hands every result (accepted or not) to [onResult].
 final class MoveCommand<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     implements ICommand {

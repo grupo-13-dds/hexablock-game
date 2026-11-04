@@ -7,7 +7,7 @@ import 'playing_state.dart';
 /// The match is set up but has not started.
 ///
 /// State pattern: a concrete state. Only [start] does anything here.
-final class MenuState<TMove> implements IMatchState<TMove> {
+final class MenuState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
   MenuState(this._control);
 

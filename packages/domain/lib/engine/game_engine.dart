@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../capabilities/i_undoable.dart';
 import 'commands/command_history.dart';
 import 'commands/move_command.dart';
@@ -24,8 +25,8 @@ import 'turn_result.dart';
 /// pattern: the client, which wraps each move in a [MoveCommand]. It depends
 /// only on [IGameRules], so it knows no variant.
 final class GameEngine<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     implements IDomainEventPublisher {
@@ -118,8 +119,8 @@ final class GameEngine<
 /// What the match states may ask of the engine; private so the only public way
 /// to act is through the current state (D-10).
 final class _EngineControl<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     implements IMatchControl<TMove> {

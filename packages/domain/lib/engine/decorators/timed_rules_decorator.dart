@@ -1,3 +1,4 @@
+import '../../contracts/i_clonable.dart';
 import '../../capabilities/i_timed.dart';
 import '../events/move_rejected.dart';
 import '../i_game_state.dart';
@@ -12,8 +13,8 @@ import 'game_rules_decorator.dart';
 /// moves are rejected and the match evaluates as lost. It reads only the
 /// [ITimed] capability.
 final class TimedRulesDecorator<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     extends GameRulesDecorator<TCell, TMove, TState> {

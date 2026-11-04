@@ -1,3 +1,4 @@
+import '../contracts/i_clonable.dart';
 import '../geometry/hex_axis.dart';
 import '../geometry/hex_coord.dart';
 import '../geometry/i_hex_shape_component.dart';
@@ -10,9 +11,10 @@ import 'i_hex_iterator.dart';
 /// `(coordinate, cell or null)` pairs. On a non-convex outline every unbroken
 /// run is its own line, and a single-cell run counts as a line. Lines of the
 /// first axis come first, then those of the next.
-final class AxisLineIterator<TCell extends Object>
+final class AxisLineIterator<TCell extends IClonable<TCell>>
     implements IHexIterator<List<(HexCoord, TCell?)>> {
-  /// Creates the iterator over [outline] and a copy of [cells].
+  /// Creates the iterator over [outline] and a copy of [cells]; each cell is
+  /// cloned, so the yielded cells never alias the caller's.
   ///
   /// [axes] defaults to the three standard axes; pass fewer or more to match
   /// the outline.
@@ -20,7 +22,7 @@ final class AxisLineIterator<TCell extends Object>
     IHexShapeComponent outline,
     Map<HexCoord, TCell> cells, [
     List<HexAxis> axes = HexAxis.standard,
-  ]) : _lines = _collect(outline, Map<HexCoord, TCell>.of(cells), axes);
+  ]) : _lines = _collect(outline, _cloneAll(cells), axes);
 
   final List<List<(HexCoord, TCell?)>> _lines;
   int _index = -1;
@@ -39,7 +41,12 @@ final class AxisLineIterator<TCell extends Object>
     return _index < _lines.length;
   }
 
-  static List<List<(HexCoord, TCell?)>> _collect<TCell extends Object>(
+  static Map<HexCoord, TCell> _cloneAll<TCell extends IClonable<TCell>>(
+    Map<HexCoord, TCell> cells,
+  ) => {for (final e in cells.entries) e.key: e.value.clone()};
+
+  static List<List<(HexCoord, TCell?)>>
+  _collect<TCell extends IClonable<TCell>>(
     IHexShapeComponent outline,
     Map<HexCoord, TCell> cells,
     List<HexAxis> axes,

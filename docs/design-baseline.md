@@ -2,7 +2,7 @@
 
 > **Status:** draft v0, 2026-11-02, for the team to review. Once the three of you agree on it, freeze it and change it only as described in section 1.
 >
-> **Last change:** 2026-11-04, decisions D-25 to D-37 (domain redesign for the first implementation). Before that: 2026-11-03, statuses; 2026-11-02, D-16 to D-24.
+> **Last change:** 2026-11-04, D-38 (bounds re-checked, section 4.9). Before that: D-25 to D-37 the same day; 2026-11-03, statuses; 2026-11-02, D-16 to D-24.
 >
 > **Requirements source:** the assignment "Proyecto Semestral HexaBlock Suite", version 1.0, 2026-10-23. Every "§" below refers to a section of that document.
 >
@@ -38,7 +38,7 @@ Status values: **Designed** (described in sections 4–5), **Partial**, **Open**
 | GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | `GameEngine<TCell, TMove, TState>` | Designed |
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | `IPieceSource<TPiece>`, `WeightedPieceSource<TPiece>` | Partial (OPEN-05) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | `IScoringPolicy<TState>`, `IProgressModel` (`HighScoreProgress`, `LevelStarsProgress`) | Designed |
-| GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | `TCell extends Object`, `TState extends IGameState<TCell, TState>` (the engine clones states), `TTile extends IMergeable<TTile>` (Merge) (D-37) | Designed |
+| GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Section 4.9: `TCell extends IClonable<TCell>`, `TMove`/`TPiece extends Object`, `TState extends IGameState<TCell, TState>`, `TTile extends IMergeable<TTile>` (D-38) | Partial (README justification pending) |
 | GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | — | Not started |
 | GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | `LinesConfig`, `MergeConfig`, `BonusMultiplierDecorator`, a new `IScoringPolicy`, `ShapeOutlines` and `IHexShapeComponent` | Designed |
 
@@ -167,7 +167,7 @@ These live in the separate backend repository. They're listed here because the a
 | Type | Folder | Kind | Pattern | Responsibility |
 |---|---|---|---|---|
 | `IClonable<T>` | contracts | interface (bound) | Prototype | `clone() → T`: an independent copy |
-| `IMergeable<T>` | contracts | interface (bound) | — | `canMergeWith(T other)`, `mergeWith(T other) → T` |
+| `IMergeable<T>` | contracts | interface (bound), extends `IClonable<T>` | — | `canMergeWith(T other)`, `mergeWith(T other) → T` |
 | `IUndoable` | capabilities | interface | ISP capability | `canUndo`, `canRedo`, `undo() → bool`, `redo() → bool` |
 | `ITimed` | capabilities | interface | ISP capability | `elapsed` (playing time, pauses excluded) |
 | `IRandomSeeded` | capabilities | interface | ISP capability | `seed`: the seed a random sequence started from |
@@ -188,11 +188,11 @@ These live in the separate backend repository. They're listed here because the a
 
 | Class | Kind | Pattern | Responsibility |
 |---|---|---|---|
-| `HexBoard<TCell extends Object>` | final class | Iterator (aggregate), Prototype | One `IHexShapeComponent` (its outline) plus the cells placed on it. `operator []`, `place`, `remove`, `isEmpty`, `contains`, `emptyCoords`, `cellCount`; rejects coordinates outside the outline. `clone()` also clones cells that are `IClonable`. Creates the iterators below over a copy of its cells (D-29) |
+| `HexBoard<TCell extends IClonable<TCell>>` | final class | Iterator (aggregate), Prototype | One `IHexShapeComponent` (its outline) plus the cells placed on it. `operator []`, `place`, `remove`, `isEmpty`, `contains`, `emptyCoords`, `cellCount`; rejects coordinates outside the outline. `clone()` clones every cell through its bound. Creates the iterators below over a copy of its cells (D-29) |
 | `IHexIterator<T>` | interface | Iterator | `moveNext() → bool`, `current`. Extends Dart's core `Iterator<T>` |
 | `AxisLineIterator<TCell>` | final class | Iterator | Walks every line of the outline along each given axis (default `HexAxis.standard`); `current` is one line as `(HexCoord, TCell?)` pairs. On a non-convex outline each unbroken run is its own line |
 | `RingIterator<TCell>` | final class | Iterator | Walks the cells at a given distance around a center (distance 1 = neighbors), as `(HexCoord, TCell?)` pairs; skips coordinates outside the outline |
-| `IBoardBuilder<TCell extends Object>` | interface | Builder | `withShape(outline)`, `place(coord, cell)`, `build() → HexBoard<TCell>` |
+| `IBoardBuilder<TCell extends IClonable<TCell>>` | interface | Builder | `withShape(outline)`, `place(coord, cell)`, `build() → HexBoard<TCell>` |
 | `ShapeBoardBuilder<TCell>` | final class | Builder | Builds from an outline and cells placed in code |
 | `LayoutBoardBuilder<TCell>` | final class | Builder | Builds from a text layout: one line per row `r`, whitespace-separated tokens per column `q`; `-` outside, `.` empty, any other token converted by an injected `TCell Function(String)`. File reading lives in adapters (`FileBoardBuilder`, D-30) |
 
@@ -261,6 +261,22 @@ Fit and Sort are designed later (OPEN-03, OPEN-05). Values marked TENTATIVE are 
 | `GameServiceFacade` | `BackendFacade` |
 | `StartGameUseCase`, `SaveProgressUseCase` | `StartGame`, `SaveResult` |
 
+### 4.9 Type parameters and their bounds (GEN-06)
+
+Each type parameter was checked for a reason it should not be bounded (D-38). The README's Generic Engine section takes its justifications from this table.
+
+| Parameter | Where | Bound | Why |
+|---|---|---|---|
+| `TCell` | `HexBoard`, `AxisLineIterator`, `RingIterator`, `IBoardBuilder` and its builders, `Piece`, and through them the rules, the engine, the decorators and the factory | `extends IClonable<TCell>` | The board clones its cells for undo, previews and iterators. Immutable cells (`Color`, `MergeTile`) return themselves |
+| `TMove` | engine, rules, states, commands, decorators, factory | `extends Object` | Nothing is called on a move: the rules interpret it (Strategy). A nullable move type would let `null` be played |
+| `TPiece` | `IPieceSource`, `WeightedPieceSource`, `FixedPieceSource`, factory | `extends Object` | No generic code calls anything on a piece. A `null` piece would be ambiguous with an exhausted source |
+| `TState` | engine, rules, `TurnTemplate`, decorators, `MoveCommand`, factory | `extends IGameState<TCell, TState>` | The engine clones states and reads their board and score |
+| `TState` | `IGameState<TCell, TState>` itself | none | It names the type `clone()` returns; the users' bounds already enforce the rest |
+| `TState` | `StateMemento` | `extends IClonable<TState>` | It calls only `clone()` |
+| `TState` | `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state; concrete policies name their state, and `TurnResult` comes only from bounded rules |
+| `TTile` | `MergeRules`, `MergeState`, `MergeConfig`, `MergeScoring`, `TilesMerged`, `TileSpawned` | `extends IMergeable<TTile>` | The rules call `canMergeWith` and `mergeWith`; the other types hold tiles those rules handle |
+| `T` | `IClonable`, `IMergeable`, `IRotatable`, `IHexIterator` | none | These interfaces are the bounds; bounding them again is circular. `IMergeable<T>` extends `IClonable<T>`, since Dart has no intersection bounds and a tile must be both |
+
 ## 5. Outer layers (outline)
 
 | Layer | Contents |
@@ -310,7 +326,8 @@ Fit and Sort are designed later (OPEN-03, OPEN-05). Values marked TENTATIVE are 
 | D-34 | Observer: `IDomainEvent`, `IDomainEventListener` (observer), `IDomainEventPublisher` (subject, implemented by `GameEngine`). Rules stay pure and return their events in `TurnResult`; the engine publishes. Replaces `IGameEvent`, `IGameEventListener`; renames `Step` to `TurnResult` | §3.3 Observer. Team request, 2026-11-04 (point 13: evaluate engine or rules) |
 | D-35 | `TurnTemplate.takeTurn` carries no `@nonVirtual`: that annotation comes from `package:meta`. The fixed order is documented instead | D-20 and ARC-02: no packages in the domain. Review finding, 2026-11-03 |
 | D-36 | No Flyweight for `HexCoord`. A board has 19 to 61 cells and a coordinate is two integers, so sharing instances saves a few kilobytes while adding a cache and a factory everyone must use instead of the constructor | Team request, 2026-11-04 (point 4: "analyze if it's necessary and if the contribution is substantial") |
-| D-37 | Bounds: `TCell extends Object`; `IGameState<TCell, TState>` implements `IClonable<TState>`, and the engine requires `TState extends IGameState<TCell, TState>` because `StateMemento` clones states; `MergeRules<TTile extends IMergeable<TTile>>`. Closes OPEN-06 | GEN-06: a bound only where the code needs the capability. Team request, 2026-11-04 (point 14) |
+| D-37 | *(Superseded in part by D-38.)* Bounds: `TCell extends Object`; `IGameState<TCell, TState>` implements `IClonable<TState>`, and the engine requires `TState extends IGameState<TCell, TState>` because `StateMemento` clones states; `MergeRules<TTile extends IMergeable<TTile>>`. Closes OPEN-06 | GEN-06: a bound only where the code needs the capability. Team request, 2026-11-04 (point 14) |
+| D-38 | Bounds re-checked by asking why a parameter should not be bounded (section 4.9): `TCell extends IClonable<TCell>`, `TMove extends Object`, `TPiece extends Object`, and `IMergeable<T>` extends `IClonable<T>`. Supersedes D-37's `TCell extends Object`; removes the runtime `is IClonable` checks and casts in `HexBoard.clone` and `Piece.clone` | GEN-06, S14. Found by the extensibility review, 2026-11-04; member, 2026-11-04 ("The usage of bounded is crucial for exactly this type of cases, check other classes and asses why there shouldn't be one rather than why there should") |
 
 ## 7. Open items
 

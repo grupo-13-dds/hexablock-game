@@ -1,4 +1,5 @@
 import 'package:domain/board/hex_board.dart';
+import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/i_clock.dart';
@@ -12,8 +13,11 @@ import 'package:domain/geometry/shape_outlines.dart';
 /// A neutral fake game for engine tests: a counter that wins at 10 and loses
 /// at -5. It belongs to no variant, so the engine tests prove it depends on
 /// none (TST-02).
-final class FakeCell {
+final class FakeCell implements IClonable<FakeCell> {
   const FakeCell();
+
+  @override
+  FakeCell clone() => this;
 }
 
 final class FakeState implements IGameState<FakeCell, FakeState> {

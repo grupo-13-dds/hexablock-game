@@ -155,6 +155,26 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) The core's lines run along each axis's positive step, so a slide in that direction must read each line backwards to start at the leading edge.
 
+### 15. Bounded generics re-checked, and review fixes (2026-11-04, César Sánchez)
+
+- **Task:** Remove the runtime type checks the extensibility review found in `HexBoard.clone` and `Piece.clone`, re-check every type parameter for a missing bound, and fix what the per-commit gentle-ai reviews of commits 1 and 2 found.
+- **Tool:** Claude Code, `claude-opus-5-5` (audit, decision D-38 and baseline section 4.9), and a Claude Code subagent on `claude-sonnet-5-5` (the code changes); the `extensibility-reviewer` and gentle-ai review agents found the problems.
+- **Prompt:** "The clone issue seems like it's not using bounded generics, why", then "The first option, and re-evaluate the usage of bounded, log this mistake on your part also and the fix. The usage of bounded is crucial for exactly this type of cases, check other classes and asses why there shouldn't be one rather than why there should in order to scrutinize the judgement call".
+- **Result:** Claude audited every type parameter by asking why it should not be bounded, and recorded the result as baseline section 4.9 and decision D-38. The changes were:
+  - `TCell extends IClonable<TCell>` on the board and on everything that carries a cell, so `HexBoard.clone` and `Piece.clone` call `clone()` with no runtime test or cast.
+  - `TMove` and `TPiece` bounded to `Object`.
+  - `IMergeable<T>` extends `IClonable<T>`, because Dart has no intersection bounds.
+  - `Color` and `MergeTile` return themselves from `clone()`.
+
+  The fixes from the reviews were:
+  - A second `fromLayout` on the same `LayoutBoardBuilder` no longer keeps the earlier layout's cells.
+  - Tests for the negative ring distance, the exact runs of an outline with a gap, and a one-step composite rotation.
+  - The import checker accepts any `variants/<name>` folder instead of four hard-coded names, checked on a scratch fixture.
+
+  The suite then had 225 passing tests.
+- **Team changes:** The member rejected the runtime check, chose the bound over an injected copy function, and asked for every type parameter to be scrutinized.
+- **Lessons or limitations:** Claude judged bounds by "does a variant need it?" instead of "does generic code need a capability?", and fixed `TCell extends Object` in its own decision and instructions. The writer then had no way to copy cells except a runtime check. Asking why a parameter should *not* be bounded is the stricter test.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -179,6 +199,8 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 6 | No log entries or baseline status updates after entry 5, although the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills say to do both after each piece of work | Claude's documentation compliance check; the member then pointed out these should have been automatic (entry 7) | Entries 6 and 7 added, four statuses updated, and a closing rule added to `AGENTS.md` (entry 7) |
 | 7 | The first wording of the `AGENTS.md` closing rule ("after each commit"), which made the documentation updates a follow-up commit that would itself need updating, and a note under entry 4 that pointed to a sentence not in entry 4 | gentle-ai's reliability review of the correction branch | Rule reworded so the updates go in the same commit; note now names the sections that held the claim |
 | 8 | Presented ODD task documents and per-variant spec files as alternatives to choose between, when they complement each other | The member questioned why a choice was needed | Both kept: ODD for task plans, per-variant specs for game rules |
+| 9, 10 | Claude's decision D-37 and its instructions to the writer fixed the board's cell parameter as `TCell extends Object`; the writer then copied cells with a runtime `is IClonable` check and an unchecked cast in `HexBoard.clone` and `Piece.clone` | The `extensibility-reviewer` agent flagged the check; the member asked why bounded generics weren't used | Bound `TCell extends IClonable<TCell>` and an audit of every type parameter (D-38, entry 15) |
+| 10 | `LayoutBoardBuilder` kept the cells of an earlier layout when `fromLayout` was called again | gentle-ai's reliability review of commit 2 | `fromLayout` resets the placed cells, with tests (entry 15) |
 
 ### Team reflection
 

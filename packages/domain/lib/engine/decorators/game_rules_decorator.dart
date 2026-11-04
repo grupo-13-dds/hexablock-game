@@ -1,3 +1,4 @@
+import '../../contracts/i_clonable.dart';
 import '../i_game_rules.dart';
 import '../i_game_state.dart';
 import '../outcome.dart';
@@ -10,8 +11,8 @@ import '../validation.dart';
 /// another one, so decorators stack on any variant. Subclasses override only the
 /// calls they change (D-33).
 abstract base class GameRulesDecorator<
-  TCell extends Object,
-  TMove,
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
     implements IGameRules<TCell, TMove, TState> {
