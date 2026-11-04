@@ -6,7 +6,10 @@
 # The project's own skills (.claude/skills/hexa-*) are committed.
 .claude/CLAUDE.md
 .claude/settings.json
-.claude/agents/
+# Agents are ignored except the two shared ones the team versions.
+.claude/agents/*
+!.claude/agents/verifier.md
+!.claude/agents/extensibility-reviewer.md
 .claude/mcp/
 .claude/skills/_shared/
 .claude/skills/branch-pr/
