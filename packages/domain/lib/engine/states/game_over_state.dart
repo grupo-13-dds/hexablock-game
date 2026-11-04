@@ -1,43 +1,39 @@
-import '../events/move_rejected.dart';
-import 'i_match_control.dart';
+import '../outcome.dart';
 import 'i_match_state.dart';
 import 'playing_state.dart';
 
 /// The match was lost; only an undo can bring it back.
 ///
-/// State pattern: a concrete state. A successful undo returns to
-/// [PlayingState].
+/// State pattern: a concrete state. [allowsUndo] is true and [afterUndo]
+/// returns to `PlayingState`.
 final class GameOverState<TMove extends Object> implements IMatchState<TMove> {
-  /// Creates the state acting through [control].
-  GameOverState(this._control);
-
-  final IMatchControl<TMove> _control;
+  /// Creates the state.
+  const GameOverState();
 
   @override
   String get name => 'game over';
 
   @override
-  IMatchState<TMove> start() => _reject('the match is over');
+  String get refusalReason => 'the match is over';
 
   @override
-  IMatchState<TMove> play(TMove move) => _reject('the match is over');
+  bool get allowsUndo => true;
 
   @override
-  IMatchState<TMove> pause() => _reject('the match is over');
+  IMatchState<TMove> start() => this;
 
   @override
-  IMatchState<TMove> resume() => _reject('the match is over');
+  IMatchState<TMove>? beginTurn() => null;
 
   @override
-  IMatchState<TMove> undo() => _control.undoMove()
-      ? PlayingState<TMove>(_control)
-      : _reject('there is nothing to undo');
+  IMatchState<TMove> endTurn(Outcome outcome) => this;
 
   @override
-  IMatchState<TMove> redo() => _reject('the match is over');
+  IMatchState<TMove> pause() => this;
 
-  IMatchState<TMove> _reject(String reason) {
-    _control.announce(MoveRejected(reason));
-    return this;
-  }
+  @override
+  IMatchState<TMove> resume() => this;
+
+  @override
+  IMatchState<TMove> afterUndo() => PlayingState<TMove>();
 }

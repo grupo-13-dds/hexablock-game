@@ -1,5 +1,4 @@
-import '../../board/i_board_builder.dart';
-import '../../board/shape_board_builder.dart';
+import '../../board/hex_board.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/decorators/bonus_multiplier_decorator.dart';
 import '../../engine/i_game_rules.dart';
@@ -20,11 +19,11 @@ import 'lines_scoring.dart';
 import 'lines_state.dart';
 import 'place_piece.dart';
 
-/// Produces every part of a Hexa Lines game: board builder, piece source,
-/// scoring policy, rules, initial state and progress model.
+/// Produces every part of a Hexa Lines game: piece source, scoring policy,
+/// rules, initial state (with its board) and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Lines family.
-/// Builder pattern: hands out the board builder. Decorator pattern: wraps the
+/// Decorator pattern: wraps the
 /// rules in the streak multiplier.
 final class LinesFactory
     implements
@@ -36,11 +35,6 @@ final class LinesFactory
 
   @override
   GameId get gameId => const GameId('lines');
-
-  @override
-  IBoardBuilder<Color> createBoardBuilder() =>
-      ShapeBoardBuilder<Color>()
-        ..withShape(ShapeOutlines.hexagon(_config.radius));
 
   @override
   IPieceSource<Piece<Color>> createPieceSource() =>
@@ -62,7 +56,7 @@ final class LinesFactory
     final random = SeededRandom(seed);
     final source = createPieceSource();
     return LinesState(
-      board: createBoardBuilder().build(),
+      board: HexBoard<Color>(ShapeOutlines.hexagon(_config.radius)),
       tray: [for (var i = 0; i < _config.traySize; i++) source.next(random)],
       random: random,
     );

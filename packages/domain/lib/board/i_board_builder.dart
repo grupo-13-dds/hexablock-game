@@ -5,8 +5,8 @@ import 'hex_board.dart';
 
 /// Assembles a [HexBoard] step by step.
 ///
-/// Builder pattern: the builder. Each variant picks how its board is made
-/// (from a shape, from a text layout, later from a file) without the engine
+/// Builder pattern: the builder. A board made from a fixed text layout
+/// (and later from files, in adapters) goes through it without the engine
 /// knowing.
 abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
   /// Sets the outline of the board.

@@ -1,5 +1,4 @@
-import '../../board/i_board_builder.dart';
-import '../../board/shape_board_builder.dart';
+import '../../board/hex_board.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/i_game_rules.dart';
 import '../../geometry/shape_outlines.dart';
@@ -21,8 +20,8 @@ import 'slide_move.dart';
 /// Builds the family of objects that make up one Hexa Merge game.
 ///
 /// Abstract Factory pattern: a concrete factory. It picks the variant's piece
-/// source, scoring policy (Strategy), rules and progress model, and hands out
-/// a board builder (Builder pattern).
+/// source, scoring policy (Strategy), rules and progress model, and creates
+/// the board of the initial state.
 final class MergeFactory
     implements
         IGameVariantFactory<
@@ -39,12 +38,6 @@ final class MergeFactory
 
   @override
   GameId get gameId => const GameId('merge');
-
-  @override
-  IBoardBuilder<MergeTile> createBoardBuilder() =>
-      ShapeBoardBuilder<MergeTile>().withShape(
-        ShapeOutlines.hexagon(_config.radius),
-      );
 
   @override
   IPieceSource<MergeTile> createPieceSource() =>
@@ -64,7 +57,7 @@ final class MergeFactory
 
   @override
   MergeState<MergeTile> createInitialState(int seed) {
-    final board = createBoardBuilder().build();
+    final board = HexBoard<MergeTile>(ShapeOutlines.hexagon(_config.radius));
     final random = SeededRandom(seed);
     final pieces = createPieceSource();
     for (var i = 0; i < _config.initialTiles; i++) {

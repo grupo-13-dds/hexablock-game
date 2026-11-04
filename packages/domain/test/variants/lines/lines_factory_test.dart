@@ -3,6 +3,7 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -29,6 +30,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
   final engine = GameEngine<Color, PlacePiece, LinesState>(
     factory.createRules(),
     initial,
+    initial: const MenuState<PlacePiece>(),
     history: factory.createHistory(),
   )..subscribe(recorder);
   engine.start();

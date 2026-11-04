@@ -1,40 +1,45 @@
-import '../events/move_rejected.dart';
-import 'i_match_control.dart';
+import '../outcome.dart';
+import 'game_over_state.dart';
 import 'i_match_state.dart';
+import 'playing_state.dart';
+import 'victory_state.dart';
 
 /// The rules are running a turn; nothing else can be done meanwhile.
 ///
-/// State pattern: a concrete state. It rejects every action, so nothing can
-/// re-enter the turn while the rules run (play and redo both pass through it).
+/// State pattern: a concrete state. [endTurn] lands on the state the outcome
+/// calls for; every other action is refused, so nothing re-enters the turn.
 final class ResolvingState<TMove extends Object> implements IMatchState<TMove> {
-  /// Creates the state acting through [control].
-  ResolvingState(this._control);
-
-  final IMatchControl<TMove> _control;
+  /// Creates the state.
+  const ResolvingState();
 
   @override
   String get name => 'resolving';
 
   @override
-  IMatchState<TMove> start() => _reject();
+  String get refusalReason => 'a turn is being resolved';
 
   @override
-  IMatchState<TMove> play(TMove move) => _reject();
+  bool get allowsUndo => false;
 
   @override
-  IMatchState<TMove> pause() => _reject();
+  IMatchState<TMove> start() => this;
 
   @override
-  IMatchState<TMove> resume() => _reject();
+  IMatchState<TMove>? beginTurn() => null;
 
   @override
-  IMatchState<TMove> undo() => _reject();
+  IMatchState<TMove> endTurn(Outcome outcome) => switch (outcome) {
+    Outcome.playing => PlayingState<TMove>(),
+    Outcome.won => VictoryState<TMove>(),
+    Outcome.lost => GameOverState<TMove>(),
+  };
 
   @override
-  IMatchState<TMove> redo() => _reject();
+  IMatchState<TMove> pause() => this;
 
-  IMatchState<TMove> _reject() {
-    _control.announce(const MoveRejected('a turn is being resolved'));
-    return this;
-  }
+  @override
+  IMatchState<TMove> resume() => this;
+
+  @override
+  IMatchState<TMove> afterUndo() => this;
 }

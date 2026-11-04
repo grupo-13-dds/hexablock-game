@@ -223,6 +223,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** Claude offered to add three smaller focused diagrams next to the complete one. The member chose to keep only the complete diagram.
 - **Lessons or limitations:** (draft) With about 150 relationships, Mermaid's automatic layout routes long edges across the whole canvas, so the SVG has to be read zoomed in. Bounds aren't drawn (a Mermaid limit accepted in D-21); baseline section 4.9 lists them.
 
+### 20. States that only decide, and fewer builders (2026-11-04, César Sánchez)
+
+- **Task:** Rework the State pattern so the states only decide transitions and the engine never names a concrete state. Remove the builder that did nothing for Lines and Merge, and rename the text-layout builder.
+- **Tool:** Claude Code, `claude-opus-5-5` (the design discussion, decisions D-40 and D-41, the diagram update), and a Claude Code subagent on `claude-sonnet-5-5` (the code).
+- **Prompt:** "I fail to see why IMatchControl exists, a state never calls the inside of it's parent object, quite the opposite, the engine would call the state's", then, on Claude's first sketch, "The engine cannot be the one inserting it's own's states", then "Yes on 1, layoutboardbuilder can be name FixedBoardBuilder or FileBoardBuilder, adn yes on 3".
+- **Result:**
+  - **States:** `IMatchState` is now a pure decision interface (`start`, `beginTurn`, `endTurn`, `pause`, `resume`, `afterUndo`, `allowsUndo`, `refusalReason`), and the six states hold no engine reference.
+  - **Engine:** `GameEngine` runs the rules, the history and the clock. It stores whatever state each transition returns and receives its first state from outside. A test reads `game_engine.dart` and confirms it names no concrete state.
+  - **Removed:** `IMatchControl` and the engine's private control class. D-39's guarantees still hold: the state is stored before events go out, nested calls from listeners are refused, and a throwing listener leaves the engine consistent.
+  - **Builders:** `ShapeBoardBuilder` and the factories' `createBoardBuilder` are gone, and the factories create the board directly. `LayoutBoardBuilder` is now `FixedBoardBuilder`.
+  - **Diagram:** the class diagram was updated to match.
+
+  262 tests pass.
+- **Team changes:** The member rejected the original design, in which the states called back into the engine, and then rejected Claude's first proposal, in which the engine created a state itself. The member also found that `ShapeBoardBuilder` had no real use, and chose the name `FixedBoardBuilder`.
+- **Lessons or limitations:** Claude's earlier answers defended `IMatchControl` and `ShapeBoardBuilder` instead of questioning them. Each had a reasonable-sounding purpose, but neither did anything the simpler design couldn't do. Removing them shrank the code. Until Fit and Sort add level builders, `IBoardBuilder` has a single implementation.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -252,6 +268,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 11 | An engine where redo ran outside `ResolvingState`, a rejected redo published two rejections and kept playing after time was up, a throwing listener left a won match in playing, and a listener replaying on every rejection recursed without end | gentle-ai's reliability review of the engine commit (the recursion had been noted by the core writer) | Engine switches state before publishing, `landOn` callback in `IMatchControl` (D-39, entry 16) |
 | 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
 | 15 | A `LayoutBoardBuilder.withShape` that silently dropped cells outside a new outline, including cells placed by hand | gentle-ai's reliability review of the fix commits | Cells are kept and `build()` throws (entry 18) |
+| 11, 12 | A State design whose states called back into the engine through `IMatchControl`, and a `ShapeBoardBuilder` that added nothing over creating the board directly; Claude defended both when first asked | The member questioned both, and rejected Claude's next sketch because the engine created a state itself | States only decide; `IMatchControl` and `ShapeBoardBuilder` removed (D-40, D-41, entry 20) |
 
 ### Team reflection
 

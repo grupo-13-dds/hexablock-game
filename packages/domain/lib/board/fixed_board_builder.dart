@@ -6,17 +6,17 @@ import '../geometry/i_hex_shape_component.dart';
 import 'hex_board.dart';
 import 'i_board_builder.dart';
 
-/// Builds a board from a text layout.
+/// Builds a board fixed in a text layout.
 ///
 /// Builder pattern: a concrete builder. The layout has one line per row `r`
 /// and whitespace-separated tokens per column `q`. A token `-` is outside the
 /// board, `.` is an empty cell and any other token is converted into a cell by
 /// the injected function. Blank lines are ignored and each line is trimmed.
 /// Reading a layout from a file belongs to the adapters, not the domain.
-final class LayoutBoardBuilder<TCell extends IClonable<TCell>>
+final class FixedBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
   /// Creates a builder that turns layout tokens into cells with [parseCell].
-  LayoutBoardBuilder(this._parseCell);
+  FixedBoardBuilder(this._parseCell);
 
   final TCell Function(String token) _parseCell;
   IHexShapeComponent? _outline;
@@ -25,7 +25,7 @@ final class LayoutBoardBuilder<TCell extends IClonable<TCell>>
   /// Reads [layout]: its non-hole tokens become the outline and its cell
   /// tokens the placed cells. Calling it again replaces the outline and the
   /// placed cells with the new layout's, so nothing of an earlier layout stays.
-  LayoutBoardBuilder<TCell> fromLayout(String layout) {
+  FixedBoardBuilder<TCell> fromLayout(String layout) {
     _placed.clear();
     final shape = <HexCell>[];
     var r = 0;
@@ -49,13 +49,13 @@ final class LayoutBoardBuilder<TCell extends IClonable<TCell>>
   /// Replaces the outline, whatever the layout set. Placed cells are kept, so
   /// a cell outside the new outline makes [build] throw instead of vanishing.
   @override
-  LayoutBoardBuilder<TCell> withShape(IHexShapeComponent outline) {
+  FixedBoardBuilder<TCell> withShape(IHexShapeComponent outline) {
     _outline = outline;
     return this;
   }
 
   @override
-  LayoutBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
+  FixedBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
     _placed[coord] = cell;
     return this;
   }

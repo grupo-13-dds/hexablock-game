@@ -1,39 +1,37 @@
-import '../events/move_rejected.dart';
-import 'i_match_control.dart';
+import '../outcome.dart';
 import 'i_match_state.dart';
 
 /// The match was won; nothing more can be done.
 ///
-/// State pattern: a concrete state that rejects every action.
+/// State pattern: a concrete state that refuses every action.
 final class VictoryState<TMove extends Object> implements IMatchState<TMove> {
-  /// Creates the state acting through [control].
-  VictoryState(this._control);
-
-  final IMatchControl<TMove> _control;
+  /// Creates the state.
+  const VictoryState();
 
   @override
   String get name => 'victory';
 
   @override
-  IMatchState<TMove> start() => _reject();
+  String get refusalReason => 'the match is over';
 
   @override
-  IMatchState<TMove> play(TMove move) => _reject();
+  bool get allowsUndo => false;
 
   @override
-  IMatchState<TMove> pause() => _reject();
+  IMatchState<TMove> start() => this;
 
   @override
-  IMatchState<TMove> resume() => _reject();
+  IMatchState<TMove>? beginTurn() => null;
 
   @override
-  IMatchState<TMove> undo() => _reject();
+  IMatchState<TMove> endTurn(Outcome outcome) => this;
 
   @override
-  IMatchState<TMove> redo() => _reject();
+  IMatchState<TMove> pause() => this;
 
-  IMatchState<TMove> _reject() {
-    _control.announce(const MoveRejected('the match is over'));
-    return this;
-  }
+  @override
+  IMatchState<TMove> resume() => this;
+
+  @override
+  IMatchState<TMove> afterUndo() => this;
 }

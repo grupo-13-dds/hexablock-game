@@ -4,6 +4,7 @@ import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -54,8 +55,12 @@ _Engine _engineWith(
 }) {
   final state = factory.createInitialState(seed);
   tiles.forEach((coord, value) => state.board.place(coord, MergeTile(value)));
-  return _Engine(factory.createRules(), state, history: factory.createHistory())
-    ..start();
+  return _Engine(
+    factory.createRules(),
+    state,
+    initial: const MenuState<SlideMove>(),
+    history: factory.createHistory(),
+  )..start();
 }
 
 void main() {

@@ -3,6 +3,7 @@ import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/decorators/timed_rules_decorator.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
@@ -125,6 +126,7 @@ void main() {
             const Duration(seconds: 10),
           ),
           FakeState(),
+          initial: const MenuState<int>(),
           timer: timer,
         )..start();
         clock.time = const Duration(seconds: 12);

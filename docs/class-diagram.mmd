@@ -88,9 +88,8 @@ classDiagram
       +place(HexCoord c, TCell cell) IBoardBuilder
       +build() HexBoard
     }
-    class ShapeBoardBuilder~TCell~
-    class LayoutBoardBuilder~TCell~ {
-      +fromLayout(String layout) LayoutBoardBuilder
+    class FixedBoardBuilder~TCell~ {
+      +fromLayout(String layout) FixedBoardBuilder
     }
   }
 
@@ -141,20 +140,15 @@ classDiagram
   namespace engine_states {
     class IMatchState~TMove~ {
       <<interface>>
+      +name String
+      +refusalReason String
+      +allowsUndo bool
       +start() IMatchState
-      +play(TMove m) IMatchState
+      +beginTurn() IMatchState
+      +endTurn(Outcome o) IMatchState
       +pause() IMatchState
       +resume() IMatchState
-      +undo() IMatchState
-      +redo() IMatchState
-    }
-    class IMatchControl~TMove~ {
-      <<interface>>
-      +playMove(TMove m, landOn) IMatchState
-      +redoMove(landOn) IMatchState
-      +undoMove() bool
-      +transition(IMatchState next) void
-      +announce(IDomainEvent e) void
+      +afterUndo() IMatchState
     }
     class MenuState~TMove~
     class PlayingState~TMove~
@@ -246,7 +240,6 @@ classDiagram
     class IGameVariantFactory~TCell,TMove,TPiece,TState~ {
       <<interface>>
       +gameId GameId
-      +createBoardBuilder() IBoardBuilder
       +createPieceSource() IPieceSource
       +createScoringPolicy() IScoringPolicy
       +createRules() IGameRules
@@ -310,8 +303,7 @@ classDiagram
   IHexIterator <|.. AxisLineIterator
   IHexIterator <|.. RingIterator
   AxisLineIterator --> HexAxis : axes
-  IBoardBuilder <|.. ShapeBoardBuilder
-  IBoardBuilder <|.. LayoutBoardBuilder
+  IBoardBuilder <|.. FixedBoardBuilder
   IBoardBuilder ..> HexBoard : builds
 
   %% engine
@@ -338,7 +330,8 @@ classDiagram
   IMatchState <|.. PausedState
   IMatchState <|.. VictoryState
   IMatchState <|.. GameOverState
-  PlayingState --> IMatchControl : control
+  GameEngine ..> IMatchState : asks for every transition
+  ResolvingState ..> Outcome : endTurn
 
   %% engine: Command and Memento
   ICommand <|.. MoveCommand
@@ -379,7 +372,6 @@ classDiagram
   IProgressModel ..> Progress : records
   IProgressModel ..> GameResult : reads
   IGameVariantFactory --> GameId : gameId
-  IGameVariantFactory ..> IBoardBuilder : creates
   IGameVariantFactory ..> IPieceSource : creates
   IGameVariantFactory ..> IScoringPolicy : creates
   IGameVariantFactory ..> IGameRules : creates
@@ -424,7 +416,7 @@ classDiagram
   note for IBoardBuilder "Builder"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
-  note for IMatchState "State"
+  note for IMatchState "State: the states only decide transitions; the engine names no concrete state (D-40)"
   note for MoveCommand "Command + Memento"
   note for GameRulesDecorator "Decorator"
   note for IGameRules "Strategy"

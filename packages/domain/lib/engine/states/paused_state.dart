@@ -1,45 +1,38 @@
-import '../events/match_resumed.dart';
-import '../events/move_rejected.dart';
-import 'i_match_control.dart';
+import '../outcome.dart';
 import 'i_match_state.dart';
 import 'playing_state.dart';
 
 /// The match is paused and its clock stopped.
 ///
-/// State pattern: a concrete state. Only [resume] does anything here.
+/// State pattern: a concrete state. Only [resume] leads anywhere.
 final class PausedState<TMove extends Object> implements IMatchState<TMove> {
-  /// Creates the state acting through [control].
-  PausedState(this._control);
-
-  final IMatchControl<TMove> _control;
+  /// Creates the state.
+  const PausedState();
 
   @override
   String get name => 'paused';
 
   @override
-  IMatchState<TMove> start() => _reject();
+  String get refusalReason => 'the match is paused';
 
   @override
-  IMatchState<TMove> play(TMove move) => _reject();
+  bool get allowsUndo => false;
 
   @override
-  IMatchState<TMove> pause() => _reject();
+  IMatchState<TMove> start() => this;
 
   @override
-  IMatchState<TMove> resume() {
-    _control.resumeClock();
-    _control.announce(const MatchResumed());
-    return PlayingState<TMove>(_control);
-  }
+  IMatchState<TMove>? beginTurn() => null;
 
   @override
-  IMatchState<TMove> undo() => _reject();
+  IMatchState<TMove> endTurn(Outcome outcome) => this;
 
   @override
-  IMatchState<TMove> redo() => _reject();
+  IMatchState<TMove> pause() => this;
 
-  IMatchState<TMove> _reject() {
-    _control.announce(const MoveRejected('the match is paused'));
-    return this;
-  }
+  @override
+  IMatchState<TMove> resume() => PlayingState<TMove>();
+
+  @override
+  IMatchState<TMove> afterUndo() => this;
 }

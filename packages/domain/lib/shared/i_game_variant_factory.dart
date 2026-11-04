@@ -1,5 +1,4 @@
 import '../contracts/i_clonable.dart';
-import '../board/i_board_builder.dart';
 import '../engine/commands/command_history.dart';
 import '../engine/i_game_rules.dart';
 import '../engine/i_game_state.dart';
@@ -22,9 +21,6 @@ abstract interface class IGameVariantFactory<
 > {
   /// The identifier of the variant.
   GameId get gameId;
-
-  /// A builder for the board of this variant.
-  IBoardBuilder<TCell> createBoardBuilder();
 
   /// The source of the pieces of this variant.
   IPieceSource<TPiece> createPieceSource();

@@ -4,6 +4,7 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -15,6 +16,7 @@ GameEngine<FakeCell, int, FakeState> _engine({
 }) => GameEngine<FakeCell, int, FakeState>(
   FakeRules(),
   state ?? FakeState(),
+  initial: const MenuState<int>(),
   history: history,
   timer: timer,
 );
@@ -258,6 +260,7 @@ void main() {
             const Duration(seconds: 10),
           ),
           FakeState(),
+          initial: const MenuState<int>(),
           history: CommandHistory(),
           timer: timer,
         )..start();
@@ -291,6 +294,7 @@ void main() {
           const Duration(seconds: 10),
         ),
         FakeState(),
+        initial: const MenuState<int>(),
         timer: timer,
       )..start();
       final listener = RecordingListener();
