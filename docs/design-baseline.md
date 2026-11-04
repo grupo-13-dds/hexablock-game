@@ -104,10 +104,10 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Not started |
+| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 86 domain classes; other layers not built yet) |
 | DIA-02 | Layer diagram (same deliverable as ARC-06) | Not started |
 | DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Not started |
-| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Not started (Mermaid, D-21) |
+| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Partial (class diagram source and SVG in `/docs`; layer and extensibility diagrams and README embedding pending) |
 
 ### 3.8 App features (§5.1)
 

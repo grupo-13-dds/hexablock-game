@@ -214,6 +214,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) A fix that makes one case convenient (dropping cells so that the board builds) can silently lose data in another case; failing loudly was the safer rule.
 
+### 19. Class diagram of the domain layer (2026-11-04, César Sánchez)
+
+- **Task:** Produce the class diagram §4.1 asks for, drawn from the code.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `hexa-diagrams` skill and mermaid-cli 12.0.0 for the export.
+- **Prompt:** "give me the class diagram"
+- **Result:** `docs/class-diagram.mmd` and `docs/class-diagram.svg`. They show all 86 public types of `packages/domain`, one namespace per folder, with generics in the class names and how Lines and Merge instantiate them. They use every relationship kind: inheritance, implementation, association, aggregation, composition and dependency. Pattern roles are in notes, and a legend note marks the domain-layer color. A script checked that every class in the code appears in the diagram and that every class in the diagram exists in the code: the only missing class, `GameId`, was added.
+- **Team changes:** Claude offered to add three smaller focused diagrams next to the complete one. The member chose to keep only the complete diagram.
+- **Lessons or limitations:** (draft) With about 150 relationships, Mermaid's automatic layout routes long edges across the whole canvas, so the SVG has to be read zoomed in. Bounds aren't drawn (a Mermaid limit accepted in D-21); baseline section 4.9 lists them.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
