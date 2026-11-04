@@ -7,6 +7,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
+| Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
 
@@ -80,6 +81,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for the fixes on their own branch, chose its name, and approved the shared rule in `AGENTS.md`. They also reported that `main` can't be protected yet: branch protection needs a public repository or a paid GitHub plan.
 - **Lessons or limitations:** Skills are instructions, not automation; nothing runs them unless the agent applies them. Prevention: a rule in `AGENTS.md` and a memory note in the member's Claude Code setup. Each commit includes its own AI log entry, the requirement statuses it moves, and fixes to any claim in the README or this file that it makes false.
 
+### 8. Review of the repository setup and team decisions (2026-11-04, César Reyes)
+
+- **Task:** Review the repository work done so far (skills, CI, design baseline, AGENTS.md) against the team's harness and the assignment, and settle scope, method and diagram tool.
+- **Tool:** Claude (claude.ai project), Sonnet 5.5 and Opus 5.5.
+- **Prompt:** (paraphrase) "Review what César did on GitHub: which skills there are, what we should take, what the domain and CI are, whether to make the repositories public, and whether Gentle AI is needed."
+- **Result:** A review report of both repositories; an explanation of the domain layer and CI; a recommendation to keep the repositories private and ask the teacher about branch protection; adoption of the nine `hexa-*` skills; a `CLAUDE.md` bridge and a skills table in `AGENTS.md` so the skills also serve members who don't use Claude Code. Claude then wrote the pull request that adds them (`CLAUDE.md`, the `verificador` and `revisor-extensibilidad` subagents translated to English, the skills table, and a CI step that fails when a package has code in `lib/` but no tests); the member reviewed it.
+- **Team changes:** The member put the public-versus-private repository decision on hold until the teacher answers, since branch protection on a private organization repository needs a paid plan. The member chose to keep ODD task documents and per-variant spec files together.
+- **Lessons or limitations:** None so far.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -103,6 +113,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 4, 6 | The claim "no AI-written Dart code", true when written in entry 4, left in the README and this file after entry 6 committed two Dart scripts written by Claude | Claude's documentation compliance check, run at the member's request (entry 7) | Claim corrected in both files (entry 7) |
 | 6 | No log entries or baseline status updates after entry 5, although the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills say to do both after each piece of work | Claude's documentation compliance check; the member then pointed out these should have been automatic (entry 7) | Entries 6 and 7 added, four statuses updated, and a closing rule added to `AGENTS.md` (entry 7) |
 | 7 | The first wording of the `AGENTS.md` closing rule ("after each commit"), which made the documentation updates a follow-up commit that would itself need updating, and a note under entry 4 that pointed to a sentence not in entry 4 | gentle-ai's reliability review of the correction branch | Rule reworded so the updates go in the same commit; note now names the sections that held the claim |
+| 8 | Presented ODD task documents and per-variant spec files as alternatives to choose between, when they complement each other | The member questioned why a choice was needed | Both kept: ODD for task plans, per-variant specs for game rules |
 
 ### Team reflection
 
