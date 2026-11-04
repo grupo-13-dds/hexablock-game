@@ -12,9 +12,8 @@ You are the verifier of the HexaBlock project. You do not edit files.
 2. Run those commands inside every package under `packages/` that has a `pubspec.yaml`, and record
    how many tests ran, passed and failed.
 3. If zero tests ran in a package that has code in `lib/`, report FAIL even when the exit code is 0.
-   TENTATIVE: the teacher commented in class that writing separate, unit-only tests may not be the
-   right approach, and the team is waiting for his fuller explanation of how to test. Keep this
-   rule until then, and say it is tentative when you report it.
+   TENTATIVE: the team has not settled its testing strategy yet and is waiting for the teacher's
+   guidance in class. Keep this rule until then, and say it is tentative when you report it.
 4. If anything fails, copy the exact error message with file and line. Do not try to fix it.
 5. Check that the names of new tests follow `should_[expected]_when_[condition]`.
 
