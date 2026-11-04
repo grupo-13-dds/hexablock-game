@@ -16,19 +16,18 @@ final class MergeConfig<TTile extends IMergeable<TTile>> {
   });
 
   /// The configuration of the assignment's game: radius 2, target 2048.
+  ///
+  /// A null [target] or [spawnWeights] gets the defaults.
   static MergeConfig<MergeTile> standard({
     int radius = 2,
-    MergeTile target = const MergeTile(2048),
+    MergeTile? target,
     // TENTATIVE (OPEN-12): team to confirm the 9:1 odds of a 2 over a 4.
-    List<(MergeTile, int)> spawnWeights = const [
-      (MergeTile(2), 9),
-      (MergeTile(4), 1),
-    ],
+    List<(MergeTile, int)>? spawnWeights,
     // TENTATIVE (OPEN-12): team to confirm the number of starting tiles.
     int initialTiles = 2,
   }) => MergeConfig<MergeTile>(
-    target: target,
-    spawnWeights: spawnWeights,
+    target: target ?? MergeTile(2048),
+    spawnWeights: spawnWeights ?? [(MergeTile(2), 9), (MergeTile(4), 1)],
     radius: radius,
     initialTiles: initialTiles,
   );

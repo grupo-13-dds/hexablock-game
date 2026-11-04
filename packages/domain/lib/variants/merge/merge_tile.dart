@@ -7,11 +7,17 @@ import '../../contracts/i_mergeable.dart';
 /// variant (D-37).
 final class MergeTile implements IMergeable<MergeTile> {
   /// Creates the tile that shows [value], a power of two of at least 2.
-  const MergeTile(this.value)
-    : assert(
-        value >= 2 && (value & (value - 1)) == 0,
+  ///
+  /// Throws [ArgumentError] when [value] is not a power of two of at least 2.
+  MergeTile(this.value) {
+    if (value < 2 || (value & (value - 1)) != 0) {
+      throw ArgumentError.value(
+        value,
+        'value',
         'a tile is a power of two of at least 2',
       );
+    }
+  }
 
   /// The number on the tile.
   final int value;
@@ -24,7 +30,12 @@ final class MergeTile implements IMergeable<MergeTile> {
   bool canMergeWith(MergeTile other) => value == other.value;
 
   @override
-  MergeTile mergeWith(MergeTile other) => MergeTile(value * 2);
+  MergeTile mergeWith(MergeTile other) {
+    if (!canMergeWith(other)) {
+      throw ArgumentError.value(other, 'other', 'cannot merge with $this');
+    }
+    return MergeTile(value * 2);
+  }
 
   @override
   bool operator ==(Object other) => other is MergeTile && other.value == value;

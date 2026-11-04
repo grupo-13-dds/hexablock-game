@@ -98,8 +98,16 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   }
 
   bool _fitsSomewhere(LinesState state, Piece<Color> piece) {
-    for (final anchor in state.board.outline.cells) {
-      if (piece.cellsAt(anchor).every(state.board.isEmpty)) return true;
+    // Same predicate as validate: every footprint cell lands on an empty cell.
+    // Any fit covers some empty cell with some footprint cell, so the anchors
+    // to try are an empty cell minus a footprint cell (the anchor itself may
+    // lie outside the outline).
+    final empty = state.board.emptyCoords;
+    for (final offset in piece.footprint.cells) {
+      for (final cell in empty) {
+        final anchor = cell - offset;
+        if (piece.cellsAt(anchor).every(state.board.isEmpty)) return true;
+      }
     }
     return false;
   }

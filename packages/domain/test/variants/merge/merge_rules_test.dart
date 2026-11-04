@@ -3,6 +3,7 @@ import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:domain/variants/merge/tile_spawned.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/tiles_merged.dart';
 import 'package:test/test.dart';
 
@@ -70,6 +71,22 @@ void main() {
       // Assert
       expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
       expect(result.state.board[const HexCoord(1, 0)], isNull);
+    });
+
+    test('should_report_the_edge_cell_and_value_when_tiles_merge', () {
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      expect(merged.produced, [(const HexCoord(2, 0), MergeTile(4))]);
     });
 
     test('should_merge_only_the_leading_pair_when_three_equal_tiles_slide', () {

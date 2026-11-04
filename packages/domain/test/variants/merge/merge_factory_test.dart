@@ -42,7 +42,7 @@ MergeFactory _factory({
   MergeConfig.standard(
     radius: radius,
     target: MergeTile(target),
-    spawnWeights: const [(MergeTile(2), 1)],
+    spawnWeights: [(MergeTile(2), 1)],
     initialTiles: initialTiles,
   ),
 );
@@ -186,9 +186,9 @@ void main() {
         const HexCoord(0, 1): 8,
       });
       expect(afterFifth.score, 56);
-      expect(afterFifth.board[const HexCoord(1, 0)], const MergeTile(16));
-      expect(afterFifth.board[const HexCoord(0, 1)], const MergeTile(16));
-      expect(afterFifth.board[const HexCoord(0, 0)], const MergeTile(2));
+      expect(afterFifth.board[const HexCoord(1, 0)], MergeTile(16));
+      expect(afterFifth.board[const HexCoord(0, 1)], MergeTile(16));
+      expect(afterFifth.board[const HexCoord(0, 0)], MergeTile(2));
       expect(engine.matchState, isA<VictoryState<SlideMove>>());
       expect(recorder.events.last, isA<MatchWon>());
     });
@@ -251,14 +251,17 @@ void main() {
     test('should_fail_the_second_undo_when_the_history_holds_one_move', () {
       // Arrange
       final engine = _engineWith(MergeFactory(), {HexCoord.origin: 2}, seed: 5);
-      engine.play(_right);
-      engine.play(const SlideMove(HexCoord(-1, 0)));
-      engine.undo();
+      final first = engine.play(_right);
+      final second = engine.play(SlideMove(const HexCoord(-1, 0)));
+      final undone = engine.undo();
 
       // Act
       final undoneAgain = engine.undo();
 
       // Assert
+      expect(first, isTrue);
+      expect(second, isTrue);
+      expect(undone, isTrue);
       expect(undoneAgain, isFalse);
     });
 
@@ -290,7 +293,7 @@ void main() {
       engine.play(_right);
 
       // Assert: the 8 sits at the edge (1,0) and scores 8
-      expect(engine.state.board[const HexCoord(1, 0)], const MergeTile(8));
+      expect(engine.state.board[const HexCoord(1, 0)], MergeTile(8));
       expect(engine.state.score, 8);
       expect(engine.matchState, isA<VictoryState<SlideMove>>());
       expect(recorder.events.whereType<MatchWon>().single.score, 8);
@@ -317,8 +320,8 @@ void main() {
 
       // Assert
       expect(engine.state.board.cellCount, 7);
-      expect(engine.state.board[const HexCoord(-1, 0)], const MergeTile(2));
-      expect(engine.state.board[HexCoord.origin], const MergeTile(8));
+      expect(engine.state.board[const HexCoord(-1, 0)], MergeTile(2));
+      expect(engine.state.board[HexCoord.origin], MergeTile(8));
       expect(engine.matchState, isA<GameOverState<SlideMove>>());
       expect(recorder.events.last, isA<MatchLost>());
     });

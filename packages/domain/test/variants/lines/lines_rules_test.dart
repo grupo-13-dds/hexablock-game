@@ -1,6 +1,8 @@
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/outcome.dart';
+import 'package:domain/geometry/hex_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
@@ -260,6 +262,24 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
+      expect(outcome, Outcome.playing);
+    });
+
+    test('should_be_playing_when_only_an_off_outline_anchor_fits', () {
+      // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
+      // on a radius-1 board every fitting anchor lies outside the outline.
+      const farPiece = Piece<Color>(HexCell(HexCoord(3, 0)), Color.blue);
+      final state = stateWith(radius: 1, tray: [farPiece]);
+
+      // Act
+      final validation = rules.validate(
+        state,
+        const PlacePiece(0, HexCoord(-3, 0)),
+      );
+      final outcome = rules.evaluate(state);
+
+      // Assert: validate accepts that anchor, so the match isn't lost.
+      expect(validation.isAccepted, isTrue);
       expect(outcome, Outcome.playing);
     });
 

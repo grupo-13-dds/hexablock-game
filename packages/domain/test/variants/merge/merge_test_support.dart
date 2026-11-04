@@ -26,7 +26,7 @@ MergeState<MergeTile> stateOf(
 MergeRules<MergeTile> rulesWithTarget([int target = 2048]) =>
     MergeRules<MergeTile>(
       MergeConfig.standard(target: MergeTile(target)),
-      WeightedPieceSource<MergeTile>([(const MergeTile(2), 1)]),
+      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
     );
 

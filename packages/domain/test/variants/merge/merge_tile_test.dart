@@ -5,10 +5,10 @@ void main() {
   group('MergeTile', () {
     test('should_merge_when_the_values_are_equal', () {
       // Arrange
-      const tile = MergeTile(4);
+      final tile = MergeTile(4);
 
       // Act
-      final canMerge = tile.canMergeWith(const MergeTile(4));
+      final canMerge = tile.canMergeWith(MergeTile(4));
 
       // Assert
       expect(canMerge, isTrue);
@@ -16,10 +16,10 @@ void main() {
 
     test('should_not_merge_when_the_values_differ', () {
       // Arrange
-      const tile = MergeTile(4);
+      final tile = MergeTile(4);
 
       // Act
-      final canMerge = tile.canMergeWith(const MergeTile(8));
+      final canMerge = tile.canMergeWith(MergeTile(8));
 
       // Assert
       expect(canMerge, isFalse);
@@ -27,10 +27,10 @@ void main() {
 
     test('should_double_the_value_when_merged', () {
       // Arrange
-      const tile = MergeTile(8);
+      final tile = MergeTile(8);
 
       // Act
-      final merged = tile.mergeWith(const MergeTile(8));
+      final merged = tile.mergeWith(MergeTile(8));
 
       // Assert
       expect(merged.value, 16);
@@ -38,8 +38,8 @@ void main() {
 
     test('should_be_equal_when_the_values_are_equal', () {
       // Arrange
-      const first = MergeTile(2);
-      const second = MergeTile(2);
+      final first = MergeTile(2);
+      final second = MergeTile(2);
 
       // Act
       final equal = first == second && first.hashCode == second.hashCode;
@@ -50,8 +50,8 @@ void main() {
 
     test('should_be_different_when_the_values_differ', () {
       // Arrange
-      const first = MergeTile(2);
-      const second = MergeTile(4);
+      final first = MergeTile(2);
+      final second = MergeTile(4);
 
       // Act
       final equal = first == second;
@@ -68,7 +68,29 @@ void main() {
       MergeTile build() => MergeTile(value);
 
       // Assert
-      expect(build, throwsA(isA<AssertionError>()));
+      expect(build, throwsA(isA<ArgumentError>()));
+    });
+
+    test('should_reject_the_value_when_it_is_below_two', () {
+      // Arrange
+      const value = 1;
+
+      // Act
+      MergeTile build() => MergeTile(value);
+
+      // Assert
+      expect(build, throwsArgumentError);
+    });
+
+    test('should_throw_when_merging_with_a_different_value', () {
+      // Arrange
+      final tile = MergeTile(4);
+
+      // Act
+      MergeTile merge() => tile.mergeWith(MergeTile(8));
+
+      // Assert
+      expect(merge, throwsArgumentError);
     });
   });
 }

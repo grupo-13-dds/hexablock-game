@@ -16,7 +16,7 @@ void main() {
     test('should_sum_the_values_produced_when_tiles_merged', () {
       // Arrange
       final events = [
-        const TilesMerged<MergeTile>([
+        TilesMerged<MergeTile>([
           (HexCoord(2, 0), MergeTile(4)),
           (HexCoord(1, 1), MergeTile(16)),
         ]),
@@ -32,7 +32,7 @@ void main() {
     test('should_score_zero_when_nothing_merged', () {
       // Arrange
       final events = [
-        const TileSpawned<MergeTile>(HexCoord.origin, MergeTile(2)),
+        TileSpawned<MergeTile>(HexCoord.origin, MergeTile(2)),
         const MoveRejected('nothing moves'),
       ];
 
@@ -46,8 +46,8 @@ void main() {
     test('should_ignore_other_events_when_scoring', () {
       // Arrange
       final events = [
-        const TileSpawned<MergeTile>(HexCoord.origin, MergeTile(4)),
-        const TilesMerged<MergeTile>([(HexCoord(0, 1), MergeTile(8))]),
+        TileSpawned<MergeTile>(HexCoord.origin, MergeTile(4)),
+        TilesMerged<MergeTile>([(HexCoord(0, 1), MergeTile(8))]),
       ];
 
       // Act

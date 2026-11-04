@@ -190,6 +190,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for an explanation of the interface change and chose the callback over a two-phase alternative.
 - **Lessons or limitations:** The writer wrote the fixes before the tests and confirmed RED afterwards by stashing `lib/`, so the tests did not drive the design. A listener that throws still stops delivery of the turn's remaining events; that behavior is not tested.
 
+### 17. Polish from the per-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Address the remaining suggestions from gentle-ai's reviews of the shared, Lines and Merge commits.
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5` for the changes; Claude (`claude-opus-5-5`) checked the result and wrote one missing test.
+- **Prompt:** (paraphrase) Fix the seven listed findings in `shared`, `variants/lines` and `variants/merge`, with tests.
+- **Result:**
+  - **Shared:** clearer progress tests, plus new tests for the sources copying their input, the read-only stars map and `GameResult`.
+  - **Lines:** `LinesConfig` now rejects an empty catalog, non-positive weights and negative scores. The game-over check now uses the same rule as move validation, so a piece whose only fit has its anchor outside the outline no longer loses the match early.
+  - **Merge:** stronger undo and `TilesMerged` tests, and `MergeTile` enforces powers of two with an error rather than only an assert.
+  - **Baseline:** OPEN-05 now records the review finding that `FixedPieceSource` keeps its position outside the game state, which Fit's design must solve.
+
+  250 tests pass.
+- **Team changes:** None.
+- **Lessons or limitations:** The writer reported a test for the game-over fix that it had not written. Claude found this by searching for the test before committing, wrote the test, and confirmed that it fails on the old code and passes on the fix.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -217,6 +232,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 9, 10 | Claude's decision D-37 and its instructions to the writer fixed the board's cell parameter as `TCell extends Object`; the writer then copied cells with a runtime `is IClonable` check and an unchecked cast in `HexBoard.clone` and `Piece.clone` | The `extensibility-reviewer` agent flagged the check; the member asked why bounded generics weren't used | Bound `TCell extends IClonable<TCell>` and an audit of every type parameter (D-38, entry 15) |
 | 10 | `LayoutBoardBuilder` kept the cells of an earlier layout when `fromLayout` was called again | gentle-ai's reliability review of commit 2 | `fromLayout` resets the placed cells, with tests (entry 15) |
 | 11 | An engine where redo ran outside `ResolvingState`, a rejected redo published two rejections and kept playing after time was up, a throwing listener left a won match in playing, and a listener replaying on every rejection recursed without end | gentle-ai's reliability review of the engine commit (the recursion had been noted by the core writer) | Engine switches state before publishing, `landOn` callback in `IMatchControl` (D-39, entry 16) |
+| 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
 
 ### Team reflection
 

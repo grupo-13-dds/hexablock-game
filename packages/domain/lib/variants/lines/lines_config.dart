@@ -30,6 +30,33 @@ final class LinesConfig {
     if (traySize < 1) {
       throw ArgumentError.value(traySize, 'traySize', 'must be at least 1');
     }
+    if (this.catalog.isEmpty) {
+      throw ArgumentError.value(catalog, 'catalog', 'must not be empty');
+    }
+    if (this.catalog.any((entry) => entry.$2 <= 0)) {
+      throw ArgumentError.value(catalog, 'catalog', 'weights must be positive');
+    }
+    if (pointsPerCell < 0) {
+      throw ArgumentError.value(
+        pointsPerCell,
+        'pointsPerCell',
+        'must not be negative',
+      );
+    }
+    if (pointsPerLine < 0) {
+      throw ArgumentError.value(
+        pointsPerLine,
+        'pointsPerLine',
+        'must not be negative',
+      );
+    }
+    if (streakFactor < 1) {
+      throw ArgumentError.value(
+        streakFactor,
+        'streakFactor',
+        'must be at least 1',
+      );
+    }
   }
 
   /// Board radius; the assignment fixes it at 4 (61 cells).

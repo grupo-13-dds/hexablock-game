@@ -40,6 +40,23 @@ void main() {
   // deterministic whatever the seed. Radius 2 gives 19 cells and rows of 3-5.
   final singles = LinesConfig(radius: 2, catalog: [(single, 1)]);
 
+  group('LinesConfig', () {
+    final invalid = <String, LinesConfig Function()>{
+      'an_empty_catalog': () => LinesConfig(catalog: []),
+      'a_zero_weight': () => LinesConfig(catalog: [(single, 0)]),
+      'a_negative_weight': () => LinesConfig(catalog: [(single, -1)]),
+      'negative_points_per_cell': () => LinesConfig(pointsPerCell: -1),
+      'negative_points_per_line': () => LinesConfig(pointsPerLine: -1),
+      'a_streak_factor_below_one': () => LinesConfig(streakFactor: 0),
+    };
+    invalid.forEach((name, build) {
+      test('should_reject_${name}_when_created', () {
+        // Arrange / Act / Assert
+        expect(build, throwsArgumentError);
+      });
+    });
+  });
+
   group('LinesFactory', () {
     test('should_expose_the_lines_id_and_no_history_when_created', () {
       // Arrange
