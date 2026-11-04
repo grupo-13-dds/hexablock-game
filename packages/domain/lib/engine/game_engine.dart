@@ -7,6 +7,7 @@ import 'events/i_domain_event_listener.dart';
 import 'events/i_domain_event_publisher.dart';
 import 'events/match_lost.dart';
 import 'events/match_won.dart';
+import 'events/move_rejected.dart';
 import 'events/state_restored.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
@@ -15,6 +16,7 @@ import 'outcome.dart';
 import 'states/i_match_control.dart';
 import 'states/i_match_state.dart';
 import 'states/menu_state.dart';
+import 'states/resolving_state.dart';
 import 'turn_result.dart';
 
 /// Runs one match of any variant: it plays moves through the rules, keeps the
@@ -24,6 +26,14 @@ import 'turn_result.dart';
 /// context, which delegates every action to the current [IMatchState]. Command
 /// pattern: the client, which wraps each move in a [MoveCommand]. It depends
 /// only on [IGameRules], so it knows no variant.
+///
+/// While the engine publishes events, any action a listener requests (play,
+/// undo, redo, start, pause, resume) is refused by returning false, without a
+/// new [MoveRejected]: a listener that reacts to a rejection by acting again
+/// cannot start an endless chain. A turn sets the match state from its outcome
+/// before its events go out, so a listener that throws leaves the engine
+/// consistent (the state and the history entry stay) and the exception reaches
+/// the caller of the action.
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -54,6 +64,7 @@ final class GameEngine<
   late final _EngineControl<TCell, TMove, TState> _control;
   late IMatchState<TMove> _matchState;
   bool _lastActionWorked = false;
+  int _publishing = 0;
 
   /// The current state of the game, as a copy: changing it changes nothing.
   TState get state => _state.clone();
@@ -93,14 +104,20 @@ final class GameEngine<
   }
 
   bool _act(IMatchState<TMove> Function() action) {
+    if (_publishing > 0) return false;
     _lastActionWorked = false;
     _matchState = action();
     return _lastActionWorked;
   }
 
   void _publish(IDomainEvent event) {
-    for (final listener in List<IDomainEventListener>.of(_listeners)) {
-      listener.onEvent(event);
+    _publishing++;
+    try {
+      for (final listener in List<IDomainEventListener>.of(_listeners)) {
+        listener.onEvent(event);
+      }
+    } finally {
+      _publishing--;
     }
   }
 
@@ -128,33 +145,64 @@ final class _EngineControl<
 
   final GameEngine<TCell, TMove, TState> _engine;
 
+  TurnResult<TState>? _lastResult;
+
   @override
-  Outcome playMove(TMove move) {
-    final result = _run(move);
-    _engine._announceOutcome(result.outcome);
+  IMatchState<TMove> playMove(
+    TMove move,
+    IMatchState<TMove> Function(Outcome outcome) landOn,
+  ) {
+    final previous = _engine._matchState;
+    _engine._matchState = ResolvingState<TMove>(this);
+    final TurnResult<TState> result;
+    try {
+      result = _run(move);
+    } catch (_) {
+      _engine._matchState = previous;
+      rethrow;
+    }
+    final next = landOn(result.outcome);
+    _engine._matchState = next;
     _engine._lastActionWorked = result.accepted;
-    return result.outcome;
+    result.events.forEach(_engine._publish);
+    _engine._announceOutcome(result.outcome);
+    return next;
   }
 
   @override
   bool undoMove() {
     final worked = _engine._history?.undo() ?? false;
     if (worked) {
-      _engine._publish(const StateRestored(wasUndo: true));
       _engine._lastActionWorked = true;
+      _engine._publish(const StateRestored(wasUndo: true));
     }
     return worked;
   }
 
   @override
-  Outcome? redoMove() {
+  IMatchState<TMove>? redoMove(
+    IMatchState<TMove> Function(Outcome outcome) landOn,
+  ) {
     final history = _engine._history;
-    if (history == null || !history.redo()) return null;
-    _engine._publish(const StateRestored(wasUndo: false));
-    final outcome = _engine._rules.evaluate(_engine._state);
-    _engine._announceOutcome(outcome);
-    _engine._lastActionWorked = true;
-    return outcome;
+    if (history == null || !history.canRedo) return null;
+    final previous = _engine._matchState;
+    _engine._matchState = ResolvingState<TMove>(this);
+    _lastResult = null;
+    final bool worked;
+    try {
+      worked = history.redo();
+    } catch (_) {
+      _engine._matchState = previous;
+      rethrow;
+    }
+    final result = _lastResult!;
+    final next = landOn(result.outcome);
+    _engine._matchState = next;
+    _engine._lastActionWorked = worked;
+    result.events.forEach(_engine._publish);
+    if (worked) _engine._publish(const StateRestored(wasUndo: false));
+    _engine._announceOutcome(result.outcome);
+    return next;
   }
 
   @override
@@ -173,16 +221,12 @@ final class _EngineControl<
   void transition(IMatchState<TMove> next) => _engine._matchState = next;
 
   TurnResult<TState> _run(TMove move) {
-    TurnResult<TState>? last;
     final command = MoveCommand<TCell, TMove, TState>(
       rules: _engine._rules,
       move: move,
       readState: () => _engine._state,
       writeState: (state) => _engine._state = state,
-      onResult: (result) {
-        last = result;
-        result.events.forEach(_engine._publish);
-      },
+      onResult: (result) => _lastResult = result,
     );
     final history = _engine._history;
     if (history != null) {
@@ -190,6 +234,6 @@ final class _EngineControl<
     } else {
       command.execute();
     }
-    return last!;
+    return _lastResult!;
   }
 }

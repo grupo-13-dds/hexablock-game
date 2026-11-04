@@ -5,13 +5,12 @@ import 'game_over_state.dart';
 import 'i_match_control.dart';
 import 'i_match_state.dart';
 import 'paused_state.dart';
-import 'resolving_state.dart';
 import 'victory_state.dart';
 
 /// The match is running and waiting for the next move.
 ///
-/// State pattern: a concrete state. Playing a move passes through
-/// [ResolvingState] while the rules run, then lands in the state the outcome
+/// State pattern: a concrete state. Playing or redoing a move passes through
+/// `ResolvingState` while the rules run, then lands in the state the outcome
 /// calls for.
 final class PlayingState<TMove extends Object> implements IMatchState<TMove> {
   /// Creates the state acting through [control].
@@ -26,19 +25,7 @@ final class PlayingState<TMove extends Object> implements IMatchState<TMove> {
   IMatchState<TMove> start() => _reject('the match has already started');
 
   @override
-  IMatchState<TMove> play(TMove move) {
-    _control.transition(ResolvingState<TMove>(_control));
-    try {
-      return switch (_control.playMove(move)) {
-        Outcome.playing => this,
-        Outcome.won => VictoryState<TMove>(_control),
-        Outcome.lost => GameOverState<TMove>(_control),
-      };
-    } catch (_) {
-      _control.transition(this);
-      rethrow;
-    }
-  }
+  IMatchState<TMove> play(TMove move) => _control.playMove(move, _landOn);
 
   @override
   IMatchState<TMove> pause() {
@@ -55,15 +42,14 @@ final class PlayingState<TMove extends Object> implements IMatchState<TMove> {
       _control.undoMove() ? this : _reject('there is nothing to undo');
 
   @override
-  IMatchState<TMove> redo() {
-    final outcome = _control.redoMove();
-    if (outcome == null) return _reject('there is nothing to redo');
-    return switch (outcome) {
-      Outcome.playing => this,
-      Outcome.won => VictoryState<TMove>(_control),
-      Outcome.lost => GameOverState<TMove>(_control),
-    };
-  }
+  IMatchState<TMove> redo() =>
+      _control.redoMove(_landOn) ?? _reject('there is nothing to redo');
+
+  IMatchState<TMove> _landOn(Outcome outcome) => switch (outcome) {
+    Outcome.playing => this,
+    Outcome.won => VictoryState<TMove>(_control),
+    Outcome.lost => GameOverState<TMove>(_control),
+  };
 
   IMatchState<TMove> _reject(String reason) {
     _control.announce(MoveRejected(reason));

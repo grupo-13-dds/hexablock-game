@@ -1,4 +1,5 @@
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/decorators/timed_rules_decorator.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -159,7 +160,7 @@ void main() {
     });
 
     test(
-      'should_be_in_resolving_state_and_reject_play_when_listener_replays',
+      'should_reject_a_nested_play_without_a_second_rejection_when_listener_replays',
       () {
         // Arrange
         final engine = _engine()..start();
@@ -180,14 +181,197 @@ void main() {
         final played = engine.play(1);
 
         // Assert
-        expect(seenStates, ['resolving']);
+        expect(seenStates, ['playing']);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
         expect(engine.matchState.name, 'playing');
-        expect(listener.names, ['FakeEvent', 'MoveRejected']);
+        expect(listener.names, ['FakeEvent']);
       },
     );
+  });
+
+  group('GameEngine re-entrancy and failures', () {
+    test('should_reject_a_nested_play_and_keep_redo_intact_when_redoing', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..undo();
+      final listener = RecordingListener();
+      bool? nested;
+      listener.onEachEvent = (event) {
+        if (event.name == 'FakeEvent') nested = engine.play(5);
+      };
+      engine.subscribe(listener);
+
+      // Act
+      final redone = engine.redo();
+
+      // Assert
+      expect(redone, isTrue);
+      expect(nested, isFalse);
+      expect(engine.state.counter, 3);
+      expect(listener.names, ['FakeEvent', 'StateRestored']);
+      expect(engine.undoable!.canRedo, isFalse);
+      expect(engine.undo(), isTrue);
+      expect(engine.state.counter, 0);
+    });
+
+    test(
+      'should_reject_nested_undo_and_redo_without_event_when_publishing',
+      () {
+        // Arrange
+        final engine = _engine(history: CommandHistory())
+          ..start()
+          ..play(3)
+          ..play(2);
+        final listener = RecordingListener();
+        final nested = <bool>[];
+        listener.onEachEvent = (event) {
+          nested
+            ..add(engine.undo())
+            ..add(engine.redo());
+        };
+        engine.subscribe(listener);
+
+        // Act
+        engine.play(1);
+
+        // Assert
+        expect(nested, [false, false]);
+        expect(listener.names, ['FakeEvent']);
+        expect(engine.state.counter, 6);
+      },
+    );
+
+    test(
+      'should_publish_one_rejection_and_end_the_match_when_redo_is_late',
+      () {
+        // Arrange
+        final clock = FakeClock();
+        final timer = MatchTimer(clock);
+        final engine = GameEngine<FakeCell, int, FakeState>(
+          TimedRulesDecorator<FakeCell, int, FakeState>(
+            FakeRules(),
+            timer,
+            const Duration(seconds: 10),
+          ),
+          FakeState(),
+          history: CommandHistory(),
+          timer: timer,
+        )..start();
+        engine
+          ..play(3)
+          ..undo();
+        final listener = RecordingListener();
+        engine.subscribe(listener);
+        clock.time = const Duration(seconds: 11);
+
+        // Act
+        final redone = engine.redo();
+
+        // Assert
+        expect(redone, isFalse);
+        expect(listener.names, ['MoveRejected', 'MatchLost']);
+        expect(engine.matchState.name, 'game over');
+        expect(engine.undoable!.canRedo, isTrue);
+        expect(engine.state.counter, 0);
+      },
+    );
+
+    test('should_end_the_match_when_a_rejected_play_evaluates_as_lost', () {
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock);
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        TimedRulesDecorator<FakeCell, int, FakeState>(
+          FakeRules(),
+          timer,
+          const Duration(seconds: 10),
+        ),
+        FakeState(),
+        timer: timer,
+      )..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+      clock.time = const Duration(seconds: 11);
+
+      // Act
+      final played = engine.play(1);
+
+      // Assert
+      expect(played, isFalse);
+      expect(listener.names, ['MoveRejected', 'MatchLost']);
+      expect(engine.matchState.name, 'game over');
+    });
+
+    test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
+      // Arrange
+      final engine = _engine(
+        history: CommandHistory(),
+        state: FakeState(counter: 9),
+      )..start();
+      final listener = RecordingListener()
+        ..onEachEvent = (event) => throw StateError('listener failed');
+      engine.subscribe(listener);
+
+      // Act / Assert
+      expect(() => engine.play(1), throwsStateError);
+      expect(engine.state.counter, 10);
+      expect(engine.matchState.name, 'victory');
+      expect(engine.undoable!.canUndo, isTrue);
+    });
+
+    test('should_keep_the_move_and_playing_when_a_listener_throws', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())..start();
+      final listener = RecordingListener()
+        ..onEachEvent = (event) => throw StateError('listener failed');
+      engine.subscribe(listener);
+
+      // Act / Assert
+      expect(() => engine.play(2), throwsStateError);
+      expect(engine.state.counter, 2);
+      expect(engine.matchState.name, 'playing');
+      expect(engine.undoable!.canUndo, isTrue);
+    });
+
+    test('should_accept_new_actions_when_a_listener_threw_before', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener()
+        ..onEachEvent = (event) => throw StateError('listener failed');
+      engine.subscribe(listener);
+      expect(() => engine.play(2), throwsStateError);
+      engine.unsubscribe(listener);
+
+      // Act
+      final played = engine.play(1);
+
+      // Assert
+      expect(played, isTrue);
+      expect(engine.state.counter, 3);
+    });
+
+    test('should_not_recurse_when_a_listener_plays_on_every_rejection', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      final nested = <bool>[];
+      listener.onEachEvent = (event) {
+        if (event.name == 'MoveRejected') nested.add(engine.play(0));
+      };
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(0);
+
+      // Assert
+      expect(played, isFalse);
+      expect(nested, [false]);
+      expect(listener.names, ['MoveRejected']);
+    });
   });
 
   group('GameEngine moves', () {

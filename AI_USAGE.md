@@ -175,6 +175,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the runtime check, chose the bound over an injected copy function, and asked for every type parameter to be scrutinized.
 - **Lessons or limitations:** Claude judged bounds by "does a variant need it?" instead of "does generic code need a capability?", and fixed `TCell extends Object` in its own decision and instructions. The writer then had no way to copy cells except a runtime check. Asking why a parameter should *not* be bounded is the stricter test.
 
+### 16. Engine fixes from the commit-by-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Fix what gentle-ai's review of the engine commit found: redo outside `ResolvingState`, a rejected redo's double rejection and lost outcome, and a throwing listener leaving the match inconsistent. Also fix the known loop where a listener replays a move on every rejection.
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the review findings that Claude (`claude-opus-5-5`) passed on; gentle-ai's reliability review found the problems.
+- **Prompt:** (paraphrase) Fix the four findings with a failing test first for each, inside `engine/` only. Claude then asked the member before keeping the engine interface change, since `AGENTS.md` says to ask first.
+- **Result:**
+  - Redo now runs inside `ResolvingState`.
+  - A rejected redo publishes exactly one `MoveRejected` and ends the match when the rules say so.
+  - The engine sets the match state from the turn's outcome *before* publishing events, then rethrows a listener's exception.
+  - While events are being published, actions requested by listeners are refused with no new rejection, so no endless chain can start.
+
+  To make that possible, `IMatchControl.playMove` and `redoMove` take the state's transition rule as a `landOn` callback (D-39). 233 tests pass.
+- **Team changes:** The member asked for an explanation of the interface change and chose the callback over a two-phase alternative.
+- **Lessons or limitations:** The writer wrote the fixes before the tests and confirmed RED afterwards by stashing `lib/`, so the tests did not drive the design. A listener that throws still stops delivery of the turn's remaining events; that behavior is not tested.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -201,6 +216,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 8 | Presented ODD task documents and per-variant spec files as alternatives to choose between, when they complement each other | The member questioned why a choice was needed | Both kept: ODD for task plans, per-variant specs for game rules |
 | 9, 10 | Claude's decision D-37 and its instructions to the writer fixed the board's cell parameter as `TCell extends Object`; the writer then copied cells with a runtime `is IClonable` check and an unchecked cast in `HexBoard.clone` and `Piece.clone` | The `extensibility-reviewer` agent flagged the check; the member asked why bounded generics weren't used | Bound `TCell extends IClonable<TCell>` and an audit of every type parameter (D-38, entry 15) |
 | 10 | `LayoutBoardBuilder` kept the cells of an earlier layout when `fromLayout` was called again | gentle-ai's reliability review of commit 2 | `fromLayout` resets the placed cells, with tests (entry 15) |
+| 11 | An engine where redo ran outside `ResolvingState`, a rejected redo published two rejections and kept playing after time was up, a throwing listener left a won match in playing, and a listener replaying on every rejection recursed without end | gentle-ai's reliability review of the engine commit (the recursion had been noted by the core writer) | Engine switches state before publishing, `landOn` callback in `IMatchControl` (D-39, entry 16) |
 
 ### Team reflection
 

@@ -2,7 +2,7 @@
 
 > **Status:** draft v0, 2026-11-02, for the team to review. Once the three of you agree on it, freeze it and change it only as described in section 1.
 >
-> **Last change:** 2026-11-04, D-38 (bounds re-checked, section 4.9). Before that: D-25 to D-37 the same day; 2026-11-03, statuses; 2026-11-02, D-16 to D-24.
+> **Last change:** 2026-11-04, D-39 (engine publishes after switching state). Before that: D-38 and D-25 to D-37 the same day; 2026-11-03, statuses; 2026-11-02, D-16 to D-24.
 >
 > **Requirements source:** the assignment "Proyecto Semestral HexaBlock Suite", version 1.0, 2026-10-23. Every "§" below refers to a section of that document.
 >
@@ -91,7 +91,7 @@ Strategy and Abstract Factory are mandatory. The assignment also says where it e
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for the core and for the Lines and Merge rules; Fit and Sort pending) |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines and Merge rules; `GameResult` has no direct test; Fit and Sort pending) |
 | TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
@@ -207,7 +207,7 @@ These live in the separate backend repository. They're listed here because the a
 | `IClock`, `MatchTimer` | interface (port), final class | — | `now()`; `MatchTimer` implements `ITimed` with `start`, `pause`, `resume` |
 | `GameEngine<TCell, TMove, TState>` | final class | Observer subject, State context, Command client | One per match. Holds the rules, the current state, the match state, the optional `CommandHistory`, the optional `MatchTimer` and the listeners. `start`, `play`, `pause`, `resume`, `undoable` (null when the game has no history), `state` (a clone). Implements `IDomainEventPublisher` |
 
-**`engine/states`** (State, D-32): `IMatchState<TMove>` with `name` and `start`, `play`, `pause`, `resume`, `undo`, `redo`, each returning the next state; they act through `IMatchControl<TMove>`, implemented privately by the engine (D-10). `MenuState` (set up, not started) → `PlayingState` ⇄ `PausedState`; `PlayingState` → `ResolvingState` while the rules run a turn, rejecting moves meanwhile → `PlayingState`, `VictoryState` or `GameOverState`.
+**`engine/states`** (State, D-32): `IMatchState<TMove>` with `name` and `start`, `play`, `pause`, `resume`, `undo`, `redo`, each returning the next state; they act through `IMatchControl<TMove>`, implemented privately by the engine (D-10). Its `playMove(move, landOn)` and `redoMove(landOn)` take the state's transition rule, so the engine switches to the state the turn lands on before it publishes the turn's events (D-39). `MenuState` (set up, not started) → `PlayingState` ⇄ `PausedState`; `PlayingState` → `ResolvingState` while the rules run a turn, rejecting moves meanwhile → `PlayingState`, `VictoryState` or `GameOverState`.
 
 **`engine/commands`** (Command + Memento, D-05): `ICommand` (`execute() → bool`, `undo()`); `MoveCommand` wraps one move and keeps a `StateMemento<TState>` (a clone of the state before it); `CommandHistory` (invoker, implements `IUndoable`; optional `maxDepth`, 1 for Merge).
 
@@ -328,6 +328,7 @@ Each type parameter was checked for a reason it should not be bounded (D-38). Th
 | D-36 | No Flyweight for `HexCoord`. A board has 19 to 61 cells and a coordinate is two integers, so sharing instances saves a few kilobytes while adding a cache and a factory everyone must use instead of the constructor | Team request, 2026-11-04 (point 4: "analyze if it's necessary and if the contribution is substantial") |
 | D-37 | *(Superseded in part by D-38.)* Bounds: `TCell extends Object`; `IGameState<TCell, TState>` implements `IClonable<TState>`, and the engine requires `TState extends IGameState<TCell, TState>` because `StateMemento` clones states; `MergeRules<TTile extends IMergeable<TTile>>`. Closes OPEN-06 | GEN-06: a bound only where the code needs the capability. Team request, 2026-11-04 (point 14) |
 | D-38 | Bounds re-checked by asking why a parameter should not be bounded (section 4.9): `TCell extends IClonable<TCell>`, `TMove extends Object`, `TPiece extends Object`, and `IMergeable<T>` extends `IClonable<T>`. Supersedes D-37's `TCell extends Object`; removes the runtime `is IClonable` checks and casts in `HexBoard.clone` and `Piece.clone` | GEN-06, S14. Found by the extensibility review, 2026-11-04; member, 2026-11-04 ("The usage of bounded is crucial for exactly this type of cases, check other classes and asses why there shouldn't be one rather than why there should") |
+| D-39 | The engine switches the match state before publishing a turn's events. `IMatchControl.playMove` and `redoMove` take a `landOn(outcome)` callback from the state and return the state they landed on, replacing `Outcome playMove(move)` and `Outcome? redoMove()`. Redo runs inside `ResolvingState` like play. While the engine publishes, any action a listener requests is refused without a new `MoveRejected`, so a rejection can't start an endless chain | Review of commit b0595f9, 2026-11-04: a redo let a listener start a nested move, and a throwing listener left a won match in playing. Team decision, 2026-11-04 ("Callback (as written)") |
 
 ## 7. Open items
 
