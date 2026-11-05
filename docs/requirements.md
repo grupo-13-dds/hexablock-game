@@ -14,14 +14,14 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
 | GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
-| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Not started |
+| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` written against the domain code; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
 | GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | Designed (board size is a builder parameter; scoring and piece sources are swappable Strategies) |
 
 ## SOLID (§3.2)
 
 | ID | Requirement | Status |
 |---|---|---|
-| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Not started |
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples; DIP for use cases and ports pending until the application layer exists) |
 
 ## Design patterns (§3.3)
 
@@ -41,7 +41,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (domain code and tests) |
 | PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests) |
 | PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (domain code and tests) |
-| PAT-15 | README entry per pattern: justification + snippet: — | Not started |
+| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the 11 patterns in the code are documented with snippets; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
 
 ## Clean Architecture (§3.4)
 
@@ -49,16 +49,16 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | ARC-01 | Four layers; dependencies point inward only | Designed (outline) |
 | ARC-02 | Entities have no external dependencies and can be tested without UI or database | Designed |
-| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Partial |
+| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
 | ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
 | ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
-| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Not started |
+| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/layers-diagram.mmd`/`.svg` embedded in the README; every layer except the domain is drawn dashed as planned) |
 
 ## AOP (§3.5)
 
 | ID | Requirement | Status |
 |---|---|---|
-| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial |
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Not started (no use cases yet; the README describes the planned strategy; domain rule decorators exist but are not the aspect) |
 
 ## Tests (§3.6)
 
@@ -78,9 +78,9 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 86 domain classes; other layers not built yet) |
-| DIA-02 | Layer diagram (same deliverable as ARC-06) | Not started |
-| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Not started |
-| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Partial (class diagram source and SVG in `/docs`; layer and extensibility diagrams and README embedding pending) |
+| DIA-02 | Layer diagram (same deliverable as ARC-06) | Partial (see ARC-06) |
+| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/extensibility-diagram.mmd`/`.svg`, embedded in the README and `EXTENSIBILITY.md`; Fit, Sort and Hexa Fill drawn dashed as planned) |
+| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all three diagrams have source and SVG in `/docs`; all three are embedded in the README; the class diagram covers only the domain) |
 
 ## App features (§5.1)
 
@@ -94,7 +94,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit and Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo pending) |
-| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Partial (`IProgressRepository` port) |
+| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |
 
@@ -115,7 +115,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | REP-01 | GitHub, protected branches, pull requests, a clean semantic commit history | Partial (pull requests and Conventional Commits history; branch protection needs a public repository or a paid GitHub plan) |
 | REP-02 | Every member has significant commits (§9) | — |
-| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections, several still TODO) |
+| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections; Architecture, Generic Engine, Design Patterns and SOLID written from the code, AOP states it is not implemented; Demo, test badges, backend link and some Contributing items still TODO) |
 | DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Partial (mulberry32 cited in `SeededRandom`) |

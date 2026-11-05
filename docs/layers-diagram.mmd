@@ -1,0 +1,63 @@
+---
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned, not built yet)
+---
+flowchart TB
+  subgraph Frameworks["Frameworks and main (planned: no Flutter app yet)"]
+    direction TB
+    FlutterApp["Flutter screens, widgets<br/>planned"]:::plannedFrameworks
+    Main["main: composition root<br/>planned"]:::plannedFrameworks
+    subgraph Adapters["Interface adapters (planned: packages/adapters is empty)"]
+      direction TB
+      Presenters["Presenters and view models<br/>planned"]:::plannedAdapters
+      Repos["Repository implementations<br/>(local storage, REST)<br/>planned"]:::plannedAdapters
+      Mappers["Mappers (state to JSON)<br/>planned"]:::plannedAdapters
+      subgraph Application["Application: use cases and ports (planned: packages/application is empty)"]
+        direction TB
+        UseCases["Generic use cases: StartGame, ApplyMove,<br/>UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]:::plannedApplication
+        Ports["Ports declared by the use cases<br/>for example IProgressRepository<br/>planned"]:::plannedApplication
+        subgraph Domain["Domain: entities and the generic engine (packages/domain, built)"]
+          direction TB
+          Engine["GameEngine, IGameRules, TurnTemplate,<br/>IGameState, decorators, commands, match states"]:::domainNode
+          Shared["IGameVariantFactory, IPieceSource,<br/>IScoringPolicy, IProgressModel"]:::domainNode
+          Board["HexBoard, IHexShape, IBoardBuilder"]:::domainNode
+          Variants["Variants: LinesFactory, MergeFactory<br/>Fit and Sort not built"]:::domainNode
+        end
+      end
+    end
+  end
+
+  %% Dependencies point inward. Everything except the domain is planned.
+  FlutterApp -.-> Presenters
+  Main -.-> Repos
+  Main -.-> UseCases
+  Main -.-> Variants
+  Presenters -.-> UseCases
+  Repos -.->|implements| Ports
+  Mappers -.-> Shared
+  UseCases -.-> Ports
+  UseCases -.-> Engine
+  UseCases -.-> Shared
+  Engine --> Board
+  Shared --> Engine
+  Variants --> Shared
+
+  subgraph Legend["Legend"]
+    direction LR
+    L1["Domain (entities)"]:::domainNode
+    L2["Application (use cases)"]:::plannedApplication
+    L3["Interface adapters"]:::plannedAdapters
+    L4["Frameworks and main"]:::plannedFrameworks
+    L5["Solid border and arrow: exists in the code<br/>Dashed border and arrow: planned"]:::note
+  end
+
+  classDef domainNode fill:#FFF2B3,stroke:#7a6a00,color:#000
+  classDef plannedApplication fill:#F8C6C6,stroke:#a33,stroke-dasharray:5 3,color:#000
+  classDef plannedAdapters fill:#C9EBC9,stroke:#3a7a3a,stroke-dasharray:5 3,color:#000
+  classDef plannedFrameworks fill:#C6DDF8,stroke:#2a5a9a,stroke-dasharray:5 3,color:#000
+  classDef note fill:#ffffff,stroke:#999,color:#000
+
+  style Domain fill:#FFF9DB,stroke:#7a6a00,stroke-width:2px
+  style Application fill:#FCE3E3,stroke:#a33,stroke-dasharray:6 4
+  style Adapters fill:#E6F6E6,stroke:#3a7a3a,stroke-dasharray:6 4
+  style Frameworks fill:#E3EEFB,stroke:#2a5a9a,stroke-dasharray:6 4
+  style Legend fill:#ffffff,stroke:#999

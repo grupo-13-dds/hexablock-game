@@ -379,6 +379,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the values and confirmed Merge's 2048 behaviour.
 - **Lessons or limitations:** The README still said Hexa Merge was excluded, although the team had decided on four games. Doc sync is now checked against the team's decisions, not only against the code.
 
+### 30. Design documentation brought up to date (2026-11-05, César Sánchez)
+
+- **Task:** Bring the documentation up to date with the code that exists, stating plainly what is still pending.
+- **Tool:** Claude Code, `claude-opus-5-5`, which delegated the writing to one `claude-sonnet-5-5` subagent and checked its work.
+- **Prompt:** "It is important that docs is kept up to date even if progress is incomplete, do it".
+- **Result:**
+  - The README's Architecture, Generic Engine, Design Patterns, SOLID Principles and AOP sections replace their TODOs with content taken from the code, including real code excerpts with links. Patterns not built yet (Singleton or single-scope DI, Adapter, Facade, the Fit and Sort level Builder) and the AOP aspect are listed as pending, with where they will go.
+  - New `docs/EXTENSIBILITY.md`, a step-by-step guide to adding a fifth variant with real class names, plus where small rule changes go.
+  - New layer and extensibility diagrams (Mermaid sources and SVG exports). Everything outside the domain is drawn dashed and labelled planned.
+  - `docs/requirements.md`: ARC-03, AOP-01 and APP-09 corrected to Not started, because they had claimed work in packages that contain no code. GEN-07, SOL-01, PAT-15, ARC-06 and DIA-02 move to Partial; DIA-03 and DIA-04 to Done.
+- **Team changes:** None yet. The subagent left `<name>` placeholders in the extensibility guide where a new name would need the team's decision.
+- **Lessons or limitations:** Three statuses had overstated progress in empty packages; statuses are now checked against the filesystem. The fifth-variant guide has not been tried on a throwaway variant. The layer diagram is drawn as nested boxes, not true circles, a Mermaid limit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

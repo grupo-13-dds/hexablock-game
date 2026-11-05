@@ -1,0 +1,78 @@
+# Extending HexaBlock Suite
+
+This guide says how to add a fifth variant, which files it creates, which files it must never touch, and where a small rule change goes. Every class named here exists in [`packages/domain`](../packages/domain/lib), unless it is marked **planned**.
+
+![The generic engine at the center, the variants around it and the extension points highlighted](extensibility-diagram.svg)
+
+Editable source: [extensibility-diagram.mmd](extensibility-diagram.mmd). Dashed boxes are variants that are not built.
+
+## What a variant is
+
+A variant is an instantiation of the generic engine plus one factory. It fills in the type parameters of the engine (`TCell`, `TMove`, `TPiece`, `TState`), supplies its rules, scoring, pieces and progress model, and exposes them all through one [`IGameVariantFactory`](../packages/domain/lib/shared/i_game_variant_factory.dart). The engine, the board and the generic use cases do not change. Hexa Lines ([`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart)) and Hexa Merge ([`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart)) are the two examples that exist.
+
+## Adding a fifth variant
+
+The example is Hexa Fill, "paint cells with constraints". The names below are placeholders written as `<name>`: the team chooses the real ones before any file is created.
+
+1. **Write the rules down first.** Add the variant's spec with numbered rule IDs. The folder and the ID format are not decided yet, so ask the team.
+2. **Create the folder** `packages/domain/lib/variants/<name>/`. The import checker needs no change: any `variants/<name>` folder may import the core folders and itself, and never another variant ([`check_imports.dart`](../.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart)).
+3. **Define the cell type, `TCell`.** A class implementing [`IClonable<TCell>`](../packages/domain/lib/contracts/i_clonable.dart), because the board clones its cells. For Hexa Fill it holds the paint of a cell. If your cell must merge, implement [`IMergeable<T>`](../packages/domain/lib/contracts/i_mergeable.dart) as Merge does.
+4. **Define the move type, `TMove`.** A plain class, as [`PlacePiece`](../packages/domain/lib/variants/lines/place_piece.dart) or [`SlideMove`](../packages/domain/lib/variants/merge/slide_move.dart): what the player does, for example paint a cell with a color.
+5. **Define the state, `TState`.** A class implementing [`IGameState<TCell, TState>`](../packages/domain/lib/engine/i_game_state.dart): a board, a score and a `clone()` that copies everything mutable (see [`MergeState`](../packages/domain/lib/variants/merge/merge_state.dart)). If it holds a [`FixedPieceSource`](../packages/domain/lib/shared/fixed_piece_source.dart) or a random source, it clones them too, so undo rewinds them.
+6. **Define the events**, if the variant has any: classes implementing [`IDomainEvent`](../packages/domain/lib/engine/events/i_domain_event.dart), such as [`LinesCleared`](../packages/domain/lib/variants/lines/lines_cleared.dart).
+7. **Write the rules.** A class extending [`TurnTemplate<TCell, TMove, TState>`](../packages/domain/lib/engine/turn_template.dart), which is an [`IGameRules`](../packages/domain/lib/engine/i_game_rules.dart). Implement `validate`, `apply` and `evaluate`; override `resolve` and `score` if needed. Do not override `takeTurn`: the order of a turn is the contract. Constraints such as "paint cells with constraints" go in `validate`.
+8. **Choose the scoring.** Write a class implementing [`IScoringPolicy<TState>`](../packages/domain/lib/shared/i_scoring_policy.dart), or reuse one. The rules call it from `score`.
+9. **Choose the pieces.** Reuse [`WeightedPieceSource`](../packages/domain/lib/shared/weighted_piece_source.dart) or [`FixedPieceSource`](../packages/domain/lib/shared/fixed_piece_source.dart) behind your own [`IPieceSource<TPiece>`](../packages/domain/lib/shared/i_piece_source.dart), as [`MergeTileSource`](../packages/domain/lib/variants/merge/merge_tile_source.dart) does.
+10. **Choose the progress model.** Reuse [`HighScoreProgress`](../packages/domain/lib/shared/high_score_progress.dart) or [`LevelStarsProgress`](../packages/domain/lib/shared/level_stars_progress.dart), or implement [`IProgressModel`](../packages/domain/lib/shared/i_progress_model.dart).
+11. **Choose the board.** Reuse [`StandardBoardBuilder`](../packages/domain/lib/board/standard_board_builder.dart) (a hexagon of a given radius) or [`FixedBoardBuilder`](../packages/domain/lib/board/fixed_board_builder.dart) (a text layout), or implement [`IBoardBuilder<TCell>`](../packages/domain/lib/board/i_board_builder.dart) for another outline.
+12. **Write the factory.** A class implementing [`IGameVariantFactory<TCell, TMove, TPiece, TState>`](../packages/domain/lib/shared/i_game_variant_factory.dart) that returns the objects above, with any rule decorators already applied (as `LinesFactory.createRules` does). `createHistory()` returns a `CommandHistory` if the variant has undo, or null.
+13. **Write the tests.** One test file where a game is played and its result compared, like [`lines_factory_test.dart`](../packages/domain/test/variants/lines/lines_factory_test.dart), plus rule and scoring tests. Test names follow `should_[expected]_when_[condition]`.
+14. **Levels, if the variant has them (planned).** A level reader and the level files. The file format is an open question (Q-4 in [requirements.md](requirements.md)), so there is no reader yet.
+15. **Screens and presenters (planned).** They live in the adapters layer and the Flutter app, which do not exist yet.
+16. **Register the factory in `main` (planned).** The composition root creates the factory and hands it to the generic use cases. It is the only place that names the new factory. It does not exist yet.
+
+Steps 1 to 13 are possible today. Steps 14 to 16 depend on layers that are not built.
+
+## What you don't touch
+
+| File or folder | Why it stays closed |
+|---|---|
+| [`engine/game_engine.dart`](../packages/domain/lib/engine/game_engine.dart) | It runs any `IGameRules`; it has no conditional on the variant |
+| [`engine/turn_template.dart`](../packages/domain/lib/engine/turn_template.dart), [`engine/decorators/`](../packages/domain/lib/engine/decorators), `engine/commands/`, `engine/states/` | The turn order, the decorators, the history and the match lifecycle are shared by every variant |
+| [`board/hex_board.dart`](../packages/domain/lib/board/hex_board.dart) and the other files of `board/` | One board for every variant; a new outline is a new `IHexShape` or a new `IBoardBuilder`, not an edit |
+| `geometry/`, `contracts/`, `capabilities/` | Shared vocabulary |
+| `shared/` interfaces and the existing implementations | A new variant adds its own classes next to them |
+| `variants/lines/`, `variants/merge/` | Another variant is never imported by a variant, and the import checker enforces it |
+| The generic use cases (planned) and the shared screens (planned) | They work through the interfaces above |
+
+If adding a variant ever requires editing one of these files, that is a design problem. Report it to the team instead of editing the file.
+
+## Small rule changes
+
+| Change | Where it goes | Why the engine does not change |
+|---|---|---|
+| A new board size | The radius the factory passes to its builder: `_radius` in [`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart) or [`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart), given to `StandardBoardBuilder(radius: ...)`. For a level-based variant it would be level data (planned) | The board is built by an `IBoardBuilder`; the engine only receives the finished `HexBoard` |
+| A different scoring policy | A new class implementing `IScoringPolicy`, returned by the factory's `createScoringPolicy()`; or new values for the existing one, for example `LinesScoring(pointsPerCell: ..., pointsPerLine: ...)`; or a decorator over the rules such as `BonusMultiplierDecorator` for a bonus | The rules call the policy through the interface |
+| A new piece shape | For Lines, one more entry in the catalog of [`LinesPieceSource`](../packages/domain/lib/variants/lines/lines_piece_source.dart) (a `Piece` built from `HexShapeCell`s), or a new `IPieceSource`. For a level-based variant it would be the level file (planned) | The engine asks an `IPieceSource` for the next piece and never looks at its shape |
+| A different spawn chance in Merge | The weights in [`MergeTileSource`](../packages/domain/lib/variants/merge/merge_tile_source.dart) | Same as above |
+| A time limit | Wrap the rules in `TimedRulesDecorator` inside the factory's `createRules()` | A decorator is an `IGameRules`, so the engine cannot tell the difference |
+
+A new piece shape in Lines edits one file of the variant, never the engine. Changing a rule's behavior (what a legal move is, when the match ends) edits that variant's rules class, after updating its spec.
+
+## Extension points
+
+| Interface | What a variant supplies |
+|---|---|
+| [`IGameVariantFactory`](../packages/domain/lib/shared/i_game_variant_factory.dart) | The one class that creates everything below |
+| [`IGameRules`](../packages/domain/lib/engine/i_game_rules.dart), through [`TurnTemplate`](../packages/domain/lib/engine/turn_template.dart) | Validation, the steps of a turn and the end condition |
+| [`IGameState`](../packages/domain/lib/engine/i_game_state.dart) | The match state: board, score and `clone()` |
+| [`IPieceSource`](../packages/domain/lib/shared/i_piece_source.dart) | How the next piece is chosen |
+| [`IScoringPolicy`](../packages/domain/lib/shared/i_scoring_policy.dart) | How many points a turn earns |
+| [`IProgressModel`](../packages/domain/lib/shared/i_progress_model.dart) | How a finished play changes the saved progress |
+| [`IBoardBuilder`](../packages/domain/lib/board/i_board_builder.dart) | How the board is assembled |
+| [`IClonable`](../packages/domain/lib/contracts/i_clonable.dart), [`IMergeable`](../packages/domain/lib/contracts/i_mergeable.dart) | The bounds a cell type must satisfy; see the README's Generic Engine section |
+| [`IDomainEvent`](../packages/domain/lib/engine/events/i_domain_event.dart) | The events the variant publishes (optional) |
+
+## Status of this guide
+
+The steps were checked against the code in `packages/domain`, but not yet by building a throwaway variant. The steps that mention the use cases, the screens and `main` describe a planned design, and will be rechecked when those layers exist.
