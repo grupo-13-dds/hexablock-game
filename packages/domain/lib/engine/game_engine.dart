@@ -96,6 +96,7 @@ final class GameEngine<
         writeState: (state) => _state = state,
       ),
       _history,
+      _timer,
     ),
   );
 
@@ -107,11 +108,13 @@ final class GameEngine<
 
   /// Takes the last move back; returns whether anything was undone.
   @override
-  bool undo() => _request(() => _matchState.undo(_transition, _history));
+  bool undo() =>
+      _request(() => _matchState.undo(_transition, _history, _timer));
 
   /// Plays the last taken-back move again; returns whether it was played.
   @override
-  bool redo() => _request(() => _matchState.redo(_transition, _history));
+  bool redo() =>
+      _request(() => _matchState.redo(_transition, _history, _timer));
 
   void _changeState(
     IMatchState<TCell, TMove, TState> next,

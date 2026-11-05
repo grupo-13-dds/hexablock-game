@@ -23,8 +23,8 @@ import 'victory_state.dart';
 /// events are announced while the match is still resolving, so a listener
 /// that animates them knows the turn is not over and a request it makes is
 /// refused. Then the state moves the match to the phase the outcome calls
-/// for. If the rules throw, the match goes back to playing and the error
-/// reaches the caller.
+/// for, stopping the timer when the match ends. If the rules throw, the match
+/// goes back to playing and the error reaches the caller.
 final class ResolvingState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -39,27 +39,36 @@ final class ResolvingState<
   @override
   String get name => 'resolving';
 
-  /// Runs [command], recording it in [history] if any, and lands the turn.
+  /// Runs [command], recording it in [history] if any, and lands the turn;
+  /// [timer] is stopped if the turn ends the match.
   bool resolve(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-  ) => _runTurn(transition, () {
-    if (history != null) {
-      history.run(command);
-    } else {
-      command.execute();
-    }
-    return command;
-  }, isRedo: false);
+    MatchTimer? timer,
+  ) => _runTurn(
+    transition,
+    () {
+      if (history != null) {
+        history.run(command);
+      } else {
+        command.execute();
+      }
+      return command;
+    },
+    timer,
+    isRedo: false,
+  );
 
   /// Runs the last taken-back command of [history] again and lands the turn.
   bool replay(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>> history,
+    MatchTimer? timer,
   ) => _runTurn(
     transition,
     () => history.redo() ?? (throw StateError('There is no move to redo.')),
+    timer,
     isRedo: true,
   );
 
@@ -69,7 +78,8 @@ final class ResolvingState<
   /// effect also announces `StateRestored`.
   bool _runTurn(
     IStateTransition<TCell, TMove, TState> transition,
-    MoveCommand<TCell, TMove, TState> Function() run, {
+    MoveCommand<TCell, TMove, TState> Function() run,
+    MatchTimer? timer, {
     required bool isRedo,
   }) {
     final MoveCommand<TCell, TMove, TState> command;
@@ -84,6 +94,7 @@ final class ResolvingState<
       transition,
       result,
       command.outcome!,
+      timer,
       restored: isRedo && result.accepted,
     );
   }
@@ -99,6 +110,7 @@ final class ResolvingState<
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
@@ -117,12 +129,14 @@ final class ResolvingState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
@@ -139,7 +153,8 @@ final class ResolvingState<
   bool _land(
     IStateTransition<TCell, TMove, TState> transition,
     TurnResult<TState> result,
-    Outcome outcome, {
+    Outcome outcome,
+    MatchTimer? timer, {
     required bool restored,
   }) {
     final rejection = result.rejection;
@@ -150,6 +165,8 @@ final class ResolvingState<
       if (result.accepted && result.points != 0)
         PointsScored(result.points, score),
     ]);
+    // The match ends on a win or a loss: its time stops there.
+    if (outcome != Outcome.playing) timer?.pause();
     transition.changeState(
       switch (outcome) {
         Outcome.playing => PlayingState<TCell, TMove, TState>(),

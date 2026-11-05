@@ -216,8 +216,11 @@ void main() {
       final empty = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
 
       // Act
-      void replay() =>
-          ResolvingState<FakeCell, int, FakeState>().replay(transition, empty);
+      void replay() => ResolvingState<FakeCell, int, FakeState>().replay(
+        transition,
+        empty,
+        null,
+      );
 
       // Assert
       expect(replay, throwsStateError);

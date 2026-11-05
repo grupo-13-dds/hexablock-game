@@ -151,11 +151,11 @@ classDiagram
       <<interface>>
       +name String
       +start(IStateTransition t, MatchTimer t) bool
-      +play(IStateTransition t, MoveCommand c, CommandHistory h) bool
+      +play(IStateTransition t, MoveCommand c, CommandHistory h, MatchTimer t) bool
       +pause(IStateTransition t, MatchTimer t) bool
       +resume(IStateTransition t, MatchTimer t) bool
-      +undo(IStateTransition t, CommandHistory h) bool
-      +redo(IStateTransition t, CommandHistory h) bool
+      +undo(IStateTransition t, CommandHistory h, MatchTimer t) bool
+      +redo(IStateTransition t, CommandHistory h, MatchTimer t) bool
       +canUndo(CommandHistory h) bool
       +canRedo(CommandHistory h) bool
     }
@@ -166,8 +166,8 @@ classDiagram
     class MenuState~TCell,TMove,TState~
     class PlayingState~TCell,TMove,TState~
     class ResolvingState~TCell,TMove,TState~ {
-      +resolve(IStateTransition t, MoveCommand c, CommandHistory h) bool
-      +replay(IStateTransition t, CommandHistory h) bool
+      +resolve(IStateTransition t, MoveCommand c, CommandHistory h, MatchTimer t) bool
+      +replay(IStateTransition t, CommandHistory h, MatchTimer t) bool
     }
     class PausedState~TCell,TMove,TState~
     class VictoryState~TCell,TMove,TState~

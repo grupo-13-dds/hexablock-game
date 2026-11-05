@@ -44,6 +44,7 @@ final class MenuState<
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
@@ -62,12 +63,14 @@ final class MenuState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override

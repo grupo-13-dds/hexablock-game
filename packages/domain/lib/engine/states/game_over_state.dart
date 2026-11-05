@@ -37,6 +37,7 @@ final class GameOverState<
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition, _reason);
 
   @override
@@ -51,15 +52,17 @@ final class GameOverState<
     MatchTimer? timer,
   ) => _refuse(transition, _reason);
 
-  /// Takes the losing move back and moves to playing.
+  /// Takes the losing move back, starts the time again and moves to playing.
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) {
     if (!(history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
     }
+    timer?.resume();
     transition.changeState(PlayingState<TCell, TMove, TState>(), const [
       StateRestored(wasUndo: true),
     ]);
@@ -70,6 +73,7 @@ final class GameOverState<
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) => _refuse(transition, _reason);
 
   @override

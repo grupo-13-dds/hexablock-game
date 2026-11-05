@@ -933,6 +933,60 @@ void main() {
       // Assert
       expect(timer.elapsed, const Duration(seconds: 7));
     });
+
+    test('should_stop_the_time_when_the_match_is_won', () {
+      // Rule: FIT-11.
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock);
+      final engine = _engine(timer: timer)..start();
+      clock.time = const Duration(seconds: 5);
+
+      // Act
+      engine.play(10);
+      clock.time = const Duration(seconds: 40);
+
+      // Assert
+      expect(timer.elapsed, const Duration(seconds: 5));
+    });
+
+    test('should_stop_the_time_when_the_match_is_lost', () {
+      // Rule: FIT-11.
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock);
+      final engine = _engine(timer: timer)..start();
+      clock.time = const Duration(seconds: 5);
+
+      // Act
+      engine.play(-5);
+      clock.time = const Duration(seconds: 40);
+
+      // Assert
+      expect(timer.elapsed, const Duration(seconds: 5));
+    });
+
+    test('should_run_the_time_again_when_a_loss_is_undone', () {
+      // Rule: FIT-11.
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock);
+      final engine = _engine(
+        timer: timer,
+        history: CommandHistory<MoveCommand<FakeCell, int, FakeState>>(),
+      )..start();
+      clock.time = const Duration(seconds: 5);
+      engine.play(-5);
+      clock.time = const Duration(seconds: 40);
+
+      // Act
+      final undone = engine.undo();
+      clock.time = const Duration(seconds: 43);
+
+      // Assert
+      expect(undone, isTrue);
+      expect(timer.elapsed, const Duration(seconds: 8));
+    });
   });
 
   group('GameEngine delivery', () {

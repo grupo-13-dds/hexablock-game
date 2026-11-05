@@ -41,10 +41,11 @@ final class PlayingState<
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) {
     final resolving = ResolvingState<TCell, TMove, TState>();
     transition.changeState(resolving);
-    return resolving.resolve(transition, command, history);
+    return resolving.resolve(transition, command, history, timer);
   }
 
   /// Stops the clock and moves to paused.
@@ -71,6 +72,7 @@ final class PlayingState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) {
     if (!(history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
@@ -84,13 +86,14 @@ final class PlayingState<
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    MatchTimer? timer,
   ) {
     if (history == null || !history.canRedo) {
       return _refuse(transition, 'there is nothing to redo');
     }
     final resolving = ResolvingState<TCell, TMove, TState>();
     transition.changeState(resolving);
-    return resolving.replay(transition, history);
+    return resolving.replay(transition, history, timer);
   }
 
   @override
