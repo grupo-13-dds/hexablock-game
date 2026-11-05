@@ -207,7 +207,6 @@ void main() {
     });
 
     test('should_not_change_the_given_state_when_a_move_is_applied', () {
-      // Rule: LIN-04.
       // Arrange
       final state = stateWith();
 

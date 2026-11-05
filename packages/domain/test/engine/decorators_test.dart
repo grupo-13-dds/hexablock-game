@@ -1,10 +1,6 @@
 import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
-import 'package:domain/engine/decorators/timed_rules_decorator.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:test/test.dart';
 
@@ -31,114 +27,6 @@ void main() {
       expect(result.state.counter, 10);
       expect(rules.evaluate(result.state), Outcome.won);
     });
-  });
-
-  group('TimedRulesDecorator', () {
-    test('should_accept_moves_when_time_is_below_the_limit', () {
-      // Arrange
-      final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
-      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
-        FakeRules(),
-        timer,
-        const Duration(seconds: 10),
-      );
-      clock.time = const Duration(seconds: 9);
-
-      // Act
-      final result = rules.takeTurn(FakeState(), 1);
-
-      // Assert
-      expect(result.accepted, isTrue);
-      expect(rules.evaluate(result.state), Outcome.playing);
-    });
-
-    test('should_reject_validate_when_time_reaches_the_limit', () {
-      // Arrange
-      final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
-      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
-        FakeRules(),
-        timer,
-        const Duration(seconds: 10),
-      );
-      clock.time = const Duration(seconds: 10);
-
-      // Act
-      final validation = rules.validate(FakeState(), 1);
-
-      // Assert
-      expect(validation.isAccepted, isFalse);
-      expect(validation.reason, 'time is up');
-    });
-
-    test('should_reject_the_turn_with_original_state_when_time_is_up', () {
-      // Arrange
-      final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
-      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
-        FakeRules(),
-        timer,
-        const Duration(seconds: 10),
-      );
-      final state = FakeState();
-      clock.time = const Duration(seconds: 11);
-
-      // Act
-      final result = rules.takeTurn(state, 1);
-
-      // Assert
-      expect(result.accepted, isFalse);
-      expect(result.state, same(state));
-      expect(result.rejection, isNotNull);
-      expect(result.events, isEmpty);
-      expect(result.outcome, Outcome.lost);
-    });
-
-    test('should_evaluate_lost_when_time_reaches_the_limit', () {
-      // Arrange
-      final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
-      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
-        FakeRules(),
-        timer,
-        const Duration(seconds: 10),
-      );
-      clock.time = const Duration(seconds: 10);
-
-      // Act
-      final outcome = rules.evaluate(FakeState());
-
-      // Assert
-      expect(outcome, Outcome.lost);
-    });
-
-    test(
-      'should_end_the_match_in_game_over_when_time_runs_out_in_the_engine',
-      () {
-        // Arrange
-        final clock = FakeClock();
-        final timer = MatchTimer(clock);
-        final engine = GameEngine<FakeCell, int, FakeState>(
-          TimedRulesDecorator<FakeCell, int, FakeState>(
-            FakeRules(),
-            timer,
-            const Duration(seconds: 10),
-          ),
-          FakeState(),
-          initial: const MenuState<int>(),
-          timer: timer,
-        )..start();
-        clock.time = const Duration(seconds: 12);
-
-        // Act
-        final played = engine.play(1);
-
-        // Assert
-        expect(played, isFalse);
-        expect(engine.matchState.name, 'game over');
-      },
-    );
   });
 
   group('BonusMultiplierDecorator', () {
@@ -202,16 +90,10 @@ void main() {
       );
     });
 
-    test('should_stack_over_a_timed_decorator_when_wrapped_twice', () {
+    test('should_stack_over_another_decorator_when_wrapped_twice', () {
       // Arrange
-      final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
       final rules = BonusMultiplierDecorator<FakeCell, int, FakeState>(
-        TimedRulesDecorator<FakeCell, int, FakeState>(
-          FakeRules(),
-          timer,
-          const Duration(seconds: 10),
-        ),
+        _PassThrough(FakeRules()),
         factor: 2,
         when: (_) => true,
       );

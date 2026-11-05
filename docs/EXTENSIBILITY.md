@@ -55,7 +55,7 @@ If adding a variant ever requires editing one of these files, that is a design p
 | A different scoring policy | A new class implementing `IScoringPolicy`, returned by the factory's `createScoringPolicy()`; or new values for the existing one, for example `LinesScoring(pointsPerCell: ..., pointsPerLine: ...)`; or a decorator over the rules such as `BonusMultiplierDecorator` for a bonus | The rules call the policy through the interface |
 | A new piece shape | For Lines, one more entry in the catalog of [`LinesPieceSource`](../packages/domain/lib/variants/lines/lines_piece_source.dart) (a `Piece` built from `HexShapeCell`s), or a new `IPieceSource`. For a level-based variant it would be the level file (planned) | The engine asks an `IPieceSource` for the next piece and never looks at its shape |
 | A different spawn chance in Merge | The weights in [`MergeTileSource`](../packages/domain/lib/variants/merge/merge_tile_source.dart) | Same as above |
-| A time limit | Wrap the rules in `TimedRulesDecorator` inside the factory's `createRules()` | A decorator is an `IGameRules`, so the engine cannot tell the difference |
+| A bonus on some turns | Wrap the rules in `BonusMultiplierDecorator` inside the factory's `createRules()`, as `LinesFactory` does for the streak | A decorator is an `IGameRules`, so the engine cannot tell the difference |
 
 A new piece shape in Lines edits one file of the variant, never the engine. Changing a rule's behavior (what a legal move is, when the match ends) edits that variant's rules class, after updating its spec.
 

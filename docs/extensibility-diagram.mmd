@@ -7,7 +7,7 @@ flowchart LR
     GameEngine["GameEngine<br/>TCell, TMove, TState"]:::engine
     HexBoard["HexBoard, IHexShape,<br/>iterators"]:::engine
     Template["TurnTemplate<br/>(fixed order of a turn)"]:::engine
-    Decorators["GameRulesDecorator<br/>BonusMultiplierDecorator<br/>TimedRulesDecorator"]:::engine
+    Decorators["GameRulesDecorator<br/>BonusMultiplierDecorator"]:::engine
     subgraph Points["Extension points: what a variant supplies"]
       direction TB
       Factory["IGameVariantFactory"]:::point

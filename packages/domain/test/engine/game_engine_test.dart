@@ -1,5 +1,7 @@
 import 'package:domain/engine/commands/command_history.dart';
-import 'package:domain/engine/decorators/timed_rules_decorator.dart';
+import 'package:domain/engine/decorators/game_rules_decorator.dart';
+import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -20,6 +22,32 @@ GameEngine<FakeCell, int, FakeState> _engine({
   history: history,
   timer: timer,
 );
+
+/// A test-only rules wrapper that refuses every move once [_clock] passes
+/// [_limit], and reports the match as lost. It drives the engine through a
+/// refused turn that ends the match, a path no current variant takes.
+final class _ExpiringRules
+    extends GameRulesDecorator<FakeCell, int, FakeState> {
+  _ExpiringRules(super.inner, this._clock, this._limit);
+
+  final FakeClock _clock;
+  final Duration _limit;
+
+  bool get _expired => _clock.now() >= _limit;
+
+  @override
+  TurnResult<FakeState> takeTurn(FakeState state, int move) => _expired
+      ? TurnResult<FakeState>(
+          state: state,
+          outcome: Outcome.lost,
+          rejection: 'expired',
+        )
+      : super.takeTurn(state, move);
+
+  @override
+  Outcome evaluate(FakeState state) =>
+      _expired ? Outcome.lost : super.evaluate(state);
+}
 
 void main() {
   group('GameEngine states', () {
@@ -254,11 +282,7 @@ void main() {
         final clock = FakeClock();
         final timer = MatchTimer(clock);
         final engine = GameEngine<FakeCell, int, FakeState>(
-          TimedRulesDecorator<FakeCell, int, FakeState>(
-            FakeRules(),
-            timer,
-            const Duration(seconds: 10),
-          ),
+          _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
           FakeState(),
           initial: const MenuState<int>(),
           history: CommandHistory(),
@@ -288,11 +312,7 @@ void main() {
       final clock = FakeClock();
       final timer = MatchTimer(clock);
       final engine = GameEngine<FakeCell, int, FakeState>(
-        TimedRulesDecorator<FakeCell, int, FakeState>(
-          FakeRules(),
-          timer,
-          const Duration(seconds: 10),
-        ),
+        _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
         FakeState(),
         initial: const MenuState<int>(),
         timer: timer,

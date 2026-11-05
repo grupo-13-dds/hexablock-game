@@ -180,7 +180,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`StandardBoardBuilder`](packages/domain/lib/board/standard_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`HexBoard`](packages/domain/lib/board/hex_board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart), [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart), [`HexShapeComposite`](packages/domain/lib/geometry/hex_shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
-| Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart), [`TimedRulesDecorator`](packages/domain/lib/engine/decorators/timed_rules_decorator.dart) | A bonus or a time limit is added to any rules without editing them |
+| Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart) | A bonus is added to any rules without editing them |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | The match lifecycle decides which actions are allowed, without `if` chains in the engine |
@@ -293,7 +293,7 @@ final class HexShapeComposite implements IHexShape {
       );
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). `TimedRulesDecorator` (a time limit) exists and is tested, but no variant uses it yet.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). A time-limit decorator that refused moves was removed on 2026-11-05: the team decided time should affect a game's score (for example Fit's stars), not whether a move is legal.
 
 ### Observer
 
@@ -409,7 +409,7 @@ abstract base class GameRulesDecorator<
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) are four different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine has no `IUndoable`. `TimedRulesDecorator` reads only `ITimed`, not the whole timer.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) are four different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine has no `IUndoable`. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as a future time-based scoring policy, can depend on that one capability.
 
 ```dart
   @override
@@ -446,7 +446,7 @@ The names of the decorators are not decided yet.
 
 ### What exists today
 
-The domain already uses the same technique, for game rules instead of use cases: [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart) wraps any `IGameRules` (see the Decorator pattern above). `BonusMultiplierDecorator` and `TimedRulesDecorator` add behavior without editing the rules they wrap. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
+The domain already uses the same technique, for game rules instead of use cases: [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart) wraps any `IGameRules` (see the Decorator pattern above). `BonusMultiplierDecorator` adds behavior without editing the rules it wraps. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
 
 ## Getting Started
 

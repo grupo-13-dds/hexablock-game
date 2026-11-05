@@ -183,7 +183,6 @@ void main() {
     });
 
     test('should_not_change_the_given_state_when_taking_a_turn', () {
-      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(-1, 0): 2});

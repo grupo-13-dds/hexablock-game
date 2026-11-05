@@ -32,7 +32,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
 | PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
 | PAT-05 | Composite: Pieces as compositions of cells; level figures as compositions of regions | Done (domain code and tests) |
-| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (domain code and tests) |
+| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (`GameRulesDecorator` base and `BonusMultiplierDecorator`, used by Lines for its streak; `TimedRulesDecorator` was removed on 2026-11-05 because time should affect scoring, not move legality) |
 | PAT-07 | Adapter: Wrap external database, analytics and network libraries | Designed (outline) |
 | PAT-08 | Facade: Simplified interface to audio, persistence or network | Designed (outline) |
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |

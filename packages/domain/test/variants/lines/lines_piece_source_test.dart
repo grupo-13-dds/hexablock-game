@@ -1,7 +1,21 @@
+import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:test/test.dart';
+
+/// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
+/// exactly once and the odds can be read off exactly.
+final class _EveryValue implements IRandomSource {
+  final List<int> asked = [];
+  int _next = 0;
+
+  @override
+  int nextInt(int max) {
+    asked.add(max);
+    return _next++ % max;
+  }
+}
 
 void main() {
   group('LinesPieceSource', () {
@@ -43,6 +57,20 @@ void main() {
 
       // Assert
       expect(a, b);
+    });
+
+    test('should_give_each_of_the_six_pieces_one_chance_in_six', () {
+      // Rule: LIN-03.
+      // Arrange
+      final source = LinesPieceSource();
+      final random = _EveryValue();
+
+      // Act: one draw for each of the six possible outcomes.
+      final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+
+      // Assert: six different pieces, each drawn from a 1-in-6 pick.
+      expect(random.asked, everyElement(6));
+      expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
     });
   });
 }

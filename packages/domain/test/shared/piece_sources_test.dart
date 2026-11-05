@@ -1,4 +1,5 @@
 import 'package:domain/shared/fixed_piece_source.dart';
+import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:test/test.dart';
@@ -16,6 +17,15 @@ final class _ScriptedRandom implements IRandomSource {
     asked.add(max);
     return _values[_at++];
   }
+}
+
+/// A mutable piece, so a shared piece would be visible.
+final class _Box implements IClonable<_Box> {
+  _Box(this.value);
+  int value;
+
+  @override
+  _Box clone() => _Box(value);
 }
 
 void main() {
@@ -154,6 +164,19 @@ void main() {
       expect(live, b);
       expect(replayed, b);
       expect(saved.remaining, source.remaining);
+    });
+
+    test('should_keep_its_pieces_when_the_caller_changes_them_later', () {
+      // Arrange
+      final box = _Box(1);
+      final source = FixedPieceSource<_Box>([box]);
+
+      // Act: the caller still holds the piece it handed over, and changes it.
+      box.value = 99;
+      final dealt = source.next(_ScriptedRandom([]));
+
+      // Assert
+      expect(dealt.value, 1);
     });
 
     test('should_deal_a_copy_when_a_piece_is_taken', () {

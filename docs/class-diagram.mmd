@@ -202,7 +202,6 @@ classDiagram
       <<abstract>>
       #inner IGameRules
     }
-    class TimedRulesDecorator~TCell,TMove,TState~
     class BonusMultiplierDecorator~TCell,TMove,TState~
   }
 
@@ -354,9 +353,7 @@ classDiagram
   %% engine: Decorator
   IGameRules <|.. GameRulesDecorator
   GameRulesDecorator --> IGameRules : inner
-  GameRulesDecorator <|-- TimedRulesDecorator
   GameRulesDecorator <|-- BonusMultiplierDecorator
-  TimedRulesDecorator --> ITimed : timer
 
   %% shared: Strategy, Prototype, Abstract Factory
   IRotatable <|.. Piece

@@ -406,6 +406,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the folder and ID format Claude proposed.
 - **Lessons or limitations:** Claude wrote the specs from the code that already exists, so they describe what is built rather than restate the assignment. A rule the code gets wrong would be copied into the spec, so the team should read both specs against §1.1 and §1.4.
 
+### 32. Time limit removed, and the review's missing tests (2026-11-05, César Sánchez)
+
+- **Task:** Remove the time-limit decorator, and add the tests the reviews asked for.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "I believe the time rules apply to scoring and not rejection of moves, however, it is good to have it as a possibility, even so, remove it" and "implement the tests".
+- **Result:**
+  - `TimedRulesDecorator` is deleted. `MatchTimer` and `ITimed` stay, for time-based scoring such as Fit's stars. The two engine tests that used the decorator to drive a refused turn that ends the match now use a small test-only wrapper, so that engine path stays covered. The README, `EXTENSIBILITY.md`, PAT-06, and the class and extensibility diagrams no longer list the decorator.
+  - Writing the deep-copy test for `FixedPieceSource` exposed a real gap: its constructor kept the caller's piece objects, so a caller that changed a piece later changed what the source dealt. The constructor now copies the pieces. The new test failed before the fix.
+  - Two exact-odds tests use a random stub that returns every outcome once: each of Lines' six pieces is a 1-in-6 draw (LIN-03), and Merge spawns nine 2s and one 4 in ten draws (MRG-05).
+  - The rule tags were removed from the two tests that check the original state is left untouched, which is not a game rule.
+  - All 273 domain tests pass.
+- **Team changes:** The member decided time should affect scoring, not move legality.
+- **Lessons or limitations:** With one concrete rules decorator left, the Decorator pattern no longer has the two implementations S19 asked for. The assignment's own example of a decorator was `TimedRulesDecorator`.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

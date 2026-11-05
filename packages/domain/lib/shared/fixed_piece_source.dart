@@ -15,8 +15,10 @@ import '../contracts/i_random_source.dart';
 /// list, and a replay after undo deals the original again.
 final class FixedPieceSource<TPiece extends IClonable<TPiece>>
     implements IPieceSource<TPiece>, IClonable<FixedPieceSource<TPiece>> {
-  /// Creates the source from [pieces]; the list is copied.
-  FixedPieceSource(List<TPiece> pieces) : this._(List.of(pieces), 0);
+  /// Creates the source from copies of [pieces], so the caller can keep and
+  /// change its own pieces without changing what the source deals.
+  FixedPieceSource(List<TPiece> pieces)
+    : this._([for (final piece in pieces) piece.clone()], 0);
 
   FixedPieceSource._(this._pieces, this._next);
 
