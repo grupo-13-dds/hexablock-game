@@ -420,6 +420,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member decided time should affect scoring, not move legality.
 - **Lessons or limitations:** With one concrete rules decorator left, the Decorator pattern no longer has the two implementations S19 asked for. The assignment's own example of a decorator was `TimedRulesDecorator`.
 
+### 33. Mistakes logged, and the time decorator's purpose clarified (2026-11-05, César Sánchez)
+
+- **Task:** Record Claude's mistakes from entries 28–32 and how each was resolved, and explain who awards points, who is decorated and who sets the state in the scoring flow.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "TimedRulesDecorator was meant to just change the star scoring or Fit for taking too long, not by any means reject moves, if the change has to be reverted to implement or the class has to be created anew, do so" and "Remember to add to AI_USAGE.md the mistakes you made and how they were resolved".
+- **Result:** Nine rows added to "Incorrect or suboptimal results". Claude found that no code computes stars yet (only `GameResult.stars` and `LevelStarsProgress` store them) and that the assignment leaves the star criteria to the team (§5.1), so the decorator waits for the team's rule.
+- **Team changes:** The member corrected the decorator's purpose: time changes Fit's stars and never refuses a move.
+- **Lessons or limitations:** Claude gave the assignment's example class a behavior the assignment never describes. A class named in the assignment still needs its rule from the team.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -455,6 +464,14 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 23 | A play CLI whose axial coordinates couldn't be read off the indented ASCII board, so most valid-looking moves were rejected | The member played a session and reported the errors | Rows and positions counted from 1, translated messages (entry 25) |
 | 10, 12, 14 | `clone()` methods that returned `this` for immutable types (`MergeTile`, the test cells) and copies that shared their shape (`Piece`'s footprint, `HexBoard`'s outline), plus code comments citing decisions of the deleted baseline | The member asked whether `clone()` really copies, and a review against the assignment found the stale IDs | Strict `clone()` contract with the enum exception, and the IDs replaced by their reasons (entry 27) |
 | 23, 25 | A play CLI with no Merge ending, a "Slid" message before rejected slides, no slot range check, a silently ignored invalid seed, an end check comparing a name string, and only renderer tests | gentle-ai's per-commit reliability reviews | Fixed with scripted screen tests (entry 26) |
+| 11 | An engine that reported a refused move through two channels (an `accepted` flag and a reason) and could publish the refusal twice, stopped delivering events to later listeners when one listener threw, and published undo events before the match changed state | gentle-ai's per-commit reviews; Claude stashed the findings, and the member asked for each to be fixed | One rejection channel, every listener served before the first error is rethrown, state switched before publishing (entry 28) |
+| 12 | A `FixedPieceSource` that was not clonable, so undo could not restore its position, and whose constructor kept the caller's piece objects | The stashed review findings, then a deep-copy test Claude wrote in entry 32 that failed on the old code | Source made clonable and its constructor copies the pieces (entries 28 and 32) |
+| 28 | A follow-up list that still showed Q-6 as open after commit `52b472e` had already fixed it | Claude checked each stashed item against the code before acting | Item dropped; stashed items are now checked against the code first |
+| 11, 32 | A `TimedRulesDecorator` that refused every move once the time limit passed and made the match lost: a game rule the assignment never states. Claude then deleted the class instead of reworking it | The member explained that time should change a level's stars (Fit), not refuse moves | Entry 33: the decorator is rebuilt once the team defines how time changes the stars |
+| 13, 29 | Points written to the score twice in one Lines turn, once by `TurnTemplate` and again by `BonusMultiplierDecorator`, so whoever awards points also mutates the state | Found while drawing the scoring flow the member asked for | Proposed: decorators change only the turn's points and the engine adds them once; awaiting the member's decision |
+| 29 | A `HexAxis` doc comment claiming the type stands for the three axes, while its public constructor lets any step become an axis | The member asked why `HexAxis` can't be a plain `HexCoord` | Proposed: a private constructor or an enum; awaiting the member's decision |
+| 32 | A test-only wrapper that reads the fake clock directly instead of `MatchTimer`, so the engine tests no longer cover the timer's pause | gentle-ai's review of commit `450bd0c` (warning) | Pending the rebuilt decorator, which will read `ITimed` again |
+| 28–32 | Process slips caught before or at commit: a commit body line that commitlint parsed as a footer, the ODD task file written with literal `\n`, a test calling the method `FakeClock.now` as a getter, and unused imports left after removals | commitlint, the analyzer, and Claude reading back the file | Message reworded and amended, file repaired, call and imports fixed before committing |
 
 ### Team reflection
 
