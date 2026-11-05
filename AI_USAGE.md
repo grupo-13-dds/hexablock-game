@@ -512,6 +512,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `ResolvingState` takes the outcome from the command and announces the new event `PointsScored(points, score)` with the turn's events.
   - New tests: a decorator that wins at a target score sees the bonus (it failed before the change), the announced points include the bonus, and a redo adds its points once. Tests that read the score or outcome straight from the rules now read the points or call `evaluate`. 290 domain tests and the 10 CLI tests pass.
   - The README's Template Method section and the class diagram describe the new flow.
+  - gentle-ai's reliability review of the code commit approved it and suggested a test for a move that earns zero points. At the member's request Claude added it: an accepted move that scores nothing announces no `PointsScored`. Claude checked that it fails when the zero-points condition is removed (291 tests pass).
 - **Team changes:** The member approved the change and the event name.
 - **Lessons or limitations:** The Command, Decorator and Template Method patterns are kept: the command still performs the move and keeps the undo copy, the decorator only changes its own result, and the template keeps its fixed order. `MoveCommand` gained the step that commits a turn, which is its one reason to change. Claude named the getter `MoveCommand.outcome` without asking.
 

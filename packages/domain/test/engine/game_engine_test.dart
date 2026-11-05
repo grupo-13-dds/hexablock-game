@@ -60,6 +60,22 @@ final class _FakeScoreTargetRules
       state.score >= _target ? Outcome.won : super.evaluate(state);
 }
 
+/// A test-only rules wrapper that accepts moves as usual but scores nothing.
+final class _FakeNoPointsRules
+    extends GameRulesDecorator<FakeCell, int, FakeState> {
+  _FakeNoPointsRules(super.inner);
+
+  @override
+  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+    final result = super.takeTurn(state, move);
+    return TurnResult<FakeState>(
+      state: result.state,
+      events: result.events,
+      rejection: result.rejection,
+    );
+  }
+}
+
 void main() {
   group('GameEngine states', () {
     test('should_be_in_menu_state_when_created', () {
@@ -859,6 +875,25 @@ void main() {
       expect(scored.points, 6);
       expect(scored.score, 16);
       expect(engine.state.score, 16);
+    });
+
+    test('should_not_announce_points_when_an_accepted_move_scores_none', () {
+      // Arrange
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        _FakeNoPointsRules(FakeRules()),
+        FakeState(),
+        initial: const MenuState<FakeCell, int, FakeState>(),
+      )..start();
+      final listener = FakeRecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(3);
+
+      // Assert
+      expect(played, isTrue);
+      expect(listener.names, isNot(contains('PointsScored')));
+      expect(engine.state.score, 0);
     });
 
     test('should_add_the_points_once_when_a_move_is_redone', () {
