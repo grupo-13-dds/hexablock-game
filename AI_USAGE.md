@@ -469,6 +469,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `CommandHistory<TCommand extends ICommand>`: the engine, the factories and the states use `CommandHistory<MoveCommand<TCell, TMove, TState>>`, so `redo()` hands back a typed move. The `is! MoveCommand` check in `replay` is gone. The README justifies the new bound.
   - The states keep creating their successors (GoF's decentralized transitions); nothing changed there.
   - Every existing order test passes unchanged: 285 domain tests and the 10 CLI tests.
+  - gentle-ai's reliability review of the code commit approved it with a warning: moving the "no move to redo" error out of the rollback block meant an empty redo would leave the match stuck in resolving. Claude fixed it in a follow-up commit, with a test that failed before the fix (286 tests pass).
 - **Team changes:** The member chose one list and the generic history, and asked to leave the state successors as they are.
 - **Lessons or limitations:** Claude had added names without asking: `before`, `after`, `resolve`, `replay`, `MatchStateChanged.state`, `_Transition` and the test helpers. The member asked what they were. `before` and `after` are now gone; the others are listed for the member to keep or rename.
 

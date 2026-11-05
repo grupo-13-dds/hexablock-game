@@ -62,15 +62,13 @@ final class ResolvingState<
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>> history,
   ) {
-    final MoveCommand<TCell, TMove, TState>? command;
+    final MoveCommand<TCell, TMove, TState> command;
     try {
-      command = history.redo();
+      command =
+          history.redo() ?? (throw StateError('There is no move to redo.'));
     } catch (_) {
       transition.changeState(PlayingState<TCell, TMove, TState>());
       rethrow;
-    }
-    if (command == null) {
-      throw StateError('There is no move to redo.');
     }
     final result = command.result!;
     return _land(transition, result, restored: result.accepted);

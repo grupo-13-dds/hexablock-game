@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
+import 'package:domain/engine/states/i_state_transition.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/paused_state.dart';
 import 'package:domain/engine/states/playing_state.dart';
@@ -207,6 +209,19 @@ void main() {
       expect(play, throwsStateError);
       expect(engine.matchState.name, 'playing');
       expect(listener.names, ['MatchStateChanged', 'MatchStateChanged']);
+    });
+    test('should_go_back_to_playing_when_there_is_nothing_to_replay', () {
+      // Arrange
+      final transition = _RecordingTransition();
+      final empty = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+
+      // Act
+      void replay() =>
+          ResolvingState<FakeCell, int, FakeState>().replay(transition, empty);
+
+      // Assert
+      expect(replay, throwsStateError);
+      expect(transition.phases, ['playing']);
     });
   });
 
@@ -463,4 +478,16 @@ final class _ThrowingRules
   @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) =>
       throw StateError('the rules failed');
+}
+
+/// Records the phases a state asks to move to, without any engine.
+final class _RecordingTransition
+    implements IStateTransition<FakeCell, int, FakeState> {
+  final List<String> phases = [];
+
+  @override
+  void changeState(
+    IMatchState<FakeCell, int, FakeState> next, [
+    List<IDomainEvent> events = const [],
+  ]) => phases.add(next.name);
 }
