@@ -71,7 +71,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
 | TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
-| TST-08 | Tests run in CI on every pull request | Partial (CI runs on every pull request; no tests yet) |
+| TST-08 | Tests run in CI on every pull request | Done (CI runs format, analyze and the domain tests on every pull request) |
 
 ## Diagrams (§4)
 

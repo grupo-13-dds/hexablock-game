@@ -285,6 +285,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Every skill, `AGENTS.md` and the import checker now cite `docs/requirements.md` or plain rules instead of decision IDs.
 - **Team changes:** The member chose deletion over slimming the file.
 - **Lessons or limitations:** Claude grew the baseline as a second copy of the design and kept appending decisions without marking the ones they replaced. Agents then read contradictory rows as current; several of Claude's own mistakes this session came from following a row the code had overtaken. Earlier log entries still cite decision IDs from the deleted file; git history keeps it.
+- **Note (2026-11-04):** gentle-ai's review of this change found that TST-08 had been carried over from the baseline as "no tests yet". CI already ran the domain tests on every pull request, so the row is now Done. The review's other warning, that `StandardBoardBuilder` might not exist, was a false alarm: the class came in an earlier commit outside the reviewed range.
 
 ## Critical evaluation
 
