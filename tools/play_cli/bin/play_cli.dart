@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:play_cli/fit_screen.dart';
 import 'package:play_cli/lines_screen.dart';
 import 'package:play_cli/merge_screen.dart';
 
@@ -36,7 +37,7 @@ void main(List<String> args) {
       case '3':
         stdout.writeln('Sort: not implemented yet.');
       case '4':
-        stdout.writeln('Fit: not implemented yet.');
+        playFit(read, stdout);
       default:
         stdout.writeln('Choose 1, 2, 3, 4 or q.');
     }

@@ -5,6 +5,7 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/variants/fit/fit_piece_placed.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
 import 'package:domain/variants/lines/piece_placed.dart';
 import 'package:domain/variants/lines/tray_refilled.dart';
@@ -37,13 +38,15 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   LinesCleared(:final lineCount, :final cells) =>
     'cleared $lineCount line(s), ${cells.length} cell(s)',
   TrayRefilled() => 'tray refilled',
+  FitPiecePlaced(:final slot, :final cells) =>
+    'placed tray piece $slot on ${_coords(cells)}',
   TilesMerged<MergeTile>(:final produced) =>
     'merged: ${produced.map((p) => '${p.$2.value} at (${p.$1.q}, ${p.$1.r})').join(', ')}',
   TileSpawned<MergeTile>(:final at, :final tile) =>
     'spawned ${tile.value} at (${at.q}, ${at.r})',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
-  MatchWon(:final score) => 'VICTORY with $score points',
+  MatchWon(:final score) => 'VICTORY with $score points (stars, in Fit)',
   MatchLost(:final score) => 'GAME OVER with $score points',
   _ => null,
 };

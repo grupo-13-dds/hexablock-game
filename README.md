@@ -82,7 +82,7 @@ Editable source: [docs/class-diagram.mmd](docs/class-diagram.mmd).
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
-`tools/play_cli` is a temporary terminal tool to play the two finished games against the domain. It is not part of the product.
+`tools/play_cli` is a temporary terminal tool to play the three finished games against the domain (Fit through two sample levels). It is not part of the product.
 
 ### The domain's folders
 
@@ -209,7 +209,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
 | Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
 | Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code yet. |
-| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
+| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand (the play CLI has two sample levels); Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
 
 ### Strategy

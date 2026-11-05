@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:domain/board/standard_board_builder.dart';
+import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -19,6 +20,7 @@ import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:play_cli/fit_screen.dart';
 import 'package:play_cli/lines_screen.dart';
 import 'package:play_cli/merge_screen.dart';
 import 'package:test/test.dart';
@@ -58,6 +60,18 @@ GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
     initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
   );
 }
+
+/// Stub of the clock: time moves only when a test sets [time].
+final class _FakeClock implements IClock {
+  Duration time = Duration.zero;
+
+  @override
+  Duration now() => time;
+}
+
+/// The moves that solve sample level 1: piece B comes turned, so it is
+/// turned left once before it is placed.
+const _solveLevelOne = ['1', '1 2 1', 'l 2', '2 1 1', '3 3 1'];
 
 /// Plays [screen] with the scripted [inputs] and returns everything printed.
 String _run(
@@ -179,6 +193,73 @@ void main() {
       // Assert
       expect(text, contains('Game over: no slide changes the board.'));
       expect(text, contains('Use u or q.'));
+    });
+  });
+
+  group('Fit screen', () {
+    test('should_award_three_stars_when_level_one_is_solved_quickly', () {
+      // Rule: FIT-06, FIT-12.
+      // Act
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        _solveLevelOne,
+      );
+
+      // Assert
+      expect(text, contains('placed tray piece 2 on row 1 pos 1 row 1 pos 2'));
+      expect(text, contains('Solved! *** (3 of 3 stars) in 3 moves'));
+    });
+
+    test('should_keep_the_move_count_when_a_move_is_undone_and_redone', () {
+      // Rule: FIT-10.
+      // Act
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        ['1', '1 2 1', 'u', 'y', 'q'],
+      );
+
+      // Assert
+      expect(text, contains('move undone'));
+      expect(text, contains('move redone'));
+      expect('Moves: 1 '.allMatches(text).length, 3);
+    });
+
+    test('should_take_stars_for_time_when_the_level_is_slow', () {
+      // Rule: FIT-13.
+      // Arrange
+      final clock = _FakeClock();
+      final inputs = List<String>.of(_solveLevelOne);
+
+      // Act: 61 s pass before the last placement (second limit: 60 s).
+      final text = _run((read, out) {
+        playFit(
+          () {
+            if (inputs.length == 1) clock.time = const Duration(seconds: 61);
+            return inputs.isEmpty ? null : inputs.removeAt(0);
+          },
+          out,
+          clock: clock,
+        );
+      }, const []);
+
+      // Assert
+      expect(text, contains('Solved! * (1 of 3 stars) in 3 moves'));
+    });
+
+    test('should_explain_a_rejection_in_rows_and_positions', () {
+      // Rule: FIT-05.
+      // Act: piece B, not turned, would leave the figure below row 3.
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        ['1', '2 3 1', '4 1 1', 'q'],
+      );
+
+      // Assert
+      expect(
+        text,
+        contains('REJECTED: the piece would stick out of the figure'),
+      );
+      expect(text, contains('Slot 4 is not in the tray (1..3).'));
     });
   });
 
