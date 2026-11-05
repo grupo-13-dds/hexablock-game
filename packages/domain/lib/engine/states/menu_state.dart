@@ -33,10 +33,9 @@ final class MenuState<
     MatchTimer? timer,
   ) {
     timer?.start();
-    transition.changeState(
-      PlayingState<TCell, TMove, TState>(),
-      after: const [MatchStarted()],
-    );
+    transition.changeState(PlayingState<TCell, TMove, TState>(), const [
+      MatchStarted(),
+    ]);
     return true;
   }
 
@@ -44,7 +43,7 @@ final class MenuState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
@@ -62,23 +61,25 @@ final class MenuState<
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
-  bool canUndo(CommandHistory? history) => false;
+  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      false;
 
   @override
-  bool canRedo(CommandHistory? history) => false;
+  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      false;
 
   bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
-    transition.changeState(this, before: const [MoveRejected(_reason)]);
+    transition.changeState(this, const [MoveRejected(_reason)]);
     return false;
   }
 }

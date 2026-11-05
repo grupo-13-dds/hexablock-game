@@ -42,7 +42,7 @@ final class ResolvingState<
   bool resolve(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) {
     try {
       if (history != null) {
@@ -60,18 +60,17 @@ final class ResolvingState<
   /// Runs the last taken-back command of [history] again and lands the turn.
   bool replay(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>> history,
   ) {
-    final MoveCommand<TCell, TMove, TState> command;
+    final MoveCommand<TCell, TMove, TState>? command;
     try {
-      final redone = history.redo();
-      if (redone is! MoveCommand<TCell, TMove, TState>) {
-        throw StateError('The history holds no move to redo.');
-      }
-      command = redone;
+      command = history.redo();
     } catch (_) {
       transition.changeState(PlayingState<TCell, TMove, TState>());
       rethrow;
+    }
+    if (command == null) {
+      throw StateError('There is no move to redo.');
     }
     final result = command.result!;
     return _land(transition, result, restored: result.accepted);
@@ -87,7 +86,7 @@ final class ResolvingState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
@@ -105,23 +104,25 @@ final class ResolvingState<
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition);
 
   @override
-  bool canUndo(CommandHistory? history) => false;
+  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      false;
 
   @override
-  bool canRedo(CommandHistory? history) => false;
+  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      false;
 
-  /// Announces the turn while still resolving, then moves to the phase its
-  /// outcome calls for and announces how the match ended, if it did.
+  /// Announces the turn in this phase, then moves to the phase its outcome
+  /// calls for and announces there how the match ended, if it did.
   bool _land(
     IStateTransition<TCell, TMove, TState> transition,
     TurnResult<TState> result, {
@@ -129,17 +130,17 @@ final class ResolvingState<
   }) {
     final rejection = result.rejection;
     final score = result.state.score;
+    transition.changeState(this, [
+      if (rejection != null) MoveRejected(rejection),
+      ...result.events,
+    ]);
     transition.changeState(
       switch (result.outcome) {
         Outcome.playing => PlayingState<TCell, TMove, TState>(),
         Outcome.won => VictoryState<TCell, TMove, TState>(),
         Outcome.lost => GameOverState<TCell, TMove, TState>(),
       },
-      before: [
-        if (rejection != null) MoveRejected(rejection),
-        ...result.events,
-      ],
-      after: [
+      [
         if (restored) const StateRestored(wasUndo: false),
         if (result.outcome == Outcome.won) MatchWon(score),
         if (result.outcome == Outcome.lost) MatchLost(score),
@@ -149,7 +150,7 @@ final class ResolvingState<
   }
 
   bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
-    transition.changeState(this, before: const [MoveRejected(_reason)]);
+    transition.changeState(this, const [MoveRejected(_reason)]);
     return false;
   }
 }

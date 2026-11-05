@@ -459,6 +459,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member named the interface and chose this encapsulation over a single-library `part` design.
 - **Lessons or limitations:** `GameEngine.matchState` still returns the current state object. A client could call its methods, but only by passing its own `IStateTransition`, which changes nothing in the engine.
 
+### 36. One event list per phase change, and a typed command history (2026-11-05, César Sánchez)
+
+- **Task:** Replace `changeState`'s two event lists with one, and make the command history generic so redo needs no type check.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** The member shared a context interface with `changeState(IMatchState newState, List<DomainEvent> events)` and asked whether it solves what goes before or after. Then: "I say yes on the one list solution, and yes on the generic command history. And also yes on GoF (just do nothing)."
+- **Result:**
+  - `IStateTransition.changeState(next, [events])` takes one list, and its events are always heard in `next`. Passing the current state keeps it and only announces. A turn that wins is two calls in `ResolvingState`: the turn's events in resolving, then `MatchWon` in victory. The `before:` and `after:` lists are gone.
+  - `CommandHistory<TCommand extends ICommand>`: the engine, the factories and the states use `CommandHistory<MoveCommand<TCell, TMove, TState>>`, so `redo()` hands back a typed move. The `is! MoveCommand` check in `replay` is gone. The README justifies the new bound.
+  - The states keep creating their successors (GoF's decentralized transitions); nothing changed there.
+  - Every existing order test passes unchanged: 285 domain tests and the 10 CLI tests.
+- **Team changes:** The member chose one list and the generic history, and asked to leave the state successors as they are.
+- **Lessons or limitations:** Claude had added names without asking: `before`, `after`, `resolve`, `replay`, `MatchStateChanged.state`, `_Transition` and the test helpers. The member asked what they were. `before` and `after` are now gone; the others are listed for the member to keep or rename.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -504,6 +517,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 28–32 | Process slips caught before or at commit: a commit body line that commitlint parsed as a footer, the ODD task file written with literal `\n`, a test calling the method `FakeClock.now` as a getter, and unused imports left after removals | commitlint, the analyzer, and Claude reading back the file | Message reworded and amended, file repaired, call and imports fixed before committing |
 | 11, 20, 33 | A State pattern where states only returned the next phase and the engine ran the lifecycle (`beginTurn`, `endTurn`, a saved previous state), so `ResolvingState` was never observable; Claude then proposed a `Transition` result class and a hidden context interface for the states | The member asked whether the state was ever changed to resolving and whether the code complied with GoF State, and rejected both proposals | States do the work and call `GameEngine.changeState` at runtime; the setter announces `MatchStateChanged` (entry 34) |
 | 11 | `GameEngine.undoable` handed out the `CommandHistory` itself, so a UI could undo while paused or after a win, with no event | Claude found it while moving undo into the match states | The engine implements `IUndoable` and routes undo through its state (entry 34) |
+| 34, 35 | Names introduced without asking the member, against the rule in `AGENTS.md`: `before`/`after`, `resolve`/`replay`, `MatchStateChanged.state`, `_Transition` | The member asked what they were and said they had not been asked about | Listed and explained; `before`/`after` removed (entry 36); the rest await the member's decision |
 
 ### Team reflection
 

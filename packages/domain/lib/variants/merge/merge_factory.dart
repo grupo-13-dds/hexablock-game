@@ -1,6 +1,7 @@
 import '../../board/i_board_builder.dart';
 import '../../board/standard_board_builder.dart';
 import '../../engine/commands/command_history.dart';
+import '../../engine/commands/move_command.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
@@ -64,7 +65,8 @@ final class MergeFactory
   }
 
   @override
-  CommandHistory? createHistory() => CommandHistory(maxDepth: 1);
+  CommandHistory<MoveCommand<MergeTile, SlideMove, MergeState<MergeTile>>>?
+  createHistory() => CommandHistory(maxDepth: 1);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

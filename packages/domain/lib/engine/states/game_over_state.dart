@@ -36,7 +36,7 @@ final class GameOverState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition, _reason);
 
   @override
@@ -55,35 +55,36 @@ final class GameOverState<
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) {
     if (!(history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
     }
-    transition.changeState(
-      PlayingState<TCell, TMove, TState>(),
-      after: const [StateRestored(wasUndo: true)],
-    );
+    transition.changeState(PlayingState<TCell, TMove, TState>(), const [
+      StateRestored(wasUndo: true),
+    ]);
     return true;
   }
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) => _refuse(transition, _reason);
 
   @override
-  bool canUndo(CommandHistory? history) => history?.canUndo ?? false;
+  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      history?.canUndo ?? false;
 
   @override
-  bool canRedo(CommandHistory? history) => false;
+  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      false;
 
   bool _refuse(
     IStateTransition<TCell, TMove, TState> transition,
     String reason,
   ) {
-    transition.changeState(this, before: [MoveRejected(reason)]);
+    transition.changeState(this, [MoveRejected(reason)]);
     return false;
   }
 }

@@ -37,7 +37,7 @@ abstract interface class IMatchState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   );
 
   /// Pauses the match.
@@ -55,18 +55,18 @@ abstract interface class IMatchState<
   /// Takes the last move back.
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   );
 
   /// Plays the last taken-back move again.
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   );
 
   /// Whether [undo] would take a move back in this phase.
-  bool canUndo(CommandHistory? history);
+  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history);
 
   /// Whether [redo] would play a taken-back move again in this phase.
-  bool canRedo(CommandHistory? history);
+  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history);
 }

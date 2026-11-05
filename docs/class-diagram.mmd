@@ -154,7 +154,7 @@ classDiagram
     }
     class IStateTransition~TCell,TMove,TState~ {
       <<interface>>
-      +changeState(IMatchState next, before, after) void
+      +changeState(IMatchState next, List~IDomainEvent~ events) void
     }
     class MenuState~TCell,TMove,TState~
     class PlayingState~TCell,TMove,TState~
@@ -175,10 +175,10 @@ classDiagram
     }
     class MoveCommand~TCell,TMove,TState~
     class StateMemento~TState~
-    class CommandHistory {
+    class CommandHistory~TCommand~ {
       +maxDepth int
-      +run(ICommand c) bool
-      +redo() ICommand
+      +run(TCommand c) bool
+      +redo() TCommand
     }
   }
 

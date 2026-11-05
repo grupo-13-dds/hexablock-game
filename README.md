@@ -125,6 +125,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
 | `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` merges tiles only through `canMergeWith` and `mergeWith`. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
+| `TCommand` in `CommandHistory` | `extends ICommand` | The history can only run and undo commands, and it hands back the command it redid already typed (the engine keeps `MoveCommand`s), so the match state that replays it needs no type check or cast. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
 | `T` in `IClonable`, `IMergeable`, `IRotatable`, `IHexIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
 
@@ -336,7 +337,7 @@ bool play(transition, command, history) {
 }
 ```
 
-[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart) and [`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), trimmed. `changeState` is the only place that announces events. It announces the events it is given while the match is still in the old phase, then a `MatchStateChanged`, then the events for the new phase, such as `MatchWon`. A UI can lock input from `MatchStateChanged('resolving')` until the next `MatchStateChanged`, and animate the turn's events in between.
+[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart) and [`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), trimmed. `changeState` is the only place that announces events. `changeState(next, events)` always announces `events` in `next`: on a change it switches, announces `MatchStateChanged`, then the events (`MatchWon`); a state that passes itself stays and only announces (a turn's events, a refusal). A turn that wins is therefore two calls in `ResolvingState`: `changeState(this, turnEvents)`, then `changeState(VictoryState(), [MatchWon(...)])`. A UI can lock input from `MatchStateChanged('resolving')` until the next `MatchStateChanged`, and animate the turn's events in between.
 
 ### Template Method
 

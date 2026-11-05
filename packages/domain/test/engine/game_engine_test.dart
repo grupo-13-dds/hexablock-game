@@ -1,4 +1,5 @@
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_result.dart';
@@ -12,7 +13,7 @@ import 'package:test/test.dart';
 import 'fake_game.dart';
 
 GameEngine<FakeCell, int, FakeState> _engine({
-  CommandHistory? history,
+  CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
   MatchTimer? timer,
   FakeState? state,
 }) => GameEngine<FakeCell, int, FakeState>(
@@ -309,7 +310,7 @@ void main() {
         // Arrange
         final clock = FakeClock();
         final timer = MatchTimer(clock);
-        final history = CommandHistory();
+        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
         final engine = GameEngine<FakeCell, int, FakeState>(
           _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
           FakeState(),
@@ -371,7 +372,7 @@ void main() {
 
     test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
       // Arrange
-      final history = CommandHistory();
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final engine = _engine(history: history, state: FakeState(counter: 9))
         ..start();
       final listener = RecordingListener()
@@ -672,7 +673,7 @@ void main() {
 
     test('should_not_record_a_rejected_move_when_history_is_present', () {
       // Arrange
-      final history = CommandHistory();
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final engine = _engine(history: history)
         ..start()
         ..play(0);

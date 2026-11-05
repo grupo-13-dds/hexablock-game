@@ -1,6 +1,7 @@
 import '../../board/i_board_builder.dart';
 import '../../board/standard_board_builder.dart';
 import '../../engine/commands/command_history.dart';
+import '../../engine/commands/move_command.dart';
 import '../../engine/decorators/bonus_multiplier_decorator.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
@@ -62,7 +63,8 @@ final class LinesFactory
   );
 
   @override
-  CommandHistory? createHistory() => null;
+  CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>? createHistory() =>
+      null;
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

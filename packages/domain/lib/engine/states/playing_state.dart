@@ -40,7 +40,7 @@ final class PlayingState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) {
     final resolving = ResolvingState<TCell, TMove, TState>();
     transition.changeState(resolving);
@@ -54,10 +54,9 @@ final class PlayingState<
     MatchTimer? timer,
   ) {
     timer?.pause();
-    transition.changeState(
-      PausedState<TCell, TMove, TState>(),
-      after: const [MatchPaused()],
-    );
+    transition.changeState(PausedState<TCell, TMove, TState>(), const [
+      MatchPaused(),
+    ]);
     return true;
   }
 
@@ -71,12 +70,12 @@ final class PlayingState<
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) {
     if (!(history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
     }
-    transition.changeState(this, after: const [StateRestored(wasUndo: true)]);
+    transition.changeState(this, const [StateRestored(wasUndo: true)]);
     return true;
   }
 
@@ -84,7 +83,7 @@ final class PlayingState<
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
   ) {
     if (history == null || !history.canRedo) {
       return _refuse(transition, 'there is nothing to redo');
@@ -95,16 +94,18 @@ final class PlayingState<
   }
 
   @override
-  bool canUndo(CommandHistory? history) => history?.canUndo ?? false;
+  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      history?.canUndo ?? false;
 
   @override
-  bool canRedo(CommandHistory? history) => history?.canRedo ?? false;
+  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
+      history?.canRedo ?? false;
 
   bool _refuse(
     IStateTransition<TCell, TMove, TState> transition,
     String reason,
   ) {
-    transition.changeState(this, before: [MoveRejected(reason)]);
+    transition.changeState(this, [MoveRejected(reason)]);
     return false;
   }
 }

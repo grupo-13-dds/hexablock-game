@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -22,7 +23,7 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
 /// An engine whose match starts in [state], with a listener attached.
 (GameEngine<FakeCell, int, FakeState>, RecordingListener) _engineIn(
   _State state, {
-  CommandHistory? history,
+  CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
 }) {
   final engine = GameEngine<FakeCell, int, FakeState>(
     FakeRules(),
@@ -317,7 +318,7 @@ void main() {
 
       // Act
       for (final phase in phases) {
-        final history = CommandHistory();
+        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
         final setup =
             GameEngine<FakeCell, int, FakeState>(
                 FakeRules(),
@@ -360,7 +361,7 @@ void main() {
     ]) {
       test('should_undo_and_redo_exactly_as_offered_when_${phase.name}', () {
         // Arrange: a played move and a taken-back one, then the phase.
-        final history = CommandHistory();
+        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
         final setup =
             GameEngine<FakeCell, int, FakeState>(
                 FakeRules(),

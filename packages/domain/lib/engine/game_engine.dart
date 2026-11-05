@@ -47,7 +47,7 @@ final class GameEngine<
     this._rules,
     TState initialState, {
     required IMatchState<TCell, TMove, TState> initial,
-    CommandHistory? history,
+    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
     MatchTimer? timer,
   }) : _state = initialState.clone(),
        _matchState = initial,
@@ -55,7 +55,7 @@ final class GameEngine<
        _timer = timer;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final CommandHistory? _history;
+  final CommandHistory<MoveCommand<TCell, TMove, TState>>? _history;
   final MatchTimer? _timer;
   final List<IDomainEventListener> _listeners = [];
   TState _state;
@@ -115,16 +115,14 @@ final class GameEngine<
 
   void _changeState(
     IMatchState<TCell, TMove, TState> next,
-    List<IDomainEvent> before,
-    List<IDomainEvent> after,
+    List<IDomainEvent> events,
   ) {
-    _deliver(before);
     if (identical(next, _matchState)) {
-      _deliver(after);
-    } else {
-      _matchState = next;
-      _deliver([MatchStateChanged(next.name), ...after]);
+      _deliver(events);
+      return;
     }
+    _matchState = next;
+    _deliver([MatchStateChanged(next.name), ...events]);
   }
 
   @override
@@ -186,8 +184,7 @@ final class _Transition<
 
   @override
   void changeState(
-    IMatchState<TCell, TMove, TState> next, {
-    List<IDomainEvent> before = const [],
-    List<IDomainEvent> after = const [],
-  }) => _engine._changeState(next, before, after);
+    IMatchState<TCell, TMove, TState> next, [
+    List<IDomainEvent> events = const [],
+  ]) => _engine._changeState(next, events);
 }

@@ -1,6 +1,7 @@
 import '../board/i_board_builder.dart';
 import '../contracts/i_clonable.dart';
 import '../engine/commands/command_history.dart';
+import '../engine/commands/move_command.dart';
 import '../engine/i_game_rules.dart';
 import '../engine/i_game_state.dart';
 import 'game_id.dart';
@@ -40,7 +41,7 @@ abstract interface class IGameVariantFactory<
   TState createInitialState(int seed);
 
   /// A history for undo, or null when the variant has no undo.
-  CommandHistory? createHistory();
+  CommandHistory<MoveCommand<TCell, TMove, TState>>? createHistory();
 
   /// The progress model of this variant.
   IProgressModel createProgressModel();

@@ -6,7 +6,11 @@ import 'i_command.dart';
 /// history. Only the match states drive it, through the engine, so every undo
 /// and redo follows the match's rules and is announced; the UI reaches undo
 /// through the engine's IUndoable, never through the history.
-final class CommandHistory {
+///
+/// `TCommand extends ICommand`: the history hands back the command it ran,
+/// already typed (the engine keeps `MoveCommand`s), so no caller has to check
+/// or cast what it gets.
+final class CommandHistory<TCommand extends ICommand> {
   /// Creates a history; with [maxDepth] it keeps only that many commands and
   /// forgets the oldest (Merge uses 1). Without it the history is unbounded.
   CommandHistory({this.maxDepth}) {
@@ -19,11 +23,11 @@ final class CommandHistory {
   /// The most commands kept, or null for no limit.
   final int? maxDepth;
 
-  final List<ICommand> _done = [];
-  final List<ICommand> _undone = [];
+  final List<TCommand> _done = [];
+  final List<TCommand> _undone = [];
 
   /// Runs [command]; keeps it (and forgets any redo) only when it took effect.
-  bool run(ICommand command) {
+  bool run(TCommand command) {
     if (!command.execute()) return false;
     _undone.clear();
     _remember(command);
@@ -46,7 +50,7 @@ final class CommandHistory {
 
   /// Runs the last taken-back command again and returns it, or null when
   /// there is none. A command that does not take effect stays redoable.
-  ICommand? redo() {
+  TCommand? redo() {
     if (_undone.isEmpty) return null;
     final command = _undone.last;
     if (!command.execute()) return command;
@@ -55,7 +59,7 @@ final class CommandHistory {
     return command;
   }
 
-  void _remember(ICommand command) {
+  void _remember(TCommand command) {
     _done.add(command);
     final depth = maxDepth;
     if (depth != null && _done.length > depth) _done.removeAt(0);

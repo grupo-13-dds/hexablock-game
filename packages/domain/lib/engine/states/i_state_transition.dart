@@ -15,16 +15,16 @@ abstract interface class IStateTransition<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 > {
-  /// Sets the match state to [next], announcing the change.
+  /// Sets the match state to [next] and announces [events] in it.
   ///
-  /// [before] is announced first, still in the current phase (a turn's
-  /// events, or why a request was refused). Then, if [next] is a different
-  /// phase, the match switches to it and announces a `MatchStateChanged`
-  /// followed by [after] (`MatchWon`, `MatchPaused`…). Setting the phase the
-  /// match is already in announces no change, only [before] and [after].
+  /// The events are always heard in [next]: if [next] is a different phase,
+  /// the match switches to it, announces a `MatchStateChanged`, then
+  /// [events]. Passing the current state keeps it and only announces
+  /// [events]; that is how a state announces a turn's events or a refusal
+  /// without changing. Only the current state receives requests, so a state
+  /// that passes `this` always passes the current one.
   void changeState(
-    IMatchState<TCell, TMove, TState> next, {
-    List<IDomainEvent> before,
-    List<IDomainEvent> after,
-  });
+    IMatchState<TCell, TMove, TState> next, [
+    List<IDomainEvent> events,
+  ]);
 }
