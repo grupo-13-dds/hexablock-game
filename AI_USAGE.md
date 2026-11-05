@@ -287,6 +287,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** Claude grew the baseline as a second copy of the design and kept appending decisions without marking the ones they replaced. Agents then read contradictory rows as current; several of Claude's own mistakes this session came from following a row the code had overtaken. Earlier log entries still cite decision IDs from the deleted file; git history keeps it.
 - **Note (2026-11-04):** gentle-ai's review of this change found that TST-08 had been carried over from the baseline as "no tests yet". CI already ran the domain tests on every pull request, so the row is now Done. The review's other warning, that `StandardBoardBuilder` might not exist, was a false alarm: the class came in an earlier commit outside the reviewed range.
 
+### 23. Domain evaluation, test summary and a temporary play CLI (2026-11-04, César Sánchez)
+
+- **Task:** Evaluate the domain layer (complete parts, gaps, risks, AI leftovers), summarize what the tests cover, and build a temporary terminal program to play the games on an ASCII board.
+- **Tool:** Claude Code, `claude-opus-5-5` (the evaluation and the test summary, given in the conversation), and a Claude Code subagent on `claude-sonnet-5-5` (the CLI).
+- **Prompt:** "Evaluate the current state of the domain layer, what is left to implement, like repositories and the such. […] And please provide a temporary "play" CLI interface for lines, sort, merge and fit, please include an ascii board in it".
+- **Result:** `tools/play_cli/` is a separate Dart package, outside the Clean Architecture packages, that depends on the domain by path. It shows a menu of the four games and draws the hexagonal board in ASCII with coordinate guides. Lines is played with `<slot> <q> <r>` and shows its tray; Merge uses six direction keys and one-move undo. Sort and Fit print "not implemented yet", since their rules don't exist. Each game is assembled only from its factory's products and the engine. The CLI has two renderer tests, and Claude ran a Merge session itself.
+- **Team changes:** The member chose to list Sort and Fit as not implemented rather than invent their rules, and chose `tools/play_cli/` as the location.
+- **Lessons or limitations:** (draft) Merge's victory and game over, and Lines' game over, were not played through the CLI. The tool is temporary and outside CI, which only checks `packages/*`.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
