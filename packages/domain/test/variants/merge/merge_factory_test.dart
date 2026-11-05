@@ -117,22 +117,19 @@ void main() {
       expect(board.outline.size, 19);
     });
 
-    test(
-      'should_recompute_the_slide_when_the_board_changed_after_validate',
-      () {
-        // Arrange: validate on one board, then apply on a different board
-        final rules = rulesWithTarget();
-        final validated = stateOf({const HexCoord(-1, 0): 2});
-        final other = stateOf({const HexCoord(-1, 0): 2, HexCoord.origin: 2});
-        rules.validate(validated, _right);
+    test('should_recompute_the_slide_when_the_board_changed_after_validate', () {
+      // Arrange: validate on one board, then apply on a different board
+      final rules = rulesWithTarget();
+      final validated = stateOf({const HexCoord(-1, 0): 2});
+      final other = stateOf({const HexCoord(-1, 0): 2, HexCoord.origin: 2});
+      rules.validate(validated, _right);
 
-        // Act
-        rules.apply(other, _right, []);
+      // Act
+      rules.apply(other, _right, []);
 
-        // Assert: the merge of the other board, not a slide from the earlier one
-        expect(numbersOn(other.board), {const HexCoord(2, 0): 4});
-      },
-    );
+      // Assert: the merge of the other board, not a slide from the earlier one
+      expect(numbersOn(other.board), {const HexCoord(2, 0): 4});
+    });
 
     test('should_allow_one_undo_only_when_creating_the_history', () {
       // Arrange
