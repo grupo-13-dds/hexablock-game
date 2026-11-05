@@ -1,0 +1,21 @@
+# Hexa Fit: rules
+
+The rules of Hexa Fit: the player fills a level's figure with the pieces the level gives, as the team decided on 2026-11-05. Each rule has an ID. A change to a rule edits this file first (`AGENTS.md`, hard rule 5), and every test that protects a rule names its ID in a comment. Nothing is built yet, so the Code column is empty.
+
+| ID | Rule | Code |
+|---|---|---|
+| FIT-01 | A level defines its board shape, its piece list and order, and two limits each for moves and time. The first move limit is the minimum number of moves needed to win. Going over a first limit loses one star; going over a second limit loses two. For now every board is a hexagon. | |
+| FIT-02 | Only the level's pieces are given. The board is designed for exactly those pieces. | |
+| FIT-03 | The pieces come in the order the level defines. Which order does not matter, but it is the same every time the level is played. | |
+| FIT-04 | Up to three pieces are offered at a time. When a piece is placed, its slot is refilled right away with the next piece. When no pieces are left to refill with, the slot stays empty and the remaining pieces are still offered. | |
+| FIT-05 | A piece can be placed on any set of board cells it fits exactly. A placement is rejected, and changes nothing, if any of its cells is occupied or outside the board. | |
+| FIT-06 | Before it is placed, a piece can be rotated 60° left or right. It cannot be mirrored. A placed piece cannot be rotated, moved or removed; only undo takes it back. | |
+| FIT-07 | Every piece must be used. The level is won when every piece is placed, which fills the board completely: no holes, no overflow. | |
+| FIT-08 | A level cannot be lost. The player can only go back (undo) or win. | |
+| FIT-09 | Moves can be undone and redone without limit (assignment, APP-08). | |
+| FIT-10 | Only placements the player makes count as moves: placing 5 pieces is 5 moves. Rotations do not count. Undo never lowers the count: undoing those 5 placements still leaves 5 moves. Redo does not raise it either: redoing them leaves 5 moves. Placing a piece by hand again adds one. | |
+| FIT-11 | Time runs from the level's start to the win, without paused time. Undo does not change it. | |
+| FIT-12 | Stars are given only after the level is won: at most 3, at least 1. One star only says the level was solved. | |
+| FIT-13 | Moves and time each lose stars on their own: each can lose one star (over its first limit) or two (over its second limit, FIT-01). The losses add up, but a won level always keeps at least 1 star. For example, one star lost to moves and one to time gives 1 star; two lost to each still gives 1 star. | |
+| FIT-14 | Fit has no points. A won level records its stars and the time it was beaten in. | |
+| FIT-15 | Time limits and minimum moves differ per level. They tighten as levels get harder, and early levels leave some leeway. | |

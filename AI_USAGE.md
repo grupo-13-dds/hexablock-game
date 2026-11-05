@@ -516,6 +516,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the change and the event name.
 - **Lessons or limitations:** The Command, Decorator and Template Method patterns are kept: the command still performs the move and keeps the undo copy, the decorator only changes its own result, and the template keeps its fixed order. `MoveCommand` gained the step that commits a turn, which is its one reason to change. Claude named the getter `MoveCommand.outcome` without asking.
 
+### 41. Hexa Fit's rules (2026-11-05, César Sánchez)
+
+- **Task:** Write Fit's rule spec before any Fit code (`AGENTS.md`, hard rule 5).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Claude listed seven open rule questions (stars, time, defeat, rotation, pieces, points, level fields). The member answered them over three rounds, for example: "You cant lose, only go back or win. a piece can be rotated only before being placed" and "Only placements are move, if i place 5 pieces i have 5 moves, if i undo 5 times, then the pieces go back but i do not go up, if i redo they stay the same amount".
+- **Result:**
+  - `docs/specs/fit.md` with rules `FIT-01` to `FIT-15`: what a level defines, pieces offered three at a time in a fixed order, placement and rotation, winning by placing every piece, no defeat, unlimited undo and redo, how moves and time are counted, and stars from 1 to 3 that moves and time lower on their own. Fit has no points.
+  - Claude pointed out a contradiction in the first answers: every piece must be used and only undo takes one back, so a won level always ends with one placement per piece and could never go over the minimum unless undone placements count. The member settled it in `FIT-10`.
+  - Claude noted a design consequence for later: undo restores a saved copy of the game state, so the move count and the time must live outside that copy, or undo would lower them.
+- **Team changes:** Every rule is the member's. Claude only worded them and asked the questions.
+- **Lessons or limitations:** Claude asked again whether move limits are set per level after the member had already said so. The per-level values, and the levels themselves, are still to be designed (Q-5, APP-05).
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -562,6 +574,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 11, 20, 33 | A State pattern where states only returned the next phase and the engine ran the lifecycle (`beginTurn`, `endTurn`, a saved previous state), so `ResolvingState` was never observable; Claude then proposed a `Transition` result class and a hidden context interface for the states | The member asked whether the state was ever changed to resolving and whether the code complied with GoF State, and rejected both proposals | States do the work and call `GameEngine.changeState` at runtime; the setter announces `MatchStateChanged` (entry 34) |
 | 11 | `GameEngine.undoable` handed out the `CommandHistory` itself, so a UI could undo while paused or after a win, with no event | Claude found it while moving undo into the match states | The engine implements `IUndoable` and routes undo through its state (entry 34) |
 | 34, 35 | Names introduced without asking the member, against the rule in `AGENTS.md`: `before`/`after`, `resolve`/`replay`, `MatchStateChanged.state`, `_Transition` | The member asked what they were and said they had not been asked about | Listed and explained; `before`/`after` removed (entry 36); the rest await the member's decision |
+| 41 | A question asking whether move limits are set per level, which the member had already answered | The member said so ("even thought i already said it") | The answer recorded in `FIT-01` |
 
 ### Team reflection
 

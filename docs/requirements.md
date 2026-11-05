@@ -91,7 +91,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
-| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit and Sort pending) |
+| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars defined in `docs/specs/fit.md` (FIT-12, FIT-13; no points), not built; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo pending) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
