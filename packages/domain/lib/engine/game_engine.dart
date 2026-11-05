@@ -114,12 +114,14 @@ final class GameEngine<
   /// [next] is a different phase, the engine switches to it and announces a
   /// [MatchStateChanged] followed by [after] (`MatchWon`, `MatchPaused`…).
   /// Setting the phase the match is already in announces no change, only
-  /// [before] and [after].
+  /// [before] and [after]. Like every request, a call made by a listener
+  /// while events are being announced is ignored.
   void changeState(
     IMatchState<TCell, TMove, TState> next, {
     List<IDomainEvent> before = const [],
     List<IDomainEvent> after = const [],
   }) {
+    if (_publishing > 0) return;
     _deliver(before);
     if (identical(next, _matchState)) {
       _deliver(after);

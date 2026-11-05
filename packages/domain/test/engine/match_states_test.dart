@@ -342,6 +342,31 @@ void main() {
     );
   });
 
+  group('GameEngine.changeState while announcing', () {
+    test('should_ignore_a_change_when_a_listener_asks_for_it_mid_turn', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+      );
+      listener.onEachEvent = (event) {
+        if (event is FakeEvent) {
+          engine.changeState(PausedState<FakeCell, int, FakeState>());
+        }
+      };
+
+      // Act
+      engine.play(1);
+
+      // Assert
+      final phases = [
+        for (final event in listener.events.whereType<MatchStateChanged>())
+          event.state,
+      ];
+      expect(phases, ['resolving', 'playing']);
+      expect(engine.matchState.name, 'playing');
+    });
+  });
+
   test('should_name_no_concrete_state_when_the_engine_source_is_read', () {
     // Arrange
     final source = File('lib/engine/game_engine.dart').readAsStringSync();
