@@ -23,7 +23,6 @@ import 'tiles_merged.dart';
 final class MergeRules<TTile extends IMergeable<TTile>>
     extends TurnTemplate<TTile, SlideMove, MergeState<TTile>> {
   /// How many tiles a game starts with.
-  // TENTATIVE (Q-5): team to confirm
   static const int startingTiles = 2;
 
   /// Creates the rules that end in victory when a [target] tile appears,

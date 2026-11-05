@@ -24,11 +24,9 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   static const int traySize = 3;
 
   /// The multiplier the streak bonus applies to a turn's points.
-  // TENTATIVE (Q-5): team to confirm
   static const int streakFactor = 2;
 
   /// The streak length from which the streak multiplier applies.
-  // TENTATIVE (Q-5): team to confirm
   static const int streakThreshold = 2;
 
   /// Creates the rules, dealing new trays from [_pieces] and scoring with

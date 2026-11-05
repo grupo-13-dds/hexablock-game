@@ -11,13 +11,9 @@ import 'piece_placed.dart';
 /// here; the factory adds it with a decorator.
 final class LinesScoring implements IScoringPolicy<LinesState> {
   /// Creates the policy with its point values.
-  const LinesScoring({
-    // TENTATIVE (Q-5): team to confirm
-    this.pointsPerCell = 1,
-    // TENTATIVE (Q-5): team to confirm
-    this.pointsPerLine = 10,
-  }) : assert(pointsPerCell >= 0, 'pointsPerCell must not be negative'),
-       assert(pointsPerLine >= 0, 'pointsPerLine must not be negative');
+  const LinesScoring({this.pointsPerCell = 1, this.pointsPerLine = 10})
+    : assert(pointsPerCell >= 0, 'pointsPerCell must not be negative'),
+      assert(pointsPerLine >= 0, 'pointsPerLine must not be negative');
 
   /// Points for every cell placed.
   final int pointsPerCell;

@@ -56,9 +56,10 @@ final class HexCoord {
   /// This coordinate turned around the origin by [steps] times 60 degrees.
   ///
   /// The turn follows the order of [directions]: one step sends
-  /// `directions[i]` to `directions[i + 1]`. Whether that looks clockwise
-  /// depends on how a renderer draws the axes; the geometry only fixes the
-  /// order. Negative steps turn the other way and six steps are the identity.
+  /// `directions[i]` to `directions[i + 1]` (east to north-east). Drawn with
+  /// rows going down the screen, as the play CLI does, a positive step turns
+  /// counter-clockwise and a negative step turns clockwise, so a piece can be
+  /// rotated either way. Six steps, in either direction, are the identity.
   HexCoord rotated(int steps) {
     var result = this;
     final count = ((steps % 6) + 6) % 6;

@@ -16,7 +16,9 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 
 Entries are numbered in order and never renumbered. Corrections are added as dated notes under the entry.
 
-Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced [docs/design-baseline.md](docs/design-baseline.md); those ideation sessions are not logged entry by entry.
+Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced `docs/design-baseline.md`; those ideation sessions are not logged entry by entry.
+
+**Deleted references.** `docs/design-baseline.md` was deleted in entry 22 (commit a2f040d) and replaced by [docs/requirements.md](docs/requirements.md). Entries 1 to 21 still cite its decision IDs (D-01 to D-41) and open items (OPEN-01 to OPEN-12); those IDs no longer resolve in the current tree. The entries are kept as written, because they are history. The deleted file can still be read with `git show a2f040d^:docs/design-baseline.md`. Open items that are still open moved to the open questions (Q-1 to Q-7) in `docs/requirements.md`.
 
 ### 1. Agent instructions file, AGENTS.md (2026-11-03, César Sánchez)
 
@@ -363,6 +365,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Six new tests; four of them failed before the change. Four existing tests that asserted the old double report were updated. All 274 domain tests and the 10 CLI tests pass.
 - **Team changes:** The member asked for each fix and left the choice of channel to Claude.
 - **Lessons or limitations:** The stash said Q-6 was open, but the code had been fixed before the stash was written. Claude now checks each stashed item against the code before fixing it.
+
+### 29. Scoring approved and documented; rotation, `HexAxis` and old references (2026-11-05, César Sánchez)
+
+- **Task:** Document the scoring the team approved, close the remaining stashed geometry items, and disclose the deleted baseline references.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is the point convention needed on the README.md? If it is put it there, i approve them. Although explain better the merge spawns and how those odds remain random yet repeatable", "The behaviour is almost the same as "2048"", "Should be possible to rotate both ways", "Delete unused name and why is HexAxis needed", "Disclose they were deleted".
+- **Result:**
+  - The README's Description lists all four games and a status line. A new "Scoring and rules" section covers Lines and Merge, and explains how a seeded generator held in the state makes the spawns random yet repeatable, even across undo. The TENTATIVE markers are gone, Q-5 is closed and APP-06 is corrected.
+  - Rotation already worked both ways. Drawn with the play CLI, a positive step turns counter-clockwise and a negative step clockwise; the comment now says so, and a new test pins the clockwise turn.
+  - `HexAxis.name` is deleted; equality now uses the step alone. Its comment explains why an axis stays its own type rather than a bare `HexCoord`.
+  - The usage log now states that entries 1 to 21 cite IDs of the deleted baseline, and how to read that file from git. The link to the deleted file is gone.
+- **Team changes:** The member approved the values and confirmed Merge's 2048 behaviour.
+- **Lessons or limitations:** The README still said Hexa Merge was excluded, although the team had decided on four games. Doc sync is now checked against the team's decisions, not only against the code.
 
 ## Critical evaluation
 

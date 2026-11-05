@@ -7,11 +7,40 @@ TODO: one badge per kind of test (unit, integration, widget), once each exists.
 
 ## Description
 
-HexaBlock Suite is one mobile app holding several hexagonal puzzle games: Hexa Lines, Hexa Fit and Hexa Sort. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
+HexaBlock Suite is one mobile app holding four hexagonal puzzle games: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
+
+Status: Hexa Lines and Hexa Merge are complete in the domain layer, with tests. Hexa Fit and Hexa Sort, the outer layers and the app are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
 TODO: link to the backend repository.
 
-TODO: explain why Hexa Merge, the assignment's fourth variant, is not included, once the teacher confirms the reduction to three games in writing.
+### Scoring and rules
+
+The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the two games built so far.
+
+**Hexa Lines** (endless): a hexagon of radius 4 (61 cells) and a tray of three pieces.
+
+| Rule | Value |
+|---|---|
+| Cells placed | 1 point per cell |
+| Lines cleared in one turn (combo) | `n` lines score `10 × n × n`: 10 for one line, 40 for two, 90 for three |
+| Streak | from the second turn in a row that clears at least one line, the whole turn's points are doubled; a turn that clears nothing resets the streak |
+| Pieces | six, equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle |
+| End | when no piece in the tray fits anywhere |
+
+The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Decorator: `LinesFactory` wraps the rules in `BonusMultiplierDecorator`. That way the same decorator can give any game a bonus, and the scoring policy stays a plain formula.
+
+**Hexa Merge** (endless): the game 2048, on a hexagon of radius 2 (19 cells) with six slide directions instead of four.
+
+| Rule | Value |
+|---|---|
+| Slide | every tile moves as far as it can in the chosen direction; two equal tiles that collide merge into one of double value, and each tile merges at most once per move, the leading pair first |
+| Points | the sum of the tiles the merges produce (two 8s merging score 16) |
+| Start | two tiles |
+| Spawn | after each move that changes the board, one new tile on a random empty cell: a 2 with probability 9/10, a 4 with probability 1/10 |
+| End | victory when a 2048 tile appears; defeat when no slide changes the board |
+| Undo | one move |
+
+**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each game state holds a `SeededRandom`, a mulberry32 generator started from a seed. The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. The generator is part of the state and is cloned with it. Undoing and replaying a move therefore spawns the same tile on the same cell; undo cannot be used to reroll a spawn.
 
 ## Demo / Screenshots
 

@@ -91,7 +91,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
-| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines, Fit) |
+| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit and Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo pending) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Partial (`IProgressRepository` port) |
@@ -129,6 +129,6 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | Q-2 | Sort's design: `ColorStack` cells, the cascade transfer, the 10-chip goal, at least 10 levels, defeat when the board is full, its progress model. |
 | Q-3 | Resolved 2026-11-05: `FixedPieceSource` is clonable and deals copies, so a game keeps it in its state and undo rewinds it with the board. Fit's state must hold its source. |
 | Q-4 | The level file format: one generic schema with a section per `gameId`, shared with the backend (§5.2). |
-| Q-5 | Values the assignment leaves to the team (§5.1.6), marked TENTATIVE in the code: Lines' points per cell and per line, its streak bonus, its piece catalog and weights; Merge's 2-or-4 spawn odds and its target tile. |
+| Q-5 | Resolved 2026-11-05: the team approved Lines' and Merge's values and Merge's 2048 behaviour; they are documented in the README under Scoring and rules. Fit's and Sort's values are still to be set. |
 | Q-6 | Resolved: `undo` changes the match state before publishing `StateRestored`, like play and redo (since 52b472e; pinned by a test on 2026-11-05). |
 | Q-7 | Shape extensibility (outlines other than the hexagon, possibly a different coordinate system) is being evaluated; not implemented. |

@@ -91,6 +91,19 @@ void main() {
       }
     });
 
+    test('should_map_each_direction_to_the_previous_when_rotated_back', () {
+      // Arrange
+      const directions = HexCoord.directions;
+
+      // Act: the other way round, one step.
+      final rotated = [for (final d in directions) d.rotated(-1)];
+
+      // Assert
+      for (var i = 0; i < 6; i++) {
+        expect(rotated[i], directions[(i + 5) % 6]);
+      }
+    });
+
     test('should_return_the_same_coordinate_when_rotated_six_steps', () {
       // Arrange
       const coord = HexCoord(3, -2);

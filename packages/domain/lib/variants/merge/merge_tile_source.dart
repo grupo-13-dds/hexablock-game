@@ -11,7 +11,6 @@ final class MergeTileSource implements IPieceSource<MergeTile> {
   /// Creates the source: a 2 is nine times as likely as a 4.
   MergeTileSource()
     : _draw = WeightedPieceSource<MergeTile>([
-        // TENTATIVE (Q-5): team to confirm the 9:1 odds of a 2 over a 4.
         (MergeTile(2), 9),
         (MergeTile(4), 1),
       ]);
