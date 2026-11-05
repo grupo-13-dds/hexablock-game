@@ -1,5 +1,7 @@
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -22,10 +24,19 @@ const _names = [
 
 /// Plays one Hexa Merge match: reads moves, calls the engine, draws.
 ///
-/// [read] returns the next input line, or null when the input ended.
-void playMerge(int seed, String? Function() read, StringSink out) {
+/// A victory ends the match. A game over lets the player undo the last move
+/// (the domain allows undoing out of a loss) or quit. [read] returns the next
+/// input line, or null when the input ended. Tests may pass a ready-built
+/// [engine] (not started); otherwise the match is assembled from
+/// [MergeFactory] with [seed].
+void playMerge(
+  int seed,
+  String? Function() read,
+  StringSink out, {
+  GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>? engine,
+}) {
   const factory = MergeFactory();
-  final engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
+  engine ??= GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
     factory.createRules(),
     factory.createInitialState(seed),
     initial: MenuState<SlideMove>(),
@@ -54,17 +65,29 @@ void playMerge(int seed, String? Function() read, StringSink out) {
         ),
       )
       ..writeln('Score: ${state.score}  Match: ${engine.matchState.name}');
+    final match = engine.matchState;
+    if (match is VictoryState<SlideMove>) {
+      out.writeln('You won! Final score: ${state.score}');
+      return;
+    }
+    final over = match is GameOverState<SlideMove>;
+    if (over) {
+      out.writeln(
+        'Game over: no slide changes the board. "u" undoes, "q" quits.',
+      );
+    }
     out.write('merge> ');
     final input = read()?.trim().toLowerCase();
     if (input == null || input == 'q') return;
     final key = _keys.indexOf(input);
     if (input == 'u') {
       engine.undo();
-    } else if (key >= 0) {
-      engine.play(SlideMove(HexCoord.directions[key]));
-      out.writeln('Slid ${_names[key]}.');
+    } else if (key >= 0 && !over) {
+      if (engine.play(SlideMove(HexCoord.directions[key]))) {
+        out.writeln('Slid ${_names[key]}.');
+      }
     } else {
-      out.writeln('Use ${_keys.join(', ')}, u or q.');
+      out.writeln(over ? 'Use u or q.' : 'Use ${_keys.join(', ')}, u or q.');
       continue;
     }
     for (final line in log.take()) {

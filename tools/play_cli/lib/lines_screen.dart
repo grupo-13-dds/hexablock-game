@@ -1,4 +1,5 @@
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -15,10 +16,17 @@ import 'event_text.dart';
 /// in that row, all counted from 1. This screen converts them to the domain's
 /// axial coordinates and back; every rule stays in the domain.
 ///
-/// [read] returns the next input line, or null when the input ended.
-void playLines(int seed, String? Function() read, StringSink out) {
+/// [read] returns the next input line, or null when the input ended. Tests
+/// may pass a ready-built [engine] (not started) to script a known position;
+/// otherwise the match is assembled from [LinesFactory] with [seed].
+void playLines(
+  int seed,
+  String? Function() read,
+  StringSink out, {
+  GameEngine<Color, PlacePiece, LinesState>? engine,
+}) {
   const factory = LinesFactory();
-  final engine = GameEngine<Color, PlacePiece, LinesState>(
+  engine ??= GameEngine<Color, PlacePiece, LinesState>(
     factory.createRules(),
     factory.createInitialState(seed),
     initial: MenuState<PlacePiece>(),
@@ -38,7 +46,7 @@ void playLines(int seed, String? Function() read, StringSink out) {
   while (true) {
     final state = engine.state;
     _draw(state, out);
-    if (engine.matchState.name == 'game over') {
+    if (engine.matchState is GameOverState<PlacePiece>) {
       out.writeln('Final score: ${state.score}');
       return;
     }
@@ -52,6 +60,10 @@ void playLines(int seed, String? Function() read, StringSink out) {
       continue;
     }
     final (slot, row, position) = numbers;
+    if (slot < 1 || slot > state.tray.length) {
+      out.writeln('Slot $slot is not in the tray (1..${state.tray.length}).');
+      continue;
+    }
     final anchor = coordAt(cells, row, position);
     if (anchor == null) {
       out.writeln('Row $row has no position $position on this board.');

@@ -317,6 +317,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose visible row and position input and messages that name the failing cell.
 - **Lessons or limitations:** The first CLI was checked only with scripted runs that used coordinates Claude already knew. A real player found the coordinates unusable within one session.
 
+### 26. Play CLI fixes from the per-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Fix the six real problems gentle-ai's reviews found in the temporary play CLI (commits 2eaac48 and 5463b6d), and prove the fixes with scripted tests.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's reliability reviews.
+- **Prompt:** "Yes, of course you should fix these domain errors" (the problems were in the CLI, not the domain; Claude said so).
+- **Result:** The fixes, all in the CLI (the domain is unchanged):
+  - The screens detect the end of a match by its state type, not by a name string.
+  - Merge ends on a victory, and offers undo or quit on a game over.
+  - Merge says "Slid …" only when the engine accepts the slide.
+  - Slot input is range-checked.
+  - An invalid `--seed` stops the program with exit code 64 instead of being silently ignored.
+
+  The screens accept a ready-built engine for tests. Six new scripted tests cover a Lines game over, every Lines rejection message, a Merge victory, a rejected slide and a blocked Merge board, plus the seed error. All 10 CLI tests pass.
+- **Team changes:** The member asked for all the fixes.
+- **Lessons or limitations:** Claude's first blocked-board test used a target tile that was already on the board, so the rules correctly declared a victory; the test, not the CLI, was wrong. The new tests don't compile against the old CLI, so they prove the old screens couldn't be tested, rather than failing on each fix individually.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -350,6 +366,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 1, 9, 22 | A design baseline that duplicated the code and contradicted itself: replaced decisions left unmarked, classes that don't exist, an outdated outer-layer plan | The member noticed contradictions and slow agent sessions; Claude's analysis confirmed them | Baseline deleted; `docs/requirements.md` keeps the checklist and open questions (entry 22) |
 | 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
 | 23 | A play CLI whose axial coordinates couldn't be read off the indented ASCII board, so most valid-looking moves were rejected | The member played a session and reported the errors | Rows and positions counted from 1, translated messages (entry 25) |
+| 23, 25 | A play CLI with no Merge ending, a "Slid" message before rejected slides, no slot range check, a silently ignored invalid seed, an end check comparing a name string, and only renderer tests | gentle-ai's per-commit reliability reviews | Fixed with scripted screen tests (entry 26) |
 
 ### Team reflection
 

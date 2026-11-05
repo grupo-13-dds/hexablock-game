@@ -8,9 +8,15 @@ import 'package:play_cli/merge_screen.dart';
 /// Usage: `dart run bin/play_cli.dart [--seed N]`.
 void main(List<String> args) {
   final seedAt = args.indexOf('--seed');
-  final seed = seedAt >= 0 && seedAt + 1 < args.length
-      ? int.tryParse(args[seedAt + 1])
-      : null;
+  int? seed;
+  if (seedAt >= 0) {
+    seed = seedAt + 1 < args.length ? int.tryParse(args[seedAt + 1]) : null;
+    if (seed == null) {
+      stderr.writeln('--seed needs a whole number, for example --seed 42.');
+      exitCode = 64;
+      return;
+    }
+  }
   final base = seed ?? DateTime.now().millisecondsSinceEpoch;
   var played = 0;
   String? read() => stdin.readLineSync();
