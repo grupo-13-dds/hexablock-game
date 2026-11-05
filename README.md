@@ -35,7 +35,31 @@ TODO: `packages/application` and `packages/adapters` have no `pubspec.yaml` yet,
 
 ## Generic Engine
 
-TODO: the engine's generic types and their parameters (`TCell`, `TMove`, `TState`), the bound on each and why, how each game instantiates them, and a link to `docs/EXTENSIBILITY.md` with the extensibility diagram.
+One engine runs every game. It is written once against four type parameters, and each game fills them in:
+
+| Parameter | Meaning | Lines | Merge |
+|---|---|---|---|
+| `TCell` | what a board cell holds | `Color` | `MergeTile` |
+| `TMove` | what the player does | `PlacePiece` | `SlideMove` |
+| `TPiece` | what the piece source deals | `Piece<Color>` | `MergeTile` |
+| `TState` | the whole game state | `LinesState` | `MergeState<MergeTile>` |
+
+### Bounds, and why each exists
+
+Every type parameter was checked for a reason it should **not** be bounded; it is left unbounded only when such a reason holds.
+
+| Parameter | Bound | Why |
+|---|---|---|
+| `TCell` (board, iterators, builders, `Piece`, and through them the engine and rules) | `extends IClonable<TCell>` | The board clones itself for undo, previews and iterators, so its cells must be clonable. Immutable cells (`Color`, `MergeTile`) return themselves. |
+| `TMove` | `extends Object` | Nothing is called on a move (the rules interpret it), but a nullable move type would let `null` be played. |
+| `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
+| `TState` (engine, rules, decorators, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states and reads their board and score; the second `TState` makes `clone()` return the concrete type without a cast. |
+| `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
+| `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` merges tiles only through `canMergeWith` and `mergeWith`. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
+| `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
+| `T` in `IClonable`, `IMergeable`, `IRotatable`, `IHexIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
+
+TODO: `docs/EXTENSIBILITY.md` (how to add a fifth variant, with real class names) and the extensibility diagram.
 
 ## Design Patterns
 

@@ -5,7 +5,7 @@ description: Produces HexaBlock Suite's three required diagrams (assignment §4)
 
 # hexa-diagrams
 
-§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). The team chose Mermaid and SVG (D-21). This skill writes the sources, exports them and checks them; the owners of the README sections embed them.
+§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). The team chose Mermaid and SVG. This skill writes the sources, exports them and checks them; the owners of the README sections embed them.
 
 | Mode | Source | Image | Embedded by |
 |---|---|---|---|
@@ -28,7 +28,7 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
   | Interface adapters | `#C9EBC9` |
   | Frameworks and main | `#C6DDF8` |
 
-- **Mermaid's limits, accepted in D-21:** generics go in the class name (`HexBoard~TCell~`) instead of UML template boxes; bounds aren't drawn (the README's Generic Engine section explains them); each class gets at most one stereotype (`<<interface>>` or `<<abstract>>`). The layer is shown by color, not by stereotype.
+- **Mermaid's limits, accepted by the team:** generics go in the class name (`HexBoard~TCell~`) instead of UML template boxes; bounds aren't drawn (the README's Generic Engine section explains them); each class gets at most one stereotype (`<<interface>>` or `<<abstract>>`). The layer is shown by color, not by stereotype.
 - **Names exactly as in the code**, including the `I` prefix and the `T` type parameters.
 
 ## Mode: class (DIA-01, §4.1)
@@ -79,4 +79,4 @@ Then check the result:
 
 ## Scope
 
-This skill owns the files in the table. The sections that embed them belong to `hexa-design-docs` and `hexa-generic-engine-docs`. A diagram that reveals a design problem goes to `hexa-baseline-keeper`.
+This skill owns the files in the table. The sections that embed them belong to `hexa-design-docs` and `hexa-generic-engine-docs`. A diagram that reveals a design problem goes to the team.

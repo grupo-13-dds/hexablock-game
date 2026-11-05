@@ -9,14 +9,14 @@ The team writes HexaBlock's code; Claude explains and reviews it. This skill is 
 
 ## Why these conventions
 
-The defense grades whether the team can explain its generics, patterns and layers (§7.1). Code that reads like the assignment helps: the `I` prefix and `T` names match §3.1, pattern roles stated in comments make the README's pattern table checkable, and immutable states are what makes Prototype and undo simple (D-06). Naming is the team's own: they defend the names, so they choose them.
+The defense grades whether the team can explain its generics, patterns and layers (§7.1). Code that reads like the assignment helps: the `I` prefix and `T` names match §3.1, pattern roles stated in comments make the README's pattern table checkable, and immutable states are what makes Prototype and undo simple. Naming is the team's own: they defend the names, so they choose them.
 
 ## Naming
 
 | What | Convention | Source |
 |---|---|---|
-| Interfaces | `I` prefix: `IShape`, `IGameRules`, `IUseCase` | D-16 |
-| Type parameters | `T` plus the role: `TCell`, `TMove`, `TState`, `TLevel`, `TPiece`, `TInput`, `TOutput` | D-16, D-24 |
+| Interfaces | `I` prefix: `IShape`, `IGameRules`, `IUseCase` | team decision |
+| Type parameters | `T` plus the role: `TCell`, `TMove`, `TState`, `TLevel`, `TPiece`, `TInput`, `TOutput` | team decision |
 | Classes, enums, extension types | UpperCamelCase | Effective Dart |
 | Members, variables, parameters | lowerCamelCase | Effective Dart |
 | Files and folders | snake_case, named after the main type: `IShape` → `i_shape.dart`, `HexBoard<TCell>` → `hex_board.dart` | Effective Dart, the `file_names` lint |
@@ -24,21 +24,21 @@ The defense grades whether the team can explain its generics, patterns and layer
 
 Snake_case file names are Dart's convention, not a compiler rule. Effective Dart asks for them because some file systems ignore case while import URIs don't, and the `file_names` lint in `package:lints` (which the domain's `analysis_options.yaml` uses) flags anything else. Classes stay UpperCamelCase inside those files.
 
-**Ask before naming.** Any new name (class, interface, file, folder, package, type parameter) is the team's choice. Offer two or three options with one recommended, and prefer the assignment's names when one fits (§3.1 says its names are indicative). Applying an agreed rule to an existing name, such as the `I` prefix, isn't a new name. Names that change the design go through `hexa-baseline-keeper`.
+**Ask before naming.** Any new name (class, interface, file, folder, package, type parameter) is the team's choice. Offer two or three options with one recommended, and prefer the assignment's names when one fits (§3.1 says its names are indicative). Applying an agreed rule to an existing name, such as the `I` prefix, isn't a new name. Names that change the design are the team's decision.
 
 ## Files and folders
 
-- Domain code lives in `packages/domain/lib/<folder>/`, with no `lib/src/` (D-23). The folders are `contracts`, `capabilities`, `geometry`, `board`, `engine`, `shared` and `variants/<name>` (D-27). `hexa-clean-architecture-check` checks their import order.
+- Domain code lives in `packages/domain/lib/<folder>/`, with no `lib/src/`. The folders are `contracts`, `capabilities`, `geometry`, `board`, `engine`, `shared` and `variants/<name>`. `hexa-clean-architecture-check` checks their import order.
 - One main public type per file. Small private helpers it alone uses may share the file.
 - Tests mirror `lib/` under `test/`; their conventions belong to `hexa-test-conventions`.
 
 ## Classes
 
 - **Interfaces** are `abstract interface class`, so they can be implemented but not extended. This is the team rule of composition over inheritance.
-- **Concrete classes** are `final class` unless the design asks for extension. The only classes meant to be extended are `TurnTemplate`, the Template Method of §3.3, and `GameRulesDecorator`, the Decorator base (D-19, amended by D-33). Both are `abstract base class`.
-- **Boards, stacks and game states are mutable and implement `IClonable<T>`;** code that keeps a copy (undo, previews, iterators) clones first. This is how the baseline does Prototype and undo (D-26, superseding D-06). **Coordinates, shapes, pieces and small values stay immutable:** `final` fields, and operations such as `rotated` return a new object.
+- **Concrete classes** are `final class` unless the design asks for extension. The only classes meant to be extended are `TurnTemplate`, the Template Method of §3.3, and `GameRulesDecorator`, the Decorator base. Both are `abstract base class`.
+- **Boards, stacks and game states are mutable and implement `IClonable<T>`;** code that keeps a copy (undo, previews, iterators) clones first. This is how the code does Prototype and undo. **Coordinates, shapes, pieces and small values stay immutable:** `final` fields, and operations such as `rotated` return a new object.
 - **Value objects** (`HexCoord`, the IDs) override `==` and `hashCode`, or are extension types, so they can be map keys.
-- **Constructors take abstractions.** A class receives its ports and strategies; only `main` names concrete classes (D-07).
+- **Constructors take abstractions.** A class receives its ports and strategies; only `main` names concrete classes.
 
 ## Doc comments
 
@@ -54,7 +54,7 @@ Snake_case file names are Dart's convention, not a compiler rule. Effective Dart
   abstract interface class IShape {
   ```
 
-  `hexa-design-docs` links the README's pattern table to these comments, so the pattern and role names must match the baseline's section 3.3.
+  `hexa-design-docs` links the README's pattern table to these comments, so the pattern and role names must match the names in the assignment's §3.3.
 
 ## Citations (AI-02)
 

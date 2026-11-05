@@ -4,7 +4,7 @@
 // - ARC-02: the domain depends on no package and imports no I/O, JSON or UI;
 // - ARC-03: use cases depend only on the domain and their own ports;
 // - ARC-05: the application layer imports no Flutter or I/O;
-// - 4.1: the domain's folders import each other in the baseline's order.
+// - FOLDERS: the domain's folders import each other in their layer order.
 //
 // Usage: dart check_imports.dart [repository root]
 // Exits with 0 when every rule holds, 1 when one is broken, 64 on bad
@@ -16,7 +16,7 @@ import 'dart:io';
 // (frameworks and main), so it may depend on all of them.
 const _layers = ['domain', 'application', 'adapters'];
 
-// Baseline section 4.1, D-23 and D-27: which domain folders each folder may
+// FOLDERS: which domain folders each folder may
 // import. Any `variants/<name>` folder may import the core folders and itself,
 // never another variant, so a new variant needs no entry here. A file placed
 // directly under `variants/` belongs to no variant and has no rule.
@@ -43,7 +43,7 @@ Set<String>? _allowedFor(String folder) => _variantFolder.hasMatch(folder)
     ? {..._core, folder}
     : _domainFolders[folder];
 
-// Dart libraries the inner layers may not import (baseline 4.1, §3.4).
+// Dart libraries the inner layers may not import (§3.4).
 const _forbiddenInDomain = {
   'dart:io',
   'dart:convert',
@@ -101,7 +101,7 @@ void main(List<String> args) {
           findings.add('$rule  $where  imports $uri');
         } else if (name == 'domain') {
           final folderIssue = _folderIssue(lib, file, uri);
-          if (folderIssue != null) findings.add('4.1     $where  $folderIssue');
+          if (folderIssue != null) findings.add('FOLDERS $where  $folderIssue');
         }
       }
     }
@@ -115,7 +115,7 @@ void main(List<String> args) {
   );
   stdout.writeln(
     'Not checked here: concrete classes named outside main, the contents of '
-    'the application layer (D-15, ARC-03) and variant conditionals in the '
+    'the application layer and variant conditionals in the '
     'engine. Review those by hand.',
   );
   exitCode = findings.isEmpty ? 0 : 1;

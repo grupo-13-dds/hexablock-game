@@ -266,6 +266,25 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
   Each had a plausible justification, but none did work the simpler design couldn't do. The configuration classes also put game rules (points, tray size, target) in the wrong objects. The fix was the member's rule: a class must earn its place through the code that uses it.
 
+### 22. Design baseline deleted (2026-11-04, César Sánchez)
+
+- **Task:** Evaluate whether `docs/design-baseline.md` should be deleted, and act on the decision.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Analyze the baseline.md file since a los of things seem to be contradictory and are affecting performance greatly, evaluate if it would be better off deleted."
+- **Result:** Claude found the baseline was 349 lines (about 45 KB) and was cited by five skills and `AGENTS.md`. It contained several kinds of contradiction:
+  - decisions replaced without being marked as replaced (immutable states, Menu and Resolving outside the domain, old shape names);
+  - classes that don't exist (`IStarPolicy`);
+  - an outdated plan for the outer layers;
+  - a design section that duplicated the code and had to be rewritten by hand after every refactor.
+
+  The member chose to delete it. The changes:
+  - The baseline and the `hexa-baseline-keeper` skill are gone.
+  - `docs/requirements.md` keeps only the assignment checklist, with corrected statuses, and the seven questions still open.
+  - The bounds study moved to the README's Generic Engine section, where the assignment requires it (GEN-06).
+  - Every skill, `AGENTS.md` and the import checker now cite `docs/requirements.md` or plain rules instead of decision IDs.
+- **Team changes:** The member chose deletion over slimming the file.
+- **Lessons or limitations:** Claude grew the baseline as a second copy of the design and kept appending decisions without marking the ones they replaced. Agents then read contradictory rows as current; several of Claude's own mistakes this session came from following a row the code had overtaken. Earlier log entries still cite decision IDs from the deleted file; git history keeps it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -296,6 +315,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
 | 15 | A `LayoutBoardBuilder.withShape` that silently dropped cells outside a new outline, including cells placed by hand | gentle-ai's reliability review of the fix commits | Cells are kept and `build()` throws (entry 18) |
 | 11, 12 | A State design whose states called back into the engine through `IMatchControl`, and a `ShapeBoardBuilder` that added nothing over creating the board directly; Claude defended both when first asked | The member questioned both, and rejected Claude's next sketch because the engine created a state itself | States only decide; `IMatchControl` and `ShapeBoardBuilder` removed (D-40, D-41, entry 20) |
+| 1, 9, 22 | A design baseline that duplicated the code and contradicted itself: replaced decisions left unmarked, classes that don't exist, an outdated outer-layer plan | The member noticed contradictions and slow agent sessions; Claude's analysis confirmed them | Baseline deleted; `docs/requirements.md` keeps the checklist and open questions (entry 22) |
 | 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
 
 ### Team reflection

@@ -47,7 +47,7 @@ The team writes the tests. This skill sets how they're written and how Claude re
 
   The names in this example (`FakeCell`, the constructor arguments) show the form only; the team chooses its own.
 - **Determinism.** No real clock, no real randomness, no files or network in domain and application tests. Inject the time and random-source ports and pass stubs. A test that fails sometimes is a defect in the test.
-- **Fakes over mocking libraries.** The domain package has no dependencies (D-20). Hand-written fakes that implement the ports keep it that way and show the interfaces at work. Adding a mocking package as a `dev_dependency` is a team decision; ask first.
+- **Fakes over mocking libraries.** The domain package has no dependencies. Hand-written fakes that implement the ports keep it that way and show the interfaces at work. Adding a mocking package as a `dev_dependency` is a team decision; ask first.
 - **Fake cell and fake game.** Define them in the test folder of the package under test, small and neutral (no colors or pieces from a real variant), so a test can't pass by accident through variant logic. Their names are the team's choice.
 - **One reason to fail.** If a test needs several unrelated assertions, it's several tests.
 

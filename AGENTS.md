@@ -36,7 +36,7 @@ Run these inside a package folder, for example `packages/domain`:
 - Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect.
 - Commits follow Conventional Commits, in English.
 - Interfaces take an `I` prefix, type parameters are `T` plus their role (`TCell`, `TMove`, `TState`), and file names are snake_case.
-- Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/design-baseline.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.
+- Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/requirements.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.
 
 ## Project skills
 
@@ -47,7 +47,6 @@ The skills live in `.claude/skills/hexa-*/SKILL.md`. Claude Code loads them on i
 | write or review tests | `.claude/skills/hexa-test-conventions/SKILL.md` |
 | write or review Dart code | `.claude/skills/hexa-code-conventions/SKILL.md` |
 | check layer boundaries | `.claude/skills/hexa-clean-architecture-check/SKILL.md` |
-| change a design decision | `.claude/skills/hexa-baseline-keeper/SKILL.md` |
 | log AI use | `.claude/skills/hexa-ai-usage-log/SKILL.md` |
 | edit the README structure | `.claude/skills/hexa-readme-structure/SKILL.md` |
 | write Architecture, Patterns, SOLID or AOP docs | `.claude/skills/hexa-design-docs/SKILL.md` |
