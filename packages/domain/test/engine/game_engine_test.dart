@@ -71,6 +71,7 @@ final class _FakeNoPointsRules
     return TurnResult<FakeState>(
       state: result.state,
       events: result.events,
+      points: 0,
       rejection: result.rejection,
     );
   }
@@ -892,6 +893,7 @@ void main() {
 
       // Assert
       expect(played, isTrue);
+      expect(listener.names, contains('FakeEvent'));
       expect(listener.names, isNot(contains('PointsScored')));
       expect(engine.state.score, 0);
     });
