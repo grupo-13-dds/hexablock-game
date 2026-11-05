@@ -482,6 +482,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member set the rule.
 - **Lessons or limitations:** The file `test/support/tag_cell.dart` keeps its name; renaming it would be a new name to agree on.
 
+### 38. One copy of the turn steps in `ResolvingState` (2026-11-05, César Sánchez)
+
+- **Task:** Remove the duplicated rollback and landing code between `resolve` and `replay`, the duplication that let the empty-redo bug in entry 36 happen.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Claude offered four ways (two methods, one method taking a function, one method with a redo flag, or two public methods sharing a private helper) and explained that a command alone cannot tell a new move from a redo, because that difference belongs to the history (the invoker). The member answered "option 4".
+- **Result:** `resolve` and `replay` keep their signatures and each pass a small function to the private `_runTurn(transition, run, isRedo:)`. It runs the move, rolls back to playing if it throws, and lands the turn; a redo that took effect also announces `StateRestored`. The function stays inside `ResolvingState`, so all the turn's work stays in that class. 286 domain tests and the 10 CLI tests pass unchanged; they already covered both rollbacks and the redo announcement.
+- **Team changes:** The member chose option 4 over merging into one public method or adding command classes for the history's actions.
+- **Lessons or limitations:** The names `_runTurn` and `isRedo` were proposed by Claude and accepted with the option.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

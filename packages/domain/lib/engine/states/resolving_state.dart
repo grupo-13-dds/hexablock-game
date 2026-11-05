@@ -43,35 +43,43 @@ final class ResolvingState<
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-  ) {
-    try {
-      if (history != null) {
-        history.run(command);
-      } else {
-        command.execute();
-      }
-    } catch (_) {
-      transition.changeState(PlayingState<TCell, TMove, TState>());
-      rethrow;
+  ) => _runTurn(transition, () {
+    if (history != null) {
+      history.run(command);
+    } else {
+      command.execute();
     }
-    return _land(transition, command.result!, restored: false);
-  }
+    return command;
+  }, isRedo: false);
 
   /// Runs the last taken-back command of [history] again and lands the turn.
   bool replay(
     IStateTransition<TCell, TMove, TState> transition,
     CommandHistory<MoveCommand<TCell, TMove, TState>> history,
-  ) {
+  ) => _runTurn(
+    transition,
+    () => history.redo() ?? (throw StateError('There is no move to redo.')),
+    isRedo: true,
+  );
+
+  /// The steps every turn shares: [run] executes the move and returns the
+  /// command it ran; if it throws, the match goes back to playing and the
+  /// error reaches the caller. Otherwise the turn lands, and a redo that took
+  /// effect also announces `StateRestored`.
+  bool _runTurn(
+    IStateTransition<TCell, TMove, TState> transition,
+    MoveCommand<TCell, TMove, TState> Function() run, {
+    required bool isRedo,
+  }) {
     final MoveCommand<TCell, TMove, TState> command;
     try {
-      command =
-          history.redo() ?? (throw StateError('There is no move to redo.'));
+      command = run();
     } catch (_) {
       transition.changeState(PlayingState<TCell, TMove, TState>());
       rethrow;
     }
     final result = command.result!;
-    return _land(transition, result, restored: result.accepted);
+    return _land(transition, result, restored: isRedo && result.accepted);
   }
 
   @override
