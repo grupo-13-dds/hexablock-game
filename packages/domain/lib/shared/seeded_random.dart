@@ -6,7 +6,7 @@ import '../contracts/i_random_source.dart';
 ///
 /// Prototype pattern: implements [IClonable], so a game state can hold it and a
 /// clone continues from the same point; undo and redo then replay the same
-/// pieces (D-11).
+/// pieces.
 ///
 /// mulberry32 pseudo-random generator.
 /// Algorithm by Tommy Ettinger (public domain, https://github.com/bryc/code/blob/master/jshash/PRNGs.md).

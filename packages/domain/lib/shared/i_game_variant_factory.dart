@@ -13,7 +13,7 @@ import 'i_scoring_policy.dart';
 /// Abstract Factory pattern: the abstract factory. It only produces the objects
 /// of a variant; board creation, pieces and points live in those objects. Each variant has one
 /// concrete factory, created once in `main`; its configuration or level data
-/// goes to the factory constructor (D-31). The engine and the use cases only
+/// goes to the factory constructor. The engine and the use cases only
 /// see this interface.
 abstract interface class IGameVariantFactory<
   TCell extends IClonable<TCell>,

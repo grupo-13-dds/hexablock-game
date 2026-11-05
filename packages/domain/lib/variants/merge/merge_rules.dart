@@ -18,11 +18,12 @@ import 'tiles_merged.dart';
 ///
 /// Template Method pattern: a concrete step set for `TurnTemplate`. Strategy
 /// pattern: a concrete `IGameRules`. The merge is written only against
-/// `IMergeable<TTile>`, the bounded generic justified in D-37.
+/// `IMergeable<TTile>`, the bounded generic justified in the README's
+/// Generic Engine section.
 final class MergeRules<TTile extends IMergeable<TTile>>
     extends TurnTemplate<TTile, SlideMove, MergeState<TTile>> {
   /// How many tiles a game starts with.
-  // TENTATIVE (OPEN-12): team to confirm
+  // TENTATIVE (Q-5): team to confirm
   static const int startingTiles = 2;
 
   /// Creates the rules that end in victory when a [target] tile appears,

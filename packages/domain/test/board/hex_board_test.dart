@@ -112,6 +112,18 @@ void main() {
       expect(board[HexCoord.origin]!.value, 1);
     });
 
+    test('should_copy_the_outline_when_board_is_cloned', () {
+      // Arrange
+      final board = HexBoard<TagCell>(TestShapes.hexagon(1));
+
+      // Act
+      final copy = board.clone();
+
+      // Assert
+      expect(copy.outline.cells, board.outline.cells);
+      expect(identical(copy.outline, board.outline), isFalse);
+    });
+
     test('should_yield_27_lines_when_walking_hexagon_of_radius_4', () {
       // Arrange
       final board = HexBoard<TagCell>(TestShapes.hexagon(4));

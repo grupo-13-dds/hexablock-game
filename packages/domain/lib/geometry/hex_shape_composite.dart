@@ -30,4 +30,17 @@ final class HexShapeComposite implements IHexShape {
   @override
   HexShapeComposite rotated(int steps) =>
       HexShapeComposite([for (final c in children) c.rotated(steps)]);
+
+  /// Returns a new composite whose children are clones of these ones.
+  @override
+  HexShapeComposite clone() =>
+      HexShapeComposite([for (final c in children) c.clone()]);
+
+  /// Equal to any shape that covers the same coordinates.
+  @override
+  bool operator ==(Object other) =>
+      other is IHexShape && other.size == size && cells.every(other.contains);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(cells);
 }

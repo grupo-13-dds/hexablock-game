@@ -12,9 +12,9 @@ import 'piece_placed.dart';
 final class LinesScoring implements IScoringPolicy<LinesState> {
   /// Creates the policy with its point values.
   const LinesScoring({
-    // TENTATIVE (OPEN-12): team to confirm
+    // TENTATIVE (Q-5): team to confirm
     this.pointsPerCell = 1,
-    // TENTATIVE (OPEN-12): team to confirm
+    // TENTATIVE (Q-5): team to confirm
     this.pointsPerLine = 10,
   }) : assert(pointsPerCell >= 0, 'pointsPerCell must not be negative'),
        assert(pointsPerLine >= 0, 'pointsPerLine must not be negative');

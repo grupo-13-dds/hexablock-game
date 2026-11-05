@@ -21,7 +21,7 @@ final class LinesPieceSource implements IPieceSource<Piece<Color>> {
   @override
   Piece<Color> next(IRandomSource random) => _draw.next(random);
 
-  // TENTATIVE (OPEN-12): team to confirm the shapes, colors and weights.
+  // TENTATIVE (Q-5): team to confirm the shapes, colors and weights.
   static List<(Piece<Color>, int)> _catalog() => [
     (_piece(Color.red, [const HexCoord(0, 0)]), 1),
     (_piece(Color.orange, _line(2)), 1),

@@ -17,7 +17,7 @@ final class FakeCell implements IClonable<FakeCell> {
   const FakeCell();
 
   @override
-  FakeCell clone() => this;
+  FakeCell clone() => FakeCell();
 }
 
 final class FakeState implements IGameState<FakeCell, FakeState> {

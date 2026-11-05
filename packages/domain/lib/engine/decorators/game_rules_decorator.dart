@@ -9,7 +9,7 @@ import '../validation.dart';
 ///
 /// Decorator pattern: the base decorator. It implements [IGameRules] and holds
 /// another one, so decorators stack on any variant. Subclasses override only the
-/// calls they change (D-33).
+/// calls they change.
 abstract base class GameRulesDecorator<
   TCell extends IClonable<TCell>,
   TMove extends Object,

@@ -285,6 +285,7 @@ classDiagram
   %% contracts and capabilities
   IClonable <|.. IMergeable
   IRotatable <|.. IHexShape
+  IClonable <|.. IHexShape
 
   %% geometry: Composite
   IHexShape <|.. HexShapeCell
@@ -418,12 +419,12 @@ classDiagram
   note for IBoardBuilder "Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
-  note for IMatchState "State: the states only decide transitions; the engine names no concrete state (D-40)"
+  note for IMatchState "State: the states only decide transitions; the engine names no concrete state"
   note for MoveCommand "Command + Memento"
   note for GameRulesDecorator "Decorator"
   note for IGameRules "Strategy"
   note for IGameVariantFactory "Abstract Factory"
-  note for IClonable "Prototype; bound TCell extends IClonable (D-38)"
+  note for IClonable "Prototype; bound TCell extends IClonable"
   note for Outcome "Legend: every class here is in the Domain layer (#FFF2B3); no application, adapters or app code exists yet"
 
   classDef default fill:#FFF2B3,stroke:#8A7A2A,color:#222

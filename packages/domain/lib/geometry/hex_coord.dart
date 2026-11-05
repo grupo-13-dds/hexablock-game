@@ -1,7 +1,8 @@
 /// One address on the hexagonal grid, in axial coordinates.
 ///
 /// Value Object pattern: immutable, compared by value, so it can be a map key.
-/// It is not a Flyweight: see D-36 in the design baseline.
+/// It is not a Flyweight: a coordinate is two integers, cheaper to create than
+/// to look up in a shared pool.
 final class HexCoord {
   /// Creates the coordinate at column [q] and row [r].
   const HexCoord(this.q, this.r);

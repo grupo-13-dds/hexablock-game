@@ -333,11 +333,28 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for all the fixes.
 - **Lessons or limitations:** Claude's first blocked-board test used a target tile that was already on the board, so the rules correctly declared a victory; the test, not the CLI, was wrong. The new tests don't compile against the old CLI, so they prove the old screens couldn't be tested, rather than failing on each fix individually.
 
+### 27. Strict `clone()`, and the deleted baseline's IDs removed from the code (2026-11-04, César Sánchez)
+
+- **Task:** Review `Piece`, the `TCell`/`TMove`/`TState` choices, `clone()`, Flyweight and Value Objects against the assignment, then apply the fixes the member chose.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "do not cheap out on copy(), if a class implements it is must do it right, not just return the same memory address, unles there is a difference implemented between hardcopys and normal ones", then "do 1, for 2 i choose a, … and do 4", and for copying shapes, the option where `IHexShape` gets `clone()`, then "do it" for the remaining items.
+- **Result:**
+  - `IClonable`'s contract now says `clone()` always returns a new object. The one documented exception is a Dart enum (`Color`), which can only have one instance per value.
+  - `MergeTile.clone()` builds a new tile.
+  - `IHexShape` implements `IClonable`. `HexShapeCell` and `HexShapeComposite` build new shapes, `Piece.clone()` copies its footprint, and `HexBoard.clone()` copies its outline.
+  - The test cells `TagCell` and `FakeCell` follow the same rule.
+  - Three new tests failed before the change and pass after it. All 265 domain tests pass.
+  - The comments citing the deleted baseline (D-11 to D-37, OPEN-12) now state the reason itself or point to Q-5. The class diagram shows the new `IClonable` relation and was exported again.
+  - `Piece`, `HexShapeCell` and `HexShapeComposite` became Value Objects: shapes are equal when they cover the same coordinates, however their parts are grouped, and pieces when their footprints and fills are equal. Without this, a strict clone would no longer equal its original. Four more tests; all 269 domain tests pass.
+  - The AI-assisted share above, which still said the app held no code, now gives the figure from git.
+- **Team changes:** The member chose the strict contract, the interface change, and equality by covered coordinates.
+- **Lessons or limitations:** Claude had treated "immutable, so sharing is safe" as an acceptable `clone()`. The member's rule is stricter and easier to check: a copy is always a new object. Shapes never needed copying for safety, because `rotated` and `translated` already return new shapes.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-As of 2026-11-03 the app holds no Dart source code: `packages/domain` contains only its package files and empty folders. The share will be computed from git once app code is committed, by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-04 the only app code is the domain package, `packages/domain`, and all 8,917 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
@@ -366,6 +383,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 1, 9, 22 | A design baseline that duplicated the code and contradicted itself: replaced decisions left unmarked, classes that don't exist, an outdated outer-layer plan | The member noticed contradictions and slow agent sessions; Claude's analysis confirmed them | Baseline deleted; `docs/requirements.md` keeps the checklist and open questions (entry 22) |
 | 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
 | 23 | A play CLI whose axial coordinates couldn't be read off the indented ASCII board, so most valid-looking moves were rejected | The member played a session and reported the errors | Rows and positions counted from 1, translated messages (entry 25) |
+| 10, 12, 14 | `clone()` methods that returned `this` for immutable types (`MergeTile`, the test cells) and copies that shared their shape (`Piece`'s footprint, `HexBoard`'s outline), plus code comments citing decisions of the deleted baseline | The member asked whether `clone()` really copies, and a review against the assignment found the stale IDs | Strict `clone()` contract with the enum exception, and the IDs replaced by their reasons (entry 27) |
 | 23, 25 | A play CLI with no Merge ending, a "Slid" message before rejected slides, no slot range check, a silently ignored invalid seed, an end check comparing a name string, and only renderer tests | gentle-ai's per-commit reliability reviews | Fixed with scripted screen tests (entry 26) |
 
 ### Team reflection

@@ -14,7 +14,7 @@ import 'validation.dart';
 /// Subclasses implement [validate], [apply] and [evaluate], may override
 /// [resolve] and [score], and must not override [takeTurn]: the order is the
 /// contract. Dart has no annotation for this without a package, so it is
-/// documented instead (D-35).
+/// documented instead.
 abstract base class TurnTemplate<
   TCell extends IClonable<TCell>,
   TMove extends Object,

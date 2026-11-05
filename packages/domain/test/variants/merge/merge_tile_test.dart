@@ -92,5 +92,17 @@ void main() {
       // Assert
       expect(merge, throwsArgumentError);
     });
+
+    test('should_return_an_equal_new_tile_when_cloned', () {
+      // Arrange
+      final tile = MergeTile(8);
+
+      // Act
+      final copy = tile.clone();
+
+      // Assert
+      expect(copy, tile);
+      expect(identical(copy, tile), isFalse);
+    });
   });
 }

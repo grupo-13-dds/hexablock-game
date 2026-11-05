@@ -4,7 +4,7 @@ import '../contracts/i_clonable.dart';
 /// What every game state has: a board and a score.
 ///
 /// Prototype pattern: implements [IClonable]. [TState] is the concrete state
-/// type, so `clone()` returns it and the engine can keep mementos (D-37).
+/// type, so `clone()` returns it and the engine can keep mementos.
 abstract interface class IGameState<TCell extends IClonable<TCell>, TState>
     implements IClonable<TState> {
   /// The board of the match.

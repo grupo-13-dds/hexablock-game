@@ -8,7 +8,8 @@ import 'ring_iterator.dart';
 /// The cells placed on an outline.
 ///
 /// Iterator pattern: the aggregate, which creates its iterators over a copy of
-/// its cells (D-29). Prototype pattern: implements [IClonable]. The board is
+/// its cells, so a board changed mid-walk never breaks a walk. Prototype
+/// pattern: implements [IClonable]. The board is
 /// mutable; its outline is an immutable shape, so any shape can back a board.
 final class HexBoard<TCell extends IClonable<TCell>>
     implements IClonable<HexBoard<TCell>> {
@@ -60,15 +61,13 @@ final class HexBoard<TCell extends IClonable<TCell>>
   RingIterator<TCell> ring(HexCoord center, int distance) =>
       RingIterator<TCell>(outline, _cells, center, distance);
 
-  /// Returns an independent board on the same outline.
+  /// Returns an independent board on a copy of the outline.
   ///
-  /// The outline is immutable, so it is shared. Every cell is cloned through
-  /// the `TCell extends IClonable<TCell>` bound, because a mutable cell shared
-  /// between two boards would change in both. Immutable cells return
-  /// themselves from `clone()`.
+  /// Every cell is cloned through the `TCell extends IClonable<TCell>` bound,
+  /// because a mutable cell shared between two boards would change in both.
   @override
   HexBoard<TCell> clone() {
-    final copy = HexBoard<TCell>(outline);
+    final copy = HexBoard<TCell>(outline.clone());
     for (final entry in _cells.entries) {
       copy._cells[entry.key] = entry.value.clone();
     }

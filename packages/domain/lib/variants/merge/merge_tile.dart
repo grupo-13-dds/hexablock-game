@@ -4,7 +4,9 @@ import '../../contracts/i_mergeable.dart';
 ///
 /// Value Object pattern: immutable and compared by value. It is the type
 /// argument that instantiates the bounded generic `IMergeable<T>` for this
-/// variant (D-37).
+/// variant. The assignment names `int` as Merge's cell, but Dart's `int`
+/// cannot implement `IMergeable` or `IClonable`, so the tile wraps the number
+/// and adds the power-of-two rule.
 final class MergeTile implements IMergeable<MergeTile> {
   /// Creates the tile that shows [value], a power of two of at least 2.
   ///
@@ -22,9 +24,9 @@ final class MergeTile implements IMergeable<MergeTile> {
   /// The number on the tile.
   final int value;
 
-  /// Returns this tile: it is immutable, so sharing it between boards is safe.
+  /// Returns a new tile with the same value.
   @override
-  MergeTile clone() => this;
+  MergeTile clone() => MergeTile(value);
 
   @override
   bool canMergeWith(MergeTile other) => value == other.value;
