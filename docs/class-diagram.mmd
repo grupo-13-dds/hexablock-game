@@ -121,7 +121,11 @@ classDiagram
       #resolve(TState s, List events)
       #score(TState before, TState after, List events) int
     }
-    class TurnResult~TState~
+    class TurnResult~TState~ {
+      +state TState
+      +points int
+      +rejection String
+    }
     class Validation
     class Outcome {
       <<enumeration>>
@@ -176,7 +180,10 @@ classDiagram
       +execute() bool
       +undo() void
     }
-    class MoveCommand~TCell,TMove,TState~
+    class MoveCommand~TCell,TMove,TState~ {
+      +result TurnResult
+      +outcome Outcome
+    }
     class StateMemento~TState~
     class CommandHistory~TCommand~ {
       +maxDepth int
@@ -202,6 +209,10 @@ classDiagram
     class MatchStarted
     class MatchStateChanged {
       +state String
+    }
+    class PointsScored {
+      +points int
+      +score int
     }
     class MoveRejected
     class StateRestored
@@ -361,6 +372,7 @@ classDiagram
   IDomainEventListener ..> IDomainEvent : receives
   IDomainEvent <|.. MatchStarted
   IDomainEvent <|.. MatchStateChanged
+  IDomainEvent <|.. PointsScored
   IDomainEvent <|.. MoveRejected
   IDomainEvent <|.. StateRestored
   IDomainEvent <|.. MatchPaused

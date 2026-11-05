@@ -6,8 +6,8 @@ import 'game_rules_decorator.dart';
 /// Multiplies the points of a turn when a condition on its result holds.
 ///
 /// Decorator pattern: a concrete decorator. A combo bonus is one use: the
-/// condition looks at the events of the turn. The extra points go to both the
-/// returned state score and the result points.
+/// condition looks at the events of the turn. It only returns a result with
+/// more points; the move command adds the final points to the score.
 final class BonusMultiplierDecorator<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -36,13 +36,10 @@ final class BonusMultiplierDecorator<
   TurnResult<TState> takeTurn(TState state, TMove move) {
     final result = super.takeTurn(state, move);
     if (!result.accepted || !when(result)) return result;
-    final extra = result.points * (factor - 1);
-    result.state.score += extra;
     return TurnResult<TState>(
       state: result.state,
       events: result.events,
-      points: result.points + extra,
-      outcome: result.outcome,
+      points: result.points * factor,
     );
   }
 }

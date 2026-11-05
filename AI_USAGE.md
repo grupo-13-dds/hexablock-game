@@ -500,6 +500,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the enum over a private constructor.
 - **Lessons or limitations:** The enum closes the set to the hexagonal grid's three axes. If other grids are ever supported (Q-7), each grid would need its own axis enum behind a shared interface, which Dart enums can implement.
 
+### 40. One place writes the score (2026-11-05, César Sánchez)
+
+- **Task:** Fix the stashed score issue: `TurnTemplate` and `BonusMultiplierDecorator` both wrote the score, the decorator edited the state the wrapped rules had returned, and the outcome was judged before the bonus.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** The member approved the engine interface change and the event name `PointsScored` ("Yes for 1 and 2"), and asked whether it hurts Command or SRP.
+- **Result:**
+  - `TurnTemplate` computes and returns the points but no longer adds them to the score or judges the outcome. `TurnResult` lost its `outcome` field.
+  - `BonusMultiplierDecorator` only returns a result with more points.
+  - `MoveCommand` adds the final points to the score once, stores the state, then asks the rules (through every decorator) for the outcome, which it exposes as `outcome`. Undo restores the score with the state; a redo adds its points once.
+  - `ResolvingState` takes the outcome from the command and announces the new event `PointsScored(points, score)` with the turn's events.
+  - New tests: a decorator that wins at a target score sees the bonus (it failed before the change), the announced points include the bonus, and a redo adds its points once. Tests that read the score or outcome straight from the rules now read the points or call `evaluate`. 290 domain tests and the 10 CLI tests pass.
+  - The README's Template Method section and the class diagram describe the new flow.
+- **Team changes:** The member approved the change and the event name.
+- **Lessons or limitations:** The Command, Decorator and Template Method patterns are kept: the command still performs the move and keeps the undo copy, the decorator only changes its own result, and the template keeps its fixed order. `MoveCommand` gained the step that commits a turn, which is its one reason to change. Claude named the getter `MoveCommand.outcome` without asking.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

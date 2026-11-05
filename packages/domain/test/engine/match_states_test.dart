@@ -429,10 +429,17 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'MatchWon',
       ]);
-      expect(heard, ['resolving', 'resolving', 'victory', 'victory']);
+      expect(heard, [
+        'resolving',
+        'resolving',
+        'resolving',
+        'victory',
+        'victory',
+      ]);
     });
 
     test('should_keep_changing_the_phase_out_of_the_public_api', () {

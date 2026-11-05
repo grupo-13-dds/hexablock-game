@@ -305,7 +305,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(result.outcome, Outcome.won);
+      expect(rules.evaluate(result.state), Outcome.won);
     });
 
     test('should_keep_playing_when_the_target_has_not_appeared', () {
@@ -321,7 +321,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(result.outcome, Outcome.playing);
+      expect(rules.evaluate(result.state), Outcome.playing);
     });
 
     test('should_lose_when_no_direction_changes_the_board', () {
@@ -371,7 +371,6 @@ void main() {
 
       // Assert
       expect(result.points, 12);
-      expect(result.state.score, 12);
     });
 
     test('should_score_zero_when_tiles_only_slide', () {

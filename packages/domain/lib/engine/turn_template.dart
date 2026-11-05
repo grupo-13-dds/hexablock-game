@@ -9,7 +9,9 @@ import 'validation.dart';
 /// The fixed order of a turn; each variant fills in its steps.
 ///
 /// Template Method pattern: the template. [takeTurn] runs validate, clone the
-/// state, [apply], [resolve], [score] and [evaluate], in that order.
+/// state, [apply], [resolve] and [score], in that order, and returns the
+/// points without adding them to the score: decorators may still change them,
+/// and the move command adds the final points once and then calls [evaluate].
 /// Subclasses implement [validate], [apply] and [evaluate], may override
 /// [resolve] and [score], and must not override [takeTurn]: the order is the
 /// contract. Dart has no annotation for this without a package, so it is
@@ -25,23 +27,16 @@ abstract base class TurnTemplate<
     final validation = validate(state, move);
     if (!validation.isAccepted) {
       final reason = validation.reason ?? 'move rejected';
-      return TurnResult<TState>(
-        state: state,
-        outcome: evaluate(state),
-        rejection: reason,
-      );
+      return TurnResult<TState>(state: state, rejection: reason);
     }
     final next = state.clone();
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    final points = score(state, next, events);
-    next.score += points;
     return TurnResult<TState>(
       state: next,
       events: events,
-      points: points,
-      outcome: evaluate(next),
+      points: score(state, next, events),
     );
   }
 

@@ -4,6 +4,7 @@ import '../commands/move_command.dart';
 import '../events/match_lost.dart';
 import '../events/match_won.dart';
 import '../events/move_rejected.dart';
+import '../events/points_scored.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../match_timer.dart';
@@ -79,7 +80,12 @@ final class ResolvingState<
       rethrow;
     }
     final result = command.result!;
-    return _land(transition, result, restored: isRedo && result.accepted);
+    return _land(
+      transition,
+      result,
+      command.outcome!,
+      restored: isRedo && result.accepted,
+    );
   }
 
   @override
@@ -127,11 +133,13 @@ final class ResolvingState<
   bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
       false;
 
-  /// Announces the turn in this phase, then moves to the phase its outcome
-  /// calls for and announces there how the match ended, if it did.
+  /// Announces the turn in this phase, with the points it earned, then moves
+  /// to the phase its [outcome] calls for and announces there how the match
+  /// ended, if it did.
   bool _land(
     IStateTransition<TCell, TMove, TState> transition,
-    TurnResult<TState> result, {
+    TurnResult<TState> result,
+    Outcome outcome, {
     required bool restored,
   }) {
     final rejection = result.rejection;
@@ -139,17 +147,19 @@ final class ResolvingState<
     transition.changeState(this, [
       if (rejection != null) MoveRejected(rejection),
       ...result.events,
+      if (result.accepted && result.points != 0)
+        PointsScored(result.points, score),
     ]);
     transition.changeState(
-      switch (result.outcome) {
+      switch (outcome) {
         Outcome.playing => PlayingState<TCell, TMove, TState>(),
         Outcome.won => VictoryState<TCell, TMove, TState>(),
         Outcome.lost => GameOverState<TCell, TMove, TState>(),
       },
       [
         if (restored) const StateRestored(wasUndo: false),
-        if (result.outcome == Outcome.won) MatchWon(score),
-        if (result.outcome == Outcome.lost) MatchLost(score),
+        if (outcome == Outcome.won) MatchWon(score),
+        if (outcome == Outcome.lost) MatchLost(score),
       ],
     );
     return result.accepted;

@@ -1,9 +1,11 @@
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
+import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -38,16 +40,24 @@ final class _FakeExpiringRules
 
   @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) => _expired
-      ? TurnResult<FakeState>(
-          state: state,
-          outcome: Outcome.lost,
-          rejection: 'expired',
-        )
+      ? TurnResult<FakeState>(state: state, rejection: 'expired')
       : super.takeTurn(state, move);
 
   @override
   Outcome evaluate(FakeState state) =>
       _expired ? Outcome.lost : super.evaluate(state);
+}
+
+/// A test-only rules wrapper that wins once the score reaches [_target].
+final class _FakeScoreTargetRules
+    extends GameRulesDecorator<FakeCell, int, FakeState> {
+  _FakeScoreTargetRules(super.inner, this._target);
+
+  final int _target;
+
+  @override
+  Outcome evaluate(FakeState state) =>
+      state.score >= _target ? Outcome.won : super.evaluate(state);
 }
 
 void main() {
@@ -118,6 +128,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'MatchWon',
       ]);
@@ -137,6 +148,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'MatchLost',
       ]);
@@ -235,6 +247,7 @@ void main() {
         expect(listener.names, [
           'MatchStateChanged',
           'FakeEvent',
+          'PointsScored',
           'MatchStateChanged',
         ]);
       },
@@ -265,6 +278,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'StateRestored',
       ]);
@@ -294,10 +308,11 @@ void main() {
         engine.play(1);
 
         // Assert
-        expect(nested, List.filled(6, false));
+        expect(nested, List.filled(8, false));
         expect(listener.names, [
           'MatchStateChanged',
           'FakeEvent',
+          'PointsScored',
           'MatchStateChanged',
         ]);
         expect(engine.state.counter, 6);
@@ -458,6 +473,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
       ]);
     });
@@ -531,6 +547,7 @@ void main() {
         'MatchStarted',
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'MatchStateChanged',
         'MatchPaused',
@@ -620,6 +637,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'StateRestored',
       ]);
@@ -735,6 +753,7 @@ void main() {
       expect(listener.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'StateRestored',
         'MatchLost',
@@ -789,6 +808,75 @@ void main() {
         expect(engine.state.counter, 3);
       },
     );
+  });
+
+  group('GameEngine score', () {
+    test(
+      'should_judge_the_outcome_on_the_final_score_when_a_bonus_applies',
+      () {
+        // Arrange: 3 points doubled to 6 by the bonus; the match is won at 6.
+        final engine = GameEngine<FakeCell, int, FakeState>(
+          _FakeScoreTargetRules(
+            BonusMultiplierDecorator<FakeCell, int, FakeState>(
+              FakeRules(),
+              factor: 2,
+              when: (_) => true,
+            ),
+            6,
+          ),
+          FakeState(),
+          initial: const MenuState<FakeCell, int, FakeState>(),
+        )..start();
+
+        // Act
+        engine.play(3);
+
+        // Assert
+        expect(engine.state.score, 6);
+        expect(engine.matchState.name, 'victory');
+      },
+    );
+
+    test('should_announce_the_points_after_the_bonus_when_a_move_scores', () {
+      // Arrange: 3 points doubled to 6, on a score of 10.
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        BonusMultiplierDecorator<FakeCell, int, FakeState>(
+          FakeRules(),
+          factor: 2,
+          when: (_) => true,
+        ),
+        FakeState(score: 10),
+        initial: const MenuState<FakeCell, int, FakeState>(),
+      )..start();
+      final listener = FakeRecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      engine.play(3);
+
+      // Assert
+      final scored = listener.events.whereType<PointsScored>().single;
+      expect(scored.points, 6);
+      expect(scored.score, 16);
+      expect(engine.state.score, 16);
+    });
+
+    test('should_add_the_points_once_when_a_move_is_redone', () {
+      // Arrange
+      final engine =
+          _engine(
+              history: CommandHistory<MoveCommand<FakeCell, int, FakeState>>(),
+            )
+            ..start()
+            ..play(3)
+            ..undo();
+
+      // Act
+      engine.redo();
+
+      // Assert
+      expect(engine.state.score, 3);
+    });
   });
 
   group('GameEngine clock', () {
@@ -850,6 +938,7 @@ void main() {
       expect(failing.names, [
         'MatchStateChanged',
         'FakeEvent',
+        'PointsScored',
         'MatchStateChanged',
         'MatchWon',
       ]);

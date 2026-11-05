@@ -322,7 +322,6 @@ void main() {
       // Assert: 1 + 10 = 11 at streak 1, then 11 x 2 = 22 at streak 2.
       expect(first.points, 11);
       expect(second.points, 22);
-      expect(second.state.score, 33);
       expect(second.state.streak, 2);
     });
 

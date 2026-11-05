@@ -348,11 +348,12 @@ The order of a turn is written once and variants cannot change it.
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    final points = score(state, next, events);
-    next.score += points;
+    return TurnResult(state: next, events: events, points: score(state, next, events));
 ```
 
 [`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules` and `MergeRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve` and `score`.
+
+The template returns the points without adding them to the score, because a decorator may still change them (Lines' streak doubles them). `MoveCommand`, where a turn becomes part of the game, adds the final points to the score once and only then asks the rules for the outcome, so the outcome always sees the final score. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change what they return.
 
 ### Iterator
 

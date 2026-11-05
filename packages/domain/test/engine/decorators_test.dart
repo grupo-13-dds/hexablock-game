@@ -43,7 +43,7 @@ void main() {
 
       // Assert
       expect(result.points, 6);
-      expect(result.state.score, 6);
+      expect(result.state.score, 0);
     });
 
     test('should_keep_points_when_condition_does_not_hold', () {
@@ -59,7 +59,7 @@ void main() {
 
       // Assert
       expect(result.points, 2);
-      expect(result.state.score, 2);
+      expect(result.state.score, 0);
     });
 
     test('should_leave_a_rejected_turn_alone_when_condition_would_hold', () {
