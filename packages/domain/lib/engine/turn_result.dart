@@ -2,7 +2,12 @@ import 'events/i_domain_event.dart';
 import 'outcome.dart';
 
 /// What one turn produced: the new state, its events, the points and the
-/// outcome. A rejected turn carries the original state and no points.
+/// outcome. A rejected turn carries the original state, no points, no events
+/// and its [rejection] reason.
+///
+/// One channel per fact: the rules report a refusal only through
+/// [rejection]; the engine is the one that announces it to listeners as a
+/// `MoveRejected` event, the same way it announces refusals of its own.
 final class TurnResult<TState> {
   /// Creates the result of a turn.
   const TurnResult({
@@ -10,7 +15,6 @@ final class TurnResult<TState> {
     this.events = const [],
     this.points = 0,
     this.outcome = Outcome.playing,
-    this.accepted = true,
     this.rejection,
   });
 
@@ -26,9 +30,9 @@ final class TurnResult<TState> {
   /// How the match stands after the turn.
   final Outcome outcome;
 
-  /// Whether the rules accepted the move.
-  final bool accepted;
-
   /// Why the move was refused; null when accepted.
   final String? rejection;
+
+  /// Whether the rules accepted the move.
+  bool get accepted => rejection == null;
 }

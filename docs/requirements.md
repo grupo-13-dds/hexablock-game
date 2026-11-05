@@ -127,8 +127,8 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|
 | Q-1 | §3.4 names `ApplyMoveUseCase` and `UndoMoveUseCase`, and §3.5's AOP example intercepts `ApplyMoveUseCase.execute()`. Decide how moves and undo reach the engine through use cases. |
 | Q-2 | Sort's design: `ColorStack` cells, the cascade transfer, the 10-chip goal, at least 10 levels, defeat when the board is full, its progress model. |
-| Q-3 | Fit's pieces: a fixed list per level (§3.1). `FixedPieceSource` keeps its position outside the game state, so undo wouldn't rewind it; Fit's design must keep the position in the state. |
+| Q-3 | Resolved 2026-11-05: `FixedPieceSource` is clonable and deals copies, so a game keeps it in its state and undo rewinds it with the board. Fit's state must hold its source. |
 | Q-4 | The level file format: one generic schema with a section per `gameId`, shared with the backend (§5.2). |
 | Q-5 | Values the assignment leaves to the team (§5.1.6), marked TENTATIVE in the code: Lines' points per cell and per line, its streak bonus, its piece catalog and weights; Merge's 2-or-4 spawn odds and its target tile. |
-| Q-6 | `undo` publishes `StateRestored` before the match state changes, unlike play and redo. |
+| Q-6 | Resolved: `undo` changes the match state before publishing `StateRestored`, like play and redo (since 52b472e; pinned by a test on 2026-11-05). |
 | Q-7 | Shape extensibility (outlines other than the hexagon, possibly a different coordinate system) is being evaluated; not implemented. |

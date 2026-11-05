@@ -685,4 +685,65 @@ void main() {
       expect(timer.elapsed, const Duration(seconds: 7));
     });
   });
+
+  group('GameEngine delivery', () {
+    test(
+      'should_be_back_in_playing_when_listeners_hear_an_undo_from_a_loss',
+      () {
+        // Arrange: a loss at -5, then undo (Q-6).
+        final engine = _engine(history: CommandHistory())
+          ..start()
+          ..play(-5);
+        final heard = <String>[];
+        final listener = RecordingListener()
+          ..onEachEvent = (_) => heard.add(engine.matchState.name);
+        engine.subscribe(listener);
+
+        // Act
+        engine.undo();
+
+        // Assert
+        expect(listener.names, ['StateRestored']);
+        expect(heard, ['playing']);
+      },
+    );
+
+    test('should_deliver_every_event_when_a_listener_throws', () {
+      // Arrange
+      final engine = _engine(state: FakeState(counter: 8))..start();
+      final failing = RecordingListener()
+        ..onEachEvent = (_) => throw StateError('listener failed');
+      final recorder = RecordingListener();
+      engine
+        ..subscribe(failing)
+        ..subscribe(recorder);
+
+      // Act
+      void play() => engine.play(2);
+
+      // Assert: the error still surfaces, after everyone heard everything.
+      expect(play, throwsStateError);
+      expect(failing.names, ['FakeEvent', 'MatchWon']);
+      expect(recorder.names, ['FakeEvent', 'MatchWon']);
+      expect(engine.matchState.name, 'victory');
+    });
+
+    test('should_announce_a_rejected_move_exactly_once', () {
+      // Arrange
+      final engine = _engine()..start();
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final played = engine.play(0);
+
+      // Assert
+      expect(played, isFalse);
+      expect(listener.names, ['MoveRejected']);
+      expect(
+        (listener.events.single as MoveRejected).reason,
+        'zero is not a move',
+      );
+    });
+  });
 }

@@ -1,6 +1,5 @@
 import '../../contracts/i_clonable.dart';
 import '../../capabilities/i_timed.dart';
-import '../events/move_rejected.dart';
 import '../i_game_state.dart';
 import '../outcome.dart';
 import '../turn_result.dart';
@@ -38,9 +37,7 @@ final class TimedRulesDecorator<
     if (_timeIsUp) {
       return TurnResult<TState>(
         state: state,
-        events: const [MoveRejected(_reason)],
         outcome: Outcome.lost,
-        accepted: false,
         rejection: _reason,
       );
     }

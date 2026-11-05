@@ -34,8 +34,12 @@ import 'turn_result.dart';
 /// new [MoveRejected]: a listener that reacts to a rejection by acting again
 /// cannot start an endless chain. A turn sets the match state from its outcome
 /// before its events go out, so a listener that throws leaves the engine
-/// consistent (the state and the history entry stay) and the exception reaches
-/// the caller of the action.
+/// consistent (the state and the history entry stay). Every listener still
+/// hears every event of the action; then the first exception a listener threw
+/// reaches the caller of the action.
+///
+/// Every refusal, whether the rules refused the move or the match state
+/// refused the action, reaches listeners the same way: one [MoveRejected].
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -190,16 +194,14 @@ final class GameEngine<
     bool restored = false,
   }) {
     _matchState = resolving.endTurn(result.outcome);
-    result.events.forEach(_publish);
-    if (restored) _publish(const StateRestored(wasUndo: false));
-    switch (result.outcome) {
-      case Outcome.playing:
-        break;
-      case Outcome.won:
-        _publish(MatchWon(_state.score));
-      case Outcome.lost:
-        _publish(MatchLost(_state.score));
-    }
+    final rejection = result.rejection;
+    _deliver([
+      if (rejection != null) MoveRejected(rejection),
+      ...result.events,
+      if (restored) const StateRestored(wasUndo: false),
+      if (result.outcome == Outcome.won) MatchWon(_state.score),
+      if (result.outcome == Outcome.lost) MatchLost(_state.score),
+    ]);
   }
 
   TurnResult<TState> _runMove(TMove move) {
@@ -222,14 +224,29 @@ final class GameEngine<
     return _lastResult!;
   }
 
-  void _publish(IDomainEvent event) {
+  void _publish(IDomainEvent event) => _deliver([event]);
+
+  /// Sends every event to every listener, in order. A listener that throws
+  /// does not stop the others or the later events; once all are delivered,
+  /// the first exception is rethrown with its original stack trace.
+  void _deliver(List<IDomainEvent> events) {
+    Object? failure;
+    StackTrace? failureTrace;
     _publishing++;
     try {
-      for (final listener in List<IDomainEventListener>.of(_listeners)) {
-        listener.onEvent(event);
+      for (final event in events) {
+        for (final listener in List<IDomainEventListener>.of(_listeners)) {
+          try {
+            listener.onEvent(event);
+          } catch (error, trace) {
+            failure ??= error;
+            failureTrace ??= trace;
+          }
+        }
       }
     } finally {
       _publishing--;
     }
+    if (failure != null) Error.throwWithStackTrace(failure, failureTrace!);
   }
 }

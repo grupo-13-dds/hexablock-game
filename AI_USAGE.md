@@ -350,6 +350,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the strict contract, the interface change, and equality by covered coordinates.
 - **Lessons or limitations:** Claude had treated "immutable, so sharing is safe" as an acceptable `clone()`. The member's rule is stricter and easier to check: a copy is always a new object. Shapes never needed copying for safety, because `rotated` and `translated` already return new shapes.
 
+### 28. Engine fixes from the stashed follow-ups (2026-11-05, César Sánchez)
+
+- **Task:** Fix three follow-ups the member had stashed: `FixedPieceSource`'s position outside the game state (Q-3), the order of undo's notification (Q-6), a throwing listener that stopped the rest of a turn's events, and a rejected move reported twice.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "2. Fix the FixedPieceSource error 3. Fix the notification order 4. Fix the failing listener … 6. Choose a single cohesive channel and no two repeats".
+- **Result:**
+  - `FixedPieceSource` is clonable and deals copies of its pieces, so a game keeps it in its state and undo rewinds it with the board. Its pieces are now bounded by `IClonable`.
+  - Q-6 turned out to be fixed already, by commit 52b472e (undo changes the match state before publishing). A new test pins the order.
+  - The engine delivers every event to every listener even when one throws, then rethrows the first error with its stack trace. The match state is already final at that point.
+  - One channel per fact: the rules report a refusal only through `TurnResult.rejection`, and `accepted` is derived from it. The engine is the only one that announces refusals, as one `MoveRejected`, whether the rules or the match state refused.
+  - Six new tests; four of them failed before the change. Four existing tests that asserted the old double report were updated. All 274 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member asked for each fix and left the choice of channel to Claude.
+- **Lessons or limitations:** The stash said Q-6 was open, but the code had been fixed before the stash was written. Claude now checks each stashed item against the code before fixing it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

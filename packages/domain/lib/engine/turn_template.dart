@@ -1,6 +1,5 @@
 import '../contracts/i_clonable.dart';
 import 'events/i_domain_event.dart';
-import 'events/move_rejected.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'outcome.dart';
@@ -28,9 +27,7 @@ abstract base class TurnTemplate<
       final reason = validation.reason ?? 'move rejected';
       return TurnResult<TState>(
         state: state,
-        events: [MoveRejected(reason)],
         outcome: evaluate(state),
-        accepted: false,
         rejection: reason,
       );
     }

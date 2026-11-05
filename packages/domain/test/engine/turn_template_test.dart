@@ -1,7 +1,6 @@
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
-import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:test/test.dart';
 
@@ -61,7 +60,8 @@ void main() {
       expect(result.state, same(state));
       expect(result.points, 0);
       expect(result.rejection, 'zero is not a move');
-      expect(result.events.single, isA<MoveRejected>());
+      // The rejection travels only in `rejection`; the engine announces it.
+      expect(result.events, isEmpty);
     });
 
     test('should_skip_apply_when_move_is_invalid', () {

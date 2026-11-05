@@ -1,4 +1,3 @@
-import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/slide_move.dart';
@@ -200,7 +199,7 @@ void main() {
       // Assert
       expect(result.accepted, isFalse);
       expect(result.rejection, 'nothing moves');
-      expect(result.events.single, isA<MoveRejected>());
+      expect(result.events, isEmpty);
       expect(numbersOn(result.state.board), {const HexCoord(2, 0): 2});
     });
 

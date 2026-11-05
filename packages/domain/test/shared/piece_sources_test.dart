@@ -2,6 +2,7 @@ import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:test/test.dart';
+import '../support/tag_cell.dart';
 
 /// A scripted random source: returns the given numbers in order.
 final class _ScriptedRandom implements IRandomSource {
@@ -81,26 +82,30 @@ void main() {
   });
 
   group('FixedPieceSource', () {
+    const a = TagCell('a');
+    const b = TagCell('b');
+    const c = TagCell('c');
+
     test('should_ignore_later_changes_when_the_caller_mutates_the_list', () {
       // Arrange
-      final input = ['a', 'b'];
-      final source = FixedPieceSource<String>(input);
+      final input = [a, b];
+      final source = FixedPieceSource<TagCell>(input);
       input
         ..clear()
-        ..add('z');
+        ..add(c);
       final random = _ScriptedRandom([]);
 
       // Act
       final picks = [source.next(random), source.next(random)];
 
       // Assert
-      expect(picks, ['a', 'b']);
+      expect(picks, [a, b]);
       expect(source.remaining, 0);
     });
 
     test('should_return_pieces_in_order_when_asked_repeatedly', () {
       // Arrange
-      final source = FixedPieceSource<int>([5, 6, 7]);
+      final source = FixedPieceSource<TagCell>([a, b, c]);
       final random = _ScriptedRandom([]);
 
       // Act
@@ -111,13 +116,13 @@ void main() {
       ];
 
       // Assert
-      expect(picks, [5, 6, 7]);
+      expect(picks, [a, b, c]);
       expect(random.asked, isEmpty);
     });
 
     test('should_count_down_remaining_when_pieces_are_taken', () {
       // Arrange
-      final source = FixedPieceSource<int>([1, 2, 3]);
+      final source = FixedPieceSource<TagCell>([a, b, c]);
 
       // Act
       source.next(_ScriptedRandom([]));
@@ -128,11 +133,40 @@ void main() {
 
     test('should_throw_state_error_when_exhausted', () {
       // Arrange
-      final source = FixedPieceSource<int>([1]);
+      final source = FixedPieceSource<TagCell>([a]);
       source.next(_ScriptedRandom([]));
 
       // Act / Assert
       expect(() => source.next(_ScriptedRandom([])), throwsStateError);
+    });
+
+    test('should_resume_from_the_same_piece_when_cloned_part_way', () {
+      // Arrange: a state that holds the source clones it for undo.
+      final source = FixedPieceSource<TagCell>([a, b, c]);
+      source.next(_ScriptedRandom([]));
+      final saved = source.clone();
+
+      // Act: the live source moves on; the saved copy must not.
+      final live = source.next(_ScriptedRandom([]));
+      final replayed = saved.next(_ScriptedRandom([]));
+
+      // Assert
+      expect(live, b);
+      expect(replayed, b);
+      expect(saved.remaining, source.remaining);
+    });
+
+    test('should_deal_a_copy_when_a_piece_is_taken', () {
+      // Arrange
+      final piece = TagCell('a');
+      final source = FixedPieceSource<TagCell>([piece]);
+
+      // Act
+      final dealt = source.next(_ScriptedRandom([]));
+
+      // Assert
+      expect(dealt, piece);
+      expect(identical(dealt, piece), isFalse);
     });
   });
 }

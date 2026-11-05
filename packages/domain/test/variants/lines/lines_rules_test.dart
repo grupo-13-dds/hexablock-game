@@ -1,4 +1,3 @@
-import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -151,7 +150,8 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.events.single, isA<MoveRejected>());
+      expect(result.rejection, isNotNull);
+      expect(result.events, isEmpty);
       expect(result.state.board.cellCount, 0);
     });
 

@@ -1,7 +1,6 @@
 import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/decorators/timed_rules_decorator.dart';
-import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/i_game_rules.dart';
@@ -91,7 +90,8 @@ void main() {
       // Assert
       expect(result.accepted, isFalse);
       expect(result.state, same(state));
-      expect(result.events.single, isA<MoveRejected>());
+      expect(result.rejection, isNotNull);
+      expect(result.events, isEmpty);
       expect(result.outcome, Outcome.lost);
     });
 
