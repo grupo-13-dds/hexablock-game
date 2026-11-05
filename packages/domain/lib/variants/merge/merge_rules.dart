@@ -110,7 +110,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   _Slide<TTile>? _slide(MergeState<TTile> state, HexCoord direction) {
     final negated = HexCoord.origin - direction;
     HexAxis? axis;
-    for (final candidate in HexAxis.standard) {
+    for (final candidate in HexAxis.values) {
       if (candidate.step == direction || candidate.step == negated) {
         axis = candidate;
       }

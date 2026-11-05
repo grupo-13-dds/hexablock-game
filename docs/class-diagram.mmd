@@ -56,8 +56,11 @@ classDiagram
       +rotated(int steps) HexCoord
     }
     class HexAxis {
+      <<enumeration>>
+      q
+      r
+      s
       +step HexCoord
-      +standard List~HexAxis~
     }
     class IHexShape {
       <<interface>>

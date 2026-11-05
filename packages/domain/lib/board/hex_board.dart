@@ -54,7 +54,7 @@ final class HexBoard<TCell extends IClonable<TCell>>
   int get cellCount => _cells.length;
 
   /// Walks every line along [axes] over a copy of this board.
-  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.standard]) =>
+  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.values]) =>
       AxisLineIterator<TCell>(outline, _cells, axes);
 
   /// Walks the cells at [distance] from [center] over a copy of this board.

@@ -359,7 +359,7 @@ The order of a turn is written once and variants cannot change it.
 The board creates iterators over a copy of its cells, so walking and changing the board at once cannot break a walk.
 
 ```dart
-  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.standard]) =>
+  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.values]) =>
       AxisLineIterator<TCell>(outline, _cells, axes);
 ```
 

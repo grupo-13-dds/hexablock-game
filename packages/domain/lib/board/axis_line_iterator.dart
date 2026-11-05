@@ -21,7 +21,7 @@ final class AxisLineIterator<TCell extends IClonable<TCell>>
   AxisLineIterator(
     IHexShape outline,
     Map<HexCoord, TCell> cells, [
-    List<HexAxis> axes = HexAxis.standard,
+    List<HexAxis> axes = HexAxis.values,
   ]) : _lines = _collect(outline, _cloneAll(cells), axes);
 
   final List<List<(HexCoord, TCell?)>> _lines;

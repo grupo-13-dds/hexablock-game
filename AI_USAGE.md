@@ -491,6 +491,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose option 4 over merging into one public method or adding command classes for the history's actions.
 - **Lessons or limitations:** The names `_runTurn` and `isRedo` were proposed by Claude and accepted with the option.
 
+### 39. `HexAxis` as an enum (2026-11-05, César Sánchez)
+
+- **Task:** Close the `HexAxis` issue: its public constructor let any step become an axis, and an axis and its opposite compared as different.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Make the axis enum."
+- **Result:** `HexAxis` is now `enum HexAxis { q, r, s }`, each with its unit `step`. No other axis can be created, so a step and its opposite can no longer be two different axes. `HexAxis.standard` became the built-in `HexAxis.values` in the board, the line iterator, Merge's rules, the README snippet and the class diagram. A new test pins the three axes; it failed to compile before the change. 287 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member chose the enum over a private constructor.
+- **Lessons or limitations:** The enum closes the set to the hexagonal grid's three axes. If other grids are ever supported (Q-7), each grid would need its own axis enum behind a shared interface, which Dart enums can implement.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

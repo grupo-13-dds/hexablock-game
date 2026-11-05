@@ -130,7 +130,7 @@ void main() {
   group('HexAxis', () {
     test('should_have_three_pairwise_non_opposite_steps_when_standard', () {
       // Arrange
-      final steps = HexAxis.standard.map((a) => a.step).toList();
+      final steps = HexAxis.values.map((a) => a.step).toList();
 
       // Act
       final opposites = [
@@ -142,6 +142,17 @@ void main() {
       // Assert
       expect(steps, hasLength(3));
       expect(opposites, isEmpty);
+    });
+
+    test('should_offer_exactly_the_three_named_axes_when_listed', () {
+      // Arrange
+      const expected = [HexAxis.q, HexAxis.r, HexAxis.s];
+
+      // Act
+      const all = HexAxis.values;
+
+      // Assert
+      expect(all, expected);
     });
   });
 }
