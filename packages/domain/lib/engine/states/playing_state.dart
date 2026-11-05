@@ -81,6 +81,12 @@ final class PlayingState<
     return resolving.replay(engine, history);
   }
 
+  @override
+  bool canUndo(CommandHistory? history) => history?.canUndo ?? false;
+
+  @override
+  bool canRedo(CommandHistory? history) => history?.canRedo ?? false;
+
   bool _refuse(GameEngine<TCell, TMove, TState> engine, String reason) {
     engine.changeState(this, before: [MoveRejected(reason)]);
     return false;

@@ -150,6 +150,8 @@ classDiagram
       +resume(GameEngine e, MatchTimer t) bool
       +undo(GameEngine e, CommandHistory h) bool
       +redo(GameEngine e, CommandHistory h) bool
+      +canUndo(CommandHistory h) bool
+      +canRedo(CommandHistory h) bool
     }
     class MenuState~TCell,TMove,TState~
     class PlayingState~TCell,TMove,TState~

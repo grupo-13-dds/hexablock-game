@@ -62,6 +62,12 @@ final class GameOverState<
   bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
       _refuse(engine, _reason);
 
+  @override
+  bool canUndo(CommandHistory? history) => history?.canUndo ?? false;
+
+  @override
+  bool canRedo(CommandHistory? history) => false;
+
   bool _refuse(GameEngine<TCell, TMove, TState> engine, String reason) {
     engine.changeState(this, before: [MoveRejected(reason)]);
     return false;

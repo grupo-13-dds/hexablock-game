@@ -70,11 +70,13 @@ final class GameEngine<
   /// The undo and redo capability, or null when the game has no history.
   IUndoable? get undoable => _history == null ? null : this;
 
+  /// Whether an undo would be accepted now; the current phase decides.
   @override
-  bool get canUndo => _history?.canUndo ?? false;
+  bool get canUndo => _matchState.canUndo(_history);
 
+  /// Whether a redo would be accepted now; the current phase decides.
   @override
-  bool get canRedo => _history?.canRedo ?? false;
+  bool get canRedo => _matchState.canRedo(_history);
 
   /// Starts the match.
   void start() => _request(() => _matchState.start(this, _timer));

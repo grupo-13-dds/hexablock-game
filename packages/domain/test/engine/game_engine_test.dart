@@ -309,11 +309,12 @@ void main() {
         // Arrange
         final clock = FakeClock();
         final timer = MatchTimer(clock);
+        final history = CommandHistory();
         final engine = GameEngine<FakeCell, int, FakeState>(
           _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
           FakeState(),
           initial: const MenuState<FakeCell, int, FakeState>(),
-          history: CommandHistory(),
+          history: history,
           timer: timer,
         )..start();
         engine
@@ -335,7 +336,7 @@ void main() {
           'MatchLost',
         ]);
         expect(engine.matchState.name, 'game over');
-        expect(engine.undoable!.canRedo, isTrue);
+        expect(history.canRedo, isTrue);
         expect(engine.state.counter, 0);
       },
     );
@@ -370,10 +371,9 @@ void main() {
 
     test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
       // Arrange
-      final engine = _engine(
-        history: CommandHistory(),
-        state: FakeState(counter: 9),
-      )..start();
+      final history = CommandHistory();
+      final engine = _engine(history: history, state: FakeState(counter: 9))
+        ..start();
       final listener = RecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
@@ -382,7 +382,7 @@ void main() {
       expect(() => engine.play(1), throwsStateError);
       expect(engine.state.counter, 10);
       expect(engine.matchState.name, 'victory');
-      expect(engine.undoable!.canUndo, isTrue);
+      expect(history.canUndo, isTrue);
     });
 
     test('should_keep_the_move_and_playing_when_a_listener_throws', () {

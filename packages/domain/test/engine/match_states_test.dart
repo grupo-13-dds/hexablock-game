@@ -342,6 +342,53 @@ void main() {
     );
   });
 
+  group('Undo availability', () {
+    test('should_offer_undo_only_when_the_phase_would_allow_it', () {
+      // Arrange: a played move and a taken-back one in every phase.
+      final offered = <String, (bool, bool)>{};
+      final phases = <_State>[
+        MenuState<FakeCell, int, FakeState>(),
+        PlayingState<FakeCell, int, FakeState>(),
+        ResolvingState<FakeCell, int, FakeState>(),
+        PausedState<FakeCell, int, FakeState>(),
+        VictoryState<FakeCell, int, FakeState>(),
+        GameOverState<FakeCell, int, FakeState>(),
+      ];
+
+      // Act
+      for (final phase in phases) {
+        final history = CommandHistory();
+        final setup =
+            GameEngine<FakeCell, int, FakeState>(
+                FakeRules(),
+                FakeState(),
+                initial: PlayingState<FakeCell, int, FakeState>(),
+                history: history,
+              )
+              ..play(1)
+              ..play(1)
+              ..undo();
+        final engine = GameEngine<FakeCell, int, FakeState>(
+          FakeRules(),
+          setup.state,
+          initial: phase,
+          history: history,
+        );
+        offered[phase.name] = (engine.canUndo, engine.canRedo);
+      }
+
+      // Assert: (canUndo, canRedo) per phase.
+      expect(offered, {
+        'menu': (false, false),
+        'playing': (true, true),
+        'resolving': (false, false),
+        'paused': (false, false),
+        'victory': (false, false),
+        'game over': (true, false),
+      });
+    });
+  });
+
   group('GameEngine.changeState while announcing', () {
     test('should_ignore_a_change_when_a_listener_asks_for_it_mid_turn', () {
       // Arrange

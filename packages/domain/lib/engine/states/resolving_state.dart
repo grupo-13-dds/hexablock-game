@@ -101,6 +101,12 @@ final class ResolvingState<
   bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
       _refuse(engine);
 
+  @override
+  bool canUndo(CommandHistory? history) => false;
+
+  @override
+  bool canRedo(CommandHistory? history) => false;
+
   /// Announces the turn while still resolving, then moves to the phase its
   /// outcome calls for and announces how the match ended, if it did.
   bool _land(

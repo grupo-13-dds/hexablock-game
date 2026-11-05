@@ -51,6 +51,12 @@ final class VictoryState<
   bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
       _refuse(engine);
 
+  @override
+  bool canUndo(CommandHistory? history) => false;
+
+  @override
+  bool canRedo(CommandHistory? history) => false;
+
   bool _refuse(GameEngine<TCell, TMove, TState> engine) {
     engine.changeState(this, before: const [MoveRejected(_reason)]);
     return false;

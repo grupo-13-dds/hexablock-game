@@ -46,4 +46,10 @@ abstract interface class IMatchState<
 
   /// Plays the last taken-back move again.
   bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history);
+
+  /// Whether [undo] would take a move back in this phase.
+  bool canUndo(CommandHistory? history);
+
+  /// Whether [redo] would play a taken-back move again in this phase.
+  bool canRedo(CommandHistory? history);
 }
