@@ -81,6 +81,7 @@ void main() {
     });
 
     test('should_start_with_the_configured_tiles_when_creating_the_state', () {
+      // Rule: MRG-06.
       // Arrange
       const factory = MergeFactory();
 
@@ -95,6 +96,7 @@ void main() {
     });
 
     test('should_create_the_same_state_when_the_seed_is_the_same', () {
+      // Rule: MRG-11.
       // Arrange
       const factory = MergeFactory();
 
@@ -107,6 +109,7 @@ void main() {
     });
 
     test('should_build_a_19_cell_board_when_asking_for_a_board_builder', () {
+      // Rule: MRG-01.
       // Arrange
       const factory = MergeFactory();
 
@@ -118,6 +121,7 @@ void main() {
     });
 
     test('should_recompute_the_slide_when_the_board_changed_after_validate', () {
+      // Rule: MRG-03.
       // Arrange: validate on one board, then apply on a different board
       final rules = rulesWithTarget();
       final validated = stateOf({const HexCoord(-1, 0): 2});
@@ -132,6 +136,7 @@ void main() {
     });
 
     test('should_allow_one_undo_only_when_creating_the_history', () {
+      // Rule: MRG-10.
       // Arrange
       const factory = MergeFactory();
 
@@ -145,6 +150,7 @@ void main() {
 
   group('MergeFactory regular game', () {
     test('should_reach_the_expected_board_and_score_when_playing_a_game', () {
+      // Rule: MRG-03, MRG-04, MRG-05, MRG-07.
       // Arrange: radius 1 (7 cells), target 16, full board. Rows by r, listing
       // q from left to right; every spawn is a 2 landing on the only empty cell.
       //   r=-1:  (0,-1)=8  (1,-1)=4
@@ -228,6 +234,7 @@ void main() {
     });
 
     test('should_play_the_same_game_when_the_seed_is_the_same', () {
+      // Rule: MRG-11.
       // Arrange: radius 2, standard spawns, so the spawns are really random
       const factory = MergeFactory();
       final first = _engineWith(factory, {}, seed: 21);
@@ -248,6 +255,7 @@ void main() {
 
   group('MergeFactory edge cases', () {
     test('should_leave_the_state_unchanged_when_the_move_is_rejected', () {
+      // Rule: MRG-03.
       // Arrange
       final engine = _smallEngine({const HexCoord(1, 0): 2});
       final recorder = _Recorder();
@@ -265,6 +273,7 @@ void main() {
     });
 
     test('should_restore_the_exact_board_and_score_when_undoing_one_move', () {
+      // Rule: MRG-10.
       // Arrange: radius 2 so the spawn is random
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
@@ -283,6 +292,7 @@ void main() {
     });
 
     test('should_fail_the_second_undo_when_the_history_holds_one_move', () {
+      // Rule: MRG-10.
       // Arrange
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
@@ -302,6 +312,7 @@ void main() {
     });
 
     test('should_replay_the_same_spawn_when_redoing_a_move', () {
+      // Rule: MRG-10.
       // Arrange
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
@@ -319,6 +330,7 @@ void main() {
     });
 
     test('should_end_in_victory_when_the_target_tile_appears', () {
+      // Rule: MRG-08.
       // Arrange: target 8; 4 + 4 -> 8
       final engine = _smallEngine(target: 8, {
         const HexCoord(-1, 0): 4,
@@ -338,6 +350,7 @@ void main() {
     });
 
     test('should_end_in_game_over_when_no_move_changes_the_board', () {
+      // Rule: MRG-09.
       // Arrange: a ring of 4,2,4,2,4,2 around an empty centre, plus an 8 that
       // will be moved into the centre. Sliding right moves the 8 from (-1,0)
       // to (0,0) and (1,0) stays; the spawn 2 fills (-1,0). The final board

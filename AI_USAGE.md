@@ -392,6 +392,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet. The subagent left `<name>` placeholders in the extensibility guide where a new name would need the team's decision.
 - **Lessons or limitations:** Three statuses had overstated progress in empty packages; statuses are now checked against the filesystem. The fifth-variant guide has not been tried on a throwaway variant. The layer diagram is drawn as nested boxes, not true circles, a Mermaid limit.
 
+### 31. Rule specs with IDs, and the play CLI kept out of CI (2026-11-05, César Sánchez)
+
+- **Task:** Create the per-variant rule specs that `AGENTS.md` hard rule 5 requires, link every rule test to its rule, and record the decision to keep the play CLI out of CI.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "i approve item 7" (Claude's proposal: `docs/specs/<game>.md`, IDs such as `LIN-01` and `MRG-03`, tests citing them) and "item 12 option b" (keep the CLI out of CI and delete it once the app exists).
+- **Result:**
+  - New `docs/specs/lines.md` (LIN-01 to LIN-11) and `docs/specs/merge.md` (MRG-01 to MRG-11), written from the code and the approved scoring. Each rule names the class that implements it.
+  - 80 of the 84 variant tests now start with `// Rule: …`. The other four test a variant's ID and how tiles compare and copy, which are not game rules.
+  - `AGENTS.md`, the `hexa-test-conventions` skill, the README, `docs/EXTENSIBILITY.md` and TST-01 record the location, the ID format and the citation form.
+  - The play CLI's README states that CI does not run it, by the team's decision.
+  - All 275 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member approved the folder and ID format Claude proposed.
+- **Lessons or limitations:** Claude wrote the specs from the code that already exists, so they describe what is built rather than restate the assignment. A rule the code gets wrong would be copied into the spec, so the team should read both specs against §1.1 and §1.4.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

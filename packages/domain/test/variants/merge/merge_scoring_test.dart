@@ -14,6 +14,7 @@ void main() {
     final state = stateOf({});
 
     test('should_sum_the_values_produced_when_tiles_merged', () {
+      // Rule: MRG-07.
       // Arrange
       final events = [
         TilesMerged<MergeTile>([
@@ -30,6 +31,7 @@ void main() {
     });
 
     test('should_score_zero_when_nothing_merged', () {
+      // Rule: MRG-07.
       // Arrange
       final events = [
         TileSpawned<MergeTile>(HexCoord.origin, MergeTile(2)),
@@ -44,6 +46,7 @@ void main() {
     });
 
     test('should_ignore_other_events_when_scoring', () {
+      // Rule: MRG-07.
       // Arrange
       final events = [
         TileSpawned<MergeTile>(HexCoord.origin, MergeTile(4)),

@@ -28,12 +28,12 @@ Run these inside a package folder, for example `packages/domain`:
 2. No switching on the game (gameId or variant type) outside the composition root (`main`). Variants differ only through their factories.
 3. Every use case implements `IUseCase<TInput, TOutput>`.
 4. Randomness and time reach the domain only through ports, never through `Random()` or `DateTime.now()`.
-5. A change to a game rule updates that variant's spec first, whatever its size. Each variant has its own spec file with numbered rule IDs (the folder and ID format are not decided yet).
+5. A change to a game rule updates that variant's spec first, whatever its size. Each variant has its own spec file, `docs/specs/<game>.md`, with numbered rule IDs (`LIN-01`, `MRG-01`: a three-letter prefix per game).
 6. Never invent a business rule. When the assignment is unclear, ask.
 
 ## Conventions
 
-- Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect.
+- Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect on the first line of their body (`// Rule: LIN-05.`).
 - Commits follow Conventional Commits, in English.
 - Interfaces take an `I` prefix, type parameters are `T` plus their role (`TCell`, `TMove`, `TState`), and file names are snake_case.
 - Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/requirements.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.

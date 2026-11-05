@@ -14,7 +14,7 @@ A variant is an instantiation of the generic engine plus one factory. It fills i
 
 The example is Hexa Fill, "paint cells with constraints". The names below are placeholders written as `<name>`: the team chooses the real ones before any file is created.
 
-1. **Write the rules down first.** Add the variant's spec with numbered rule IDs. The folder and the ID format are not decided yet, so ask the team.
+1. **Write the rules down first.** Add `docs/specs/<game>.md` with numbered rule IDs and a new three-letter prefix, following [lines.md](specs/lines.md) and [merge.md](specs/merge.md). Every rule test cites its ID as `// Rule: XXX-01.`
 2. **Create the folder** `packages/domain/lib/variants/<name>/`. The import checker needs no change: any `variants/<name>` folder may import the core folders and itself, and never another variant ([`check_imports.dart`](../.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart)).
 3. **Define the cell type, `TCell`.** A class implementing [`IClonable<TCell>`](../packages/domain/lib/contracts/i_clonable.dart), because the board clones its cells. For Hexa Fill it holds the paint of a cell. If your cell must merge, implement [`IMergeable<T>`](../packages/domain/lib/contracts/i_mergeable.dart) as Merge does.
 4. **Define the move type, `TMove`.** A plain class, as [`PlacePiece`](../packages/domain/lib/variants/lines/place_piece.dart) or [`SlideMove`](../packages/domain/lib/variants/merge/slide_move.dart): what the player does, for example paint a cell with a color.

@@ -63,6 +63,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
 void main() {
   group('LinesFactory', () {
     test('should_expose_the_lines_id_and_no_history_when_created', () {
+      // Rule: LIN-10.
       // Arrange
       final factory = LinesFactory();
 
@@ -75,6 +76,7 @@ void main() {
     });
 
     test('should_build_a_61_cell_board_when_asking_for_a_board_builder', () {
+      // Rule: LIN-01.
       // Arrange
       final factory = LinesFactory();
 
@@ -86,6 +88,7 @@ void main() {
     });
 
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
+      // Rule: LIN-01, LIN-02.
       // Arrange
       final factory = LinesFactory();
 
@@ -100,6 +103,7 @@ void main() {
     });
 
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
+      // Rule: LIN-11.
       // Arrange
       final factory = LinesFactory();
 
@@ -117,6 +121,7 @@ void main() {
 
   group('A regular Hexa Lines game', () {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
+      // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
       final recorder = _Recorder();
       final engine = _engineFor(
@@ -155,6 +160,7 @@ void main() {
 
   group('Hexa Lines edge cases', () {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
+      // Rule: LIN-04.
       // Arrange
       final recorder = _Recorder();
       final engine = _engineFor(
@@ -183,6 +189,7 @@ void main() {
     });
 
     test('should_reach_game_over_and_publish_match_lost_when_nothing_fits', () {
+      // Rule: LIN-09.
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
@@ -202,6 +209,7 @@ void main() {
     });
 
     test('should_refuse_every_move_when_the_match_is_over', () {
+      // Rule: LIN-09.
       // Arrange
       final initial = _startOver(twoInLine, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
@@ -222,6 +230,7 @@ void main() {
     test(
       'should_refuse_undo_and_keep_the_state_when_a_lines_match_is_played',
       () {
+        // Rule: LIN-10.
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
         const factory = LinesFactory();

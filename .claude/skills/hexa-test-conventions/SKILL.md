@@ -50,6 +50,7 @@ The team writes the tests. This skill sets how they're written and how Claude re
 - **Fakes over mocking libraries.** The domain package has no dependencies. Hand-written fakes that implement the ports keep it that way and show the interfaces at work. Adding a mocking package as a `dev_dependency` is a team decision; ask first.
 - **Fake cell and fake game.** Define them in the test folder of the package under test, small and neutral (no colors or pieces from a real variant), so a test can't pass by accident through variant logic. Their names are the team's choice.
 - **One reason to fail.** If a test needs several unrelated assertions, it's several tests.
+- **Rule IDs.** Each game's rules live in `docs/specs/<game>.md` (`lines.md`, `merge.md`, …), one numbered rule per row: `LIN-01`, `MRG-03`, and a three-letter prefix per game. A test that protects a game rule names it on the first line of its body, as `// Rule: LIN-05.` or `// Rule: MRG-03, MRG-05.`. A rule change edits the spec first (`AGENTS.md`, hard rule 5). A test of something that isn't a game rule (a variant's ID, how a value compares or copies) cites none.
 
 ## Reviewing tests
 

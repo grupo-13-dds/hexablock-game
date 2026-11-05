@@ -31,6 +31,7 @@ void main() {
 
   group('LinesRules', () {
     test('should_clear_the_line_when_it_is_completed_on_the_q_axis', () {
+      // Rule: LIN-05.
       // Arrange
       final state = stateWith(
         filled: [const HexCoord(0, -2), const HexCoord(1, -2)],
@@ -50,6 +51,7 @@ void main() {
     });
 
     test('should_clear_the_line_when_it_is_completed_on_the_r_axis', () {
+      // Rule: LIN-05.
       // Arrange
       final state = stateWith(
         filled: [const HexCoord(-2, 0), const HexCoord(-2, 1)],
@@ -67,6 +69,7 @@ void main() {
     });
 
     test('should_clear_the_line_when_it_is_completed_on_the_s_axis', () {
+      // Rule: LIN-05.
       // Arrange
       final state = stateWith(
         filled: [const HexCoord(2, 0), const HexCoord(1, 1)],
@@ -83,6 +86,7 @@ void main() {
     test(
       'should_report_two_lines_and_a_combo_when_one_cell_completes_both',
       () {
+        // Rule: LIN-05, LIN-07.
         // Arrange: the cell (2,-2) closes row r=-2 and column q=2 at once.
         final state = stateWith(
           filled: [
@@ -106,6 +110,7 @@ void main() {
     );
 
     test('should_clear_a_shared_cell_once_when_two_lines_cross_on_it', () {
+      // Rule: LIN-05.
       // Arrange
       final state = stateWith(
         filled: [
@@ -129,6 +134,7 @@ void main() {
     });
 
     test('should_not_clear_anything_when_no_line_is_complete', () {
+      // Rule: LIN-05.
       // Arrange
       final state = stateWith();
 
@@ -142,6 +148,7 @@ void main() {
     });
 
     test('should_reject_the_move_when_a_cell_is_outside_the_board', () {
+      // Rule: LIN-04.
       // Arrange
       final state = stateWith();
 
@@ -156,6 +163,7 @@ void main() {
     });
 
     test('should_reject_the_move_when_the_cell_is_already_filled', () {
+      // Rule: LIN-04.
       // Arrange
       final state = stateWith(filled: [const HexCoord(0, 0)]);
 
@@ -168,6 +176,7 @@ void main() {
     });
 
     test('should_reject_the_move_when_the_slot_was_used', () {
+      // Rule: LIN-04.
       // Arrange
       final state = stateWith(tray: [null, single, single]);
 
@@ -183,6 +192,7 @@ void main() {
     });
 
     test('should_reject_the_move_when_the_slot_is_not_in_the_tray', () {
+      // Rule: LIN-04.
       // Arrange
       final state = stateWith();
 
@@ -197,6 +207,7 @@ void main() {
     });
 
     test('should_not_change_the_given_state_when_a_move_is_applied', () {
+      // Rule: LIN-04.
       // Arrange
       final state = stateWith();
 
@@ -209,6 +220,7 @@ void main() {
     });
 
     test('should_refill_the_whole_tray_when_the_last_slot_is_played', () {
+      // Rule: LIN-02.
       // Arrange
       final state = stateWith(tray: [null, null, single]);
 
@@ -222,6 +234,7 @@ void main() {
     });
 
     test('should_keep_the_slot_empty_when_other_slots_remain', () {
+      // Rule: LIN-02.
       // Arrange
       final state = stateWith();
 
@@ -234,6 +247,7 @@ void main() {
     });
 
     test('should_be_lost_when_no_tray_piece_fits_anywhere', () {
+      // Rule: LIN-09.
       // Arrange
       final state = stateWith(
         radius: 1,
@@ -249,6 +263,7 @@ void main() {
     });
 
     test('should_be_playing_when_one_tray_piece_still_fits', () {
+      // Rule: LIN-09.
       // Arrange
       final state = stateWith(
         radius: 1,
@@ -264,6 +279,7 @@ void main() {
     });
 
     test('should_be_playing_when_only_an_off_outline_anchor_fits', () {
+      // Rule: LIN-09.
       // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
       // on a radius-1 board every fitting anchor lies outside the outline.
       const farPiece = Piece<Color>(HexShapeCell(HexCoord(3, 0)), Color.blue);
@@ -282,6 +298,7 @@ void main() {
     });
 
     test('should_double_the_points_when_the_streak_reaches_two', () {
+      // Rule: LIN-08.
       // Arrange: two nearly complete rows, r=-2 and r=2.
       final factoryRules = LinesFactory().createRules();
       final state = stateWith(
@@ -311,6 +328,7 @@ void main() {
     });
 
     test('should_reset_the_streak_when_a_turn_clears_nothing', () {
+      // Rule: LIN-08.
       // Arrange
       final factoryRules = LinesFactory().createRules();
       final state = stateWith(
@@ -334,6 +352,7 @@ void main() {
     });
 
     test('should_fill_the_cell_with_the_piece_color_when_it_is_placed', () {
+      // Rule: LIN-03.
       // Arrange
       final state = stateWith();
 

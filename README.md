@@ -15,7 +15,7 @@ TODO: link to the backend repository.
 
 ### Scoring and rules
 
-The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the two games built so far.
+The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the two games built so far. The full rules, each with an ID that its tests cite, are in [docs/specs/lines.md](docs/specs/lines.md) and [docs/specs/merge.md](docs/specs/merge.md); when a rule changes, the spec changes first.
 
 **Hexa Lines** (endless): a hexagon of radius 4 (61 cells) and a tray of three pieces.
 

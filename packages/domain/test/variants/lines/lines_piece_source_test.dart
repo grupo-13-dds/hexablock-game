@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 void main() {
   group('LinesPieceSource', () {
     test('should_deal_only_catalog_pieces_when_drawing_many_times', () {
+      // Rule: LIN-03.
       // Arrange
       final source = LinesPieceSource();
       final random = SeededRandom(3);
@@ -29,6 +30,7 @@ void main() {
     });
 
     test('should_deal_the_same_pieces_when_the_seed_is_the_same', () {
+      // Rule: LIN-11.
       // Arrange
       final first = LinesPieceSource();
       final second = LinesPieceSource();

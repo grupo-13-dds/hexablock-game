@@ -13,6 +13,7 @@ void main() {
 
   group('LinesScoring', () {
     test('should_score_zero_when_there_are_no_events', () {
+      // Rule: LIN-06.
       // Arrange
       final scoring = const LinesScoring();
 
@@ -24,6 +25,7 @@ void main() {
     });
 
     test('should_score_the_cells_placed_when_no_line_is_cleared', () {
+      // Rule: LIN-06.
       // Arrange
       final scoring = const LinesScoring();
 
@@ -37,6 +39,7 @@ void main() {
     });
 
     test('should_add_the_line_bonus_when_one_line_is_cleared', () {
+      // Rule: LIN-07.
       // Arrange
       final scoring = const LinesScoring();
 
@@ -51,6 +54,7 @@ void main() {
     });
 
     test('should_multiply_the_bonus_by_the_line_count_when_lines_combo', () {
+      // Rule: LIN-07.
       // Arrange
       final scoring = const LinesScoring();
 
@@ -65,6 +69,7 @@ void main() {
     });
 
     test('should_use_the_given_points_when_they_differ_from_default', () {
+      // Rule: LIN-06, LIN-07.
       // Arrange
       final scoring = const LinesScoring(pointsPerCell: 2, pointsPerLine: 5);
 

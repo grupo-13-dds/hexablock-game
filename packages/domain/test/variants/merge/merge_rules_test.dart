@@ -23,6 +23,7 @@ void main() {
       test(
         'should_slide_a_tile_to_the_edge_when_sliding_toward_direction_$i',
         () {
+          // Rule: MRG-03.
           // Arrange
           final rules = rulesWithTarget();
           final state = stateOf({HexCoord.origin: 2});
@@ -40,6 +41,7 @@ void main() {
 
       test('should_merge_at_the_edge_when_two_equal_tiles_slide_toward_'
           'direction_$i', () {
+        // Rule: MRG-04.
         // Arrange
         final rules = rulesWithTarget();
         final state = stateOf({HexCoord.origin: 2, direction: 2});
@@ -57,6 +59,7 @@ void main() {
     }
 
     test('should_merge_into_the_edge_cell_when_2_and_2_slide_right', () {
+      // Rule: MRG-04.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -73,6 +76,7 @@ void main() {
     });
 
     test('should_report_the_edge_cell_and_value_when_tiles_merge', () {
+      // Rule: MRG-04.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -89,6 +93,7 @@ void main() {
     });
 
     test('should_merge_only_the_leading_pair_when_three_equal_tiles_slide', () {
+      // Rule: MRG-04.
       // Arrange: 2 2 2 on (-1,0) (0,0) (1,0); the leading edge is q = 2
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -107,6 +112,7 @@ void main() {
     });
 
     test('should_merge_the_trailing_pair_when_three_equal_tiles_slide_left', () {
+      // Rule: MRG-04.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -124,6 +130,7 @@ void main() {
     });
 
     test('should_make_two_fours_when_four_equal_tiles_slide', () {
+      // Rule: MRG-04.
       // Arrange: 2 2 2 2 on q = -2..1
       final rules = rulesWithTarget();
       final state = stateOf({for (var q = -2; q <= 1; q++) HexCoord(q, 0): 2});
@@ -138,6 +145,7 @@ void main() {
     });
 
     test('should_not_merge_a_merged_tile_again_when_it_meets_an_equal_one', () {
+      // Rule: MRG-04.
       // Arrange: 2 2 4 from the leading edge
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -156,6 +164,7 @@ void main() {
     });
 
     test('should_slide_every_line_when_the_board_has_several', () {
+      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -174,6 +183,7 @@ void main() {
     });
 
     test('should_not_change_the_given_state_when_taking_a_turn', () {
+      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(-1, 0): 2});
@@ -189,6 +199,7 @@ void main() {
 
   group('MergeRules validation', () {
     test('should_reject_the_move_when_nothing_would_move', () {
+      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(2, 0): 2});
@@ -204,6 +215,7 @@ void main() {
     });
 
     test('should_reject_the_move_when_the_direction_is_not_a_unit_step', () {
+      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({HexCoord.origin: 2});
@@ -216,6 +228,7 @@ void main() {
     });
 
     test('should_accept_the_move_when_a_tile_can_slide', () {
+      // Rule: MRG-03.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({HexCoord.origin: 2});
@@ -230,6 +243,7 @@ void main() {
 
   group('MergeRules spawn', () {
     test('should_spawn_one_tile_in_an_empty_cell_when_the_move_is_valid', () {
+      // Rule: MRG-05.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(-1, 0): 2});
@@ -245,6 +259,7 @@ void main() {
     });
 
     test('should_not_spawn_when_the_move_is_rejected', () {
+      // Rule: MRG-05.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(2, 0): 2});
@@ -258,6 +273,7 @@ void main() {
     });
 
     test('should_spawn_the_same_tile_when_the_seed_is_the_same', () {
+      // Rule: MRG-05, MRG-11.
       // Arrange
       final rules = rulesWithTarget();
 
@@ -278,6 +294,7 @@ void main() {
 
   group('MergeRules outcome', () {
     test('should_win_when_a_tile_equals_the_target', () {
+      // Rule: MRG-08.
       // Arrange
       final rules = rulesWithTarget(8);
       final state = stateOf({
@@ -293,6 +310,7 @@ void main() {
     });
 
     test('should_keep_playing_when_the_target_has_not_appeared', () {
+      // Rule: MRG-08.
       // Arrange
       final rules = rulesWithTarget(16);
       final state = stateOf({
@@ -308,6 +326,7 @@ void main() {
     });
 
     test('should_lose_when_no_direction_changes_the_board', () {
+      // Rule: MRG-09.
       // Arrange: radius 1, a ring alternating 4 and 2 around an 8
       final rules = rulesWithTarget();
       final state = stateOf(_blockedRadiusOne, radius: 1);
@@ -320,6 +339,7 @@ void main() {
     });
 
     test('should_keep_playing_when_a_full_board_still_has_a_merge', () {
+      // Rule: MRG-09.
       // Arrange: the blocked board with one 2 turned into a 4
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -337,6 +357,7 @@ void main() {
 
   group('MergeRules score', () {
     test('should_add_the_values_produced_when_several_lines_merge', () {
+      // Rule: MRG-07.
       // Arrange: 2+2 on row 0 makes a 4; 4+4 on row 1 makes an 8
       final rules = rulesWithTarget();
       final state = stateOf({
@@ -355,6 +376,7 @@ void main() {
     });
 
     test('should_score_zero_when_tiles_only_slide', () {
+      // Rule: MRG-07.
       // Arrange
       final rules = rulesWithTarget();
       final state = stateOf({const HexCoord(-1, 0): 2});

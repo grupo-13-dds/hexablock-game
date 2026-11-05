@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 void main() {
   group('MergeTile', () {
     test('should_merge_when_the_values_are_equal', () {
+      // Rule: MRG-02.
       // Arrange
       final tile = MergeTile(4);
 
@@ -15,6 +16,7 @@ void main() {
     });
 
     test('should_not_merge_when_the_values_differ', () {
+      // Rule: MRG-02.
       // Arrange
       final tile = MergeTile(4);
 
@@ -26,6 +28,7 @@ void main() {
     });
 
     test('should_double_the_value_when_merged', () {
+      // Rule: MRG-02.
       // Arrange
       final tile = MergeTile(8);
 
@@ -61,6 +64,7 @@ void main() {
     });
 
     test('should_reject_the_value_when_it_is_not_a_power_of_two', () {
+      // Rule: MRG-02.
       // Arrange
       const value = 6;
 
@@ -72,6 +76,7 @@ void main() {
     });
 
     test('should_reject_the_value_when_it_is_below_two', () {
+      // Rule: MRG-02.
       // Arrange
       const value = 1;
 
@@ -83,6 +88,7 @@ void main() {
     });
 
     test('should_throw_when_merging_with_a_different_value', () {
+      // Rule: MRG-02.
       // Arrange
       final tile = MergeTile(4);
 

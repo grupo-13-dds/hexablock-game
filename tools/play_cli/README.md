@@ -2,7 +2,8 @@
 
 A temporary terminal tool to play the HexaBlock games with an ASCII board. It
 is an outer-layer helper, not part of the product, and will be removed once the
-Flutter app exists. All game logic stays in `packages/domain`; this tool only
+Flutter app exists. Because it is temporary, CI does not run it (a team
+decision of 2026-11-05); run its checks by hand after changing it. All game logic stays in `packages/domain`; this tool only
 reads input, calls the engine and draws.
 
 ## Run

@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 void main() {
   group('MergeTileSource', () {
     test('should_deal_only_twos_and_fours_when_drawing_many_times', () {
+      // Rule: MRG-05.
       // Arrange
       final source = MergeTileSource();
       final random = SeededRandom(5);
