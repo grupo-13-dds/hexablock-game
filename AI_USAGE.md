@@ -305,6 +305,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member found that the three names didn't read as related and chose the new names.
 - **Lessons or limitations:** The old leaf name `HexCell` was easy to confuse with a board cell (`TCell`). The stale names in the skills had survived two earlier cleanups, because those cleanups searched only for the names just removed.
 
+### 25. Play CLI: coordinates the player can read (2026-11-04, César Sánchez)
+
+- **Task:** Find out why most of the member's moves in a Lines session were rejected, and fix the cause.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** the member pasted a long Lines session and wrote "Look at the many errors".
+- **Result:** Claude checked every rejection: all of them were correct rules, and the game was never stuck. The yellow piece still fitted on row r=-3 and row r=1. The cause was the CLI from entry 23. Each row is indented to form a hexagon, and each row starts at a different axial `q`, so `q` couldn't be read off the board. Rejections also named a piece cell the player never typed. Now:
+  - The board labels each row `row N (1..n)`, and the player types `<slot> <row> <pos>`, all counted from 1. The CLI converts these to axial coordinates.
+  - Every message uses the same terms. A rejection names the anchor and the piece cell that is already filled, or says the piece would stick out of the board.
+  - The domain is unchanged. Two new tests check the row and position conversion.
+- **Team changes:** The member chose visible row and position input and messages that name the failing cell.
+- **Lessons or limitations:** The first CLI was checked only with scripted runs that used coordinates Claude already knew. A real player found the coordinates unusable within one session.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -337,6 +349,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 11, 12 | A State design whose states called back into the engine through `IMatchControl`, and a `ShapeBoardBuilder` that added nothing over creating the board directly; Claude defended both when first asked | The member questioned both, and rejected Claude's next sketch because the engine created a state itself | States only decide; `IMatchControl` and `ShapeBoardBuilder` removed (D-40, D-41, entry 20) |
 | 1, 9, 22 | A design baseline that duplicated the code and contradicted itself: replaced decisions left unmarked, classes that don't exist, an outdated outer-layer plan | The member noticed contradictions and slow agent sessions; Claude's analysis confirmed them | Baseline deleted; `docs/requirements.md` keeps the checklist and open questions (entry 22) |
 | 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
+| 23 | A play CLI whose axial coordinates couldn't be read off the indented ASCII board, so most valid-looking moves were rejected | The member played a session and reported the errors | Rows and positions counted from 1, translated messages (entry 25) |
 
 ### Team reflection
 

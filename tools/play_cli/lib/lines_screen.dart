@@ -11,6 +11,10 @@ import 'event_text.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
 ///
+/// The player types what the board shows: a tray slot, a row and a position
+/// in that row, all counted from 1. This screen converts them to the domain's
+/// axial coordinates and back; every rule stays in the domain.
+///
 /// [read] returns the next input line, or null when the input ended.
 void playLines(int seed, String? Function() read, StringSink out) {
   const factory = LinesFactory();
@@ -27,34 +31,79 @@ void playLines(int seed, String? Function() read, StringSink out) {
   log.take();
   out.writeln(
     '\n== Hexa Lines ==\n'
-    'Type "<slot> <q> <r>" to put a tray piece with its anchor @ on (q, r); '
-    '"q" quits.',
+    'Type "<slot> <row> <pos>" to put a tray piece with its anchor @ on that '
+    'cell (rows count from the top, positions from the left of the row, all '
+    'from 1); "q" quits.',
   );
   while (true) {
-    _draw(engine.state, out);
+    final state = engine.state;
+    _draw(state, out);
     if (engine.matchState.name == 'game over') {
-      out.writeln('Final score: ${engine.state.score}');
+      out.writeln('Final score: ${state.score}');
       return;
     }
     out.write('lines> ');
     final input = read()?.trim();
     if (input == null || input == 'q') return;
-    final move = _parse(input);
-    if (move == null) {
-      out.writeln('Expected "<slot> <q> <r>" with whole numbers, or "q".');
+    final cells = state.board.outline.cells;
+    final numbers = _parse(input);
+    if (numbers == null) {
+      out.writeln('Expected "<slot> <row> <pos>" with whole numbers, or "q".');
       continue;
     }
-    engine.play(move);
+    final (slot, row, position) = numbers;
+    final anchor = coordAt(cells, row, position);
+    if (anchor == null) {
+      out.writeln('Row $row has no position $position on this board.');
+      continue;
+    }
+    engine.play(PlacePiece(slot - 1, anchor));
+    final anchorText = 'row $row pos $position';
     for (final line in log.take()) {
-      out.writeln('  - $line');
+      out.writeln('  - ${_explain(line, cells, anchorText)}');
     }
   }
 }
 
-PlacePiece? _parse(String input) {
+(int, int, int)? _parse(String input) {
   final parts = input.split(RegExp(r'\s+')).map(int.tryParse).toList();
   if (parts.length != 3 || parts.contains(null)) return null;
-  return PlacePiece(parts[0]!, HexCoord(parts[1]!, parts[2]!));
+  return (parts[0]!, parts[1]!, parts[2]!);
+}
+
+final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
+
+/// Rewrites the axial coordinates in an event [line] as rows and positions,
+/// and says which cell of the piece a rejection is about.
+String _explain(String line, Set<HexCoord> cells, String anchorText) {
+  String where(HexCoord c) {
+    final at = positionOf(cells, c);
+    return at == null
+        ? 'a cell outside the board'
+        : 'row ${at.$1} pos ${at.$2}';
+  }
+
+  final text = line
+      .replaceAllMapped(_coordPattern, (m) {
+        final c = HexCoord(int.parse(m[1]!), int.parse(m[2]!));
+        return where(c);
+      })
+      // The domain counts tray slots from 0; the player counts from 1.
+      .replaceAllMapped(
+        RegExp(r'(slot|tray piece) (\d+)'),
+        (m) => '${m[1]} ${int.parse(m[2]!) + 1}',
+      );
+  final match = _coordPattern.firstMatch(line);
+  if (!line.startsWith('REJECTED:') || match == null) return text;
+  final cell = where(HexCoord(int.parse(match[1]!), int.parse(match[2]!)));
+  final lead = 'REJECTED: with @ on $anchorText, the piece';
+  if (line.endsWith('is already filled')) {
+    return '$lead would cover $cell, which is already filled';
+  }
+  if (line.endsWith('is outside the board')) {
+    return '$lead would stick out of the board';
+  }
+  return text;
 }
 
 void _draw(LinesState state, StringSink out) {
@@ -65,10 +114,10 @@ void _draw(LinesState state, StringSink out) {
   for (var slot = 0; slot < state.tray.length; slot++) {
     final piece = state.tray[slot];
     if (piece == null) {
-      out.writeln('  [$slot] used');
+      out.writeln('  [${slot + 1}] used');
       continue;
     }
-    out.writeln('  [$slot] ${piece.fill.name}');
+    out.writeln('  [${slot + 1}] ${piece.fill.name}');
     for (final line in renderFootprint(piece.footprint.cells).split('\n')) {
       out.writeln('      $line');
     }

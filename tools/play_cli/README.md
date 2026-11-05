@@ -20,9 +20,11 @@ Without `--seed` the games are seeded from the current time.
 Main menu: `1` Lines, `2` Merge, `3` Sort, `4` Fit, `q` quit. Sort and Fit are
 not implemented in the domain yet; choosing them prints a notice.
 
-- **Lines**: `<slot> <q> <r>` puts the tray piece `slot` with its anchor `@` on
-  the cell `(q, r)`; `q` returns to the menu. Each board row shows its `r` and
-  the range of `q` it holds.
+- **Lines**: `<slot> <row> <pos>` puts the tray piece `slot` with its anchor `@`
+  on that cell; `q` returns to the menu. Everything counts from 1: tray slots,
+  rows from the top, and positions from the left of each row. Each board row
+  shows its number and how many positions it has, for example `row 5 (1..9)`.
+  A rejected move names the cell of the piece that doesn't fit.
 - **Merge**: `w` north-west, `e` north-east, `a` west, `d` east, `z`
   south-west, `x` south-east; `u` undoes the last move; `q` returns to the menu.
 
