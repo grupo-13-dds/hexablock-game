@@ -11,7 +11,8 @@ final class FitLevel {
   ///
   /// [layout] is the figure in the format of `FixedBoardBuilder`: `.` for a
   /// cell of the figure and `-` for a hole. The first move limit is
-  /// [minimumMoves]; the second limits must not be below the first ones.
+  /// [minimumMoves], at least one move per piece; the second limits must not
+  /// be below the first ones.
   FitLevel({
     required this.id,
     required this.layout,
@@ -24,8 +25,14 @@ final class FitLevel {
     if (pieces.isEmpty) {
       throw ArgumentError.value(pieces, 'pieces', 'must not be empty');
     }
-    if (minimumMoves < 1) {
-      throw ArgumentError.value(minimumMoves, 'minimumMoves', 'must be >= 1');
+    // Every piece takes one placement, so no level is solved in fewer moves
+    // than it has pieces (FIT-02).
+    if (minimumMoves < pieces.length) {
+      throw ArgumentError.value(
+        minimumMoves,
+        'minimumMoves',
+        'must be at least the number of pieces (${pieces.length})',
+      );
     }
     if (secondMoveLimit < minimumMoves) {
       throw ArgumentError.value(

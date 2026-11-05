@@ -126,6 +126,24 @@ void main() {
       expect(result.state.board[const HexCoord(1, 0)], const PieceId(1));
     });
 
+    test('should_turn_the_other_way_when_the_rotation_is_negative', () {
+      // Rule: FIT-06.
+      // Arrange
+      final rules = _rules();
+
+      // Act: the line of 2 turned one step right covers its anchor and the
+      // cell down and to the right of it.
+      final result = rules.takeTurn(
+        _start(),
+        const FitPlacement(1, HexCoord(1, 0), rotation: -1),
+      );
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(result.state.board[const HexCoord(1, 0)], const PieceId(1));
+      expect(result.state.board[const HexCoord(1, 1)], const PieceId(1));
+    });
+
     test('should_refill_the_slot_at_once_when_its_piece_is_placed', () {
       // Rule: FIT-04.
       // Arrange

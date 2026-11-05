@@ -46,7 +46,7 @@ String? describeEvent(IDomainEvent event) => switch (event) {
     'spawned ${tile.value} at (${at.q}, ${at.r})',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
-  MatchWon(:final score) => 'VICTORY with $score points (stars, in Fit)',
+  MatchWon(:final score) => 'VICTORY with $score points',
   MatchLost(:final score) => 'GAME OVER with $score points',
   _ => null,
 };

@@ -99,7 +99,7 @@ void main() {
       // Arrange
       final engine = _engine(FakeClock());
       _playAll(engine, [solution.first]);
-      engine.undo();
+      expect(engine.undo(), isTrue);
 
       // Act: 5 placements by hand, one over the minimum of 4.
       _playAll(engine, solution);
@@ -114,7 +114,7 @@ void main() {
       final clock = FakeClock();
       final engine = _engine(clock);
       _playAll(engine, [solution.first]);
-      engine.undo();
+      expect(engine.undo(), isTrue);
       clock.time = const Duration(seconds: 31);
 
       // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
@@ -131,7 +131,7 @@ void main() {
       final engine = _engine(clock);
       for (var i = 0; i < 3; i++) {
         _playAll(engine, [solution.first]);
-        engine.undo();
+        expect(engine.undo(), isTrue);
       }
       clock.time = const Duration(seconds: 61);
 
@@ -140,6 +140,21 @@ void main() {
 
       // Assert
       expect(engine.state.score, 1);
+    });
+
+    test('should_lose_one_star_to_time_alone_when_moves_are_the_minimum', () {
+      // Rule: FIT-13.
+      // Arrange
+      final clock = FakeClock();
+      final engine = _engine(clock);
+      _playAll(engine, solution.sublist(0, 3));
+      clock.time = const Duration(seconds: 45);
+
+      // Act
+      _playAll(engine, [solution.last]);
+
+      // Assert
+      expect(engine.state.score, 2);
     });
 
     test('should_not_count_paused_time_when_rating_the_level', () {

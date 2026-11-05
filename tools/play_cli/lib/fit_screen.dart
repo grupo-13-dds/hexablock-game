@@ -58,15 +58,17 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     final state = engine.state;
     final paused =
         engine.matchState is PausedState<PieceId, FitPlacement, FitState>;
+    // Read the time once per screen, so every line shows the same value.
+    final elapsed = timer.elapsed;
     _draw(state, turns, out);
     out.writeln(
       'Moves: ${history.moves} (minimum ${level.minimumMoves})  '
-      'Time: ${_seconds(timer.elapsed)}${paused ? ' (paused)' : ''}',
+      'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
     if (engine.matchState is VictoryState<PieceId, FitPlacement, FitState>) {
       out.writeln(
         'Solved! ${'*' * state.score} (${state.score} of 3 stars) '
-        'in ${history.moves} moves and ${_seconds(timer.elapsed)}.',
+        'in ${history.moves} moves and ${_seconds(elapsed)}.',
       );
       return;
     }
@@ -75,12 +77,12 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     if (input == null || input == 'q') return;
     final parts = input.split(RegExp(r'\s+'));
     switch (parts) {
+      // The tray may change, so turns are forgotten, but only when the undo
+      // or redo happened.
       case ['u']:
-        engine.undo();
-        turns.fillRange(0, turns.length, 0);
+        if (engine.undo()) turns.fillRange(0, turns.length, 0);
       case ['y']:
-        engine.redo();
-        turns.fillRange(0, turns.length, 0);
+        if (engine.redo()) turns.fillRange(0, turns.length, 0);
       case ['p']:
         paused ? engine.resume() : engine.pause();
       case [final side, final slotText] when side == 'l' || side == 'r':

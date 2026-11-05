@@ -232,6 +232,33 @@ void main() {
       expect(history.moves, 2);
     });
 
+    test('should_not_count_a_move_when_the_command_throws', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory()..run(_FakeCommand([], 'a'));
+
+      // Act
+      void run() => history.run(
+        _FakeCommand([], 'b', onExecute: () => throw StateError('broken')),
+      );
+
+      // Assert
+      expect(run, throwsStateError);
+      expect(history.moves, 1);
+    });
+
+    test('should_not_count_a_rejected_move_after_an_accepted_one', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory()..run(_FakeCommand([], 'a'));
+
+      // Act
+      history.run(_FakeCommand([], 'b', works: false));
+
+      // Assert
+      expect(history.moves, 1);
+    });
+
     test('should_include_the_running_command_when_it_reads_the_count', () {
       // Rule: FIT-10.
       // Arrange

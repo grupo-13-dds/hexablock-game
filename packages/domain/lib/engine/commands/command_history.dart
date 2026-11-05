@@ -32,17 +32,21 @@ final class CommandHistory<TCommand extends ICommand> implements IMoveCounted {
   int _moves = 0;
 
   /// The moves run so far, counting the one being run while it runs, so a
-  /// rule that reads the count during the move sees its own move.
+  /// rule that reads the count during the move sees its own move. A move
+  /// that is rejected, or that throws, is not counted.
   @override
   int get moves => _moves;
 
   /// Runs [command]; keeps it (and forgets any redo) only when it took effect.
   bool run(TCommand command) {
     _moves++;
-    if (!command.execute()) {
-      _moves--;
-      return false;
+    var took = false;
+    try {
+      took = command.execute();
+    } finally {
+      if (!took) _moves--;
     }
+    if (!took) return false;
     _undone.clear();
     _remember(command);
     return true;

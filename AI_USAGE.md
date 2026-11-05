@@ -543,11 +543,28 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved every name, chose where the count lives and moved the stars into the scoring policy.
 - **Lessons or limitations:** Fit's 15 levels and their limits are still to be designed (APP-05), and the level file format is still open (Q-4). The class and extensibility diagrams do not show Fit yet. One `FitFactory` serves one play, because it shares its history with the scoring.
 
+### 43. Independent reviews of Hexa Fit (2026-11-05, César Sánchez)
+
+- **Task:** Check the two Fit commits after gentle-ai's review broke, and fix what the reviews confirmed.
+- **Tool:** Claude Code, `claude-opus-5-5`, with two independent blind reviewer agents.
+- **Prompt:** "re-run de gentle-ai for checking and run independent reviews". During the fixes: "each level is premade, so impossible levels are logically incorrect. Adding a solving algorithm might be expensive [...] the rule should state that the pieces are meant to have, summed up, the same perimeter/area as the shape of the board".
+- **Result:**
+  - gentle-ai could not re-run: its stored review of these commits is stuck (`corrupted_or_unverifiable_authority`, then `candidate_context_unavailable`). Releasing it needs a maintainer authorization.
+  - Fixed from the reviews:
+    - `CommandHistory.run` no longer counts a move whose command throws (both reviewers found it).
+    - `FitLevel` refuses a minimum below its number of pieces.
+    - New tests for the exact limits (a `>=` mistake now fails them), a star lost to time alone, a right turn, a rejection after an accepted move, and asserted undos.
+    - The CLI keeps a turned piece when an undo or redo is refused, reads the time once per screen, and no longer prints a Fit-only phrase in the shared event text.
+  - `FIT-02` now says, at the member's request, that the pieces' cells add up to the figure's cells and that the game does not search for a solution. The area is checked; perimeters do not add up, because the edges where pieces touch disappear. The spec's Code column is filled in.
+  - 331 domain tests and 15 CLI tests pass.
+- **Team changes:** The member set the rule for impossible levels.
+- **Lessons or limitations:** One finding is left for the member: the match timer keeps running after a win, so a later read of the time is larger than the time the level was beaten in. Rejected finding: a redone winning move scoring fewer stars cannot happen, because a won level refuses undo and redo.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 11,681 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 11,834 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
@@ -592,6 +609,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 41 | A question asking whether move limits are set per level, which the member had already answered | The member said so ("even thought i already said it") | The answer recorded in `FIT-01` |
 | 42 | Fit's stars first planned as a field of the state, set by the rules and the decorator, when stars are Fit's score and belong to its scoring policy | The member asked why the scoring policy did not handle them | `FitScoring` gives the stars and `TimedRulesDecorator` lowers them; `FIT-14` reworded |
 | 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
+| 42, 43 | A move count that stayed raised when a move threw, levels allowed a minimum below their piece count, untested limit edges, and a CLI that forgot a turned piece on a refused undo; also a `git checkout` used to undo a test mutation that reverted Claude's own uncommitted CLI fixes | Two independent reviewer agents; Claude noticed the reverted fixes at once | Fixed with tests (entry 43); the CLI fixes re-applied and the mutation then undone from a copy of the file |
 
 ### Team reflection
 

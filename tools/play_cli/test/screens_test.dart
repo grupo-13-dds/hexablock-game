@@ -210,6 +210,18 @@ void main() {
       expect(text, contains('Solved! *** (3 of 3 stars) in 3 moves'));
     });
 
+    test('should_keep_a_turned_piece_when_a_redo_is_refused', () {
+      // Rule: FIT-06.
+      // Act: nothing to redo yet, so piece B stays turned and fits.
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        ['1', '1 2 1', 'l 2', 'y', '2 1 1', 'q'],
+      );
+
+      // Assert
+      expect(text, contains('placed tray piece 2 on row 1 pos 1 row 1 pos 2'));
+    });
+
     test('should_keep_the_move_count_when_a_move_is_undone_and_redone', () {
       // Rule: FIT-10.
       // Act
