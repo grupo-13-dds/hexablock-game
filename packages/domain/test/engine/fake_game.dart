@@ -95,7 +95,7 @@ final class FakeClock implements IClock {
 }
 
 /// Collects every event in order; [onEachEvent] runs after each one.
-final class RecordingListener implements IDomainEventListener {
+final class FakeRecordingListener implements IDomainEventListener {
   final List<IDomainEvent> events = [];
   void Function(IDomainEvent event)? onEachEvent;
 

@@ -23,7 +23,7 @@ import 'package:test/test.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
-final class _Recorder implements IDomainEventListener {
+final class _FakeRecorder implements IDomainEventListener {
   final List<IDomainEvent> events = [];
 
   @override
@@ -49,7 +49,7 @@ LinesState _startOver(Piece<Color> piece, {int radius = 2, int traySize = 3}) =>
 GameEngine<Color, PlacePiece, LinesState> _engineFor(
   IGameRules<Color, PlacePiece, LinesState> rules,
   LinesState initial,
-  _Recorder recorder,
+  _FakeRecorder recorder,
 ) {
   final engine = GameEngine<Color, PlacePiece, LinesState>(
     rules,
@@ -123,7 +123,7 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       final engine = _engineFor(
         _rulesOver(single),
         _startOver(single),
@@ -162,7 +162,7 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       final engine = _engineFor(
         _rulesOver(single),
         _startOver(single),
@@ -196,7 +196,7 @@ void main() {
       final initial = _startOver(twoInLine, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
         ..board.place(const HexCoord(0, 1), Color.green);
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       final engine = _engineFor(_rulesOver(twoInLine), initial, recorder);
 
       // Act
@@ -217,7 +217,11 @@ void main() {
       final initial = _startOver(twoInLine, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
         ..board.place(const HexCoord(0, 1), Color.green);
-      final engine = _engineFor(_rulesOver(twoInLine), initial, _Recorder());
+      final engine = _engineFor(
+        _rulesOver(twoInLine),
+        initial,
+        _FakeRecorder(),
+      );
       engine.play(const PlacePiece(0, HexCoord(-1, 0)));
 
       // Act
@@ -237,7 +241,7 @@ void main() {
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
         const factory = LinesFactory();
-        final recorder = _Recorder();
+        final recorder = _FakeRecorder();
         final engine = GameEngine<Color, PlacePiece, LinesState>(
           factory.createRules(),
           factory.createInitialState(7),

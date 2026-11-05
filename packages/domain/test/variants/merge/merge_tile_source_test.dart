@@ -5,7 +5,7 @@ import 'package:test/test.dart';
 
 /// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
 /// exactly once and the odds can be read off exactly.
-final class _EveryValue implements IRandomSource {
+final class _FakeEveryValue implements IRandomSource {
   final List<int> asked = [];
   int _next = 0;
 
@@ -39,7 +39,7 @@ void main() {
       // Rule: MRG-05.
       // Arrange
       final source = MergeTileSource();
-      final random = _EveryValue();
+      final random = _FakeEveryValue();
 
       // Act: one draw for each of the ten possible outcomes.
       final values = [for (var i = 0; i < 10; i++) source.next(random).value];

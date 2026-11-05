@@ -2,20 +2,21 @@ import 'package:domain/contracts/i_clonable.dart';
 
 /// An immutable fake cell identified by a label, for tests that need a
 /// `TCell` but belong to no variant.
-final class TagCell implements IClonable<TagCell> {
-  const TagCell(this.label);
+final class FakeTagCell implements IClonable<FakeTagCell> {
+  const FakeTagCell(this.label);
 
   final String label;
 
   @override
-  TagCell clone() => TagCell(label);
+  FakeTagCell clone() => FakeTagCell(label);
 
   @override
-  bool operator ==(Object other) => other is TagCell && other.label == label;
+  bool operator ==(Object other) =>
+      other is FakeTagCell && other.label == label;
 
   @override
   int get hashCode => label.hashCode;
 
   @override
-  String toString() => 'TagCell($label)';
+  String toString() => 'FakeTagCell($label)';
 }

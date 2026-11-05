@@ -9,7 +9,7 @@ void main() {
   group('StandardBoardBuilder', () {
     test('should_build_61_cells_when_the_radius_is_4', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 4);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 4);
 
       // Act
       final board = builder.build();
@@ -21,7 +21,7 @@ void main() {
 
     test('should_build_19_cells_when_the_radius_is_2', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 2);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 2);
 
       // Act
       final board = builder.build();
@@ -33,35 +33,35 @@ void main() {
     test('should_reject_the_radius_when_it_is_below_1', () {
       // Arrange / Act / Assert
       expect(
-        () => StandardBoardBuilder<TagCell>(radius: 0),
+        () => StandardBoardBuilder<FakeTagCell>(radius: 0),
         throwsArgumentError,
       );
       expect(
-        () => StandardBoardBuilder<TagCell>(radius: -1),
+        () => StandardBoardBuilder<FakeTagCell>(radius: -1),
         throwsArgumentError,
       );
     });
 
     test('should_put_the_cell_at_the_coordinate_when_place_is_called', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 1);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
 
       // Act
       final board = builder
-          .place(const HexCoord(1, 0), const TagCell('a'))
+          .place(const HexCoord(1, 0), const FakeTagCell('a'))
           .build();
 
       // Assert
-      expect(board[const HexCoord(1, 0)], const TagCell('a'));
+      expect(board[const HexCoord(1, 0)], const FakeTagCell('a'));
     });
 
     test('should_throw_when_the_placed_cell_is_outside_the_hexagon', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 1);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
 
       // Act / Assert
       expect(
-        () => builder.place(const HexCoord(5, 5), const TagCell('a')),
+        () => builder.place(const HexCoord(5, 5), const FakeTagCell('a')),
         throwsArgumentError,
       );
     });
@@ -70,26 +70,26 @@ void main() {
       'should_place_exactly_n_cells_on_empty_coordinates_when_scattering',
       () {
         // Arrange
-        final builder = StandardBoardBuilder<TagCell>(radius: 2)
-          ..place(HexCoord.origin, const TagCell('fixed'));
+        final builder = StandardBoardBuilder<FakeTagCell>(radius: 2)
+          ..place(HexCoord.origin, const FakeTagCell('fixed'));
 
         // Act
         final board = builder
-            .scatter(5, () => const TagCell('s'), SeededRandom(4))
+            .scatter(5, () => const FakeTagCell('s'), SeededRandom(4))
             .build();
 
         // Assert: the pre-placed cell stays, 5 more land elsewhere
         expect(board.cellCount, 6);
-        expect(board[HexCoord.origin], const TagCell('fixed'));
+        expect(board[HexCoord.origin], const FakeTagCell('fixed'));
       },
     );
 
     test('should_scatter_the_same_cells_when_the_seed_is_the_same', () {
       // Arrange
       Set<HexCoord> scattered(int seed) {
-        final board = StandardBoardBuilder<TagCell>(
+        final board = StandardBoardBuilder<FakeTagCell>(
           radius: 2,
-        ).scatter(4, () => const TagCell('s'), SeededRandom(seed)).build();
+        ).scatter(4, () => const FakeTagCell('s'), SeededRandom(seed)).build();
         return {
           for (final c in board.outline.cells)
             if (!board.isEmpty(c)) c,
@@ -103,22 +103,22 @@ void main() {
 
     test('should_reject_scattering_when_count_exceeds_the_empty_cells', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 1);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
 
       // Act / Assert
       expect(
-        () => builder.scatter(8, () => const TagCell('s'), SeededRandom(1)),
+        () => builder.scatter(8, () => const FakeTagCell('s'), SeededRandom(1)),
         throwsArgumentError,
       );
     });
 
     test('should_fill_the_board_when_count_equals_the_empty_cells', () {
       // Arrange
-      final builder = StandardBoardBuilder<TagCell>(radius: 1);
+      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
 
       // Act
       final board = builder
-          .scatter(7, () => const TagCell('s'), SeededRandom(1))
+          .scatter(7, () => const FakeTagCell('s'), SeededRandom(1))
           .build();
 
       // Assert

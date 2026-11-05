@@ -473,6 +473,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose one list and the generic history, and asked to leave the state successors as they are.
 - **Lessons or limitations:** Claude had added names without asking: `before`, `after`, `resolve`, `replay`, `MatchStateChanged.state`, `_Transition` and the test helpers. The member asked what they were. `before` and `after` are now gone; the others are listed for the member to keep or rename.
 
+### 37. Test doubles named as fakes (2026-11-05, César Sánchez)
+
+- **Task:** Make every test stand-in say it is a fake.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Fake classes should disclose clrearly in the name."
+- **Result:** Eleven test classes now start with `Fake` (or `_Fake` when private), keeping the rest of their name: `FakeRecordingListener`, `FakeTagCell`, `_FakeCounter`, `_FakeBox`, `_FakeFill`, `_FakeScriptedRandom`, `_FakeEveryValue`, `_FakeRecorder`, `_FakeExpiringRules`, `_FakeThrowingRules` and `_FakeRecordingTransition`. The rule is now in the `hexa-test-conventions` skill. 286 domain tests and the 10 CLI tests pass. Entry 27 keeps the name `TagCell`, which was correct when it was written.
+- **Team changes:** The member set the rule.
+- **Lessons or limitations:** The file `test/support/tag_cell.dart` keeps its name; renaming it would be a new name to agree on.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

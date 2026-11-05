@@ -23,7 +23,7 @@ import 'fake_game.dart';
 typedef _State = IMatchState<FakeCell, int, FakeState>;
 
 /// An engine whose match starts in [state], with a listener attached.
-(GameEngine<FakeCell, int, FakeState>, RecordingListener) _engineIn(
+(GameEngine<FakeCell, int, FakeState>, FakeRecordingListener) _engineIn(
   _State state, {
   CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
 }) {
@@ -33,7 +33,7 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
     initial: state,
     history: history,
   );
-  final listener = RecordingListener();
+  final listener = FakeRecordingListener();
   engine.subscribe(listener);
   return (engine, listener);
 }
@@ -49,7 +49,7 @@ void _requestEverything(GameEngine<FakeCell, int, FakeState> engine) {
     ..redo();
 }
 
-List<String> _reasons(RecordingListener listener) => [
+List<String> _reasons(FakeRecordingListener listener) => [
   for (final event in listener.events.whereType<MoveRejected>()) event.reason,
 ];
 
@@ -195,11 +195,11 @@ void main() {
     test('should_go_back_to_playing_when_the_rules_throw', () {
       // Arrange
       final engine = GameEngine<FakeCell, int, FakeState>(
-        _ThrowingRules(),
+        _FakeThrowingRules(),
         FakeState(),
         initial: PlayingState<FakeCell, int, FakeState>(),
       );
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -212,7 +212,7 @@ void main() {
     });
     test('should_go_back_to_playing_when_there_is_nothing_to_replay', () {
       // Arrange
-      final transition = _RecordingTransition();
+      final transition = _FakeRecordingTransition();
       final empty = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
 
       // Act
@@ -471,9 +471,9 @@ void main() {
 }
 
 /// Rules that fail on every move, to drive the engine through a crash.
-final class _ThrowingRules
+final class _FakeThrowingRules
     extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _ThrowingRules() : super(FakeRules());
+  _FakeThrowingRules() : super(FakeRules());
 
   @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) =>
@@ -481,7 +481,7 @@ final class _ThrowingRules
 }
 
 /// Records the phases a state asks to move to, without any engine.
-final class _RecordingTransition
+final class _FakeRecordingTransition
     implements IStateTransition<FakeCell, int, FakeState> {
   final List<String> phases = [];
 

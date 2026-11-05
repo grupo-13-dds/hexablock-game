@@ -27,7 +27,7 @@ import 'merge_test_support.dart';
 
 typedef _Engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>;
 
-final class _Recorder implements IDomainEventListener {
+final class _FakeRecorder implements IDomainEventListener {
   final List<IDomainEvent> events = [];
 
   @override
@@ -165,7 +165,7 @@ void main() {
         const HexCoord(-1, 1): 8,
         const HexCoord(0, 1): 4,
       });
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       engine.subscribe(recorder);
 
       // Act 1: slide right. Row 0 from the leading edge is 4,2,2 -> [4,4], one
@@ -261,7 +261,7 @@ void main() {
       // Rule: MRG-03.
       // Arrange
       final engine = _smallEngine({const HexCoord(1, 0): 2});
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       engine.subscribe(recorder);
 
       // Act
@@ -339,7 +339,7 @@ void main() {
         const HexCoord(-1, 0): 4,
         const HexCoord(0, 0): 4,
       });
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       engine.subscribe(recorder);
 
       // Act
@@ -369,7 +369,7 @@ void main() {
         const HexCoord(-1, 1): 4,
         const HexCoord(0, 1): 2,
       });
-      final recorder = _Recorder();
+      final recorder = _FakeRecorder();
       engine.subscribe(recorder);
 
       // Act

@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
 /// A scripted random source: returns the given numbers in order.
-final class _ScriptedRandom implements IRandomSource {
-  _ScriptedRandom(this._values);
+final class _FakeScriptedRandom implements IRandomSource {
+  _FakeScriptedRandom(this._values);
   final List<int> _values;
   final List<int> asked = [];
   int _at = 0;
@@ -20,12 +20,12 @@ final class _ScriptedRandom implements IRandomSource {
 }
 
 /// A mutable piece, so a shared piece would be visible.
-final class _Box implements IClonable<_Box> {
-  _Box(this.value);
+final class _FakeBox implements IClonable<_FakeBox> {
+  _FakeBox(this.value);
   int value;
 
   @override
-  _Box clone() => _Box(value);
+  _FakeBox clone() => _FakeBox(value);
 }
 
 void main() {
@@ -35,7 +35,7 @@ void main() {
       final input = [('a', 1)];
       final source = WeightedPieceSource<String>(input);
       input.add(('b', 100));
-      final random = _ScriptedRandom([0]);
+      final random = _FakeScriptedRandom([0]);
 
       // Act
       final pick = source.next(random);
@@ -48,7 +48,7 @@ void main() {
     test('should_pick_by_cumulative_weight_when_random_is_scripted', () {
       // Arrange
       final source = WeightedPieceSource<String>([('a', 3), ('b', 1)]);
-      final random = _ScriptedRandom([0, 2, 3]);
+      final random = _FakeScriptedRandom([0, 2, 3]);
 
       // Act
       final picks = [
@@ -64,7 +64,7 @@ void main() {
     test('should_ask_for_a_number_below_the_total_weight_when_picking', () {
       // Arrange
       final source = WeightedPieceSource<String>([('a', 3), ('b', 2)]);
-      final random = _ScriptedRandom([0]);
+      final random = _FakeScriptedRandom([0]);
 
       // Act
       source.next(random);
@@ -92,18 +92,18 @@ void main() {
   });
 
   group('FixedPieceSource', () {
-    const a = TagCell('a');
-    const b = TagCell('b');
-    const c = TagCell('c');
+    const a = FakeTagCell('a');
+    const b = FakeTagCell('b');
+    const c = FakeTagCell('c');
 
     test('should_ignore_later_changes_when_the_caller_mutates_the_list', () {
       // Arrange
       final input = [a, b];
-      final source = FixedPieceSource<TagCell>(input);
+      final source = FixedPieceSource<FakeTagCell>(input);
       input
         ..clear()
         ..add(c);
-      final random = _ScriptedRandom([]);
+      final random = _FakeScriptedRandom([]);
 
       // Act
       final picks = [source.next(random), source.next(random)];
@@ -115,8 +115,8 @@ void main() {
 
     test('should_return_pieces_in_order_when_asked_repeatedly', () {
       // Arrange
-      final source = FixedPieceSource<TagCell>([a, b, c]);
-      final random = _ScriptedRandom([]);
+      final source = FixedPieceSource<FakeTagCell>([a, b, c]);
+      final random = _FakeScriptedRandom([]);
 
       // Act
       final picks = [
@@ -132,10 +132,10 @@ void main() {
 
     test('should_count_down_remaining_when_pieces_are_taken', () {
       // Arrange
-      final source = FixedPieceSource<TagCell>([a, b, c]);
+      final source = FixedPieceSource<FakeTagCell>([a, b, c]);
 
       // Act
-      source.next(_ScriptedRandom([]));
+      source.next(_FakeScriptedRandom([]));
 
       // Assert
       expect(source.remaining, 2);
@@ -143,22 +143,22 @@ void main() {
 
     test('should_throw_state_error_when_exhausted', () {
       // Arrange
-      final source = FixedPieceSource<TagCell>([a]);
-      source.next(_ScriptedRandom([]));
+      final source = FixedPieceSource<FakeTagCell>([a]);
+      source.next(_FakeScriptedRandom([]));
 
       // Act / Assert
-      expect(() => source.next(_ScriptedRandom([])), throwsStateError);
+      expect(() => source.next(_FakeScriptedRandom([])), throwsStateError);
     });
 
     test('should_resume_from_the_same_piece_when_cloned_part_way', () {
       // Arrange: a state that holds the source clones it for undo.
-      final source = FixedPieceSource<TagCell>([a, b, c]);
-      source.next(_ScriptedRandom([]));
+      final source = FixedPieceSource<FakeTagCell>([a, b, c]);
+      source.next(_FakeScriptedRandom([]));
       final saved = source.clone();
 
       // Act: the live source moves on; the saved copy must not.
-      final live = source.next(_ScriptedRandom([]));
-      final replayed = saved.next(_ScriptedRandom([]));
+      final live = source.next(_FakeScriptedRandom([]));
+      final replayed = saved.next(_FakeScriptedRandom([]));
 
       // Assert
       expect(live, b);
@@ -168,12 +168,12 @@ void main() {
 
     test('should_keep_its_pieces_when_the_caller_changes_them_later', () {
       // Arrange
-      final box = _Box(1);
-      final source = FixedPieceSource<_Box>([box]);
+      final box = _FakeBox(1);
+      final source = FixedPieceSource<_FakeBox>([box]);
 
       // Act: the caller still holds the piece it handed over, and changes it.
       box.value = 99;
-      final dealt = source.next(_ScriptedRandom([]));
+      final dealt = source.next(_FakeScriptedRandom([]));
 
       // Assert
       expect(dealt.value, 1);
@@ -181,11 +181,11 @@ void main() {
 
     test('should_deal_a_copy_when_a_piece_is_taken', () {
       // Arrange
-      final piece = TagCell('a');
-      final source = FixedPieceSource<TagCell>([piece]);
+      final piece = FakeTagCell('a');
+      final source = FixedPieceSource<FakeTagCell>([piece]);
 
       // Act
-      final dealt = source.next(_ScriptedRandom([]));
+      final dealt = source.next(_FakeScriptedRandom([]));
 
       // Assert
       expect(dealt, piece);

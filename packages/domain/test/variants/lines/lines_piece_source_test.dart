@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 /// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
 /// exactly once and the odds can be read off exactly.
-final class _EveryValue implements IRandomSource {
+final class _FakeEveryValue implements IRandomSource {
   final List<int> asked = [];
   int _next = 0;
 
@@ -63,7 +63,7 @@ void main() {
       // Rule: LIN-03.
       // Arrange
       final source = LinesPieceSource();
-      final random = _EveryValue();
+      final random = _FakeEveryValue();
 
       // Act: one draw for each of the six possible outcomes.
       final pieces = [for (var i = 0; i < 6; i++) source.next(random)];

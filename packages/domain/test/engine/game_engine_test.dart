@@ -27,9 +27,9 @@ GameEngine<FakeCell, int, FakeState> _engine({
 /// A test-only rules wrapper that refuses every move once [_clock] passes
 /// [_limit], and reports the match as lost. It drives the engine through a
 /// refused turn that ends the match, a path no current variant takes.
-final class _ExpiringRules
+final class _FakeExpiringRules
     extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _ExpiringRules(super.inner, this._clock, this._limit);
+  _FakeExpiringRules(super.inner, this._clock, this._limit);
 
   final FakeClock _clock;
   final Duration _limit;
@@ -63,7 +63,7 @@ void main() {
     test('should_move_to_playing_and_announce_when_started', () {
       // Arrange
       final engine = _engine();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -77,7 +77,7 @@ void main() {
     test('should_reject_the_move_when_match_has_not_started', () {
       // Arrange
       final engine = _engine();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -92,7 +92,7 @@ void main() {
     test('should_reject_a_second_start_when_already_playing', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -106,7 +106,7 @@ void main() {
     test('should_move_to_victory_and_announce_when_outcome_is_won', () {
       // Arrange
       final engine = _engine(state: FakeState(counter: 8))..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -126,7 +126,7 @@ void main() {
     test('should_move_to_game_over_and_announce_when_outcome_is_lost', () {
       // Arrange
       final engine = _engine(state: FakeState(counter: -4))..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -159,7 +159,7 @@ void main() {
     test('should_pause_and_resume_with_announcements_when_requested', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -195,7 +195,7 @@ void main() {
     test('should_reject_resume_when_the_match_is_not_paused', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -210,7 +210,7 @@ void main() {
       () {
         // Arrange
         final engine = _engine()..start();
-        final listener = RecordingListener();
+        final listener = FakeRecordingListener();
         final seenStates = <String>[];
         bool? nestedResult;
         var replayed = false;
@@ -248,7 +248,7 @@ void main() {
         ..start()
         ..play(3)
         ..undo();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       bool? nested;
       listener.onEachEvent = (event) {
         if (event.name == 'FakeEvent') nested = engine.play(5);
@@ -281,7 +281,7 @@ void main() {
           ..start()
           ..play(3)
           ..play(2);
-        final listener = RecordingListener();
+        final listener = FakeRecordingListener();
         final nested = <bool>[];
         listener.onEachEvent = (event) {
           nested
@@ -312,7 +312,7 @@ void main() {
         final timer = MatchTimer(clock);
         final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
         final engine = GameEngine<FakeCell, int, FakeState>(
-          _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
+          _FakeExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
           FakeState(),
           initial: const MenuState<FakeCell, int, FakeState>(),
           history: history,
@@ -321,7 +321,7 @@ void main() {
         engine
           ..play(3)
           ..undo();
-        final listener = RecordingListener();
+        final listener = FakeRecordingListener();
         engine.subscribe(listener);
         clock.time = const Duration(seconds: 11);
 
@@ -347,12 +347,12 @@ void main() {
       final clock = FakeClock();
       final timer = MatchTimer(clock);
       final engine = GameEngine<FakeCell, int, FakeState>(
-        _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
+        _FakeExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
         timer: timer,
       )..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
       clock.time = const Duration(seconds: 11);
 
@@ -375,7 +375,7 @@ void main() {
       final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final engine = _engine(history: history, state: FakeState(counter: 9))
         ..start();
-      final listener = RecordingListener()
+      final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
 
@@ -389,7 +389,7 @@ void main() {
     test('should_keep_the_move_and_playing_when_a_listener_throws', () {
       // Arrange
       final engine = _engine(history: CommandHistory())..start();
-      final listener = RecordingListener()
+      final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
 
@@ -403,7 +403,7 @@ void main() {
     test('should_accept_new_actions_when_a_listener_threw_before', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener()
+      final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
       expect(() => engine.play(2), throwsStateError);
@@ -420,7 +420,7 @@ void main() {
     test('should_not_recurse_when_a_listener_plays_on_every_rejection', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       final nested = <bool>[];
       listener.onEachEvent = (event) {
         if (event.name == 'MoveRejected') nested.add(engine.play(0));
@@ -445,7 +445,7 @@ void main() {
     test('should_apply_the_move_and_publish_rule_events_when_accepted', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -465,7 +465,7 @@ void main() {
     test('should_keep_state_and_publish_rejection_when_move_is_invalid', () {
       // Arrange
       final engine = _engine(state: FakeState(counter: 2))..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -513,8 +513,8 @@ void main() {
     test('should_deliver_events_in_order_to_every_listener_when_playing', () {
       // Arrange
       final engine = _engine();
-      final a = RecordingListener();
-      final b = RecordingListener();
+      final a = FakeRecordingListener();
+      final b = FakeRecordingListener();
       engine
         ..subscribe(a)
         ..subscribe(b);
@@ -541,7 +541,7 @@ void main() {
     test('should_stop_delivering_events_when_listener_unsubscribes', () {
       // Arrange
       final engine = _engine();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
       engine.start();
 
@@ -556,7 +556,7 @@ void main() {
     test('should_deliver_once_when_listener_subscribes_twice', () {
       // Arrange
       final engine = _engine();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine
         ..subscribe(listener)
         ..subscribe(listener);
@@ -588,7 +588,7 @@ void main() {
         ..start()
         ..play(3)
         ..play(2);
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -608,7 +608,7 @@ void main() {
         ..start()
         ..play(3)
         ..undo();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -723,7 +723,7 @@ void main() {
             ..start()
             ..play(-1)
             ..undo();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -760,7 +760,7 @@ void main() {
       final engine = _engine(history: CommandHistory())
         ..start()
         ..play(3);
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
@@ -819,7 +819,7 @@ void main() {
           ..start()
           ..play(-5);
         final heard = <String>[];
-        final listener = RecordingListener()
+        final listener = FakeRecordingListener()
           ..onEachEvent = (_) => heard.add(engine.matchState.name);
         engine.subscribe(listener);
 
@@ -835,9 +835,9 @@ void main() {
     test('should_deliver_every_event_when_a_listener_throws', () {
       // Arrange
       final engine = _engine(state: FakeState(counter: 8))..start();
-      final failing = RecordingListener()
+      final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
-      final recorder = RecordingListener();
+      final recorder = FakeRecordingListener();
       engine
         ..subscribe(failing)
         ..subscribe(recorder);
@@ -860,7 +860,7 @@ void main() {
     test('should_announce_a_rejected_move_exactly_once', () {
       // Arrange
       final engine = _engine()..start();
-      final listener = RecordingListener();
+      final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act

@@ -8,21 +8,21 @@ import 'package:domain/shared/piece.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
-final class _Fill implements IClonable<_Fill> {
-  _Fill(this.value);
+final class _FakeFill implements IClonable<_FakeFill> {
+  _FakeFill(this.value);
   int value;
 
   @override
-  _Fill clone() => _Fill(value);
+  _FakeFill clone() => _FakeFill(value);
 }
 
 void main() {
   group('Piece', () {
     test('should_cover_the_footprint_moved_to_the_anchor_when_placed', () {
       // Arrange
-      final piece = Piece<TagCell>(
+      final piece = Piece<FakeTagCell>(
         TestShapes.parallelogram(2, 1),
-        const TagCell('x'),
+        const FakeTagCell('x'),
       );
 
       // Act
@@ -34,16 +34,16 @@ void main() {
 
     test('should_return_a_new_piece_and_keep_the_fill_when_rotated', () {
       // Arrange
-      final piece = Piece<TagCell>(
+      final piece = Piece<FakeTagCell>(
         TestShapes.parallelogram(2, 1),
-        const TagCell('x'),
+        const FakeTagCell('x'),
       );
 
       // Act
       final rotated = piece.rotated(1);
 
       // Assert
-      expect(rotated.fill, const TagCell('x'));
+      expect(rotated.fill, const FakeTagCell('x'));
       expect(rotated.footprint.cells, {
         const HexCoord(0, 0),
         const HexCoord(1, -1),
@@ -53,7 +53,10 @@ void main() {
 
     test('should_cover_the_same_cells_when_rotated_six_steps', () {
       // Arrange
-      final piece = Piece<TagCell>(TestShapes.triangle(3), const TagCell('x'));
+      final piece = Piece<FakeTagCell>(
+        TestShapes.triangle(3),
+        const FakeTagCell('x'),
+      );
 
       // Act
       final rotated = piece.rotated(6);
@@ -64,8 +67,8 @@ void main() {
 
     test('should_clone_a_clonable_fill_when_cloned', () {
       // Arrange
-      final fill = _Fill(1);
-      final piece = Piece<_Fill>(TestShapes.hexagon(0), fill);
+      final fill = _FakeFill(1);
+      final piece = Piece<_FakeFill>(TestShapes.hexagon(0), fill);
 
       // Act
       final copy = piece.clone();
@@ -78,7 +81,7 @@ void main() {
     test('should_copy_the_footprint_and_its_parts_when_cloned', () {
       // Arrange
       final footprint = TestShapes.hexagon(1);
-      final piece = Piece<_Fill>(footprint, _Fill(1));
+      final piece = Piece<_FakeFill>(footprint, _FakeFill(1));
 
       // Act
       final copy = piece.clone();
@@ -94,7 +97,10 @@ void main() {
 
     test('should_equal_its_clone_when_cloned', () {
       // Arrange
-      final piece = Piece<TagCell>(TestShapes.hexagon(1), const TagCell('a'));
+      final piece = Piece<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const FakeTagCell('a'),
+      );
 
       // Act
       final copy = piece.clone();
@@ -109,8 +115,8 @@ void main() {
       final shape = TestShapes.hexagon(1);
 
       // Act
-      final a = Piece<TagCell>(shape, const TagCell('a'));
-      final b = Piece<TagCell>(shape, const TagCell('b'));
+      final a = Piece<FakeTagCell>(shape, const FakeTagCell('a'));
+      final b = Piece<FakeTagCell>(shape, const FakeTagCell('b'));
 
       // Assert
       expect(a, isNot(b));
