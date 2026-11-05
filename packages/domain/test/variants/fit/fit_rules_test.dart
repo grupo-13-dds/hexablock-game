@@ -1,0 +1,201 @@
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/outcome.dart';
+import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/variants/fit/fit_factory.dart';
+import 'package:domain/variants/fit/fit_piece_placed.dart';
+import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_rules.dart';
+import 'package:domain/variants/fit/fit_scoring.dart';
+import 'package:domain/variants/fit/fit_state.dart';
+import 'package:domain/variants/fit/piece_id.dart';
+import 'package:test/test.dart';
+
+import '../../engine/fake_game.dart';
+import 'fit_test_support.dart';
+
+/// Stub of the move count, so the rules are tested without a history.
+final class _FakeMoveCount implements IMoveCounted {
+  @override
+  int moves = 0;
+}
+
+FitRules _rules() => FitRules(FitScoring(smallLevel(), _FakeMoveCount()));
+
+/// The starting state of [smallLevel], as the factory builds it.
+FitState _start() =>
+    FitFactory(smallLevel(), MatchTimer(FakeClock())).createInitialState(1);
+
+/// Plays [moves] in order with [rules], each on the previous result.
+FitState _played(FitRules rules, List<FitPlacement> moves) {
+  var state = _start();
+  for (final move in moves) {
+    state = rules.takeTurn(state, move).state;
+  }
+  return state;
+}
+
+void main() {
+  group('FitRules', () {
+    test(
+      'should_offer_the_first_three_pieces_in_order_when_a_level_starts',
+      () {
+        // Rule: FIT-03, FIT-04.
+        // Arrange
+        final state = _start();
+
+        // Act
+        final offered = [for (final piece in state.tray) piece!.fill];
+
+        // Assert
+        expect(offered, const [PieceId(0), PieceId(1), PieceId(2)]);
+      },
+    );
+
+    test('should_fill_the_cells_when_the_piece_fits_inside_the_figure', () {
+      // Rule: FIT-05.
+      // Arrange
+      final rules = _rules();
+
+      // Act
+      final result = rules.takeTurn(_start(), solution.first);
+
+      // Assert
+      expect(result.accepted, isTrue);
+      final placed = result.events.whereType<FitPiecePlaced>().single;
+      expect(placed.cells, const [
+        HexCoord(0, 1),
+        HexCoord(1, 1),
+        HexCoord(2, 1),
+      ]);
+      for (final cell in placed.cells) {
+        expect(result.state.board[cell], const PieceId(0));
+      }
+    });
+
+    test('should_reject_and_change_nothing_when_a_cell_is_outside', () {
+      // Rule: FIT-05.
+      // Arrange
+      final state = _start();
+
+      // Act
+      final result = _rules().takeTurn(
+        state,
+        const FitPlacement(0, HexCoord(1, 1)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.rejection, 'HexCoord(3, 1) is outside the board');
+      expect(result.state, same(state));
+      expect(state.board.cellCount, 0);
+    });
+
+    test('should_reject_when_a_cell_is_already_covered', () {
+      // Rule: FIT-05.
+      // Arrange
+      final rules = _rules();
+      final state = _played(rules, [solution.first]);
+
+      // Act
+      final result = rules.takeTurn(
+        state,
+        const FitPlacement(1, HexCoord(0, 1)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.rejection, 'HexCoord(0, 1) is already filled');
+    });
+
+    test('should_place_the_turned_piece_when_the_move_carries_a_rotation', () {
+      // Rule: FIT-06.
+      // Arrange
+      final rules = _rules();
+
+      // Act: the line of 2, turned 180°, covers its anchor and the cell to
+      // its left.
+      final result = rules.takeTurn(
+        _start(),
+        const FitPlacement(1, HexCoord(2, 0), rotation: 3),
+      );
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(result.state.board[const HexCoord(2, 0)], const PieceId(1));
+      expect(result.state.board[const HexCoord(1, 0)], const PieceId(1));
+    });
+
+    test('should_refill_the_slot_at_once_when_its_piece_is_placed', () {
+      // Rule: FIT-04.
+      // Arrange
+      final rules = _rules();
+
+      // Act
+      final state = _played(rules, [solution[2]]);
+
+      // Assert
+      expect(state.tray[2]!.fill, const PieceId(3));
+      expect(state.tray[0]!.fill, const PieceId(0));
+    });
+
+    test('should_leave_the_slot_empty_when_no_piece_is_left', () {
+      // Rule: FIT-04.
+      // Arrange
+      final rules = _rules();
+
+      // Act
+      final state = _played(rules, solution.sublist(0, 3));
+
+      // Assert
+      expect(state.tray[0]!.fill, const PieceId(3));
+      expect(state.tray[1], isNull);
+      expect(state.tray[2], isNull);
+    });
+
+    test('should_reject_when_the_slot_is_empty', () {
+      // Rule: FIT-04.
+      // Arrange
+      final rules = _rules();
+      final emptied = _played(rules, solution.sublist(0, 3));
+
+      // Act
+      final result = rules.takeTurn(
+        emptied,
+        const FitPlacement(1, HexCoord(1, 2)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.rejection, 'slot 1 is empty');
+    });
+
+    test('should_report_playing_until_every_piece_is_placed', () {
+      // Rule: FIT-07, FIT-08.
+      // Arrange
+      final rules = _rules();
+
+      // Act
+      final outcomes = [
+        for (var n = 0; n < solution.length; n++)
+          rules.evaluate(_played(rules, solution.sublist(0, n))),
+      ];
+
+      // Assert
+      expect(outcomes, everyElement(Outcome.playing));
+    });
+
+    test('should_report_won_when_every_piece_is_placed', () {
+      // Rule: FIT-07.
+      // Arrange
+      final rules = _rules();
+
+      // Act
+      final state = _played(rules, solution);
+
+      // Assert
+      expect(rules.evaluate(state), Outcome.won);
+      expect(state.board.emptyCoords, isEmpty);
+    });
+  });
+}

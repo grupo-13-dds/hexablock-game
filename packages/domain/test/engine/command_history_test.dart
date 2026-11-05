@@ -6,14 +6,16 @@ import 'package:test/test.dart';
 import 'fake_game.dart';
 
 final class _FakeCommand implements ICommand {
-  _FakeCommand(this.log, this.name, {this.works = true});
+  _FakeCommand(this.log, this.name, {this.works = true, this.onExecute});
   final List<String> log;
   final String name;
   bool works;
+  final void Function()? onExecute;
 
   @override
   bool execute() {
     log.add('do $name');
+    onExecute?.call();
     return works;
   }
 
@@ -165,6 +167,82 @@ void main() {
       // Assert
       expect(first.counter, 9);
       expect(second.counter, 4);
+    });
+  });
+
+  group('CommandHistory move count', () {
+    test('should_count_a_move_when_a_command_takes_effect', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory();
+
+      // Act
+      history
+        ..run(_FakeCommand([], 'a'))
+        ..run(_FakeCommand([], 'b'));
+
+      // Assert
+      expect(history.moves, 2);
+    });
+
+    test('should_not_count_a_move_when_execute_returns_false', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory();
+
+      // Act
+      history.run(_FakeCommand([], 'a', works: false));
+
+      // Assert
+      expect(history.moves, 0);
+    });
+
+    test('should_keep_the_count_when_moves_are_undone_and_redone', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory()
+        ..run(_FakeCommand([], 'a'))
+        ..run(_FakeCommand([], 'b'));
+
+      // Act
+      history
+        ..undo()
+        ..undo();
+      final afterUndo = history.moves;
+      history
+        ..redo()
+        ..redo();
+
+      // Assert
+      expect(afterUndo, 2);
+      expect(history.moves, 2);
+    });
+
+    test('should_add_one_when_a_move_is_run_after_an_undo', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory()
+        ..run(_FakeCommand([], 'a'))
+        ..undo();
+
+      // Act
+      history.run(_FakeCommand([], 'b'));
+
+      // Assert
+      expect(history.moves, 2);
+    });
+
+    test('should_include_the_running_command_when_it_reads_the_count', () {
+      // Rule: FIT-10.
+      // Arrange
+      final history = CommandHistory();
+      int? seen;
+
+      // Act
+      history.run(_FakeCommand([], 'a', onExecute: () => seen = history.moves));
+
+      // Assert
+      expect(seen, 1);
     });
   });
 }

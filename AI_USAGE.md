@@ -528,11 +528,25 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** Every rule is the member's. Claude only worded them and asked the questions.
 - **Lessons or limitations:** Claude asked again whether move limits are set per level after the member had already said so. The per-level values, and the levels themselves, are still to be designed (Q-5, APP-05).
 
+### 42. Hexa Fit in the domain (2026-11-05, César Sánchez)
+
+- **Task:** Build Hexa Fit by extension, following the same steps as Lines and Merge, with time and randomness reaching the domain only through ports.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Read the clauses for time and randomness given by the project's file. Implementation should follow the same steps as the other 2 games very easily through extensino alone. Implement the variant classes and also make it playable through the CLI for testing". During the work: "why are the Stars, which are the score of Fit, not being handled by it's ScoringPolicy?" and "Why use an IMoveCounted, is that new irrelevant interface necessary?"
+- **Result:**
+  - Claude read the assignment's Fit section (a figure per level, a fixed piece list, unlimited undo, stars by moves and time, no randomness) and showed that `FIT-10` cannot be met by extension alone. Redo runs a move through the rules again, exactly like a new placement, and undo restores a saved copy of the state. So neither `FitRules` nor `FitState` can count moves the way the rule says; only the history can tell a new move from a redo.
+  - Engine additions (the member chose "History counts" and later confirmed it over three alternatives): `IMoveCounted`, a one-getter capability like `ITimed`, implemented by `CommandHistory`. Only `run` adds a move, and the count includes the move being run, so the scoring sees it. `TimedRulesDecorator` is back as a decorator that changes a turn's points by the playing time and never refuses a move.
+  - Fit, in `variants/fit/`: `PieceId` (the `TCell`), `FitPlacement` (slot, anchor and rotation, since turning is not a move), `FitPiecePlaced`, `FitLevel`, `FitState`, `FitRules`, `FitScoring` and `FitFactory`. Stars are Fit's score (`FIT-14`, reworded at the member's question). `FitScoring` gives the winning turn 3 stars minus those lost to moves, and `TimedRulesDecorator` takes those lost to time, never below 1. The factory reuses `FixedBoardBuilder`, `FixedPieceSource` and `LevelStarsProgress`, and refuses a level whose pieces do not cover its figure exactly.
+  - 25 Fit tests plus 7 engine tests, each citing its rule. The move count and the clock are stubbed (`_FakeMoveCount`, `FakeClock`). Because Claude wrote the Fit code before its tests, it broke the code three ways (moves ignored, time ignored, redo counted) and checked that the tests fail each time. 323 domain tests pass.
+  - README (Scoring and rules, the instantiation table, Decorator, ISP), `docs/requirements.md` (PAT-06, APP-06, APP-08, TST-01, Q-5) and `docs/specs/fit.md` updated.
+- **Team changes:** The member approved every name, chose where the count lives and moved the stars into the scoring policy.
+- **Lessons or limitations:** Fit's 15 levels and their limits are still to be designed (APP-05), and the level file format is still open (Q-4). The class and extensibility diagrams do not show Fit yet. One `FitFactory` serves one play, because it shares its history with the scoring.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 10,480 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 11,681 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
@@ -575,6 +589,8 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 11 | `GameEngine.undoable` handed out the `CommandHistory` itself, so a UI could undo while paused or after a win, with no event | Claude found it while moving undo into the match states | The engine implements `IUndoable` and routes undo through its state (entry 34) |
 | 34, 35 | Names introduced without asking the member, against the rule in `AGENTS.md`: `before`/`after`, `resolve`/`replay`, `MatchStateChanged.state`, `_Transition` | The member asked what they were and said they had not been asked about | Listed and explained; `before`/`after` removed (entry 36); the rest await the member's decision |
 | 41 | A question asking whether move limits are set per level, which the member had already answered | The member said so ("even thought i already said it") | The answer recorded in `FIT-01` |
+| 42 | Fit's stars first planned as a field of the state, set by the rules and the decorator, when stars are Fit's score and belong to its scoring policy | The member asked why the scoring policy did not handle them | `FitScoring` gives the stars and `TimedRulesDecorator` lowers them; `FIT-14` reworded |
+| 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
 
 ### Team reflection
 

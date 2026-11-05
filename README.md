@@ -9,13 +9,13 @@ TODO: one badge per kind of test (unit, integration, widget), once each exists.
 
 HexaBlock Suite is one mobile app holding four hexagonal puzzle games: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
 
-Status: Hexa Lines and Hexa Merge are complete in the domain layer, with tests. Hexa Fit and Hexa Sort, the outer layers and the app are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
+Status: Hexa Lines, Hexa Merge and Hexa Fit are complete in the domain layer, with tests; Fit's 15 levels are still to be designed. Hexa Sort, the outer layers and the app are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
 TODO: link to the backend repository.
 
 ### Scoring and rules
 
-The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the two games built so far. The full rules, each with an ID that its tests cite, are in [docs/specs/lines.md](docs/specs/lines.md) and [docs/specs/merge.md](docs/specs/merge.md); when a rule changes, the spec changes first.
+The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the three games built so far. The full rules, each with an ID that its tests cite, are in [docs/specs/lines.md](docs/specs/lines.md), [docs/specs/merge.md](docs/specs/merge.md) and [docs/specs/fit.md](docs/specs/fit.md); when a rule changes, the spec changes first.
 
 **Hexa Lines** (endless): a hexagon of radius 4 (61 cells) and a tray of three pieces.
 
@@ -41,6 +41,19 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | Undo | one move |
 
 **Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each game state holds a `SeededRandom`, a mulberry32 generator started from a seed. The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. The generator is part of the state and is cloned with it. Undoing and replaying a move therefore spawns the same tile on the same cell; undo cannot be used to reroll a spawn.
+
+**Hexa Fit** (levels): fill a level's figure exactly with the level's pieces. Its score is its stars.
+
+| Rule | Value |
+|---|---|
+| Pieces | the level's own list, in a fixed order, three offered at a time; a placed piece's slot is refilled at once |
+| Placement | every cell of the piece on an empty cell of the figure; a piece can be turned 60° either way before it is placed, never mirrored |
+| End | victory when every piece is placed, which fills the figure; a level cannot be lost |
+| Undo | unlimited undo and redo |
+| Moves | only placements by hand count; undo never lowers the count and redo never raises it |
+| Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
+
+Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, which the history implements, because only the history tells a new move from a redo. The time is a Decorator: `FitFactory` wraps the rules in `TimedRulesDecorator`, which lowers the winning turn's stars by the playing time.
 
 ## Demo / Screenshots
 
@@ -145,19 +158,19 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 
 ### How each variant instantiates the engine
 
-| | Hexa Lines | Hexa Merge | Hexa Fit, Hexa Sort |
-|---|---|---|---|
-| `TCell` | `Color` | `MergeTile` | not built |
-| `TMove` | `PlacePiece` | `SlideMove` | not built |
-| `TPiece` | `Piece<Color>` | `MergeTile` | not built |
-| `TState` | [`LinesState`](packages/domain/lib/variants/lines/lines_state.dart) | [`MergeState<MergeTile>`](packages/domain/lib/variants/merge/merge_state.dart) | not built |
-| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`), wrapped in `BonusMultiplierDecorator` | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | not built |
-| Scoring | `LinesScoring` | `MergeScoring` | not built |
-| Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | not built |
-| Board builder | `StandardBoardBuilder`, radius 4 | `StandardBoardBuilder`, radius 2 | not built |
-| Progress model | `HighScoreProgress` | `HighScoreProgress` | not built |
-| History | none (`createHistory()` returns null) | `CommandHistory(maxDepth: 1)` | not built |
-| Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | not built |
+| | Hexa Lines | Hexa Merge | Hexa Fit | Hexa Sort |
+|---|---|---|---|---|
+| `TCell` | `Color` | `MergeTile` | `PieceId` | not built |
+| `TMove` | `PlacePiece` | `SlideMove` | `FitPlacement` | not built |
+| `TPiece` | `Piece<Color>` | `MergeTile` | `Piece<PieceId>` | not built |
+| `TState` | [`LinesState`](packages/domain/lib/variants/lines/lines_state.dart) | [`MergeState<MergeTile>`](packages/domain/lib/variants/merge/merge_state.dart) | [`FitState`](packages/domain/lib/variants/fit/fit_state.dart) | not built |
+| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`), wrapped in `BonusMultiplierDecorator` | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`), wrapped in `TimedRulesDecorator` | not built |
+| Scoring | `LinesScoring` | `MergeScoring` | `FitScoring` (stars) | not built |
+| Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | not built |
+| Board builder | `StandardBoardBuilder`, radius 4 | `StandardBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
+| Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | not built |
+| History | none (`createHistory()` returns null) | `CommandHistory(maxDepth: 1)` | `CommandHistory()`, unlimited | not built |
+| Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | not built |
 
 Both variants run in the same `GameEngine`; they differ only through what their factory produces.
 
@@ -181,7 +194,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`StandardBoardBuilder`](packages/domain/lib/board/standard_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`HexBoard`](packages/domain/lib/board/hex_board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart), [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart), [`HexShapeComposite`](packages/domain/lib/geometry/hex_shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
-| Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart) | A bonus is added to any rules without editing them |
+| Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart), [`TimedRulesDecorator`](packages/domain/lib/engine/decorators/timed_rules_decorator.dart) | A bonus or a time penalty is added to any rules without editing them |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase handles every request itself and sets the next phase on the engine, so the engine has no `if` chains and names no phase |
@@ -196,7 +209,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
 | Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
 | Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code yet. |
-| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement; Fit and Sort are not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
+| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
 
 ### Strategy
@@ -294,7 +307,7 @@ final class HexShapeComposite implements IHexShape {
       );
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). A time-limit decorator that refused moves was removed on 2026-11-05: the team decided time should affect a game's score (for example Fit's stars), not whether a move is legal.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Fit's [`TimedRulesDecorator`](packages/domain/lib/engine/decorators/timed_rules_decorator.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
 
 ### Observer
 
@@ -414,7 +427,7 @@ abstract base class GameRulesDecorator<
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) are four different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as a future time-based scoring policy, can depend on that one capability.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedRulesDecorator`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
 
 ```dart
   @override

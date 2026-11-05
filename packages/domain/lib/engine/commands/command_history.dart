@@ -1,3 +1,4 @@
+import '../../capabilities/i_move_counted.dart';
 import 'i_command.dart';
 
 /// Keeps the commands that were run so they can be undone and redone.
@@ -10,7 +11,10 @@ import 'i_command.dart';
 /// `TCommand extends ICommand`: the history hands back the command it ran,
 /// already typed (the engine keeps `MoveCommand`s), so no caller has to check
 /// or cast what it gets.
-final class CommandHistory<TCommand extends ICommand> {
+///
+/// It also counts the moves made ([IMoveCounted]): only [run] adds one, so
+/// undo and redo leave the count as it was. Fit rates a level by this count.
+final class CommandHistory<TCommand extends ICommand> implements IMoveCounted {
   /// Creates a history; with [maxDepth] it keeps only that many commands and
   /// forgets the oldest (Merge uses 1). Without it the history is unbounded.
   CommandHistory({this.maxDepth}) {
@@ -25,10 +29,20 @@ final class CommandHistory<TCommand extends ICommand> {
 
   final List<TCommand> _done = [];
   final List<TCommand> _undone = [];
+  int _moves = 0;
+
+  /// The moves run so far, counting the one being run while it runs, so a
+  /// rule that reads the count during the move sees its own move.
+  @override
+  int get moves => _moves;
 
   /// Runs [command]; keeps it (and forgets any redo) only when it took effect.
   bool run(TCommand command) {
-    if (!command.execute()) return false;
+    _moves++;
+    if (!command.execute()) {
+      _moves--;
+      return false;
+    }
     _undone.clear();
     _remember(command);
     return true;

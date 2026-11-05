@@ -1,6 +1,8 @@
 import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
+import 'package:domain/engine/decorators/timed_rules_decorator.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:test/test.dart';
 
@@ -103,6 +105,56 @@ void main() {
 
       // Assert
       expect(result.points, 8);
+    });
+  });
+
+  group('TimedRulesDecorator', () {
+    test('should_adjust_the_points_with_the_playing_time_when_accepted', () {
+      // Rule: FIT-13.
+      // Arrange
+      final clock = FakeClock();
+      final timer = MatchTimer(clock)..start();
+      clock.time = const Duration(seconds: 40);
+      Duration? seen;
+      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
+        FakeRules(),
+        timer,
+        adjust: (points, elapsed) {
+          seen = elapsed;
+          return points - 1;
+        },
+      );
+
+      // Act
+      final result = rules.takeTurn(FakeState(), 3);
+
+      // Assert
+      expect(seen, const Duration(seconds: 40));
+      expect(result.points, 2);
+      expect(result.state.counter, 3);
+      expect(result.events.map((e) => e.name), ['FakeEvent']);
+    });
+
+    test('should_return_the_rejection_unchanged_when_the_move_is_invalid', () {
+      // Rule: FIT-13.
+      // Arrange
+      var called = false;
+      final rules = TimedRulesDecorator<FakeCell, int, FakeState>(
+        FakeRules(),
+        MatchTimer(FakeClock()),
+        adjust: (points, elapsed) {
+          called = true;
+          return points;
+        },
+      );
+
+      // Act
+      final result = rules.takeTurn(FakeState(), 0);
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.rejection, 'zero is not a move');
+      expect(called, isFalse);
     });
   });
 }

@@ -32,7 +32,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
 | PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
 | PAT-05 | Composite: Pieces as compositions of cells; level figures as compositions of regions | Done (domain code and tests) |
-| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (`GameRulesDecorator` base and `BonusMultiplierDecorator`, used by Lines for its streak; `TimedRulesDecorator` was removed on 2026-11-05 because time should affect scoring, not move legality) |
+| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (`GameRulesDecorator` base; `BonusMultiplierDecorator`, used by Lines for its streak; `TimedRulesDecorator`, used by Fit to take the stars lost to time, never refusing a move) |
 | PAT-07 | Adapter: Wrap external database, analytics and network libraries | Designed (outline) |
 | PAT-08 | Facade: Simplified interface to audio, persistence or network | Designed (outline) |
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
@@ -64,7 +64,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines and Merge rules, each rule test citing its ID from `docs/specs/`; `GameResult` has no direct test; Fit and Sort pending) |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` has no direct test; Sort pending) |
 | TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
@@ -91,9 +91,9 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
-| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars defined in `docs/specs/fit.md` (FIT-12, FIT-13; no points), not built; Sort pending) |
+| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedRulesDecorator` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
-| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo pending) |
+| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |
@@ -129,6 +129,6 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | Q-2 | Sort's design: `ColorStack` cells, the cascade transfer, the 10-chip goal, at least 10 levels, defeat when the board is full, its progress model. |
 | Q-3 | Resolved 2026-11-05: `FixedPieceSource` is clonable and deals copies, so a game keeps it in its state and undo rewinds it with the board. Fit's state must hold its source. |
 | Q-4 | The level file format: one generic schema with a section per `gameId`, shared with the backend (§5.2). |
-| Q-5 | Resolved 2026-11-05: the team approved Lines' and Merge's values and Merge's 2048 behaviour; they are documented in the README under Scoring and rules. Fit's and Sort's values are still to be set. |
+| Q-5 | Resolved 2026-11-05: the team approved Lines' and Merge's values and Merge's 2048 behaviour; they are documented in the README under Scoring and rules. Fit's rules are set (docs/specs/fit.md), but its 15 levels and their limits are still to be designed; Sort's values are still to be set. |
 | Q-6 | Resolved: `undo` changes the match state before publishing `StateRestored`, like play and redo (since 52b472e; pinned by a test on 2026-11-05). |
 | Q-7 | Shape extensibility, parked on 2026-11-05 (expected to come up again). Two questions. (1) Outlines other than the hexagon, made of hex cells: already possible with `FixedBoardBuilder`, and Fit's level figures need only this. (2) Another grid (square, triangular): a grid is its neighbor directions and its line axes, and a square grid can reuse integer (q, r) pairs, but `HexCoord` also carries hex rules (`directions`, `neighbors`, `distanceTo`, `rotated` by 60°, `s`), and `StandardBoardBuilder`, the `IHexShape` family, Merge's six directions (MRG-03), Lines' three axes and triangle piece (LIN-03, LIN-05) and the CLI renderer assume hexagons. Two designs: (A) a generic coordinate type plus an axis interface (the `HexAxis` enum can implement it), type-safe but a new type parameter through the engine and variants; (B) a grid Strategy injected with directions, axes, rotation and distance, smaller but a square coordinate could reach a hex board unnoticed. The assignment asks only for hexagonal games. |
