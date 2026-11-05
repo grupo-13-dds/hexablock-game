@@ -18,7 +18,7 @@ GameEngine<FakeCell, int, FakeState> _engine({
 }) => GameEngine<FakeCell, int, FakeState>(
   FakeRules(),
   state ?? FakeState(),
-  initial: const MenuState<int>(),
+  initial: const MenuState<FakeCell, int, FakeState>(),
   history: history,
   timer: timer,
 );
@@ -70,7 +70,7 @@ void main() {
 
       // Assert
       expect(engine.matchState.name, 'playing');
-      expect(listener.names, ['MatchStarted']);
+      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
     });
 
     test('should_reject_the_move_when_match_has_not_started', () {
@@ -114,7 +114,12 @@ void main() {
       // Assert
       expect(played, isTrue);
       expect(engine.matchState.name, 'victory');
-      expect(listener.names, ['FakeEvent', 'MatchWon']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'MatchWon',
+      ]);
     });
 
     test('should_move_to_game_over_and_announce_when_outcome_is_lost', () {
@@ -128,7 +133,12 @@ void main() {
 
       // Assert
       expect(engine.matchState.name, 'game over');
-      expect(listener.names, ['FakeEvent', 'MatchLost']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'MatchLost',
+      ]);
     });
 
     test('should_reject_moves_when_the_match_is_won', () {
@@ -159,7 +169,12 @@ void main() {
       // Assert
       expect(pausedName, 'paused');
       expect(engine.matchState.name, 'playing');
-      expect(listener.names, ['MatchPaused', 'MatchResumed']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchPaused',
+        'MatchStateChanged',
+        'MatchResumed',
+      ]);
     });
 
     test('should_reject_moves_when_the_match_is_paused', () {
@@ -211,12 +226,16 @@ void main() {
         final played = engine.play(1);
 
         // Assert
-        expect(seenStates, ['playing']);
+        expect(seenStates, ['resolving']);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
         expect(engine.matchState.name, 'playing');
-        expect(listener.names, ['FakeEvent']);
+        expect(listener.names, [
+          'MatchStateChanged',
+          'FakeEvent',
+          'MatchStateChanged',
+        ]);
       },
     );
   });
@@ -242,7 +261,12 @@ void main() {
       expect(redone, isTrue);
       expect(nested, isFalse);
       expect(engine.state.counter, 3);
-      expect(listener.names, ['FakeEvent', 'StateRestored']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
       expect(engine.undoable!.canRedo, isFalse);
       expect(engine.undo(), isTrue);
       expect(engine.state.counter, 0);
@@ -269,8 +293,12 @@ void main() {
         engine.play(1);
 
         // Assert
-        expect(nested, [false, false]);
-        expect(listener.names, ['FakeEvent']);
+        expect(nested, List.filled(6, false));
+        expect(listener.names, [
+          'MatchStateChanged',
+          'FakeEvent',
+          'MatchStateChanged',
+        ]);
         expect(engine.state.counter, 6);
       },
     );
@@ -284,7 +312,7 @@ void main() {
         final engine = GameEngine<FakeCell, int, FakeState>(
           _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
           FakeState(),
-          initial: const MenuState<int>(),
+          initial: const MenuState<FakeCell, int, FakeState>(),
           history: CommandHistory(),
           timer: timer,
         )..start();
@@ -300,7 +328,12 @@ void main() {
 
         // Assert
         expect(redone, isFalse);
-        expect(listener.names, ['MoveRejected', 'MatchLost']);
+        expect(listener.names, [
+          'MatchStateChanged',
+          'MoveRejected',
+          'MatchStateChanged',
+          'MatchLost',
+        ]);
         expect(engine.matchState.name, 'game over');
         expect(engine.undoable!.canRedo, isTrue);
         expect(engine.state.counter, 0);
@@ -314,7 +347,7 @@ void main() {
       final engine = GameEngine<FakeCell, int, FakeState>(
         _ExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
         FakeState(),
-        initial: const MenuState<int>(),
+        initial: const MenuState<FakeCell, int, FakeState>(),
         timer: timer,
       )..start();
       final listener = RecordingListener();
@@ -326,7 +359,12 @@ void main() {
 
       // Assert
       expect(played, isFalse);
-      expect(listener.names, ['MoveRejected', 'MatchLost']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MoveRejected',
+        'MatchStateChanged',
+        'MatchLost',
+      ]);
       expect(engine.matchState.name, 'game over');
     });
 
@@ -394,7 +432,11 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(nested, [false]);
-      expect(listener.names, ['MoveRejected']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MoveRejected',
+        'MatchStateChanged',
+      ]);
     });
   });
 
@@ -412,7 +454,11 @@ void main() {
       expect(played, isTrue);
       expect(engine.state.counter, 3);
       expect(engine.state.score, 3);
-      expect(listener.names, ['FakeEvent']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+      ]);
     });
 
     test('should_keep_state_and_publish_rejection_when_move_is_invalid', () {
@@ -427,7 +473,11 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(engine.state.counter, 2);
-      expect(listener.names, ['MoveRejected']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MoveRejected',
+        'MatchStateChanged',
+      ]);
       expect(engine.matchState.name, 'playing');
     });
 
@@ -475,7 +525,15 @@ void main() {
         ..pause();
 
       // Assert
-      expect(a.names, ['MatchStarted', 'FakeEvent', 'MatchPaused']);
+      expect(a.names, [
+        'MatchStateChanged',
+        'MatchStarted',
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'MatchPaused',
+      ]);
       expect(b.names, a.names);
     });
 
@@ -491,7 +549,7 @@ void main() {
       engine.play(1);
 
       // Assert
-      expect(listener.names, ['MatchStarted']);
+      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
     });
 
     test('should_deliver_once_when_listener_subscribes_twice', () {
@@ -506,7 +564,7 @@ void main() {
       engine.start();
 
       // Assert
-      expect(listener.names, ['MatchStarted']);
+      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
     });
   });
 
@@ -558,7 +616,12 @@ void main() {
       // Assert
       expect(redone, isTrue);
       expect(engine.state.counter, 3);
-      expect(listener.names, ['FakeEvent', 'StateRestored']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
     });
 
     test('should_report_false_when_there_is_nothing_to_undo_or_redo', () {
@@ -668,7 +731,13 @@ void main() {
       // Assert
       expect(redone, isTrue);
       expect(engine.matchState.name, 'game over');
-      expect(listener.names, ['FakeEvent', 'StateRestored', 'MatchLost']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'StateRestored',
+        'MatchLost',
+      ]);
     });
 
     test('should_reject_undo_when_the_match_is_paused', () {
@@ -685,6 +754,40 @@ void main() {
       expect(undone, isFalse);
       expect(engine.state.counter, 1);
     });
+    test('should_announce_the_undo_when_it_comes_through_the_undoable', () {
+      // Arrange
+      final engine = _engine(history: CommandHistory())
+        ..start()
+        ..play(3);
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      final undone = engine.undoable!.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(engine.state.counter, 0);
+      expect(listener.names, ['StateRestored']);
+    });
+
+    test(
+      'should_refuse_undo_through_the_undoable_when_the_match_is_paused',
+      () {
+        // Arrange
+        final engine = _engine(history: CommandHistory())
+          ..start()
+          ..play(3)
+          ..pause();
+
+        // Act
+        final undone = engine.undoable!.undo();
+
+        // Assert
+        expect(undone, isFalse);
+        expect(engine.state.counter, 3);
+      },
+    );
   });
 
   group('GameEngine clock', () {
@@ -723,8 +826,8 @@ void main() {
         engine.undo();
 
         // Assert
-        expect(listener.names, ['StateRestored']);
-        expect(heard, ['playing']);
+        expect(listener.names, ['MatchStateChanged', 'StateRestored']);
+        expect(heard, ['playing', 'playing']);
       },
     );
 
@@ -743,8 +846,13 @@ void main() {
 
       // Assert: the error still surfaces, after everyone heard everything.
       expect(play, throwsStateError);
-      expect(failing.names, ['FakeEvent', 'MatchWon']);
-      expect(recorder.names, ['FakeEvent', 'MatchWon']);
+      expect(failing.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'MatchWon',
+      ]);
+      expect(recorder.names, failing.names);
       expect(engine.matchState.name, 'victory');
     });
 
@@ -759,11 +867,9 @@ void main() {
 
       // Assert
       expect(played, isFalse);
-      expect(listener.names, ['MoveRejected']);
-      expect(
-        (listener.events.single as MoveRejected).reason,
-        'zero is not a move',
-      );
+      final rejections = listener.events.whereType<MoveRejected>();
+      expect(rejections, hasLength(1));
+      expect(rejections.single.reason, 'zero is not a move');
     });
   });
 }

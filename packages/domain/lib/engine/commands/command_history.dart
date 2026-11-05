@@ -1,11 +1,12 @@
-import '../../capabilities/i_undoable.dart';
 import 'i_command.dart';
 
 /// Keeps the commands that were run so they can be undone and redone.
 ///
-/// Command pattern: the invoker. Implements [IUndoable]; a variant with no
-/// undo simply has no history.
-final class CommandHistory implements IUndoable {
+/// Command pattern: the invoker. A variant with no undo simply has no
+/// history. Only the match states drive it, through the engine, so every undo
+/// and redo follows the match's rules and is announced; the UI reaches undo
+/// through the engine's IUndoable, never through the history.
+final class CommandHistory {
   /// Creates a history; with [maxDepth] it keeps only that many commands and
   /// forgets the oldest (Merge uses 1). Without it the history is unbounded.
   CommandHistory({this.maxDepth}) {
@@ -29,13 +30,13 @@ final class CommandHistory implements IUndoable {
     return true;
   }
 
-  @override
+  /// Whether there is a command to take back.
   bool get canUndo => _done.isNotEmpty;
 
-  @override
+  /// Whether there is a taken-back command to run again.
   bool get canRedo => _undone.isNotEmpty;
 
-  @override
+  /// Takes the last command back; returns whether anything was undone.
   bool undo() {
     if (_done.isEmpty) return false;
     final command = _done.removeLast()..undo();
@@ -43,14 +44,15 @@ final class CommandHistory implements IUndoable {
     return true;
   }
 
-  @override
-  bool redo() {
-    if (_undone.isEmpty) return false;
+  /// Runs the last taken-back command again and returns it, or null when
+  /// there is none. A command that does not take effect stays redoable.
+  ICommand? redo() {
+    if (_undone.isEmpty) return null;
     final command = _undone.last;
-    if (!command.execute()) return false;
+    if (!command.execute()) return command;
     _undone.removeLast();
     _remember(command);
-    return true;
+    return command;
   }
 
   void _remember(ICommand command) {

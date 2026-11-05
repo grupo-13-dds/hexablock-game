@@ -183,7 +183,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart) | A bonus is added to any rules without editing them |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
-| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | The match lifecycle decides which actions are allowed, without `if` chains in the engine |
+| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase handles every request itself and sets the next phase on the engine, so the engine has no `if` chains and names no phase |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IHexIterator`](packages/domain/lib/board/i_hex_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`HexBoard`](packages/domain/lib/board/hex_board.dart) | Lines needs every line on three axes and Sort will need rings, without seeing how the board stores its cells |
 | Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart), [`GameId`](packages/domain/lib/shared/game_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up |
@@ -320,20 +320,23 @@ abstract interface class ICommand {
 
 ### State
 
-The match lifecycle is a set of states. Each one only decides which state follows an action; the engine does the work.
+The match lifecycle is a set of states, and `GameEngine` is their context. The engine passes every request to the current state, together with the parts the request needs: itself, the timer, the move wrapped in a `MoveCommand` around the rules, or the history. The state does the work and sets the next phase with `engine.changeState(...)` at the moment the phase changes. A move therefore really passes through `ResolvingState`, and its events are announced while the match is still resolving.
 
 ```dart
-abstract interface class IMatchState<TMove extends Object> {
-  IMatchState<TMove> start();
-  IMatchState<TMove>? beginTurn();
-  IMatchState<TMove> endTurn(Outcome outcome);
-  IMatchState<TMove> pause();
-  IMatchState<TMove> resume();
-  // ...
+// GameEngine: only passes the request on.
+bool play(TMove move) => _request(
+  () => _matchState.play(this, MoveCommand(rules: _rules, move: move, ...), _history),
+);
+
+// PlayingState: enters resolving, which runs the turn.
+bool play(engine, command, history) {
+  final resolving = ResolvingState<TCell, TMove, TState>();
+  engine.changeState(resolving);
+  return resolving.resolve(engine, command, history);
 }
 ```
 
-[`i_match_state.dart`](packages/domain/lib/engine/states/i_match_state.dart), trimmed.
+[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart) and [`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), trimmed. `changeState` is the only place that announces events. It announces the events it is given while the match is still in the old phase, then a `MatchStateChanged`, then the events for the new phase, such as `MatchWon`. A UI can lock input from `MatchStateChanged('resolving')` until the next `MatchStateChanged`, and animate the turn's events in between.
 
 ### Template Method
 
@@ -409,14 +412,14 @@ abstract base class GameRulesDecorator<
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) are four different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine has no `IUndoable`. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as a future time-based scoring policy, can depend on that one capability.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) are four different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as a future time-based scoring policy, can depend on that one capability.
 
 ```dart
   @override
   CommandHistory? createHistory() => null;
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`, which implements `IUndoable`.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`, so its engine's `undoable` is the engine itself. Its undo goes through the match states, so it is refused while paused and always announced.
 
 ### Dependency Inversion (DIP)
 

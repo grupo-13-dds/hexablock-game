@@ -29,7 +29,7 @@ void playLines(
   engine ??= GameEngine<Color, PlacePiece, LinesState>(
     factory.createRules(),
     factory.createInitialState(seed),
-    initial: MenuState<PlacePiece>(),
+    initial: MenuState<Color, PlacePiece, LinesState>(),
     history: factory.createHistory(),
   );
   final log = TurnLog();
@@ -46,7 +46,7 @@ void playLines(
   while (true) {
     final state = engine.state;
     _draw(state, out);
-    if (engine.matchState is GameOverState<PlacePiece>) {
+    if (engine.matchState is GameOverState<Color, PlacePiece, LinesState>) {
       out.writeln('Final score: ${state.score}');
       return;
     }

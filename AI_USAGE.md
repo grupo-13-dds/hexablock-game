@@ -429,11 +429,26 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member corrected the decorator's purpose: time changes Fit's stars and never refuses a move.
 - **Lessons or limitations:** Claude gave the assignment's example class a behavior the assignment never describes. A class named in the assignment still needs its rule from the team.
 
+### 34. Match states that do the work, as GoF State (2026-11-05, César Sánchez)
+
+- **Task:** Make the match lifecycle a full State pattern: the engine passes each request to its state, and the state does the work and sets the next phase at runtime.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "The engine MUST be generic, it must not care about what type of game it is playing and it must depend on its compositions for behaviour, making it "know" what state it had before and which is need to have now is a complete destruction of this rule. I want to completely comply with State pattern as much as possible", then "In order to properly have a state complete lifecycle handling the state has to call for the changeState at runtime, changing it only at the end defeats the purpose of the lfecycle. Implement the second one and remember to log the mistake, how it was found and the resolution. The engine shoud also announce the state change on the setter".
+- **Result:**
+  - `IMatchState<TCell, TMove, TState>` handles `start`, `play`, `pause`, `resume`, `undo` and `redo`. `GameEngine` passes each request on together with what it needs: itself, the timer, the move wrapped in a `MoveCommand`, or the history. It no longer tracks a previous state, a refusal reason or an undo flag.
+  - `PlayingState` moves the match to `ResolvingState` before the rules run. `ResolvingState` runs the turn, announces its events while still resolving, then moves to playing, victory or game over. If the rules throw, it goes back to playing.
+  - `GameEngine.changeState(next, before:, after:)` is the only place that announces events. A change of phase announces the new event `MatchStateChanged`; setting the same phase announces no change. `MatchStarted`, `MatchWon` and the other specific events are kept.
+  - `MoveCommand` keeps its last `result` instead of calling back, and `CommandHistory.redo()` returns the command it ran.
+  - `GameEngine` now implements `IUndoable` instead of handing out its history, so undo through the capability follows the match rules and is announced.
+  - The README State section, the ISP example, the class diagram and PAT-12 were updated. The 278 domain tests and the 10 CLI tests pass. The first new test, listeners seeing `resolving` during a turn, failed before the change.
+- **Team changes:** The member chose the textbook form (the state calls `changeState` on the engine), the history passed like the rules, the setter announcing every change, the name `MatchStateChanged`, and keeping the specific events.
+- **Lessons or limitations:** While events are being announced, the engine still refuses a listener's requests without a new announcement, to stop endless chains. `ResolvingState`'s own refusals are therefore reached only when a match is set to resolving directly; they will matter once a turn can be asynchronous. `changeState` is public, so a UI holding the engine could also call it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-04 the only app code is the domain package, `packages/domain`, and all 8,917 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 10,480 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
@@ -472,6 +487,8 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 29 | A `HexAxis` doc comment claiming the type stands for the three axes, while its public constructor lets any step become an axis | The member asked why `HexAxis` can't be a plain `HexCoord` | Proposed: a private constructor or an enum; awaiting the member's decision |
 | 32 | A test-only wrapper that reads the fake clock directly instead of `MatchTimer`, so the engine tests no longer cover the timer's pause | gentle-ai's review of commit `450bd0c` (warning) | Pending the rebuilt decorator, which will read `ITimed` again |
 | 28–32 | Process slips caught before or at commit: a commit body line that commitlint parsed as a footer, the ODD task file written with literal `\n`, a test calling the method `FakeClock.now` as a getter, and unused imports left after removals | commitlint, the analyzer, and Claude reading back the file | Message reworded and amended, file repaired, call and imports fixed before committing |
+| 11, 20, 33 | A State pattern where states only returned the next phase and the engine ran the lifecycle (`beginTurn`, `endTurn`, a saved previous state), so `ResolvingState` was never observable; Claude then proposed a `Transition` result class and a hidden context interface for the states | The member asked whether the state was ever changed to resolving and whether the code complied with GoF State, and rejected both proposals | States do the work and call `GameEngine.changeState` at runtime; the setter announces `MatchStateChanged` (entry 34) |
+| 11 | `GameEngine.undoable` handed out the `CommandHistory` itself, so a UI could undo while paused or after a win, with no event | Claude found it while moving undo into the match states | The engine implements `IUndoable` and routes undo through its state (entry 34) |
 
 ### Team reflection
 

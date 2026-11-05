@@ -10,7 +10,7 @@ import 'state_memento.dart';
 /// Command pattern: the concrete command, shared by every variant. Memento
 /// pattern: it keeps the state before the move so [undo] can put it back. It
 /// reads and writes the live state through the functions the engine gives it,
-/// and hands every result (accepted or not) to [onResult].
+/// and keeps the result of its last run (accepted or not) in [result].
 final class MoveCommand<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -23,19 +23,20 @@ final class MoveCommand<
     required TMove move,
     required TState Function() readState,
     required void Function(TState state) writeState,
-    required void Function(TurnResult<TState> result) onResult,
   }) : _rules = rules,
        _move = move,
        _readState = readState,
-       _writeState = writeState,
-       _onResult = onResult;
+       _writeState = writeState;
 
   final IGameRules<TCell, TMove, TState> _rules;
   final TMove _move;
   final TState Function() _readState;
   final void Function(TState state) _writeState;
-  final void Function(TurnResult<TState> result) _onResult;
   StateMemento<TState>? _before;
+  TurnResult<TState>? _result;
+
+  /// The result of the last [execute], or null before the first one.
+  TurnResult<TState>? get result => _result;
 
   @override
   bool execute() {
@@ -46,7 +47,7 @@ final class MoveCommand<
       _before = memento;
       _writeState(result.state);
     }
-    _onResult(result);
+    _result = result;
     return result.accepted;
   }
 

@@ -54,7 +54,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
   final engine = GameEngine<Color, PlacePiece, LinesState>(
     rules,
     initial,
-    initial: const MenuState<PlacePiece>(),
+    initial: const MenuState<Color, PlacePiece, LinesState>(),
   )..subscribe(recorder);
   engine.start();
   return engine;
@@ -204,7 +204,10 @@ void main() {
 
       // Assert: score is the 2 cells placed.
       expect(accepted, isTrue);
-      expect(engine.matchState, isA<GameOverState<PlacePiece>>());
+      expect(
+        engine.matchState,
+        isA<GameOverState<Color, PlacePiece, LinesState>>(),
+      );
       expect(recorder.events.whereType<MatchLost>().single.score, 2);
     });
 
@@ -239,7 +242,7 @@ void main() {
           factory.createRules(),
           factory.createInitialState(7),
           history: factory.createHistory(),
-          initial: const MenuState<PlacePiece>(),
+          initial: const MenuState<Color, PlacePiece, LinesState>(),
         )..subscribe(recorder);
         engine.start();
         expect(engine.play(const PlacePiece(0, HexCoord(0, 0))), isTrue);

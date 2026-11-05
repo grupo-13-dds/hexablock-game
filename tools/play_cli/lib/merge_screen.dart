@@ -39,7 +39,7 @@ void playMerge(
   engine ??= GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
     factory.createRules(),
     factory.createInitialState(seed),
-    initial: MenuState<SlideMove>(),
+    initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     history: factory.createHistory(),
   );
   final log = TurnLog();
@@ -66,11 +66,11 @@ void playMerge(
       )
       ..writeln('Score: ${state.score}  Match: ${engine.matchState.name}');
     final match = engine.matchState;
-    if (match is VictoryState<SlideMove>) {
+    if (match is VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>) {
       out.writeln('You won! Final score: ${state.score}');
       return;
     }
-    final over = match is GameOverState<SlideMove>;
+    final over = match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>;
     if (over) {
       out.writeln(
         'Game over: no slide changes the board. "u" undoes, "q" quits.',

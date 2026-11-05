@@ -135,29 +135,31 @@ classDiagram
       +redo() bool
       +state TState
       +undoable IUndoable
+      +changeState(IMatchState next, before, after) void
     }
     class MatchTimer
   }
 
   namespace engine_states {
-    class IMatchState~TMove~ {
+    class IMatchState~TCell,TMove,TState~ {
       <<interface>>
       +name String
-      +refusalReason String
-      +allowsUndo bool
-      +start() IMatchState
-      +beginTurn() IMatchState
-      +endTurn(Outcome o) IMatchState
-      +pause() IMatchState
-      +resume() IMatchState
-      +afterUndo() IMatchState
+      +start(GameEngine e, MatchTimer t) bool
+      +play(GameEngine e, MoveCommand c, CommandHistory h) bool
+      +pause(GameEngine e, MatchTimer t) bool
+      +resume(GameEngine e, MatchTimer t) bool
+      +undo(GameEngine e, CommandHistory h) bool
+      +redo(GameEngine e, CommandHistory h) bool
     }
-    class MenuState~TMove~
-    class PlayingState~TMove~
-    class ResolvingState~TMove~
-    class PausedState~TMove~
-    class VictoryState~TMove~
-    class GameOverState~TMove~
+    class MenuState~TCell,TMove,TState~
+    class PlayingState~TCell,TMove,TState~
+    class ResolvingState~TCell,TMove,TState~ {
+      +resolve(GameEngine e, MoveCommand c, CommandHistory h) bool
+      +replay(GameEngine e, CommandHistory h) bool
+    }
+    class PausedState~TCell,TMove,TState~
+    class VictoryState~TCell,TMove,TState~
+    class GameOverState~TCell,TMove,TState~
   }
 
   namespace engine_commands {
@@ -171,6 +173,7 @@ classDiagram
     class CommandHistory {
       +maxDepth int
       +run(ICommand c) bool
+      +redo() ICommand
     }
   }
 
@@ -189,6 +192,9 @@ classDiagram
       +unsubscribe(IDomainEventListener l) void
     }
     class MatchStarted
+    class MatchStateChanged {
+      +state String
+    }
     class MoveRejected
     class StateRestored
     class MatchPaused
@@ -330,12 +336,14 @@ classDiagram
   IMatchState <|.. PausedState
   IMatchState <|.. VictoryState
   IMatchState <|.. GameOverState
-  GameEngine ..> IMatchState : asks for every transition
-  ResolvingState ..> Outcome : endTurn
+  GameEngine ..> IMatchState : passes every request
+  IMatchState ..> GameEngine : changeState
+  PlayingState ..> ResolvingState : enters, then resolve or replay
+  ResolvingState ..> Outcome : picks the next phase
 
   %% engine: Command and Memento
   ICommand <|.. MoveCommand
-  IUndoable <|.. CommandHistory
+  IUndoable <|.. GameEngine
   CommandHistory o-- "0..*" ICommand : done, undone
   MoveCommand *-- StateMemento : before
   MoveCommand --> IGameRules : rules
@@ -343,6 +351,7 @@ classDiagram
   %% engine: Observer
   IDomainEventListener ..> IDomainEvent : receives
   IDomainEvent <|.. MatchStarted
+  IDomainEvent <|.. MatchStateChanged
   IDomainEvent <|.. MoveRejected
   IDomainEvent <|.. StateRestored
   IDomainEvent <|.. MatchPaused
@@ -416,7 +425,7 @@ classDiagram
   note for IBoardBuilder "Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
-  note for IMatchState "State: the states only decide transitions; the engine names no concrete state"
+  note for IMatchState "State: each state does the work and sets the next one with changeState; the engine names no concrete state"
   note for MoveCommand "Command + Memento"
   note for GameRulesDecorator "Decorator"
   note for IGameRules "Strategy"

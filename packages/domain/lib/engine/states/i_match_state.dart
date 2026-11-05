@@ -1,39 +1,49 @@
-import '../outcome.dart';
+import '../../contracts/i_clonable.dart';
+import '../commands/command_history.dart';
+import '../commands/move_command.dart';
+import '../game_engine.dart';
+import '../i_game_state.dart';
+import '../match_timer.dart';
 
-/// One phase of a match, deciding which phase follows each action.
+/// One phase of a match, handling every request the match receives in it.
 ///
-/// State pattern: the state. A state only decides: it holds no reference to
-/// the engine and does no work. Each transition returns the state that
-/// follows; one the phase does not allow returns the same state (or null for
-/// [beginTurn]) and [refusalReason] says why. The engine does the work and
-/// stores whatever state it is given back.
-abstract interface class IMatchState<TMove extends Object> {
+/// State pattern: the state. The engine (the context) passes each request to
+/// its current state together with what the request needs: itself, the
+/// timer, the move wrapped as a command, the history. The state does the
+/// work: it runs the command, drives the timer or the history, and sets the
+/// next phase on the engine with [GameEngine.changeState] at the moment the
+/// phase changes, so a turn really passes through `resolving`. A phase that
+/// refuses a request announces why with a `MoveRejected` and stays as it is.
+///
+/// Every method returns whether the request took effect. A state knows no
+/// variant: it sees only the generic engine, commands and history.
+abstract interface class IMatchState<
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TState extends IGameState<TCell, TState>
+> {
   /// The name of the phase.
   String get name;
 
-  /// Why this phase refuses the actions it does not allow.
-  String get refusalReason;
+  /// Starts the match.
+  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer);
 
-  /// Whether a move can be taken back in this phase.
-  bool get allowsUndo;
+  /// Plays the move that [command] wraps, recording it in [history] if any.
+  bool play(
+    GameEngine<TCell, TMove, TState> engine,
+    MoveCommand<TCell, TMove, TState> command,
+    CommandHistory? history,
+  );
 
-  /// The state after the match starts.
-  IMatchState<TMove> start();
+  /// Pauses the match.
+  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer);
 
-  /// The state while a turn (a play or a redo) is resolved, or null when this
-  /// phase refuses the move.
-  IMatchState<TMove>? beginTurn();
+  /// Continues a paused match.
+  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer);
 
-  /// The state a resolving turn lands on, picked by its [outcome].
-  IMatchState<TMove> endTurn(Outcome outcome);
+  /// Takes the last move back.
+  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history);
 
-  /// The state after the match pauses.
-  IMatchState<TMove> pause();
-
-  /// The state after a paused match continues.
-  IMatchState<TMove> resume();
-
-  /// The state after a move was taken back. Only phases that [allowsUndo]
-  /// are asked; a match that was over is running again.
-  IMatchState<TMove> afterUndo();
+  /// Plays the last taken-back move again.
+  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history);
 }

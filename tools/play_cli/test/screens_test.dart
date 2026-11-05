@@ -39,7 +39,7 @@ GameEngine<Color, PlacePiece, LinesState> _linesEngine(
     tray: tray,
     random: SeededRandom(1),
   ),
-  initial: MenuState<PlacePiece>(),
+  initial: MenuState<Color, PlacePiece, LinesState>(),
 );
 
 /// A radius-1 Merge match on [tiles], won on a 4, spawning only 2s.
@@ -55,7 +55,7 @@ GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
       target: MergeTile(4),
     ),
     MergeState<MergeTile>(board: board, random: SeededRandom(1)),
-    initial: MenuState<SlideMove>(),
+    initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
   );
 }
 

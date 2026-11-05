@@ -64,10 +64,11 @@ void main() {
       expect(log, ['undo b', 'undo a']);
     });
 
-    test('should_execute_again_when_redone', () {
+    test('should_execute_again_and_return_the_command_when_redone', () {
       // Arrange
       final log = <String>[];
-      final history = CommandHistory()..run(_FakeCommand(log, 'a'));
+      final command = _FakeCommand(log, 'a');
+      final history = CommandHistory()..run(command);
       history.undo();
       log.clear();
 
@@ -75,7 +76,7 @@ void main() {
       final redone = history.redo();
 
       // Assert
-      expect(redone, isTrue);
+      expect(redone, same(command));
       expect(log, ['do a']);
       expect(history.canRedo, isFalse);
     });
@@ -120,7 +121,7 @@ void main() {
       final redone = history.redo();
 
       // Assert
-      expect(redone, isFalse);
+      expect(redone, same(command));
       expect(history.canRedo, isTrue);
     });
 
@@ -129,13 +130,13 @@ void main() {
       expect(() => CommandHistory(maxDepth: 0), throwsArgumentError);
     });
 
-    test('should_report_false_when_empty', () {
+    test('should_report_nothing_done_when_empty', () {
       // Arrange
       final history = CommandHistory();
 
       // Act / Assert
       expect(history.undo(), isFalse);
-      expect(history.redo(), isFalse);
+      expect(history.redo(), isNull);
     });
   });
 

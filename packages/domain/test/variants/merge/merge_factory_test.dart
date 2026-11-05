@@ -47,7 +47,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
   return _Engine(
     rules,
     stateOf(tiles, radius: 1, seed: 7),
-    initial: const MenuState<SlideMove>(),
+    initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     history: CommandHistory(maxDepth: 1),
   )..start();
 }
@@ -62,7 +62,7 @@ _Engine _engineWith(
   return _Engine(
     factory.createRules(),
     state,
-    initial: const MenuState<SlideMove>(),
+    initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     history: factory.createHistory(),
   )..start();
 }
@@ -229,7 +229,10 @@ void main() {
       expect(afterFifth.board[const HexCoord(1, 0)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 1)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 0)], MergeTile(2));
-      expect(engine.matchState, isA<VictoryState<SlideMove>>());
+      expect(
+        engine.matchState,
+        isA<VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
+      );
       expect(recorder.events.last, isA<MatchWon>());
     });
 
@@ -268,7 +271,7 @@ void main() {
       expect(played, isFalse);
       expect(numbersOn(engine.state.board), {const HexCoord(1, 0): 2});
       expect(engine.state.score, 0);
-      expect(recorder.events.single, isA<MoveRejected>());
+      expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
       expect(engine.matchState.name, 'playing');
     });
 
@@ -345,7 +348,10 @@ void main() {
       // Assert: the 8 sits at the edge (1,0) and scores 8
       expect(engine.state.board[const HexCoord(1, 0)], MergeTile(8));
       expect(engine.state.score, 8);
-      expect(engine.matchState, isA<VictoryState<SlideMove>>());
+      expect(
+        engine.matchState,
+        isA<VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
+      );
       expect(recorder.events.whereType<MatchWon>().single.score, 8);
     });
 
@@ -373,7 +379,10 @@ void main() {
       expect(engine.state.board.cellCount, 7);
       expect(engine.state.board[const HexCoord(-1, 0)], MergeTile(2));
       expect(engine.state.board[HexCoord.origin], MergeTile(8));
-      expect(engine.matchState, isA<GameOverState<SlideMove>>());
+      expect(
+        engine.matchState,
+        isA<GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
+      );
       expect(recorder.events.last, isA<MatchLost>());
     });
   });

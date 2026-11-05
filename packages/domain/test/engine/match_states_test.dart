@@ -1,6 +1,10 @@
 import 'dart:io';
 
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/decorators/game_rules_decorator.dart';
+import 'package:domain/engine/events/match_state_changed.dart';
+import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
@@ -8,111 +12,334 @@ import 'package:domain/engine/states/paused_state.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
+import 'package:domain/engine/turn_result.dart';
 import 'package:test/test.dart';
+
+import 'fake_game.dart';
+
+typedef _State = IMatchState<FakeCell, int, FakeState>;
+
+/// An engine whose match starts in [state], with a listener attached.
+(GameEngine<FakeCell, int, FakeState>, RecordingListener) _engineIn(
+  _State state, {
+  CommandHistory? history,
+}) {
+  final engine = GameEngine<FakeCell, int, FakeState>(
+    FakeRules(),
+    FakeState(),
+    initial: state,
+    history: history,
+  );
+  final listener = RecordingListener();
+  engine.subscribe(listener);
+  return (engine, listener);
+}
+
+/// Sends every request the match can receive, in order.
+void _requestEverything(GameEngine<FakeCell, int, FakeState> engine) {
+  engine
+    ..start()
+    ..play(1)
+    ..pause()
+    ..resume()
+    ..undo()
+    ..redo();
+}
+
+List<String> _reasons(RecordingListener listener) => [
+  for (final event in listener.events.whereType<MoveRejected>()) event.reason,
+];
 
 void main() {
   group('MenuState', () {
-    const IMatchState<int> state = MenuState<int>();
-
     test('should_start_playing_when_started', () {
-      expect(state.start(), isA<PlayingState<int>>());
+      // Arrange
+      final (engine, listener) = _engineIn(
+        MenuState<FakeCell, int, FakeState>(),
+      );
+
+      // Act
+      engine.start();
+
+      // Assert
+      expect(engine.matchState, isA<PlayingState<FakeCell, int, FakeState>>());
+      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
     });
 
     test('should_refuse_everything_else_when_not_started', () {
-      expect(state.beginTurn(), isNull);
-      expect(state.pause(), same(state));
-      expect(state.resume(), same(state));
-      expect(state.allowsUndo, isFalse);
-      expect(state.refusalReason, 'the match has not started');
+      // Arrange
+      final (engine, listener) = _engineIn(
+        MenuState<FakeCell, int, FakeState>(),
+      );
+
+      // Act
+      engine
+        ..play(1)
+        ..pause()
+        ..resume()
+        ..undo()
+        ..redo();
+
+      // Assert
+      expect(_reasons(listener), List.filled(5, 'the match has not started'));
+      expect(engine.matchState.name, 'menu');
     });
   });
 
   group('PlayingState', () {
-    const IMatchState<int> state = PlayingState<int>();
+    test('should_pass_through_resolving_when_a_move_is_played', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+      );
 
-    test('should_resolve_a_turn_when_a_move_begins', () {
-      expect(state.beginTurn(), isA<ResolvingState<int>>());
+      // Act
+      engine.play(1);
+
+      // Assert
+      final phases = [
+        for (final event in listener.events.whereType<MatchStateChanged>())
+          event.state,
+      ];
+      expect(phases, ['resolving', 'playing']);
+      expect(engine.state.counter, 1);
     });
 
     test('should_pause_when_paused', () {
-      expect(state.pause(), isA<PausedState<int>>());
+      // Arrange
+      final (engine, _) = _engineIn(PlayingState<FakeCell, int, FakeState>());
+
+      // Act
+      engine.pause();
+
+      // Assert
+      expect(engine.matchState, isA<PausedState<FakeCell, int, FakeState>>());
     });
 
     test('should_refuse_start_and_resume_when_already_running', () {
-      expect(state.start(), same(state));
-      expect(state.resume(), same(state));
-      expect(state.refusalReason, 'the match is already running');
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+      );
+
+      // Act
+      engine
+        ..start()
+        ..resume();
+
+      // Assert
+      expect(
+        _reasons(listener),
+        List.filled(2, 'the match is already running'),
+      );
+      expect(listener.names, isNot(contains('MatchStateChanged')));
     });
 
-    test('should_allow_undo_and_keep_playing_when_a_move_is_undone', () {
-      expect(state.allowsUndo, isTrue);
-      expect(state.afterUndo(), isA<PlayingState<int>>());
+    test('should_keep_playing_without_a_change_when_a_move_is_undone', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+      engine.play(2);
+      listener.events.clear();
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(listener.names, ['StateRestored']);
+      expect(engine.matchState.name, 'playing');
+    });
+
+    test('should_refuse_undo_and_redo_when_there_is_no_history', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+      );
+
+      // Act
+      engine
+        ..undo()
+        ..redo();
+
+      // Assert
+      expect(_reasons(listener), [
+        'there is nothing to undo',
+        'there is nothing to redo',
+      ]);
     });
   });
 
   group('ResolvingState', () {
-    const IMatchState<int> state = ResolvingState<int>();
+    test('should_refuse_every_request_when_a_turn_is_being_resolved', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        ResolvingState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
 
-    test('should_land_by_outcome_when_the_turn_ends', () {
-      expect(state.endTurn(Outcome.playing), isA<PlayingState<int>>());
-      expect(state.endTurn(Outcome.won), isA<VictoryState<int>>());
-      expect(state.endTurn(Outcome.lost), isA<GameOverState<int>>());
+      // Act
+      _requestEverything(engine);
+
+      // Assert
+      expect(_reasons(listener), List.filled(6, 'a turn is being resolved'));
+      expect(engine.state.counter, 0);
+      expect(engine.matchState.name, 'resolving');
     });
 
-    test('should_refuse_everything_when_a_turn_is_being_resolved', () {
-      expect(state.beginTurn(), isNull);
-      expect(state.start(), same(state));
-      expect(state.pause(), same(state));
-      expect(state.resume(), same(state));
-      expect(state.allowsUndo, isFalse);
-      expect(state.refusalReason, 'a turn is being resolved');
+    test('should_go_back_to_playing_when_the_rules_throw', () {
+      // Arrange
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        _ThrowingRules(),
+        FakeState(),
+        initial: PlayingState<FakeCell, int, FakeState>(),
+      );
+      final listener = RecordingListener();
+      engine.subscribe(listener);
+
+      // Act
+      void play() => engine.play(1);
+
+      // Assert
+      expect(play, throwsStateError);
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchStateChanged', 'MatchStateChanged']);
     });
   });
 
   group('PausedState', () {
-    const IMatchState<int> state = PausedState<int>();
-
     test('should_play_again_when_resumed', () {
-      expect(state.resume(), isA<PlayingState<int>>());
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PausedState<FakeCell, int, FakeState>(),
+      );
+
+      // Act
+      engine.resume();
+
+      // Assert
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchStateChanged', 'MatchResumed']);
     });
 
     test('should_refuse_the_rest_when_paused', () {
-      expect(state.beginTurn(), isNull);
-      expect(state.pause(), same(state));
-      expect(state.start(), same(state));
-      expect(state.allowsUndo, isFalse);
-      expect(state.refusalReason, 'the match is paused');
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PausedState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+
+      // Act
+      engine
+        ..start()
+        ..play(1)
+        ..pause()
+        ..undo()
+        ..redo();
+
+      // Assert
+      expect(_reasons(listener), List.filled(5, 'the match is paused'));
+      expect(engine.matchState.name, 'paused');
     });
   });
 
   group('VictoryState', () {
-    const IMatchState<int> state = VictoryState<int>();
-
     test('should_refuse_everything_when_the_match_is_won', () {
-      expect(state.beginTurn(), isNull);
-      expect(state.start(), same(state));
-      expect(state.pause(), same(state));
-      expect(state.resume(), same(state));
-      expect(state.allowsUndo, isFalse);
-      expect(state.refusalReason, 'the match is over');
+      // Arrange
+      final (engine, listener) = _engineIn(
+        VictoryState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+
+      // Act
+      _requestEverything(engine);
+
+      // Assert
+      expect(_reasons(listener), List.filled(6, 'the match is over'));
+      expect(engine.matchState.name, 'victory');
     });
   });
 
   group('GameOverState', () {
-    const IMatchState<int> state = GameOverState<int>();
+    test('should_play_again_when_the_losing_move_is_undone', () {
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+      engine.play(-5);
+      listener.events.clear();
 
-    test('should_allow_undo_and_play_again_when_a_move_is_undone', () {
-      expect(state.allowsUndo, isTrue);
-      expect(state.afterUndo(), isA<PlayingState<int>>());
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchStateChanged', 'StateRestored']);
     });
 
     test('should_refuse_the_rest_when_the_match_is_lost', () {
-      expect(state.beginTurn(), isNull);
-      expect(state.start(), same(state));
-      expect(state.pause(), same(state));
-      expect(state.resume(), same(state));
-      expect(state.refusalReason, 'the match is over');
+      // Arrange
+      final (engine, listener) = _engineIn(
+        GameOverState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+
+      // Act
+      engine
+        ..start()
+        ..play(1)
+        ..pause()
+        ..resume()
+        ..redo();
+
+      // Assert
+      expect(_reasons(listener), List.filled(5, 'the match is over'));
+      expect(engine.matchState.name, 'game over');
     });
+  });
+
+  group('GameEngine.changeState', () {
+    test(
+      'should_announce_only_the_given_events_when_the_phase_is_the_same',
+      () {
+        // Arrange
+        final playing = PlayingState<FakeCell, int, FakeState>();
+        final (engine, listener) = _engineIn(playing);
+
+        // Act
+        engine.changeState(playing, before: const [FakeEvent(1)]);
+
+        // Assert
+        expect(listener.names, ['FakeEvent']);
+      },
+    );
+
+    test(
+      'should_announce_before_then_the_change_then_after_when_it_changes',
+      () {
+        // Arrange
+        final (engine, listener) = _engineIn(
+          PlayingState<FakeCell, int, FakeState>(),
+        );
+        final heard = <String>[];
+        listener.onEachEvent = (_) => heard.add(engine.matchState.name);
+
+        // Act
+        engine.changeState(
+          PausedState<FakeCell, int, FakeState>(),
+          before: const [FakeEvent(1)],
+          after: const [FakeEvent(2)],
+        );
+
+        // Assert
+        expect(listener.names, ['FakeEvent', 'MatchStateChanged', 'FakeEvent']);
+        expect(heard, ['playing', 'paused', 'paused']);
+      },
+    );
   });
 
   test('should_name_no_concrete_state_when_the_engine_source_is_read', () {
@@ -132,4 +359,14 @@ void main() {
     // Assert
     expect(named, isEmpty);
   });
+}
+
+/// Rules that fail on every move, to drive the engine through a crash.
+final class _ThrowingRules
+    extends GameRulesDecorator<FakeCell, int, FakeState> {
+  _ThrowingRules() : super(FakeRules());
+
+  @override
+  TurnResult<FakeState> takeTurn(FakeState state, int move) =>
+      throw StateError('the rules failed');
 }

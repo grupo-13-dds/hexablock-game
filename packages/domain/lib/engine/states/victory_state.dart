@@ -1,37 +1,58 @@
-import '../outcome.dart';
+import '../../contracts/i_clonable.dart';
+import '../commands/command_history.dart';
+import '../commands/move_command.dart';
+import '../events/move_rejected.dart';
+import '../game_engine.dart';
+import '../i_game_state.dart';
+import '../match_timer.dart';
 import 'i_match_state.dart';
 
-/// The match was won; nothing more can be done.
+/// The match was won; every request is refused.
 ///
-/// State pattern: a concrete state that refuses every action.
-final class VictoryState<TMove extends Object> implements IMatchState<TMove> {
+/// State pattern: a concrete state, final for the match.
+final class VictoryState<
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TState extends IGameState<TCell, TState>
+>
+    implements IMatchState<TCell, TMove, TState> {
   /// Creates the state.
   const VictoryState();
+
+  static const String _reason = 'the match is over';
 
   @override
   String get name => 'victory';
 
   @override
-  String get refusalReason => 'the match is over';
+  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine);
 
   @override
-  bool get allowsUndo => false;
+  bool play(
+    GameEngine<TCell, TMove, TState> engine,
+    MoveCommand<TCell, TMove, TState> command,
+    CommandHistory? history,
+  ) => _refuse(engine);
 
   @override
-  IMatchState<TMove> start() => this;
+  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine);
 
   @override
-  IMatchState<TMove>? beginTurn() => null;
+  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine);
 
   @override
-  IMatchState<TMove> endTurn(Outcome outcome) => this;
+  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
+      _refuse(engine);
 
   @override
-  IMatchState<TMove> pause() => this;
+  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
+      _refuse(engine);
 
-  @override
-  IMatchState<TMove> resume() => this;
-
-  @override
-  IMatchState<TMove> afterUndo() => this;
+  bool _refuse(GameEngine<TCell, TMove, TState> engine) {
+    engine.changeState(this, before: const [MoveRejected(_reason)]);
+    return false;
+  }
 }

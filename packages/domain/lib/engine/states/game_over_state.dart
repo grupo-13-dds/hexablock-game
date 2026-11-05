@@ -1,39 +1,69 @@
-import '../outcome.dart';
+import '../../contracts/i_clonable.dart';
+import '../commands/command_history.dart';
+import '../commands/move_command.dart';
+import '../events/move_rejected.dart';
+import '../events/state_restored.dart';
+import '../game_engine.dart';
+import '../i_game_state.dart';
+import '../match_timer.dart';
 import 'i_match_state.dart';
 import 'playing_state.dart';
 
-/// The match was lost; only an undo can bring it back.
+/// The match was lost. Only undo is allowed, which makes it playable again.
 ///
-/// State pattern: a concrete state. [allowsUndo] is true and [afterUndo]
-/// returns to `PlayingState`.
-final class GameOverState<TMove extends Object> implements IMatchState<TMove> {
+/// State pattern: a concrete state.
+final class GameOverState<
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TState extends IGameState<TCell, TState>
+>
+    implements IMatchState<TCell, TMove, TState> {
   /// Creates the state.
   const GameOverState();
+
+  static const String _reason = 'the match is over';
 
   @override
   String get name => 'game over';
 
   @override
-  String get refusalReason => 'the match is over';
+  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine, _reason);
 
   @override
-  bool get allowsUndo => true;
+  bool play(
+    GameEngine<TCell, TMove, TState> engine,
+    MoveCommand<TCell, TMove, TState> command,
+    CommandHistory? history,
+  ) => _refuse(engine, _reason);
 
   @override
-  IMatchState<TMove> start() => this;
+  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine, _reason);
 
   @override
-  IMatchState<TMove>? beginTurn() => null;
+  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
+      _refuse(engine, _reason);
+
+  /// Takes the losing move back and moves to playing.
+  @override
+  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) {
+    if (!(history?.undo() ?? false)) {
+      return _refuse(engine, 'there is nothing to undo');
+    }
+    engine.changeState(
+      PlayingState<TCell, TMove, TState>(),
+      after: const [StateRestored(wasUndo: true)],
+    );
+    return true;
+  }
 
   @override
-  IMatchState<TMove> endTurn(Outcome outcome) => this;
+  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
+      _refuse(engine, _reason);
 
-  @override
-  IMatchState<TMove> pause() => this;
-
-  @override
-  IMatchState<TMove> resume() => this;
-
-  @override
-  IMatchState<TMove> afterUndo() => PlayingState<TMove>();
+  bool _refuse(GameEngine<TCell, TMove, TState> engine, String reason) {
+    engine.changeState(this, before: [MoveRejected(reason)]);
+    return false;
+  }
 }
