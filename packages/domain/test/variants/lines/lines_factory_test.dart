@@ -217,4 +217,36 @@ void main() {
       expect(engine.state.score, 2);
     });
   });
+
+  group('Hexa Lines undo (assignment §1.5: no undo)', () {
+    test(
+      'should_refuse_undo_and_keep_the_state_when_a_lines_match_is_played',
+      () {
+        // Arrange: a match assembled only from the factory's products, the same
+        // path every variant takes; Lines' factory produces no history.
+        const factory = LinesFactory();
+        final recorder = _Recorder();
+        final engine = GameEngine<Color, PlacePiece, LinesState>(
+          factory.createRules(),
+          factory.createInitialState(7),
+          history: factory.createHistory(),
+          initial: const MenuState<PlacePiece>(),
+        )..subscribe(recorder);
+        engine.start();
+        expect(engine.play(const PlacePiece(0, HexCoord(0, 0))), isTrue);
+        final before = engine.state;
+        recorder.events.clear();
+
+        // Act
+        final undone = engine.undo();
+
+        // Assert: no IUndoable, nothing undone, one rejection, state unchanged.
+        expect(engine.undoable, isNull);
+        expect(undone, isFalse);
+        expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
+        expect(engine.state.score, before.score);
+        expect(engine.state.board.cellCount, before.board.cellCount);
+      },
+    );
+  });
 }

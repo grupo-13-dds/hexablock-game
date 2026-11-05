@@ -265,6 +265,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - a speculative cache.
 
   Each had a plausible justification, but none did work the simpler design couldn't do. The configuration classes also put game rules (points, tray size, target) in the wrong objects. The fix was the member's rule: a class must earn its place through the code that uses it.
+- **Note (2026-11-04):** The member asked to "Make sure that the Undoable clause is still applied uniformally". Claude checked it. Undo reaches every variant through the same path: the factory's `createHistory()`, the engine's `CommandHistory` and `IUndoable`, and the match states' `allowsUndo`. Merge's one-move undo was already tested. Lines had no engine-level test of its refusal, so Claude added one and confirmed it fails if Lines is wrongly given a history.
 
 ### 22. Design baseline deleted (2026-11-04, César Sánchez)
 
