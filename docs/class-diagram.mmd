@@ -135,7 +135,6 @@ classDiagram
       +redo() bool
       +state TState
       +undoable IUndoable
-      +changeState(IMatchState next, before, after) void
     }
     class MatchTimer
   }
@@ -144,20 +143,24 @@ classDiagram
     class IMatchState~TCell,TMove,TState~ {
       <<interface>>
       +name String
-      +start(GameEngine e, MatchTimer t) bool
-      +play(GameEngine e, MoveCommand c, CommandHistory h) bool
-      +pause(GameEngine e, MatchTimer t) bool
-      +resume(GameEngine e, MatchTimer t) bool
-      +undo(GameEngine e, CommandHistory h) bool
-      +redo(GameEngine e, CommandHistory h) bool
+      +start(IStateTransition t, MatchTimer t) bool
+      +play(IStateTransition t, MoveCommand c, CommandHistory h) bool
+      +pause(IStateTransition t, MatchTimer t) bool
+      +resume(IStateTransition t, MatchTimer t) bool
+      +undo(IStateTransition t, CommandHistory h) bool
+      +redo(IStateTransition t, CommandHistory h) bool
       +canUndo(CommandHistory h) bool
       +canRedo(CommandHistory h) bool
+    }
+    class IStateTransition~TCell,TMove,TState~ {
+      <<interface>>
+      +changeState(IMatchState next, before, after) void
     }
     class MenuState~TCell,TMove,TState~
     class PlayingState~TCell,TMove,TState~
     class ResolvingState~TCell,TMove,TState~ {
-      +resolve(GameEngine e, MoveCommand c, CommandHistory h) bool
-      +replay(GameEngine e, CommandHistory h) bool
+      +resolve(IStateTransition t, MoveCommand c, CommandHistory h) bool
+      +replay(IStateTransition t, CommandHistory h) bool
     }
     class PausedState~TCell,TMove,TState~
     class VictoryState~TCell,TMove,TState~
@@ -339,7 +342,8 @@ classDiagram
   IMatchState <|.. VictoryState
   IMatchState <|.. GameOverState
   GameEngine ..> IMatchState : passes every request
-  IMatchState ..> GameEngine : changeState
+  IMatchState ..> IStateTransition : changeState
+  GameEngine ..> IStateTransition : implements privately, gives to states
   PlayingState ..> ResolvingState : enters, then resolve or replay
   ResolvingState ..> Outcome : picks the next phase
 
@@ -427,7 +431,7 @@ classDiagram
   note for IBoardBuilder "Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
-  note for IMatchState "State: each state does the work and sets the next one with changeState; the engine names no concrete state"
+  note for IMatchState "State: each state does the work and sets the next one through IStateTransition.changeState; the engine names no concrete state"
   note for MoveCommand "Command + Memento"
   note for GameRulesDecorator "Decorator"
   note for IGameRules "Strategy"

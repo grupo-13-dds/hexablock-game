@@ -320,19 +320,19 @@ abstract interface class ICommand {
 
 ### State
 
-The match lifecycle is a set of states, and `GameEngine` is their context. The engine passes every request to the current state, together with the parts the request needs: itself, the timer, the move wrapped in a `MoveCommand` around the rules, or the history. The state does the work and sets the next phase with `engine.changeState(...)` at the moment the phase changes. A move therefore really passes through `ResolvingState`, and its events are announced while the match is still resolving.
+The match lifecycle is a set of states, and `GameEngine` is their context. The engine passes every request to the current state, together with the parts the request needs: an [`IStateTransition`](packages/domain/lib/engine/states/i_state_transition.dart), the timer, the move wrapped in a `MoveCommand` around the rules, or the history. The state does the work and sets the next phase with `transition.changeState(...)` at the moment the phase changes. The engine implements `IStateTransition` in a private object it gives only to its states, the role C++'s `friend` plays in the GoF example, so `GameEngine` has no public way to change the phase. A move therefore really passes through `ResolvingState`, and its events are announced while the match is still resolving.
 
 ```dart
 // GameEngine: only passes the request on.
 bool play(TMove move) => _request(
-  () => _matchState.play(this, MoveCommand(rules: _rules, move: move, ...), _history),
+  () => _matchState.play(_transition, MoveCommand(rules: _rules, move: move, ...), _history),
 );
 
 // PlayingState: enters resolving, which runs the turn.
-bool play(engine, command, history) {
+bool play(transition, command, history) {
   final resolving = ResolvingState<TCell, TMove, TState>();
-  engine.changeState(resolving);
-  return resolving.resolve(engine, command, history);
+  transition.changeState(resolving);
+  return resolving.resolve(transition, command, history);
 }
 ```
 

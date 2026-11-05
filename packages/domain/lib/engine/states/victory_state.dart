@@ -2,10 +2,10 @@ import '../../contracts/i_clonable.dart';
 import '../commands/command_history.dart';
 import '../commands/move_command.dart';
 import '../events/move_rejected.dart';
-import '../game_engine.dart';
 import '../i_game_state.dart';
 import '../match_timer.dart';
 import 'i_match_state.dart';
+import 'i_state_transition.dart';
 
 /// The match was won; every request is refused.
 ///
@@ -25,31 +25,41 @@ final class VictoryState<
   String get name => 'victory';
 
   @override
-  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool start(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
   bool play(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory? history,
-  ) => _refuse(engine);
+  ) => _refuse(transition);
 
   @override
-  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool pause(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
-  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool resume(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
-  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
-      _refuse(engine);
+  bool undo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) => _refuse(transition);
 
   @override
-  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
-      _refuse(engine);
+  bool redo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) => _refuse(transition);
 
   @override
   bool canUndo(CommandHistory? history) => false;
@@ -57,8 +67,8 @@ final class VictoryState<
   @override
   bool canRedo(CommandHistory? history) => false;
 
-  bool _refuse(GameEngine<TCell, TMove, TState> engine) {
-    engine.changeState(this, before: const [MoveRejected(_reason)]);
+  bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
+    transition.changeState(this, before: const [MoveRejected(_reason)]);
     return false;
   }
 }

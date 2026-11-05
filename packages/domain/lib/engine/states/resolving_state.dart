@@ -5,13 +5,13 @@ import '../events/match_lost.dart';
 import '../events/match_won.dart';
 import '../events/move_rejected.dart';
 import '../events/state_restored.dart';
-import '../game_engine.dart';
 import '../i_game_state.dart';
 import '../match_timer.dart';
 import '../outcome.dart';
 import '../turn_result.dart';
 import 'game_over_state.dart';
 import 'i_match_state.dart';
+import 'i_state_transition.dart';
 import 'playing_state.dart';
 import 'victory_state.dart';
 
@@ -40,7 +40,7 @@ final class ResolvingState<
 
   /// Runs [command], recording it in [history] if any, and lands the turn.
   bool resolve(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory? history,
   ) {
@@ -51,14 +51,17 @@ final class ResolvingState<
         command.execute();
       }
     } catch (_) {
-      engine.changeState(PlayingState<TCell, TMove, TState>());
+      transition.changeState(PlayingState<TCell, TMove, TState>());
       rethrow;
     }
-    return _land(engine, command.result!, restored: false);
+    return _land(transition, command.result!, restored: false);
   }
 
   /// Runs the last taken-back command of [history] again and lands the turn.
-  bool replay(GameEngine<TCell, TMove, TState> engine, CommandHistory history) {
+  bool replay(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory history,
+  ) {
     final MoveCommand<TCell, TMove, TState> command;
     try {
       final redone = history.redo();
@@ -67,39 +70,49 @@ final class ResolvingState<
       }
       command = redone;
     } catch (_) {
-      engine.changeState(PlayingState<TCell, TMove, TState>());
+      transition.changeState(PlayingState<TCell, TMove, TState>());
       rethrow;
     }
     final result = command.result!;
-    return _land(engine, result, restored: result.accepted);
+    return _land(transition, result, restored: result.accepted);
   }
 
   @override
-  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool start(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
   bool play(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory? history,
-  ) => _refuse(engine);
+  ) => _refuse(transition);
 
   @override
-  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool pause(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
-  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine);
+  bool resume(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition);
 
   @override
-  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
-      _refuse(engine);
+  bool undo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) => _refuse(transition);
 
   @override
-  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
-      _refuse(engine);
+  bool redo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) => _refuse(transition);
 
   @override
   bool canUndo(CommandHistory? history) => false;
@@ -110,13 +123,13 @@ final class ResolvingState<
   /// Announces the turn while still resolving, then moves to the phase its
   /// outcome calls for and announces how the match ended, if it did.
   bool _land(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     TurnResult<TState> result, {
     required bool restored,
   }) {
     final rejection = result.rejection;
-    final score = engine.state.score;
-    engine.changeState(
+    final score = result.state.score;
+    transition.changeState(
       switch (result.outcome) {
         Outcome.playing => PlayingState<TCell, TMove, TState>(),
         Outcome.won => VictoryState<TCell, TMove, TState>(),
@@ -135,8 +148,8 @@ final class ResolvingState<
     return result.accepted;
   }
 
-  bool _refuse(GameEngine<TCell, TMove, TState> engine) {
-    engine.changeState(this, before: const [MoveRejected(_reason)]);
+  bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
+    transition.changeState(this, before: const [MoveRejected(_reason)]);
     return false;
   }
 }

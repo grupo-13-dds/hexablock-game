@@ -302,46 +302,6 @@ void main() {
     });
   });
 
-  group('GameEngine.changeState', () {
-    test(
-      'should_announce_only_the_given_events_when_the_phase_is_the_same',
-      () {
-        // Arrange
-        final playing = PlayingState<FakeCell, int, FakeState>();
-        final (engine, listener) = _engineIn(playing);
-
-        // Act
-        engine.changeState(playing, before: const [FakeEvent(1)]);
-
-        // Assert
-        expect(listener.names, ['FakeEvent']);
-      },
-    );
-
-    test(
-      'should_announce_before_then_the_change_then_after_when_it_changes',
-      () {
-        // Arrange
-        final (engine, listener) = _engineIn(
-          PlayingState<FakeCell, int, FakeState>(),
-        );
-        final heard = <String>[];
-        listener.onEachEvent = (_) => heard.add(engine.matchState.name);
-
-        // Act
-        engine.changeState(
-          PausedState<FakeCell, int, FakeState>(),
-          before: const [FakeEvent(1)],
-          after: const [FakeEvent(2)],
-        );
-
-        // Assert
-        expect(listener.names, ['FakeEvent', 'MatchStateChanged', 'FakeEvent']);
-        expect(heard, ['playing', 'paused', 'paused']);
-      },
-    );
-  });
-
   group('Undo availability', () {
     test('should_offer_undo_only_when_the_phase_would_allow_it', () {
       // Arrange: a played move and a taken-back one in every phase.
@@ -389,27 +349,88 @@ void main() {
     });
   });
 
-  group('GameEngine.changeState while announcing', () {
-    test('should_ignore_a_change_when_a_listener_asks_for_it_mid_turn', () {
+  group('Undo availability matches the result', () {
+    for (final phase in <_State>[
+      MenuState<FakeCell, int, FakeState>(),
+      PlayingState<FakeCell, int, FakeState>(),
+      ResolvingState<FakeCell, int, FakeState>(),
+      PausedState<FakeCell, int, FakeState>(),
+      VictoryState<FakeCell, int, FakeState>(),
+      GameOverState<FakeCell, int, FakeState>(),
+    ]) {
+      test('should_undo_and_redo_exactly_as_offered_when_${phase.name}', () {
+        // Arrange: a played move and a taken-back one, then the phase.
+        final history = CommandHistory();
+        final setup =
+            GameEngine<FakeCell, int, FakeState>(
+                FakeRules(),
+                FakeState(),
+                initial: PlayingState<FakeCell, int, FakeState>(),
+                history: history,
+              )
+              ..play(1)
+              ..play(1)
+              ..undo();
+        GameEngine<FakeCell, int, FakeState> engineIn() =>
+            GameEngine<FakeCell, int, FakeState>(
+              FakeRules(),
+              setup.state,
+              initial: phase,
+              history: history,
+            );
+        final forUndo = engineIn();
+        final offeredUndo = forUndo.canUndo;
+        final forRedo = engineIn();
+        final offeredRedo = forRedo.canRedo;
+
+        // Act
+        final undone = forUndo.undo();
+        if (undone) history.redo();
+        final redone = forRedo.redo();
+
+        // Assert
+        expect(undone, offeredUndo);
+        expect(redone, offeredRedo);
+      });
+    }
+  });
+
+  group('IStateTransition', () {
+    test('should_announce_the_turn_then_the_change_then_the_end_when_won', () {
       // Arrange
       final (engine, listener) = _engineIn(
         PlayingState<FakeCell, int, FakeState>(),
       );
-      listener.onEachEvent = (event) {
-        if (event is FakeEvent) {
-          engine.changeState(PausedState<FakeCell, int, FakeState>());
-        }
-      };
+      engine.play(8);
+      listener.events.clear();
+      final heard = <String>[];
+      listener.onEachEvent = (_) => heard.add(engine.matchState.name);
 
       // Act
-      engine.play(1);
+      engine.play(2);
+
+      // Assert: the turn's event is heard while resolving, the rest after.
+      expect(listener.names, [
+        'MatchStateChanged',
+        'FakeEvent',
+        'MatchStateChanged',
+        'MatchWon',
+      ]);
+      expect(heard, ['resolving', 'resolving', 'victory', 'victory']);
+    });
+
+    test('should_keep_changing_the_phase_out_of_the_public_api', () {
+      // Arrange
+      final dynamic engine = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+      ).$1;
+
+      // Act
+      void change() =>
+          engine.changeState(VictoryState<FakeCell, int, FakeState>());
 
       // Assert
-      final phases = [
-        for (final event in listener.events.whereType<MatchStateChanged>())
-          event.state,
-      ];
-      expect(phases, ['resolving', 'playing']);
+      expect(change, throwsNoSuchMethodError);
       expect(engine.matchState.name, 'playing');
     });
   });

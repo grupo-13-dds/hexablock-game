@@ -3,10 +3,10 @@ import '../commands/command_history.dart';
 import '../commands/move_command.dart';
 import '../events/move_rejected.dart';
 import '../events/state_restored.dart';
-import '../game_engine.dart';
 import '../i_game_state.dart';
 import '../match_timer.dart';
 import 'i_match_state.dart';
+import 'i_state_transition.dart';
 import 'playing_state.dart';
 
 /// The match was lost. Only undo is allowed, which makes it playable again.
@@ -27,31 +27,40 @@ final class GameOverState<
   String get name => 'game over';
 
   @override
-  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine, _reason);
+  bool start(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition, _reason);
 
   @override
   bool play(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory? history,
-  ) => _refuse(engine, _reason);
+  ) => _refuse(transition, _reason);
 
   @override
-  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine, _reason);
+  bool pause(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition, _reason);
 
   @override
-  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine, _reason);
+  bool resume(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition, _reason);
 
   /// Takes the losing move back and moves to playing.
   @override
-  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) {
+  bool undo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) {
     if (!(history?.undo() ?? false)) {
-      return _refuse(engine, 'there is nothing to undo');
+      return _refuse(transition, 'there is nothing to undo');
     }
-    engine.changeState(
+    transition.changeState(
       PlayingState<TCell, TMove, TState>(),
       after: const [StateRestored(wasUndo: true)],
     );
@@ -59,8 +68,10 @@ final class GameOverState<
   }
 
   @override
-  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) =>
-      _refuse(engine, _reason);
+  bool redo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) => _refuse(transition, _reason);
 
   @override
   bool canUndo(CommandHistory? history) => history?.canUndo ?? false;
@@ -68,8 +79,11 @@ final class GameOverState<
   @override
   bool canRedo(CommandHistory? history) => false;
 
-  bool _refuse(GameEngine<TCell, TMove, TState> engine, String reason) {
-    engine.changeState(this, before: [MoveRejected(reason)]);
+  bool _refuse(
+    IStateTransition<TCell, TMove, TState> transition,
+    String reason,
+  ) {
+    transition.changeState(this, before: [MoveRejected(reason)]);
     return false;
   }
 }

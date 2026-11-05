@@ -441,9 +441,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `MoveCommand` keeps its last `result` instead of calling back, and `CommandHistory.redo()` returns the command it ran.
   - `GameEngine` now implements `IUndoable` instead of handing out its history, so undo through the capability follows the match rules and is announced.
   - The README State section, the ISP example, the class diagram and PAT-12 were updated. The 278 domain tests and the 10 CLI tests pass. The first new test, listeners seeing `resolving` during a turn, failed before the change.
-  - gentle-ai's risk and reliability review of the code commit approved it with four non-blocking findings. One was fixed in a follow-up commit: a listener could call `changeState` in the middle of a turn and slip past the reentry guard. The call is now ignored while events are announced, and a new test failed before the fix (279 tests pass). A second follow-up lets the current phase answer `canUndo` and `canRedo`, which had reported the history even when the phase would refuse; its test failed first (280 tests pass). Still open: `changeState` is public, and `replay` checks the command type only after the history has run it.
+  - gentle-ai's risk and reliability review of the code commit approved it with four non-blocking findings. One was fixed in a follow-up commit: a listener could call `changeState` in the middle of a turn and slip past the reentry guard. The call is now ignored while events are announced, and a new test failed before the fix (279 tests pass). A second follow-up lets the current phase answer `canUndo` and `canRedo`, which had reported the history even when the phase would refuse; its test failed first (280 tests pass). Still open: `changeState` is public (closed in entry 35), and `replay` checks the command type only after the history has run it.
 - **Team changes:** The member chose the textbook form (the state calls `changeState` on the engine), the history passed like the rules, the setter announcing every change, the name `MatchStateChanged`, and keeping the specific events.
-- **Lessons or limitations:** While events are being announced, the engine still refuses a listener's requests without a new announcement, to stop endless chains. `ResolvingState`'s own refusals are therefore reached only when a match is set to resolving directly; they will matter once a turn can be asynchronous. `changeState` is public, so a UI holding the engine could also call it.
+- **Lessons or limitations:** While events are being announced, the engine still refuses a listener's requests without a new announcement, to stop endless chains. `ResolvingState`'s own refusals are therefore reached only when a match is set to resolving directly; they will matter once a turn can be asynchronous. `changeState` is public, so a UI holding the engine could also call it; entry 35 hides it.
+
+### 35. `changeState` hidden behind `IStateTransition`, and the review's tests (2026-11-05, César Sánchez)
+
+- **Task:** Take `changeState` out of the engine's public API, and add the tests the review of the undo fixes asked for.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Add the tests. Implement a new interface for IStateTransition that implements the method of changeState(), this interfaces is used by the engine, and the states talk through it, that way the method is not public and no one knows the engine has it."
+- **Result:**
+  - The new interface `IStateTransition<TCell, TMove, TState>` has one method, `changeState(next, before:, after:)`. The match states receive it instead of the engine, so a state no longer sees `GameEngine` at all.
+  - `GameEngine` implements it in a private object (`_Transition`) that it hands only to its states. `GameEngine` has no public `changeState`; a test proves a client calling it gets a `NoSuchMethodError`. This plays the role C++'s `friend` plays in the GoF example.
+  - Only the states can now change the phase, and they act only inside a request. The guard added in `e204f32`, which ignored a phase change asked for by a listener, is gone along with its test: no listener can reach the method any more.
+  - New tests: in each of the six phases, `canUndo` and `canRedo` match what `undo()` and `redo()` actually do; and a winning turn is heard in order (resolving, the turn's events, the change, `MatchWon`). 285 domain tests and the 10 CLI tests pass.
+  - The README State section, PAT-12 and the class diagram were updated.
+- **Team changes:** The member named the interface and chose this encapsulation over a single-library `part` design.
+- **Lessons or limitations:** `GameEngine.matchState` still returns the current state object. A client could call its methods, but only by passing its own `IStateTransition`, which changes nothing in the engine.
 
 ## Critical evaluation
 

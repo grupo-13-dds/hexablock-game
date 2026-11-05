@@ -4,10 +4,10 @@ import '../commands/move_command.dart';
 import '../events/match_paused.dart';
 import '../events/move_rejected.dart';
 import '../events/state_restored.dart';
-import '../game_engine.dart';
 import '../i_game_state.dart';
 import '../match_timer.dart';
 import 'i_match_state.dart';
+import 'i_state_transition.dart';
 import 'paused_state.dart';
 import 'resolving_state.dart';
 
@@ -30,26 +30,31 @@ final class PlayingState<
   String get name => 'playing';
 
   @override
-  bool start(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine, _reason);
+  bool start(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition, _reason);
 
   /// Moves to resolving, which runs the turn.
   @override
   bool play(
-    GameEngine<TCell, TMove, TState> engine,
+    IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
     CommandHistory? history,
   ) {
     final resolving = ResolvingState<TCell, TMove, TState>();
-    engine.changeState(resolving);
-    return resolving.resolve(engine, command, history);
+    transition.changeState(resolving);
+    return resolving.resolve(transition, command, history);
   }
 
   /// Stops the clock and moves to paused.
   @override
-  bool pause(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) {
+  bool pause(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) {
     timer?.pause();
-    engine.changeState(
+    transition.changeState(
       PausedState<TCell, TMove, TState>(),
       after: const [MatchPaused()],
     );
@@ -57,28 +62,36 @@ final class PlayingState<
   }
 
   @override
-  bool resume(GameEngine<TCell, TMove, TState> engine, MatchTimer? timer) =>
-      _refuse(engine, _reason);
+  bool resume(
+    IStateTransition<TCell, TMove, TState> transition,
+    MatchTimer? timer,
+  ) => _refuse(transition, _reason);
 
   /// Takes the last move back and keeps playing.
   @override
-  bool undo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) {
+  bool undo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) {
     if (!(history?.undo() ?? false)) {
-      return _refuse(engine, 'there is nothing to undo');
+      return _refuse(transition, 'there is nothing to undo');
     }
-    engine.changeState(this, after: const [StateRestored(wasUndo: true)]);
+    transition.changeState(this, after: const [StateRestored(wasUndo: true)]);
     return true;
   }
 
   /// Moves to resolving, which plays the taken-back move again.
   @override
-  bool redo(GameEngine<TCell, TMove, TState> engine, CommandHistory? history) {
+  bool redo(
+    IStateTransition<TCell, TMove, TState> transition,
+    CommandHistory? history,
+  ) {
     if (history == null || !history.canRedo) {
-      return _refuse(engine, 'there is nothing to redo');
+      return _refuse(transition, 'there is nothing to redo');
     }
     final resolving = ResolvingState<TCell, TMove, TState>();
-    engine.changeState(resolving);
-    return resolving.replay(engine, history);
+    transition.changeState(resolving);
+    return resolving.replay(transition, history);
   }
 
   @override
@@ -87,8 +100,11 @@ final class PlayingState<
   @override
   bool canRedo(CommandHistory? history) => history?.canRedo ?? false;
 
-  bool _refuse(GameEngine<TCell, TMove, TState> engine, String reason) {
-    engine.changeState(this, before: [MoveRejected(reason)]);
+  bool _refuse(
+    IStateTransition<TCell, TMove, TState> transition,
+    String reason,
+  ) {
+    transition.changeState(this, before: [MoveRejected(reason)]);
     return false;
   }
 }
