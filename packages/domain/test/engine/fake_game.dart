@@ -2,13 +2,13 @@ import 'package:domain/board/hex_board.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
-import 'package:domain/engine/i_clock.dart';
+import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/shape_outlines.dart';
+import '../support/test_shapes.dart';
 
 /// A neutral fake game for engine tests: a counter that wins at 10 and loses
 /// at -5. It belongs to no variant, so the engine tests prove it depends on
@@ -22,7 +22,7 @@ final class FakeCell implements IClonable<FakeCell> {
 
 final class FakeState implements IGameState<FakeCell, FakeState> {
   FakeState({this.counter = 0, this.score = 0, HexBoard<FakeCell>? board})
-    : board = board ?? HexBoard<FakeCell>(ShapeOutlines.hexagon(1));
+    : board = board ?? HexBoard<FakeCell>(TestShapes.hexagon(1));
 
   int counter;
 

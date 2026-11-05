@@ -1,9 +1,8 @@
 import 'package:domain/board/hex_board.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/shape_outlines.dart';
+import '../../support/test_shapes.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
-import 'package:domain/variants/merge/merge_config.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -16,7 +15,7 @@ MergeState<MergeTile> stateOf(
   int radius = 2,
   int seed = 1,
 }) {
-  final board = HexBoard<MergeTile>(ShapeOutlines.hexagon(radius));
+  final board = HexBoard<MergeTile>(TestShapes.hexagon(radius));
   tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
   return MergeState<MergeTile>(board: board, random: SeededRandom(seed));
 }
@@ -25,9 +24,9 @@ MergeState<MergeTile> stateOf(
 /// spawned tile being a 2.
 MergeRules<MergeTile> rulesWithTarget([int target = 2048]) =>
     MergeRules<MergeTile>(
-      MergeConfig.standard(target: MergeTile(target)),
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
+      target: MergeTile(target),
     );
 
 /// The numbers on the board, by coordinate.

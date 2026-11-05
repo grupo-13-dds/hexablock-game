@@ -1,5 +1,6 @@
 import '../../board/hex_board.dart';
 import '../../engine/i_game_state.dart';
+import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
 import '../../shared/seeded_random.dart';
 import 'color.dart';
@@ -18,6 +19,19 @@ final class LinesState implements IGameState<Color, LinesState> {
     this.score = 0,
     this.streak = 0,
   }) : tray = List<Piece<Color>?>.of(tray);
+
+  /// Creates the starting state on [board]: [traySize] pieces dealt from
+  /// [pieces] with [random], no score and no streak.
+  factory LinesState.initial({
+    required HexBoard<Color> board,
+    required IPieceSource<Piece<Color>> pieces,
+    required SeededRandom random,
+    required int traySize,
+  }) => LinesState(
+    board: board,
+    tray: [for (var i = 0; i < traySize; i++) pieces.next(random)],
+    random: random,
+  );
 
   @override
   final HexBoard<Color> board;

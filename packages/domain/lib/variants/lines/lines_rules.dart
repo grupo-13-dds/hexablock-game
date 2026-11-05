@@ -20,6 +20,17 @@ import 'tray_refilled.dart';
 /// apply, resolve, score and evaluate. Strategy pattern: a concrete
 /// `IGameRules`, with the piece source and the scoring policy injected.
 final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
+  /// How many pieces the tray offers at once; the assignment fixes it at 3.
+  static const int traySize = 3;
+
+  /// The multiplier the streak bonus applies to a turn's points.
+  // TENTATIVE (OPEN-12): team to confirm
+  static const int streakFactor = 2;
+
+  /// The streak length from which the streak multiplier applies.
+  // TENTATIVE (OPEN-12): team to confirm
+  static const int streakThreshold = 2;
+
   /// Creates the rules, dealing new trays from [_pieces] and scoring with
   /// [_scoring].
   LinesRules(this._pieces, this._scoring);

@@ -1,6 +1,6 @@
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/shape_outlines.dart';
+import '../support/test_shapes.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:test/test.dart';
@@ -19,7 +19,7 @@ void main() {
     test('should_cover_the_footprint_moved_to_the_anchor_when_placed', () {
       // Arrange
       final piece = Piece<TagCell>(
-        ShapeOutlines.parallelogram(2, 1),
+        TestShapes.parallelogram(2, 1),
         const TagCell('x'),
       );
 
@@ -33,7 +33,7 @@ void main() {
     test('should_return_a_new_piece_and_keep_the_fill_when_rotated', () {
       // Arrange
       final piece = Piece<TagCell>(
-        ShapeOutlines.parallelogram(2, 1),
+        TestShapes.parallelogram(2, 1),
         const TagCell('x'),
       );
 
@@ -51,10 +51,7 @@ void main() {
 
     test('should_cover_the_same_cells_when_rotated_six_steps', () {
       // Arrange
-      final piece = Piece<TagCell>(
-        ShapeOutlines.triangle(3),
-        const TagCell('x'),
-      );
+      final piece = Piece<TagCell>(TestShapes.triangle(3), const TagCell('x'));
 
       // Act
       final rotated = piece.rotated(6);
@@ -66,7 +63,7 @@ void main() {
     test('should_clone_a_clonable_fill_when_cloned', () {
       // Arrange
       final fill = _Fill(1);
-      final piece = Piece<_Fill>(ShapeOutlines.hexagon(0), fill);
+      final piece = Piece<_Fill>(TestShapes.hexagon(0), fill);
 
       // Act
       final copy = piece.clone();

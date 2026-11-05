@@ -1,7 +1,7 @@
-import '../../board/hex_board.dart';
+import '../../board/i_board_builder.dart';
+import '../../board/standard_board_builder.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/i_game_rules.dart';
-import '../../geometry/shape_outlines.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
 import '../../shared/i_game_variant_factory.dart';
@@ -9,19 +9,18 @@ import '../../shared/i_piece_source.dart';
 import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/seeded_random.dart';
-import '../../shared/weighted_piece_source.dart';
-import 'merge_config.dart';
 import 'merge_rules.dart';
 import 'merge_scoring.dart';
 import 'merge_state.dart';
 import 'merge_tile.dart';
+import 'merge_tile_source.dart';
 import 'slide_move.dart';
 
 /// Builds the family of objects that make up one Hexa Merge game.
 ///
-/// Abstract Factory pattern: a concrete factory. It picks the variant's piece
-/// source, scoring policy (Strategy), rules and progress model, and creates
-/// the board of the initial state.
+/// Abstract Factory pattern: a concrete factory. It only produces the board
+/// builder, piece source (Strategy), scoring policy, rules and progress model
+/// of the variant, and assembles the initial state from them.
 final class MergeFactory
     implements
         IGameVariantFactory<
@@ -30,18 +29,21 @@ final class MergeFactory
           MergeTile,
           MergeState<MergeTile>
         > {
-  /// Creates the factory; [config] defaults to the assignment's game.
-  MergeFactory([MergeConfig<MergeTile>? config])
-    : _config = config ?? MergeConfig.standard();
+  /// Creates the factory of Hexa Merge.
+  const MergeFactory();
 
-  final MergeConfig<MergeTile> _config;
+  /// The board radius of the assignment: 2 gives 19 cells.
+  static const int _radius = 2;
 
   @override
   GameId get gameId => const GameId('merge');
 
   @override
-  IPieceSource<MergeTile> createPieceSource() =>
-      WeightedPieceSource<MergeTile>(_config.spawnWeights);
+  IBoardBuilder<MergeTile> createBoardBuilder() =>
+      StandardBoardBuilder<MergeTile>(radius: _radius);
+
+  @override
+  IPieceSource<MergeTile> createPieceSource() => MergeTileSource();
 
   @override
   IScoringPolicy<MergeState<MergeTile>> createScoringPolicy() =>
@@ -49,23 +51,15 @@ final class MergeFactory
 
   @override
   IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules() =>
-      MergeRules<MergeTile>(
-        _config,
-        createPieceSource(),
-        createScoringPolicy(),
-      );
+      MergeRules.standard(createPieceSource(), createScoringPolicy());
 
   @override
   MergeState<MergeTile> createInitialState(int seed) {
-    final board = HexBoard<MergeTile>(ShapeOutlines.hexagon(_config.radius));
     final random = SeededRandom(seed);
-    final pieces = createPieceSource();
-    for (var i = 0; i < _config.initialTiles; i++) {
-      final empty = board.emptyCoords;
-      if (empty.isEmpty) break;
-      final tile = pieces.next(random);
-      board.place(empty[random.nextInt(empty.length)], tile);
-    }
+    final source = createPieceSource();
+    final board = createBoardBuilder()
+        .scatter(MergeRules.startingTiles, () => source.next(random), random)
+        .build();
     return MergeState<MergeTile>(board: board, random: random);
   }
 

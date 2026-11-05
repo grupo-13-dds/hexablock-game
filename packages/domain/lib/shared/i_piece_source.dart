@@ -1,4 +1,4 @@
-import 'i_random_source.dart';
+import '../contracts/i_random_source.dart';
 
 /// Decides which piece comes next.
 ///

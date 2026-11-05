@@ -5,14 +5,22 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
+import 'package:domain/board/hex_board.dart';
+import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/piece.dart';
+import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/shared/weighted_piece_source.dart';
+import 'package:domain/variants/lines/lines_rules.dart';
+import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/color.dart';
-import 'package:domain/variants/lines/lines_config.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
 final class _Recorder implements IDomainEventListener {
@@ -22,43 +30,37 @@ final class _Recorder implements IDomainEventListener {
   void onEvent(IDomainEvent event) => events.add(event);
 }
 
+IGameRules<Color, PlacePiece, LinesState> _rulesOver(Piece<Color> piece) =>
+    BonusMultiplierDecorator<Color, PlacePiece, LinesState>(
+      LinesRules(WeightedPieceSource([(piece, 1)]), const LinesScoring()),
+      factor: LinesRules.streakFactor,
+      when: (result) => result.state.streak >= LinesRules.streakThreshold,
+    );
+
+/// A start state on a hexagon of [radius] dealing only [piece].
+LinesState _startOver(Piece<Color> piece, {int radius = 2, int traySize = 3}) =>
+    LinesState.initial(
+      board: HexBoard<Color>(TestShapes.hexagon(radius)),
+      pieces: WeightedPieceSource([(piece, 1)]),
+      random: SeededRandom(42),
+      traySize: traySize,
+    );
+
 GameEngine<Color, PlacePiece, LinesState> _engineFor(
-  LinesFactory factory,
+  IGameRules<Color, PlacePiece, LinesState> rules,
   LinesState initial,
   _Recorder recorder,
 ) {
   final engine = GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(),
+    rules,
     initial,
     initial: const MenuState<PlacePiece>(),
-    history: factory.createHistory(),
   )..subscribe(recorder);
   engine.start();
   return engine;
 }
 
 void main() {
-  // Single-cell catalog: every tray is three single cells, so the game is
-  // deterministic whatever the seed. Radius 2 gives 19 cells and rows of 3-5.
-  final singles = LinesConfig(radius: 2, catalog: [(single, 1)]);
-
-  group('LinesConfig', () {
-    final invalid = <String, LinesConfig Function()>{
-      'an_empty_catalog': () => LinesConfig(catalog: []),
-      'a_zero_weight': () => LinesConfig(catalog: [(single, 0)]),
-      'a_negative_weight': () => LinesConfig(catalog: [(single, -1)]),
-      'negative_points_per_cell': () => LinesConfig(pointsPerCell: -1),
-      'negative_points_per_line': () => LinesConfig(pointsPerLine: -1),
-      'a_streak_factor_below_one': () => LinesConfig(streakFactor: 0),
-    };
-    invalid.forEach((name, build) {
-      test('should_reject_${name}_when_created', () {
-        // Arrange / Act / Assert
-        expect(build, throwsArgumentError);
-      });
-    });
-  });
-
   group('LinesFactory', () {
     test('should_expose_the_lines_id_and_no_history_when_created', () {
       // Arrange
@@ -72,6 +74,17 @@ void main() {
       expect(factory.createHistory(), isNull);
     });
 
+    test('should_build_a_61_cell_board_when_asking_for_a_board_builder', () {
+      // Arrange
+      final factory = LinesFactory();
+
+      // Act
+      final board = factory.createBoardBuilder().build();
+
+      // Assert (assignment: radius 4 = 61 cells)
+      expect(board.outline.size, 61);
+    });
+
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
       // Arrange
       final factory = LinesFactory();
@@ -82,7 +95,7 @@ void main() {
       // Assert (assignment: radius 4 = 61 cells, 3 pieces)
       expect(state.board.outline.size, 61);
       expect(state.board.cellCount, 0);
-      expect(state.tray, hasLength(3));
+      expect(state.tray, hasLength(LinesRules.traySize));
       expect(state.tray.every((piece) => piece != null), isTrue);
     });
 
@@ -105,11 +118,10 @@ void main() {
   group('A regular Hexa Lines game', () {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Arrange
-      final factory = LinesFactory(singles);
       final recorder = _Recorder();
       final engine = _engineFor(
-        factory,
-        factory.createInitialState(42),
+        _rulesOver(single),
+        _startOver(single),
         recorder,
       );
       const script = [
@@ -144,11 +156,10 @@ void main() {
   group('Hexa Lines edge cases', () {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Arrange
-      final factory = LinesFactory(singles);
       final recorder = _Recorder();
       final engine = _engineFor(
-        factory,
-        factory.createInitialState(42),
+        _rulesOver(single),
+        _startOver(single),
         recorder,
       );
       engine.play(const PlacePiece(0, HexCoord(0, 0)));
@@ -175,14 +186,11 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final factory = LinesFactory(
-        LinesConfig(radius: 1, traySize: 1, catalog: [(twoInLine, 1)]),
-      );
-      final initial = factory.createInitialState(5)
+      final initial = _startOver(twoInLine, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
         ..board.place(const HexCoord(0, 1), Color.green);
       final recorder = _Recorder();
-      final engine = _engineFor(factory, initial, recorder);
+      final engine = _engineFor(_rulesOver(twoInLine), initial, recorder);
 
       // Act
       final accepted = engine.play(const PlacePiece(0, HexCoord(-1, 0)));
@@ -195,13 +203,10 @@ void main() {
 
     test('should_refuse_every_move_when_the_match_is_over', () {
       // Arrange
-      final factory = LinesFactory(
-        LinesConfig(radius: 1, traySize: 1, catalog: [(twoInLine, 1)]),
-      );
-      final initial = factory.createInitialState(5)
+      final initial = _startOver(twoInLine, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
         ..board.place(const HexCoord(0, 1), Color.green);
-      final engine = _engineFor(factory, initial, _Recorder());
+      final engine = _engineFor(_rulesOver(twoInLine), initial, _Recorder());
       engine.play(const PlacePiece(0, HexCoord(-1, 0)));
 
       // Act

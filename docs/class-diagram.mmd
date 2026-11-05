@@ -14,6 +14,14 @@ classDiagram
       +canMergeWith(T other) bool
       +mergeWith(T other) T
     }
+    class IRandomSource {
+      <<interface>>
+      +nextInt(int max) int
+    }
+    class IClock {
+      <<interface>>
+      +now() Duration
+    }
   }
 
   namespace capabilities {
@@ -59,11 +67,6 @@ classDiagram
     }
     class HexCell
     class CompositeShape
-    class ShapeOutlines {
-      +hexagon(int radius)$ CompositeShape
-      +parallelogram(int width, int height)$ CompositeShape
-      +triangle(int size)$ CompositeShape
-    }
   }
 
   namespace board {
@@ -84,9 +87,12 @@ classDiagram
     class RingIterator~TCell~
     class IBoardBuilder~TCell~ {
       <<interface>>
-      +withShape(IHexShapeComponent outline) IBoardBuilder
       +place(HexCoord c, TCell cell) IBoardBuilder
+      +scatter(int count, nextCell, IRandomSource random) IBoardBuilder
       +build() HexBoard
+    }
+    class StandardBoardBuilder~TCell~ {
+      +radius int
     }
     class FixedBoardBuilder~TCell~ {
       +fromLayout(String layout) FixedBoardBuilder
@@ -129,10 +135,6 @@ classDiagram
       +redo() bool
       +state TState
       +undoable IUndoable
-    }
-    class IClock {
-      <<interface>>
-      +now() Duration
     }
     class MatchTimer
   }
@@ -216,10 +218,6 @@ classDiagram
     }
     class WeightedPieceSource~TPiece~
     class FixedPieceSource~TPiece~
-    class IRandomSource {
-      <<interface>>
-      +nextInt(int max) int
-    }
     class SeededRandom
     class IScoringPolicy~TState~ {
       <<interface>>
@@ -240,6 +238,7 @@ classDiagram
     class IGameVariantFactory~TCell,TMove,TPiece,TState~ {
       <<interface>>
       +gameId GameId
+      +createBoardBuilder() IBoardBuilder
       +createPieceSource() IPieceSource
       +createScoringPolicy() IScoringPolicy
       +createRules() IGameRules
@@ -253,7 +252,7 @@ classDiagram
     class Color {
       <<enumeration>>
     }
-    class LinesConfig
+    class LinesPieceSource
     class LinesState
     class PlacePiece {
       +slot int
@@ -271,7 +270,7 @@ classDiagram
     class MergeTile {
       +value int
     }
-    class MergeConfig~TTile~
+    class MergeTileSource
     class MergeState~TTile~
     class SlideMove {
       +direction HexCoord
@@ -293,7 +292,6 @@ classDiagram
   CompositeShape o-- "1..*" IHexShapeComponent : children
   HexCell *-- HexCoord : at
   HexAxis *-- HexCoord : step
-  ShapeOutlines ..> CompositeShape : builds
 
   %% board: Iterator and Builder
   IClonable <|.. HexBoard
@@ -304,6 +302,8 @@ classDiagram
   IHexIterator <|.. RingIterator
   AxisLineIterator --> HexAxis : axes
   IBoardBuilder <|.. FixedBoardBuilder
+  IBoardBuilder <|.. StandardBoardBuilder
+  IBoardBuilder ..> IRandomSource : scatter
   IBoardBuilder ..> HexBoard : builds
 
   %% engine
@@ -372,6 +372,7 @@ classDiagram
   IProgressModel ..> Progress : records
   IProgressModel ..> GameResult : reads
   IGameVariantFactory --> GameId : gameId
+  IGameVariantFactory ..> IBoardBuilder : creates
   IGameVariantFactory ..> IPieceSource : creates
   IGameVariantFactory ..> IScoringPolicy : creates
   IGameVariantFactory ..> IGameRules : creates
@@ -389,7 +390,8 @@ classDiagram
   LinesRules ..> PlacePiece : interprets
   IScoringPolicy <|.. LinesScoring : LinesState
   IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece, LinesState
-  LinesFactory *-- LinesConfig : config
+  IPieceSource <|.. LinesPieceSource : Piece of Color
+  LinesPieceSource *-- WeightedPieceSource : delegates
   LinesFactory ..> BonusMultiplierDecorator : wraps rules
   IDomainEvent <|.. PiecePlaced
   IDomainEvent <|.. LinesCleared
@@ -403,17 +405,17 @@ classDiagram
   MergeRules --> IPieceSource : spawns
   MergeRules --> IScoringPolicy : scoring
   MergeRules ..> SlideMove : interprets
-  MergeRules --> MergeConfig : config
   IScoringPolicy <|.. MergeScoring : MergeState
   IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState
-  MergeFactory *-- MergeConfig : config
+  IPieceSource <|.. MergeTileSource : MergeTile
+  MergeTileSource *-- WeightedPieceSource : delegates
   IDomainEvent <|.. TilesMerged
   IDomainEvent <|.. TileSpawned
 
   %% pattern roles (same names as the doc comments)
   note for HexBoard "Iterator (aggregate), Prototype"
   note for IHexShapeComponent "Composite (component); HexCell = leaf, CompositeShape = composite"
-  note for IBoardBuilder "Builder"
+  note for IBoardBuilder "Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
   note for IMatchState "State: the states only decide transitions; the engine names no concrete state (D-40)"

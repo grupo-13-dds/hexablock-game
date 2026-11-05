@@ -1,3 +1,4 @@
+import '../board/i_board_builder.dart';
 import '../contracts/i_clonable.dart';
 import '../engine/commands/command_history.dart';
 import '../engine/i_game_rules.dart';
@@ -9,7 +10,8 @@ import 'i_scoring_policy.dart';
 
 /// Makes the family of objects that one game variant is made of.
 ///
-/// Abstract Factory pattern: the abstract factory. Each variant has one
+/// Abstract Factory pattern: the abstract factory. It only produces the objects
+/// of a variant; board creation, pieces and points live in those objects. Each variant has one
 /// concrete factory, created once in `main`; its configuration or level data
 /// goes to the factory constructor (D-31). The engine and the use cases only
 /// see this interface.
@@ -21,6 +23,9 @@ abstract interface class IGameVariantFactory<
 > {
   /// The identifier of the variant.
   GameId get gameId;
+
+  /// The builder of this variant's board, already set up with its size.
+  IBoardBuilder<TCell> createBoardBuilder();
 
   /// The source of the pieces of this variant.
   IPieceSource<TPiece> createPieceSource();

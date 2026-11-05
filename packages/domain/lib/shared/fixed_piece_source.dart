@@ -1,5 +1,5 @@
 import 'i_piece_source.dart';
-import 'i_random_source.dart';
+import '../contracts/i_random_source.dart';
 
 /// Hands out a fixed list of pieces, in order, ignoring the random source.
 ///

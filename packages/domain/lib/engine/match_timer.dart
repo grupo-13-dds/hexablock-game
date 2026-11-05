@@ -1,5 +1,5 @@
 import '../capabilities/i_timed.dart';
-import 'i_clock.dart';
+import '../contracts/i_clock.dart';
 
 /// Measures the playing time of a match, leaving out the time spent paused.
 final class MatchTimer implements ITimed {

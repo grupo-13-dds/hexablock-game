@@ -6,7 +6,6 @@ import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
-import 'package:domain/variants/lines/lines_config.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
@@ -18,10 +17,9 @@ import 'package:test/test.dart';
 import 'lines_helpers.dart';
 
 void main() {
-  final config = LinesConfig(radius: 2, catalog: [(single, 1)]);
   final rules = LinesRules(
     WeightedPieceSource([(single, 1)]),
-    LinesScoring(config),
+    const LinesScoring(),
   );
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
@@ -285,7 +283,7 @@ void main() {
 
     test('should_double_the_points_when_the_streak_reaches_two', () {
       // Arrange: two nearly complete rows, r=-2 and r=2.
-      final factoryRules = LinesFactory(config).createRules();
+      final factoryRules = LinesFactory().createRules();
       final state = stateWith(
         filled: [
           const HexCoord(0, -2),
@@ -314,7 +312,7 @@ void main() {
 
     test('should_reset_the_streak_when_a_turn_clears_nothing', () {
       // Arrange
-      final factoryRules = LinesFactory(config).createRules();
+      final factoryRules = LinesFactory().createRules();
       final state = stateWith(
         filled: [const HexCoord(0, -2), const HexCoord(1, -2)],
       );

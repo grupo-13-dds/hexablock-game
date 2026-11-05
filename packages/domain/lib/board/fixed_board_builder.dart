@@ -1,4 +1,5 @@
 import '../contracts/i_clonable.dart';
+import '../contracts/i_random_source.dart';
 import '../geometry/composite_shape.dart';
 import '../geometry/hex_cell.dart';
 import '../geometry/hex_coord.dart';
@@ -6,7 +7,7 @@ import '../geometry/i_hex_shape_component.dart';
 import 'hex_board.dart';
 import 'i_board_builder.dart';
 
-/// Builds a board fixed in a text layout.
+/// Builds a board from fixed sources: a text layout, not tied to any variant.
 ///
 /// Builder pattern: a concrete builder. The layout has one line per row `r`
 /// and whitespace-separated tokens per column `q`. A token `-` is outside the
@@ -46,14 +47,6 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
     return this;
   }
 
-  /// Replaces the outline, whatever the layout set. Placed cells are kept, so
-  /// a cell outside the new outline makes [build] throw instead of vanishing.
-  @override
-  FixedBoardBuilder<TCell> withShape(IHexShapeComponent outline) {
-    _outline = outline;
-    return this;
-  }
-
   @override
   FixedBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
     _placed[coord] = cell;
@@ -61,10 +54,38 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
   }
 
   @override
+  FixedBoardBuilder<TCell> scatter(
+    int count,
+    TCell Function() nextCell,
+    IRandomSource random,
+  ) {
+    final outline = _outline;
+    if (outline == null) {
+      throw StateError('A board needs a layout.');
+    }
+    final empty = [
+      for (final coord in outline.cells)
+        if (!_placed.containsKey(coord)) coord,
+    ];
+    if (count < 0 || count > empty.length) {
+      throw ArgumentError.value(
+        count,
+        'count',
+        'must be between 0 and ${empty.length}',
+      );
+    }
+    for (var i = 0; i < count; i++) {
+      final cell = nextCell();
+      _placed[empty.removeAt(random.nextInt(empty.length))] = cell;
+    }
+    return this;
+  }
+
+  @override
   HexBoard<TCell> build() {
     final outline = _outline;
     if (outline == null) {
-      throw StateError('A board needs a layout or a shape.');
+      throw StateError('A board needs a layout.');
     }
     final board = HexBoard<TCell>(outline);
     _placed.forEach(board.place);

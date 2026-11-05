@@ -1,6 +1,5 @@
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
-import 'package:domain/variants/lines/lines_config.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/piece_placed.dart';
 import 'package:test/test.dart';
@@ -15,7 +14,7 @@ void main() {
   group('LinesScoring', () {
     test('should_score_zero_when_there_are_no_events', () {
       // Arrange
-      final scoring = LinesScoring(LinesConfig());
+      final scoring = const LinesScoring();
 
       // Act
       final points = scoring.pointsFor(before, after, []);
@@ -26,7 +25,7 @@ void main() {
 
     test('should_score_the_cells_placed_when_no_line_is_cleared', () {
       // Arrange
-      final scoring = LinesScoring(LinesConfig());
+      final scoring = const LinesScoring();
 
       // Act
       final points = scoring.pointsFor(before, after, [
@@ -39,7 +38,7 @@ void main() {
 
     test('should_add_the_line_bonus_when_one_line_is_cleared', () {
       // Arrange
-      final scoring = LinesScoring(LinesConfig());
+      final scoring = const LinesScoring();
 
       // Act
       final points = scoring.pointsFor(before, after, [
@@ -53,7 +52,7 @@ void main() {
 
     test('should_multiply_the_bonus_by_the_line_count_when_lines_combo', () {
       // Arrange
-      final scoring = LinesScoring(LinesConfig());
+      final scoring = const LinesScoring();
 
       // Act
       final points = scoring.pointsFor(before, after, [
@@ -65,11 +64,9 @@ void main() {
       expect(points, 93);
     });
 
-    test('should_use_the_configured_weights_when_they_differ_from_default', () {
+    test('should_use_the_given_points_when_they_differ_from_default', () {
       // Arrange
-      final scoring = LinesScoring(
-        LinesConfig(pointsPerCell: 2, pointsPerLine: 5),
-      );
+      final scoring = const LinesScoring(pointsPerCell: 2, pointsPerLine: 5);
 
       // Act
       final points = scoring.pointsFor(before, after, [

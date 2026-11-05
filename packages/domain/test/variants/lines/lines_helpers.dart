@@ -2,7 +2,7 @@ import 'package:domain/board/hex_board.dart';
 import 'package:domain/geometry/composite_shape.dart';
 import 'package:domain/geometry/hex_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/shape_outlines.dart';
+import '../../support/test_shapes.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -23,7 +23,7 @@ LinesState stateWith({
   List<HexCoord> filled = const [],
   List<Piece<Color>?>? tray,
 }) {
-  final board = HexBoard<Color>(ShapeOutlines.hexagon(radius));
+  final board = HexBoard<Color>(TestShapes.hexagon(radius));
   for (final coord in filled) {
     board.place(coord, Color.green);
   }

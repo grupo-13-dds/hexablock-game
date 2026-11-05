@@ -1,0 +1,47 @@
+import '../../contracts/i_random_source.dart';
+import '../../geometry/composite_shape.dart';
+import '../../geometry/hex_cell.dart';
+import '../../geometry/hex_coord.dart';
+import '../../shared/i_piece_source.dart';
+import '../../shared/piece.dart';
+import '../../shared/weighted_piece_source.dart';
+import 'color.dart';
+
+/// The pieces of Hexa Lines and how likely each one is to be dealt.
+///
+/// Strategy pattern: a concrete [IPieceSource]. It owns the polyhex catalog
+/// and its weights, and delegates the weighted draw to a
+/// [WeightedPieceSource] (composition).
+final class LinesPieceSource implements IPieceSource<Piece<Color>> {
+  /// Creates the source with the catalog of Hexa Lines.
+  LinesPieceSource() : _draw = WeightedPieceSource<Piece<Color>>(_catalog());
+
+  final WeightedPieceSource<Piece<Color>> _draw;
+
+  @override
+  Piece<Color> next(IRandomSource random) => _draw.next(random);
+
+  // TENTATIVE (OPEN-12): team to confirm the shapes, colors and weights.
+  static List<(Piece<Color>, int)> _catalog() => [
+    (_piece(Color.red, [const HexCoord(0, 0)]), 1),
+    (_piece(Color.orange, _line(2)), 1),
+    (_piece(Color.yellow, _line(3)), 1),
+    (
+      _piece(Color.green, [
+        const HexCoord(0, 0),
+        const HexCoord(1, 0),
+        const HexCoord(0, 1),
+      ]),
+      1,
+    ),
+    (_piece(Color.blue, _line(4)), 1),
+    (_piece(Color.purple, _line(5)), 1),
+  ];
+
+  static List<HexCoord> _line(int length) => [
+    for (var q = 0; q < length; q++) HexCoord(q, 0),
+  ];
+
+  static Piece<Color> _piece(Color color, List<HexCoord> cells) =>
+      Piece<Color>(CompositeShape([for (final c in cells) HexCell(c)]), color);
+}

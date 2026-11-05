@@ -1,5 +1,5 @@
 import 'package:domain/shared/fixed_piece_source.dart';
-import 'package:domain/shared/i_random_source.dart';
+import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:test/test.dart';
 

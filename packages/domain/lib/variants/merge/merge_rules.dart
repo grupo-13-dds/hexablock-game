@@ -7,7 +7,7 @@ import '../../geometry/hex_axis.dart';
 import '../../geometry/hex_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
-import 'merge_config.dart';
+import 'merge_tile.dart';
 import 'merge_state.dart';
 import 'slide_move.dart';
 import 'tile_spawned.dart';
@@ -21,11 +21,25 @@ import 'tiles_merged.dart';
 /// `IMergeable<TTile>`, the bounded generic justified in D-37.
 final class MergeRules<TTile extends IMergeable<TTile>>
     extends TurnTemplate<TTile, SlideMove, MergeState<TTile>> {
-  /// Creates the rules for [_config], spawning from [_pieces] and scoring with
-  /// [_scoring].
-  MergeRules(this._config, this._pieces, this._scoring);
+  /// How many tiles a game starts with.
+  // TENTATIVE (OPEN-12): team to confirm
+  static const int startingTiles = 2;
 
-  final MergeConfig<TTile> _config;
+  /// Creates the rules that end in victory when a [target] tile appears,
+  /// spawning from [_pieces] and scoring with [_scoring].
+  MergeRules(this._pieces, this._scoring, {required TTile target})
+    : _target = target;
+
+  /// The rules of the assignment's game: the target is the 2048 tile unless
+  /// [target] says otherwise.
+  static MergeRules<MergeTile> standard(
+    IPieceSource<MergeTile> pieces,
+    IScoringPolicy<MergeState<MergeTile>> scoring, {
+    MergeTile? target,
+  }) =>
+      MergeRules<MergeTile>(pieces, scoring, target: target ?? MergeTile(2048));
+
+  final TTile _target;
   final IPieceSource<TTile> _pieces;
   final IScoringPolicy<MergeState<TTile>> _scoring;
 
@@ -81,7 +95,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   @override
   Outcome evaluate(MergeState<TTile> state) {
     for (final coord in state.board.outline.cells) {
-      if (state.board[coord] == _config.target) return Outcome.won;
+      if (state.board[coord] == _target) return Outcome.won;
     }
     for (final direction in HexCoord.directions) {
       if (_slide(state, direction)!.changed) return Outcome.playing;
@@ -90,7 +104,9 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   }
 
   /// Slides every line toward [direction] without touching the board, or
-  /// returns null when [direction] is not a unit direction.
+  /// returns null when [direction] is not a unit direction. It holds no state
+  /// between calls: on a board of 19 cells, recomputing is cheaper and simpler
+  /// than remembering earlier boards.
   _Slide<TTile>? _slide(MergeState<TTile> state, HexCoord direction) {
     final negated = HexCoord.origin - direction;
     HexAxis? axis;

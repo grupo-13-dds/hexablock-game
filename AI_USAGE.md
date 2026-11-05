@@ -239,6 +239,33 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the original design, in which the states called back into the engine, and then rejected Claude's first proposal, in which the engine created a state itself. The member also found that `ShapeBoardBuilder` had no real use, and chose the name `FixedBoardBuilder`.
 - **Lessons or limitations:** Claude's earlier answers defended `IMatchControl` and `ShapeBoardBuilder` instead of questioning them. Each had a reasonable-sounding purpose, but neither did anything the simpler design couldn't do. Removing them shrank the code. Until Fit and Sort add level builders, `IBoardBuilder` has a single implementation.
 
+### 21. Boards, configs and piece sources redesigned, and a class audit (2026-11-04, César Sánchez)
+
+- **Task:** Make `IBoardBuilder` the one way to build boards, shared by every variant with the same board. Remove the configuration classes, and give each variant its own piece source. Audit every domain class for bloat.
+- **Tool:** Claude Code, `claude-opus-5-5` (plan, review of the result, one revert), and Claude Code subagents on `claude-sonnet-5-5` (the class audit, read-only; the code changes).
+- **Prompt:** "Completely delete the use of ShapeOutlines and ShapeBoardBuilder, two different builders makes no sense, keep just the IBoardBuilders, remove the LinesConfig class." Then "the factories are ment to produce the object relevant to a variant, not to hold board creation logic or piece's for that matter, or points, for example, so remove both and analyze more incongruent code". Then "If many variants can share a single IBoardBuilder then they should, the extensibility means that new heavily different way to generate boards should be possible, not that all 4 use a different one even when the board is the same."
+- **Result:**
+  - **Builders:** one shared `StandardBoardBuilder` (a hexagon of a given radius, with a generic `scatter` step that places Merge's starting tiles). `FixedBoardBuilder` builds from a fixed text source. `IBoardBuilder` is now `place`, `scatter` and `build`, and the factories produce the builder again (`createBoardBuilder`).
+  - **Removed:** `ShapeOutlines`, `LinesConfig` and `MergeConfig`.
+  - **Piece sources:** `LinesPieceSource` and `MergeTileSource` own their catalogs and odds, delegating the weighted pick to `WeightedPieceSource`.
+  - **Where the values went:** the points live in `LinesScoring`, the tray size and streak values in `LinesRules`, and the target and starting tiles in `MergeRules`.
+  - **Ports:** `IRandomSource` and `IClock` moved to `contracts/`, so the builder can use randomness and both ports sit together.
+  - **Audit:** a read-only audit of all 85 types ran. Following the member's rule, classes meant for Fit and Sort were kept.
+  - **Diagram:** the class diagram was updated to match the code.
+
+  261 tests pass, and the scripted games give the same results as before.
+- **Team changes:**
+  - The member rejected one builder per variant ("If many variants can share a single IBoardBuilder then they should").
+  - The member kept every class meant for unbuilt variants, against the audit's advice to remove them.
+  - The member chose the names `StandardBoardBuilder` and `FixedBoardBuilder`, and had the scatter step placed in the builder.
+  - Claude reverted a slide cache it had asked the writer for. It gave `MergeRules` hidden state and saved nothing on a 19-cell board.
+- **Lessons or limitations:** Claude designed classes that no code needed, and then defended them when questioned:
+  - `ShapeOutlines`, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig` and `MergeConfig`;
+  - the triangle and parallelogram outlines;
+  - a speculative cache.
+
+  Each had a plausible justification, but none did work the simpler design couldn't do. The configuration classes also put game rules (points, tray size, target) in the wrong objects. The fix was the member's rule: a class must earn its place through the code that uses it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -269,6 +296,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
 | 15 | A `LayoutBoardBuilder.withShape` that silently dropped cells outside a new outline, including cells placed by hand | gentle-ai's reliability review of the fix commits | Cells are kept and `build()` throws (entry 18) |
 | 11, 12 | A State design whose states called back into the engine through `IMatchControl`, and a `ShapeBoardBuilder` that added nothing over creating the board directly; Claude defended both when first asked | The member questioned both, and rejected Claude's next sketch because the engine created a state itself | States only decide; `IMatchControl` and `ShapeBoardBuilder` removed (D-40, D-41, entry 20) |
+| 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
 
 ### Team reflection
 

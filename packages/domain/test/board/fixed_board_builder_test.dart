@@ -1,6 +1,6 @@
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/shape_outlines.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
@@ -51,23 +51,7 @@ void main() {
       expect(board[const HexCoord(1, 0)], const TagCell('7'));
     });
 
-    test(
-      'should_use_the_given_shape_when_with_shape_is_called_after_layout',
-      () {
-        // Arrange
-        final builder = FixedBoardBuilder<TagCell>(
-          TagCell.new,
-        ).fromLayout('. .').withShape(ShapeOutlines.hexagon(1));
-
-        // Act
-        final board = builder.build();
-
-        // Assert
-        expect(board.outline.size, 7);
-      },
-    );
-
-    test('should_throw_state_error_when_built_without_layout_or_shape', () {
+    test('should_throw_state_error_when_built_without_layout', () {
       // Arrange
       final builder = FixedBoardBuilder<TagCell>(TagCell.new);
 
@@ -101,30 +85,49 @@ void main() {
     });
 
     test(
-      'should_throw_when_with_shape_leaves_a_layout_cell_outside_the_outline',
+      'should_scatter_cells_on_empty_layout_cells_when_scatter_is_called',
       () {
-        // Arrange: the layout places (2,0), the new outline lacks it.
-        final builder = FixedBoardBuilder<TagCell>(TagCell.new)
-          ..fromLayout('1 2 3')
-          ..withShape(ShapeOutlines.parallelogram(2, 1));
+        // Arrange
+        final builder = FixedBoardBuilder<TagCell>(
+          TagCell.new,
+        ).fromLayout('1 . . .\n- . . -');
 
-        // Act & Assert
-        expect(builder.build, throwsArgumentError);
+        // Act
+        final board = builder
+            .scatter(3, () => const TagCell('s'), SeededRandom(2))
+            .build();
+
+        // Assert: the layout cell stays and 3 of the 5 empty cells are filled
+        expect(board[const HexCoord(0, 0)], const TagCell('1'));
+        expect(board.cellCount, 4);
       },
     );
 
     test(
-      'should_throw_when_with_shape_leaves_a_placed_cell_outside_the_outline',
+      'should_throw_argument_error_when_scatter_exceeds_the_empty_cells',
       () {
-        // Arrange: a cell placed by hand before the outline shrinks.
-        final builder = FixedBoardBuilder<TagCell>(TagCell.new)
-          ..fromLayout('. . .')
-          ..place(const HexCoord(2, 0), const TagCell('x'))
-          ..withShape(ShapeOutlines.parallelogram(2, 1));
+        // Arrange
+        final builder = FixedBoardBuilder<TagCell>(
+          TagCell.new,
+        ).fromLayout('1 .');
 
-        // Act & Assert
-        expect(builder.build, throwsArgumentError);
+        // Act / Assert
+        expect(
+          () => builder.scatter(2, () => const TagCell('s'), SeededRandom(2)),
+          throwsArgumentError,
+        );
       },
     );
+
+    test('should_throw_state_error_when_scatter_is_called_without_layout', () {
+      // Arrange
+      final builder = FixedBoardBuilder<TagCell>(TagCell.new);
+
+      // Act / Assert
+      expect(
+        () => builder.scatter(1, () => const TagCell('s'), SeededRandom(2)),
+        throwsStateError,
+      );
+    });
   });
 }

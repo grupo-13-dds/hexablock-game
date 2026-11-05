@@ -1,6 +1,6 @@
 import '../capabilities/i_random_seeded.dart';
 import '../contracts/i_clonable.dart';
-import 'i_random_source.dart';
+import '../contracts/i_random_source.dart';
 
 /// A deterministic random generator: the same seed gives the same sequence.
 ///
