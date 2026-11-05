@@ -1,12 +1,12 @@
 import 'hex_coord.dart';
-import 'i_hex_shape_component.dart';
+import 'i_hex_shape.dart';
 
 /// A shape of exactly one coordinate.
 ///
 /// Composite pattern: the leaf.
-final class HexCell implements IHexShapeComponent {
+final class HexShapeCell implements IHexShape {
   /// Creates the shape made of the coordinate [at].
-  const HexCell(this.at);
+  const HexShapeCell(this.at);
 
   /// The coordinate of this cell.
   final HexCoord at;
@@ -21,8 +21,8 @@ final class HexCell implements IHexShapeComponent {
   bool contains(HexCoord coord) => coord == at;
 
   @override
-  HexCell translated(HexCoord offset) => HexCell(at + offset);
+  HexShapeCell translated(HexCoord offset) => HexShapeCell(at + offset);
 
   @override
-  HexCell rotated(int steps) => HexCell(at.rotated(steps));
+  HexShapeCell rotated(int steps) => HexShapeCell(at.rotated(steps));
 }

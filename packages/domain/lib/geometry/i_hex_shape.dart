@@ -5,8 +5,7 @@ import 'hex_coord.dart';
 ///
 /// Composite pattern: the component. Leaves and composites answer the same
 /// questions, so callers never ask which kind of shape they hold.
-abstract interface class IHexShapeComponent
-    implements IRotatable<IHexShapeComponent> {
+abstract interface class IHexShape implements IRotatable<IHexShape> {
   /// Every coordinate of the shape.
   Set<HexCoord> get cells;
 
@@ -17,5 +16,5 @@ abstract interface class IHexShapeComponent
   bool contains(HexCoord coord);
 
   /// A copy of the shape moved by [offset].
-  IHexShapeComponent translated(HexCoord offset);
+  IHexShape translated(HexCoord offset);
 }

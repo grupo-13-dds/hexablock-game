@@ -1,9 +1,9 @@
 import '../contracts/i_clonable.dart';
 import '../contracts/i_random_source.dart';
-import '../geometry/composite_shape.dart';
-import '../geometry/hex_cell.dart';
+import '../geometry/hex_shape_composite.dart';
+import '../geometry/hex_shape_cell.dart';
 import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape_component.dart';
+import '../geometry/i_hex_shape.dart';
 import 'hex_board.dart';
 import 'i_board_builder.dart';
 
@@ -20,7 +20,7 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
   FixedBoardBuilder(this._parseCell);
 
   final TCell Function(String token) _parseCell;
-  IHexShapeComponent? _outline;
+  IHexShape? _outline;
   final Map<HexCoord, TCell> _placed = {};
 
   /// Reads [layout]: its non-hole tokens become the outline and its cell
@@ -28,7 +28,7 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
   /// placed cells with the new layout's, so nothing of an earlier layout stays.
   FixedBoardBuilder<TCell> fromLayout(String layout) {
     _placed.clear();
-    final shape = <HexCell>[];
+    final shape = <HexShapeCell>[];
     var r = 0;
     for (final line in layout.split('\n')) {
       final trimmed = line.trim();
@@ -38,12 +38,12 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
         final token = tokens[q];
         if (token == '-') continue;
         final coord = HexCoord(q, r);
-        shape.add(HexCell(coord));
+        shape.add(HexShapeCell(coord));
         if (token != '.') _placed[coord] = _parseCell(token);
       }
       r++;
     }
-    _outline = CompositeShape(shape);
+    _outline = HexShapeComposite(shape);
     return this;
   }
 

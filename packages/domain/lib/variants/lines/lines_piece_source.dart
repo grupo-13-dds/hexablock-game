@@ -1,6 +1,6 @@
 import '../../contracts/i_random_source.dart';
-import '../../geometry/composite_shape.dart';
-import '../../geometry/hex_cell.dart';
+import '../../geometry/hex_shape_composite.dart';
+import '../../geometry/hex_shape_cell.dart';
 import '../../geometry/hex_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
@@ -42,6 +42,8 @@ final class LinesPieceSource implements IPieceSource<Piece<Color>> {
     for (var q = 0; q < length; q++) HexCoord(q, 0),
   ];
 
-  static Piece<Color> _piece(Color color, List<HexCoord> cells) =>
-      Piece<Color>(CompositeShape([for (final c in cells) HexCell(c)]), color);
+  static Piece<Color> _piece(Color color, List<HexCoord> cells) => Piece<Color>(
+    HexShapeComposite([for (final c in cells) HexShapeCell(c)]),
+    color,
+  );
 }

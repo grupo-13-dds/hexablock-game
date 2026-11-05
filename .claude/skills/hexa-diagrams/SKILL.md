@@ -59,7 +59,7 @@ Inside each ring, show the main components. Draw the ports (interfaces) in the a
 
 ## Mode: extensibility (DIA-03, §4.3)
 
-Put `GameEngine` and its generic interfaces at the center and each variant as an extension around it. Label each edge with the interface the variant implements (`IGameRules`, `IVariantFactory`, `IScoringPolicy`, …). Highlight the extension points a fifth variant would implement with a distinct `classDef`, and keep them consistent with `docs/EXTENSIBILITY.md`.
+Put `GameEngine` and its generic interfaces at the center and each variant as an extension around it. Label each edge with the interface the variant implements (`IGameRules`, `IGameVariantFactory`, `IScoringPolicy`, …). Highlight the extension points a fifth variant would implement with a distinct `classDef`, and keep them consistent with `docs/EXTENSIBILITY.md`.
 
 ## Exporting
 

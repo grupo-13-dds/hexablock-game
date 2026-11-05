@@ -1,6 +1,6 @@
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/outcome.dart';
-import 'package:domain/geometry/hex_cell.dart';
+import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
@@ -266,7 +266,7 @@ void main() {
     test('should_be_playing_when_only_an_off_outline_anchor_fits', () {
       // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
       // on a radius-1 board every fitting anchor lies outside the outline.
-      const farPiece = Piece<Color>(HexCell(HexCoord(3, 0)), Color.blue);
+      const farPiece = Piece<Color>(HexShapeCell(HexCoord(3, 0)), Color.blue);
       final state = stateWith(radius: 1, tray: [farPiece]);
 
       // Act

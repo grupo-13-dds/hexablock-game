@@ -296,6 +296,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to list Sort and Fit as not implemented rather than invent their rules, and chose `tools/play_cli/` as the location.
 - **Lessons or limitations:** (draft) Merge's victory and game over, and Lines' game over, were not played through the CLI. The tool is temporary and outside CI, which only checks `packages/*`.
 
+### 24. Composite renamed into one family, and stale names in the skills (2026-11-04, César Sánchez)
+
+- **Task:** Rename the shape Composite so its three roles read as one family, and remove names of deleted types from the skills.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "What is HexAxis, i don't like the name of IHexShapeComponent and HexCell and CompositeShape, they seem like the are not related when they are"; the member chose "IHexShape / HexShapeCell / HexShapeComposite".
+- **Result:** `IHexShapeComponent` is now `IHexShape`, `HexCell` is now `HexShapeCell`, and `CompositeShape` is now `HexShapeComposite`. The files, imports, tests, CLI and class diagram are updated. The skills no longer mention `IShape`, `TLevel`, `IVariantFactory` or `HexagonShape`, names from earlier designs that the evaluation in entry 23 found. 262 domain tests and the CLI tests pass.
+- **Team changes:** The member found that the three names didn't read as related and chose the new names.
+- **Lessons or limitations:** The old leaf name `HexCell` was easy to confuse with a board cell (`TCell`). The stale names in the skills had survived two earlier cleanups, because those cleanups searched only for the names just removed.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

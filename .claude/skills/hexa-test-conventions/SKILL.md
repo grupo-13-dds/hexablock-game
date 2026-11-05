@@ -34,7 +34,7 @@ The team writes the tests. This skill sets how they're written and how Claude re
   group('HexBoard', () {
     test('should_return_six_neighbors_when_cell_is_inside_the_board', () {
       // Arrange
-      final board = HexBoard<FakeCell>(HexagonShape(radius: 2));
+      final board = StandardBoardBuilder<FakeCell>(radius: 2).build();
 
       // Act
       final neighbors = board.neighbors(HexCoord.origin);

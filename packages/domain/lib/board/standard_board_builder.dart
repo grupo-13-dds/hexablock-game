@@ -1,7 +1,7 @@
 import '../contracts/i_clonable.dart';
 import '../contracts/i_random_source.dart';
-import '../geometry/composite_shape.dart';
-import '../geometry/hex_cell.dart';
+import '../geometry/hex_shape_composite.dart';
+import '../geometry/hex_shape_cell.dart';
 import '../geometry/hex_coord.dart';
 import 'hex_board.dart';
 import 'i_board_builder.dart';
@@ -57,13 +57,13 @@ final class StandardBoardBuilder<TCell extends IClonable<TCell>>
   @override
   HexBoard<TCell> build() => _board.clone();
 
-  static CompositeShape _hexagon(int radius) {
-    final cells = <HexCell>[];
+  static HexShapeComposite _hexagon(int radius) {
+    final cells = <HexShapeCell>[];
     for (var q = -radius; q <= radius; q++) {
       for (var r = -radius; r <= radius; r++) {
-        if ((-q - r).abs() <= radius) cells.add(HexCell(HexCoord(q, r)));
+        if ((-q - r).abs() <= radius) cells.add(HexShapeCell(HexCoord(q, r)));
       }
     }
-    return CompositeShape(cells);
+    return HexShapeComposite(cells);
   }
 }

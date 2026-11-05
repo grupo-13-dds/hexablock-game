@@ -1,18 +1,18 @@
 import 'hex_coord.dart';
-import 'i_hex_shape_component.dart';
+import 'i_hex_shape.dart';
 
 /// A shape made of child shapes; its cells are the union of theirs.
 ///
 /// Composite pattern: the composite. Children may be leaves or other
 /// composites, so any figure (hexagon, parallelogram, a piece) is one type.
-final class CompositeShape implements IHexShapeComponent {
+final class HexShapeComposite implements IHexShape {
   /// Creates a shape from [children]; the list is copied.
-  CompositeShape(List<IHexShapeComponent> children)
+  HexShapeComposite(List<IHexShape> children)
     : children = List.unmodifiable(children),
       cells = Set.unmodifiable({for (final c in children) ...c.cells});
 
   /// The components this shape is made of.
-  final List<IHexShapeComponent> children;
+  final List<IHexShape> children;
 
   @override
   final Set<HexCoord> cells;
@@ -24,10 +24,10 @@ final class CompositeShape implements IHexShapeComponent {
   bool contains(HexCoord coord) => cells.contains(coord);
 
   @override
-  CompositeShape translated(HexCoord offset) =>
-      CompositeShape([for (final c in children) c.translated(offset)]);
+  HexShapeComposite translated(HexCoord offset) =>
+      HexShapeComposite([for (final c in children) c.translated(offset)]);
 
   @override
-  CompositeShape rotated(int steps) =>
-      CompositeShape([for (final c in children) c.rotated(steps)]);
+  HexShapeComposite rotated(int steps) =>
+      HexShapeComposite([for (final c in children) c.rotated(steps)]);
 }

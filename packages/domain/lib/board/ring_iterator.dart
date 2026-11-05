@@ -1,6 +1,6 @@
 import '../contracts/i_clonable.dart';
 import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape_component.dart';
+import '../geometry/i_hex_shape.dart';
 import 'i_hex_iterator.dart';
 
 /// Walks the cells at an exact distance around a center.
@@ -14,7 +14,7 @@ final class RingIterator<TCell extends IClonable<TCell>>
   /// copy of [cells]; each cell is cloned, so the yielded cells never alias
   /// the caller's.
   RingIterator(
-    IHexShapeComponent outline,
+    IHexShape outline,
     Map<HexCoord, TCell> cells,
     HexCoord center,
     int distance,
@@ -42,7 +42,7 @@ final class RingIterator<TCell extends IClonable<TCell>>
   ) => {for (final e in cells.entries) e.key: e.value.clone()};
 
   static List<(HexCoord, TCell?)> _collect<TCell extends IClonable<TCell>>(
-    IHexShapeComponent outline,
+    IHexShape outline,
     Map<HexCoord, TCell> cells,
     HexCoord center,
     int distance,

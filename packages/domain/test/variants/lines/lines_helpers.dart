@@ -1,6 +1,6 @@
 import 'package:domain/board/hex_board.dart';
-import 'package:domain/geometry/composite_shape.dart';
-import 'package:domain/geometry/hex_cell.dart';
+import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../../support/test_shapes.dart';
 import 'package:domain/shared/piece.dart';
@@ -9,11 +9,14 @@ import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
 /// A one-cell piece, the only shape the deterministic tests deal.
-const single = Piece<Color>(HexCell(HexCoord(0, 0)), Color.red);
+const single = Piece<Color>(HexShapeCell(HexCoord(0, 0)), Color.red);
 
 /// A two-cell piece along the q axis.
 final twoInLine = Piece<Color>(
-  CompositeShape([HexCell(HexCoord(0, 0)), HexCell(HexCoord(1, 0))]),
+  HexShapeComposite([
+    HexShapeCell(HexCoord(0, 0)),
+    HexShapeCell(HexCoord(1, 0)),
+  ]),
   Color.blue,
 );
 

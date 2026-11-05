@@ -1,7 +1,7 @@
 import '../contracts/i_clonable.dart';
 import '../geometry/hex_axis.dart';
 import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape_component.dart';
+import '../geometry/i_hex_shape.dart';
 import 'i_hex_iterator.dart';
 
 /// Walks every line of an outline along each given axis.
@@ -19,7 +19,7 @@ final class AxisLineIterator<TCell extends IClonable<TCell>>
   /// [axes] defaults to the three standard axes; pass fewer or more to match
   /// the outline.
   AxisLineIterator(
-    IHexShapeComponent outline,
+    IHexShape outline,
     Map<HexCoord, TCell> cells, [
     List<HexAxis> axes = HexAxis.standard,
   ]) : _lines = _collect(outline, _cloneAll(cells), axes);
@@ -45,12 +45,9 @@ final class AxisLineIterator<TCell extends IClonable<TCell>>
     Map<HexCoord, TCell> cells,
   ) => {for (final e in cells.entries) e.key: e.value.clone()};
 
-  static List<List<(HexCoord, TCell?)>>
-  _collect<TCell extends IClonable<TCell>>(
-    IHexShapeComponent outline,
-    Map<HexCoord, TCell> cells,
-    List<HexAxis> axes,
-  ) {
+  static List<List<(HexCoord, TCell?)>> _collect<
+    TCell extends IClonable<TCell>
+  >(IHexShape outline, Map<HexCoord, TCell> cells, List<HexAxis> axes) {
     final coords = outline.cells.toList()
       ..sort((a, b) => a.q != b.q ? a.q.compareTo(b.q) : a.r.compareTo(b.r));
     final lines = <List<(HexCoord, TCell?)>>[];

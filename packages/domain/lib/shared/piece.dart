@@ -1,7 +1,7 @@
 import '../capabilities/i_rotatable.dart';
 import '../contracts/i_clonable.dart';
 import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape_component.dart';
+import '../geometry/i_hex_shape.dart';
 
 /// A footprint (a shape around the origin) plus the cell that fills it.
 ///
@@ -14,7 +14,7 @@ final class Piece<TCell extends IClonable<TCell>>
   const Piece(this.footprint, this.fill);
 
   /// The coordinates the piece covers, relative to its anchor.
-  final IHexShapeComponent footprint;
+  final IHexShape footprint;
 
   /// The cell placed on every covered coordinate.
   final TCell fill;

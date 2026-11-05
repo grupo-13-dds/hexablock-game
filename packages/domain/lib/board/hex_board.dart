@@ -1,7 +1,7 @@
 import '../contracts/i_clonable.dart';
 import '../geometry/hex_axis.dart';
 import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape_component.dart';
+import '../geometry/i_hex_shape.dart';
 import 'axis_line_iterator.dart';
 import 'ring_iterator.dart';
 
@@ -16,7 +16,7 @@ final class HexBoard<TCell extends IClonable<TCell>>
   HexBoard(this.outline);
 
   /// The shape of the board; only its coordinates can hold cells.
-  final IHexShapeComponent outline;
+  final IHexShape outline;
 
   final Map<HexCoord, TCell> _cells = {};
 

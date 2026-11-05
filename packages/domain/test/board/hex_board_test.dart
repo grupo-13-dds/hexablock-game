@@ -1,8 +1,8 @@
 import 'package:domain/board/hex_board.dart';
 import 'package:domain/contracts/i_clonable.dart';
-import 'package:domain/geometry/composite_shape.dart';
+import 'package:domain/geometry/hex_shape_composite.dart';
 import 'package:domain/geometry/hex_axis.dart';
-import 'package:domain/geometry/hex_cell.dart';
+import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../support/test_shapes.dart';
 import 'package:test/test.dart';
@@ -313,9 +313,9 @@ List<(HexCoord, TagCell?)> _drainRing(Iterator<(HexCoord, TagCell?)> it) {
 }
 
 /// A row of five cells along q with the middle one missing.
-CompositeShape _withHole() => CompositeShape([
-  const HexCell(HexCoord(0, 0)),
-  const HexCell(HexCoord(1, 0)),
-  const HexCell(HexCoord(3, 0)),
-  const HexCell(HexCoord(4, 0)),
+HexShapeComposite _withHole() => HexShapeComposite([
+  const HexShapeCell(HexCoord(0, 0)),
+  const HexShapeCell(HexCoord(1, 0)),
+  const HexShapeCell(HexCoord(3, 0)),
+  const HexShapeCell(HexCoord(4, 0)),
 ]);

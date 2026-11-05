@@ -59,19 +59,19 @@ classDiagram
       +step HexCoord
       +standard List~HexAxis~
     }
-    class IHexShapeComponent {
+    class IHexShape {
       <<interface>>
       +cells Set~HexCoord~
       +contains(HexCoord c) bool
-      +translated(HexCoord offset) IHexShapeComponent
+      +translated(HexCoord offset) IHexShape
     }
-    class HexCell
-    class CompositeShape
+    class HexShapeCell
+    class HexShapeComposite
   }
 
   namespace board {
     class HexBoard~TCell~ {
-      +outline IHexShapeComponent
+      +outline IHexShape
       +place(HexCoord c, TCell cell) void
       +remove(HexCoord c) TCell
       +axisLines(List~HexAxis~ axes) AxisLineIterator
@@ -208,7 +208,7 @@ classDiagram
 
   namespace shared {
     class Piece~TCell~ {
-      +footprint IHexShapeComponent
+      +footprint IHexShape
       +fill TCell
       +cellsAt(HexCoord anchor) Iterable~HexCoord~
     }
@@ -284,18 +284,18 @@ classDiagram
 
   %% contracts and capabilities
   IClonable <|.. IMergeable
-  IRotatable <|.. IHexShapeComponent
+  IRotatable <|.. IHexShape
 
   %% geometry: Composite
-  IHexShapeComponent <|.. HexCell
-  IHexShapeComponent <|.. CompositeShape
-  CompositeShape o-- "1..*" IHexShapeComponent : children
-  HexCell *-- HexCoord : at
+  IHexShape <|.. HexShapeCell
+  IHexShape <|.. HexShapeComposite
+  HexShapeComposite o-- "1..*" IHexShape : children
+  HexShapeCell *-- HexCoord : at
   HexAxis *-- HexCoord : step
 
   %% board: Iterator and Builder
   IClonable <|.. HexBoard
-  HexBoard *-- IHexShapeComponent : outline
+  HexBoard *-- IHexShape : outline
   HexBoard ..> AxisLineIterator : creates
   HexBoard ..> RingIterator : creates
   IHexIterator <|.. AxisLineIterator
@@ -360,7 +360,7 @@ classDiagram
   %% shared: Strategy, Prototype, Abstract Factory
   IRotatable <|.. Piece
   IClonable <|.. Piece
-  Piece *-- IHexShapeComponent : footprint
+  Piece *-- IHexShape : footprint
   IPieceSource <|.. WeightedPieceSource
   IPieceSource <|.. FixedPieceSource
   IPieceSource ..> IRandomSource : uses
@@ -414,7 +414,7 @@ classDiagram
 
   %% pattern roles (same names as the doc comments)
   note for HexBoard "Iterator (aggregate), Prototype"
-  note for IHexShapeComponent "Composite (component); HexCell = leaf, CompositeShape = composite"
+  note for IHexShape "Composite (component); HexShapeCell = leaf, HexShapeComposite = composite"
   note for IBoardBuilder "Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)"
   note for TurnTemplate "Template Method: validate, clone, apply, resolve, score, evaluate"
   note for GameEngine "Observer (subject), State (context), Command (client)"
