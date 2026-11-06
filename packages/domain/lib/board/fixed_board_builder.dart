@@ -1,5 +1,4 @@
 import '../contracts/i_clonable.dart';
-import '../contracts/i_random_source.dart';
 import '../geometry/hex_shape_composite.dart';
 import '../geometry/hex_shape_cell.dart';
 import '../geometry/hex_coord.dart';
@@ -50,34 +49,6 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
   @override
   FixedBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
     _placed[coord] = cell;
-    return this;
-  }
-
-  @override
-  FixedBoardBuilder<TCell> scatter(
-    int count,
-    TCell Function() nextCell,
-    IRandomSource random,
-  ) {
-    final outline = _outline;
-    if (outline == null) {
-      throw StateError('A board needs a layout.');
-    }
-    final empty = [
-      for (final coord in outline.cells)
-        if (!_placed.containsKey(coord)) coord,
-    ];
-    if (count < 0 || count > empty.length) {
-      throw ArgumentError.value(
-        count,
-        'count',
-        'must be between 0 and ${empty.length}',
-      );
-    }
-    for (var i = 0; i < count; i++) {
-      final cell = nextCell();
-      _placed[empty.removeAt(random.nextInt(empty.length))] = cell;
-    }
     return this;
   }
 

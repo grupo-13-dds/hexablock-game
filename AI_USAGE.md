@@ -604,11 +604,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose what to fix, kept `IRandomSeeded` and `IHexIterator`, removed Fit's randomness and kept `FIT-01` on hold.
 - **Lessons or limitations:** Still open for the member: `scatter` in `IBoardBuilder`, `HexBoard` returning `IHexIterator`, per-play factories, and a context object for `IMatchState`. The test writer named a new double `_FakeHandOverPhase` and Claude named `take()`, both without asking first.
 
+### 46. `scatter` where it is used, and the board's iterators by interface (2026-11-05, César Sánchez)
+
+- **Task:** Apply two audit decisions.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "The method fot scatter should be where it is used if not all builders use it, of course. That would brake SRP and ISP. Yes change IHexIterator on the board so the interface is actually used."
+- **Result:**
+  - `scatter` left `IBoardBuilder` and `FixedBoardBuilder`, where only tests called it. It stays only on `StandardBoardBuilder`, the builder of Merge's random start. `MergeFactory` reaches it through a private method that returns the concrete builder, while `createBoardBuilder()` still returns `IBoardBuilder`. The three tests of the removed `FixedBoardBuilder.scatter` went with it.
+  - `HexBoard.axisLines()` and `ring()` now return `IHexIterator`, so their callers depend on the interface instead of `AxisLineIterator` and `RingIterator`.
+  - The README and class diagram updated. 317 domain tests and 13 CLI tests pass.
+- **Team changes:** The member made both decisions.
+- **Lessons or limitations:** None.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 12,215 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 12,233 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 

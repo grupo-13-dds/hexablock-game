@@ -3,6 +3,7 @@ import '../geometry/hex_axis.dart';
 import '../geometry/hex_coord.dart';
 import '../geometry/i_hex_shape.dart';
 import 'axis_line_iterator.dart';
+import 'i_hex_iterator.dart';
 import 'ring_iterator.dart';
 
 /// The cells placed on an outline.
@@ -54,11 +55,12 @@ final class HexBoard<TCell extends IClonable<TCell>>
   int get cellCount => _cells.length;
 
   /// Walks every line along [axes] over a copy of this board.
-  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.values]) =>
-      AxisLineIterator<TCell>(outline, _cells, axes);
+  IHexIterator<List<(HexCoord, TCell?)>> axisLines([
+    List<HexAxis> axes = HexAxis.values,
+  ]) => AxisLineIterator<TCell>(outline, _cells, axes);
 
   /// Walks the cells at [distance] from [center] over a copy of this board.
-  RingIterator<TCell> ring(HexCoord center, int distance) =>
+  IHexIterator<(HexCoord, TCell?)> ring(HexCoord center, int distance) =>
       RingIterator<TCell>(outline, _cells, center, distance);
 
   /// Returns an independent board on a copy of the outline.

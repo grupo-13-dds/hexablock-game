@@ -378,11 +378,12 @@ The template returns the points without adding them to the score, because a deco
 The board creates iterators over a copy of its cells, so walking and changing the board at once cannot break a walk.
 
 ```dart
-  AxisLineIterator<TCell> axisLines([List<HexAxis> axes = HexAxis.values]) =>
-      AxisLineIterator<TCell>(outline, _cells, axes);
+  IHexIterator<List<(HexCoord, TCell?)>> axisLines([
+    List<HexAxis> axes = HexAxis.values,
+  ]) => AxisLineIterator<TCell>(outline, _cells, axes);
 ```
 
-[`hex_board.dart`](packages/domain/lib/board/hex_board.dart). `LinesRules` uses `axisLines` to find complete lines on the three axes; `ring` returns a `RingIterator` that Sort is planned to use.
+[`hex_board.dart`](packages/domain/lib/board/hex_board.dart). `LinesRules` uses `axisLines` to find complete lines on the three axes; `ring` returns a `RingIterator` that Sort is planned to use. Both methods declare the `IHexIterator` interface, so callers depend on the iterator, not on the concrete class.
 
 ## SOLID Principles
 

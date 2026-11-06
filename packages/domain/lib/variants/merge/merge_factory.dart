@@ -40,8 +40,7 @@ final class MergeFactory
   GameId get gameId => const GameId('merge');
 
   @override
-  IBoardBuilder<MergeTile> createBoardBuilder() =>
-      StandardBoardBuilder<MergeTile>(radius: _radius);
+  IBoardBuilder<MergeTile> createBoardBuilder() => _boardBuilder();
 
   @override
   IPieceSource<MergeTile> createPieceSource() => MergeTileSource();
@@ -58,7 +57,7 @@ final class MergeFactory
   MergeState<MergeTile> createInitialState(int seed) {
     final random = SeededRandom(seed);
     final source = createPieceSource();
-    final board = createBoardBuilder()
+    final board = _boardBuilder()
         .scatter(MergeRules.startingTiles, () => source.next(random), random)
         .build();
     return MergeState<MergeTile>(board: board, random: random);
@@ -70,4 +69,8 @@ final class MergeFactory
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
+
+  /// The concrete builder, because the random start needs its `scatter`.
+  StandardBoardBuilder<MergeTile> _boardBuilder() =>
+      StandardBoardBuilder<MergeTile>(radius: _radius);
 }

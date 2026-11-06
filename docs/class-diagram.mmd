@@ -81,8 +81,8 @@ classDiagram
       +outline IHexShape
       +place(HexCoord c, TCell cell) void
       +remove(HexCoord c) TCell
-      +axisLines(List~HexAxis~ axes) AxisLineIterator
-      +ring(HexCoord center, int distance) RingIterator
+      +axisLines(List~HexAxis~ axes) IHexIterator
+      +ring(HexCoord center, int distance) IHexIterator
       +clone() HexBoard
     }
     class IHexIterator~T~ {
@@ -95,11 +95,11 @@ classDiagram
     class IBoardBuilder~TCell~ {
       <<interface>>
       +place(HexCoord c, TCell cell) IBoardBuilder
-      +scatter(int count, nextCell, IRandomSource random) IBoardBuilder
       +build() HexBoard
     }
     class StandardBoardBuilder~TCell~ {
       +radius int
+      +scatter(int count, nextCell, IRandomSource random) StandardBoardBuilder
     }
     class FixedBoardBuilder~TCell~ {
       +fromLayout(String layout) FixedBoardBuilder
@@ -376,7 +376,7 @@ classDiagram
   AxisLineIterator --> HexAxis : axes
   IBoardBuilder <|.. FixedBoardBuilder
   IBoardBuilder <|.. StandardBoardBuilder
-  IBoardBuilder ..> IRandomSource : scatter
+  StandardBoardBuilder ..> IRandomSource : scatter
   IBoardBuilder ..> HexBoard : builds
 
   %% engine

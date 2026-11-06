@@ -1,6 +1,5 @@
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
@@ -82,53 +81,6 @@ void main() {
       expect(board.cellCount, 1);
       expect(board[const HexCoord(0, 0)], isNull);
       expect(board[const HexCoord(1, 0)], const FakeTagCell('3'));
-    });
-
-    test(
-      'should_scatter_cells_on_empty_layout_cells_when_scatter_is_called',
-      () {
-        // Arrange
-        final builder = FixedBoardBuilder<FakeTagCell>(
-          FakeTagCell.new,
-        ).fromLayout('1 . . .\n- . . -');
-
-        // Act
-        final board = builder
-            .scatter(3, () => const FakeTagCell('s'), SeededRandom(2))
-            .build();
-
-        // Assert: the layout cell stays and 3 of the 5 empty cells are filled
-        expect(board[const HexCoord(0, 0)], const FakeTagCell('1'));
-        expect(board.cellCount, 4);
-      },
-    );
-
-    test(
-      'should_throw_argument_error_when_scatter_exceeds_the_empty_cells',
-      () {
-        // Arrange
-        final builder = FixedBoardBuilder<FakeTagCell>(
-          FakeTagCell.new,
-        ).fromLayout('1 .');
-
-        // Act / Assert
-        expect(
-          () =>
-              builder.scatter(2, () => const FakeTagCell('s'), SeededRandom(2)),
-          throwsArgumentError,
-        );
-      },
-    );
-
-    test('should_throw_state_error_when_scatter_is_called_without_layout', () {
-      // Arrange
-      final builder = FixedBoardBuilder<FakeTagCell>(FakeTagCell.new);
-
-      // Act / Assert
-      expect(
-        () => builder.scatter(1, () => const FakeTagCell('s'), SeededRandom(2)),
-        throwsStateError,
-      );
     });
   });
 }

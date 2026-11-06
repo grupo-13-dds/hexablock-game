@@ -32,7 +32,13 @@ final class StandardBoardBuilder<TCell extends IClonable<TCell>>
     return this;
   }
 
-  @override
+  /// Places [count] cells, each taken from [nextCell], on empty coordinates
+  /// chosen with [random]. Only this builder offers it: it is the variants
+  /// with a random start (Merge) that need it, so it is not part of
+  /// `IBoardBuilder`.
+  ///
+  /// Throws [ArgumentError] when [count] is negative or exceeds the number of
+  /// empty coordinates.
   StandardBoardBuilder<TCell> scatter(
     int count,
     TCell Function() nextCell,

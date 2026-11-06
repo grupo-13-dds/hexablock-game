@@ -1,5 +1,4 @@
 import '../contracts/i_clonable.dart';
-import '../contracts/i_random_source.dart';
 import '../geometry/hex_coord.dart';
 import 'hex_board.dart';
 
@@ -11,17 +10,6 @@ import 'hex_board.dart';
 abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
   /// Puts [cell] at [coord] on the board.
   IBoardBuilder<TCell> place(HexCoord coord, TCell cell);
-
-  /// Places [count] cells, each taken from [nextCell], on empty coordinates of
-  /// the outline chosen with [random].
-  ///
-  /// Throws [ArgumentError] when [count] is negative or exceeds the number of
-  /// empty coordinates.
-  IBoardBuilder<TCell> scatter(
-    int count,
-    TCell Function() nextCell,
-    IRandomSource random,
-  );
 
   /// Builds the board.
   ///
