@@ -2,11 +2,11 @@ import '../../board/hex_board.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/fixed_piece_source.dart';
 import '../../shared/piece.dart';
-import '../../shared/seeded_random.dart';
 import 'piece_id.dart';
 
 /// Everything that changes during a Hexa Fit level: the figure, the tray, the
-/// pieces still to come and the score (the stars, once won).
+/// pieces still to come and the score (the stars, once won). Fit has no
+/// randomness, so the state holds no random source.
 ///
 /// Prototype pattern: [clone] deep-copies the board, the tray and the piece
 /// source, so undo puts the next piece back along with the board. The move
@@ -18,7 +18,6 @@ final class FitState implements IGameState<PieceId, FitState> {
     required this.board,
     required List<Piece<PieceId>?> tray,
     required this.pieces,
-    required this.random,
     this.score = 0,
   }) : tray = List<Piece<PieceId>?>.of(tray);
 
@@ -27,16 +26,14 @@ final class FitState implements IGameState<PieceId, FitState> {
   factory FitState.initial({
     required HexBoard<PieceId> board,
     required FixedPieceSource<Piece<PieceId>> pieces,
-    required SeededRandom random,
     required int traySize,
   }) => FitState(
     board: board,
     tray: [
       for (var i = 0; i < traySize; i++)
-        pieces.remaining > 0 ? pieces.next(random) : null,
+        pieces.remaining > 0 ? pieces.take() : null,
     ],
     pieces: pieces,
-    random: random,
   );
 
   @override
@@ -47,11 +44,6 @@ final class FitState implements IGameState<PieceId, FitState> {
 
   /// The level's pieces still to be offered, in order.
   final FixedPieceSource<Piece<PieceId>> pieces;
-
-  /// The random source the piece source is asked through. A fixed list
-  /// ignores it; it is kept so Fit deals pieces through the same port as the
-  /// other variants.
-  final SeededRandom random;
 
   @override
   int score;
@@ -65,7 +57,6 @@ final class FitState implements IGameState<PieceId, FitState> {
     board: board.clone(),
     tray: [for (final piece in tray) piece?.clone()],
     pieces: pieces.clone(),
-    random: random.clone(),
     score: score,
   );
 }

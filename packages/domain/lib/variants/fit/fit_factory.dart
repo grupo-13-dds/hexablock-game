@@ -13,7 +13,6 @@ import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/level_stars_progress.dart';
 import '../../shared/piece.dart';
-import '../../shared/seeded_random.dart';
 import 'fit_level.dart';
 import 'fit_placement.dart';
 import 'fit_rules.dart';
@@ -79,8 +78,8 @@ final class FitFactory
         },
       );
 
-  /// The figure, empty, with the first pieces offered. Fit has no randomness;
-  /// [seed] only seeds the port the fixed list is read through.
+  /// The figure, empty, with the first pieces offered. Fit has no randomness,
+  /// so [seed] is ignored.
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
@@ -100,7 +99,6 @@ final class FitFactory
     return FitState.initial(
       board: board,
       pieces: _pieceSource(),
-      random: SeededRandom(seed),
       traySize: FitRules.traySize,
     );
   }

@@ -8,15 +8,16 @@ import 'package:test/test.dart';
 
 import 'fake_game.dart';
 
-final class _PassThrough extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _PassThrough(super.inner);
+final class _FakePassThrough
+    extends GameRulesDecorator<FakeCell, int, FakeState> {
+  _FakePassThrough(super.inner);
 }
 
 void main() {
   group('GameRulesDecorator', () {
     test('should_forward_all_three_calls_when_nothing_is_overridden', () {
       // Arrange
-      final IGameRules<FakeCell, int, FakeState> rules = _PassThrough(
+      final IGameRules<FakeCell, int, FakeState> rules = _FakePassThrough(
         FakeRules(),
       );
       final state = FakeState(counter: 9);
@@ -95,7 +96,7 @@ void main() {
     test('should_stack_over_another_decorator_when_wrapped_twice', () {
       // Arrange
       final rules = BonusMultiplierDecorator<FakeCell, int, FakeState>(
-        _PassThrough(FakeRules()),
+        _FakePassThrough(FakeRules()),
         factor: 2,
         when: (_) => true,
       );

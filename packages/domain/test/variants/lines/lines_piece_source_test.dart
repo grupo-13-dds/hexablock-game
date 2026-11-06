@@ -59,18 +59,21 @@ void main() {
       expect(a, b);
     });
 
-    test('should_give_each_of_the_six_pieces_one_chance_in_six', () {
-      // Rule: LIN-03.
-      // Arrange
-      final source = LinesPieceSource();
-      final random = _FakeEveryValue();
+    test(
+      'should_give_each_of_the_six_pieces_one_chance_in_six_when_each_outcome_is_drawn_once',
+      () {
+        // Rule: LIN-03.
+        // Arrange
+        final source = LinesPieceSource();
+        final random = _FakeEveryValue();
 
-      // Act: one draw for each of the six possible outcomes.
-      final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+        // Act: one draw for each of the six possible outcomes.
+        final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
 
-      // Assert: six different pieces, each drawn from a 1-in-6 pick.
-      expect(random.asked, everyElement(6));
-      expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
-    });
+        // Assert: six different pieces, each drawn from a 1-in-6 pick.
+        expect(random.asked, everyElement(6));
+        expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
+      },
+    );
   });
 }

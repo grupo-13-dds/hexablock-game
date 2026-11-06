@@ -53,7 +53,7 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
       state.board.place(coord, piece.fill);
     }
     state.tray[move.slot] = state.pieces.remaining > 0
-        ? state.pieces.next(state.random)
+        ? state.pieces.take()
         : null;
     events.add(FitPiecePlaced(move.slot, cells));
   }

@@ -37,7 +37,8 @@ abstract interface class IGameVariantFactory<
   /// The rules of this variant, with any decorators already applied.
   IGameRules<TCell, TMove, TState> createRules();
 
-  /// The state a new match starts from, with randomness seeded by [seed].
+  /// The state a new match starts from, with randomness seeded by [seed]. A
+  /// variant with no randomness ignores [seed].
   TState createInitialState(int seed);
 
   /// A history for undo, or null when the variant has no undo.

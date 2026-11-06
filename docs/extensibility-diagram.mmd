@@ -7,7 +7,7 @@ flowchart LR
     GameEngine["GameEngine<br/>TCell, TMove, TState"]:::engine
     HexBoard["HexBoard, IHexShape,<br/>iterators"]:::engine
     Template["TurnTemplate<br/>(fixed order of a turn)"]:::engine
-    Decorators["GameRulesDecorator<br/>BonusMultiplierDecorator"]:::engine
+    Decorators["GameRulesDecorator<br/>BonusMultiplierDecorator<br/>TimedRulesDecorator"]:::engine
     subgraph Points["Extension points: what a variant supplies"]
       direction TB
       Factory["IGameVariantFactory"]:::point
@@ -32,13 +32,13 @@ flowchart LR
 
   Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
   Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
-  Fit["Hexa Fit<br/>planned, not built"]:::planned
+  Fit["Hexa Fit<br/>FitFactory, FitRules, FitState,<br/>FitScoring, FitLevel"]:::built
   Sort["Hexa Sort<br/>planned, not built"]:::planned
   Fill["Hexa Fill (example fifth variant)<br/>planned in docs/EXTENSIBILITY.md"]:::planned
 
   Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel| Points
   Merge -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel| Points
-  Fit -.->|same interfaces| Points
+  Fit -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel| Points
   Sort -.->|same interfaces| Points
   Fill -.->|same interfaces| Points
 

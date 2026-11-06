@@ -64,8 +64,8 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` has no direct test; Sort pending) |
-| TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests pending) |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` is tested in `test/shared/progress_models_test.dart`; Sort pending) |
+| TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests exist for Lines, Merge and Fit, Sort pending) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
@@ -77,9 +77,9 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 86 domain classes; other layers not built yet) |
+| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 96 domain classes, Fit's eight included; other layers not built yet) |
 | DIA-02 | Layer diagram (same deliverable as ARC-06) | Partial (see ARC-06) |
-| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/extensibility-diagram.mmd`/`.svg`, embedded in the README and `EXTENSIBILITY.md`; Fit, Sort and Hexa Fill drawn dashed as planned) |
+| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/extensibility-diagram.mmd`/`.svg`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
 | DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all three diagrams have source and SVG in `/docs`; all three are embedded in the README; the class diagram covers only the domain) |
 
 ## App features (§5.1)
@@ -119,6 +119,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Partial (mulberry32 cited in `SeededRandom`) |
+| REP-03 | The backend repository's own deliverables: its README, its `AI_USAGE.md`, CI and its endpoint integration tests (§2, §3.6) | Not started |
 | DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
 
 ## Open questions

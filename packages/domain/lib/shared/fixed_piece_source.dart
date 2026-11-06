@@ -29,8 +29,14 @@ final class FixedPieceSource<TPiece extends IClonable<TPiece>>
   int get remaining => _pieces.length - _next;
 
   /// Returns a copy of the next piece; throws [StateError] when none are left.
+  /// A fixed list ignores [random]; see [take].
   @override
-  TPiece next(IRandomSource random) {
+  TPiece next(IRandomSource random) => take();
+
+  /// Returns a copy of the next piece, for callers with no random source
+  /// (a game with no randomness, such as Fit); throws [StateError] when none
+  /// are left.
+  TPiece take() {
     if (_next >= _pieces.length) {
       throw StateError('The fixed piece source is exhausted.');
     }

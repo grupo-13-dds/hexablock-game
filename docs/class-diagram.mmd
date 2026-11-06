@@ -40,6 +40,10 @@ classDiagram
       <<interface>>
       +seed int
     }
+    class IMoveCounted {
+      <<interface>>
+      +moves int
+    }
     class IRotatable~T~ {
       <<interface>>
       +rotated(int steps) T
@@ -143,7 +147,12 @@ classDiagram
       +state TState
       +undoable IUndoable
     }
-    class MatchTimer
+    class MatchTimer {
+      +start() void
+      +pause() void
+      +resume() void
+      +elapsed Duration
+    }
   }
 
   namespace engine_states {
@@ -187,7 +196,11 @@ classDiagram
     class StateMemento~TState~
     class CommandHistory~TCommand~ {
       +maxDepth int
+      +moves int
+      +canUndo bool
+      +canRedo bool
       +run(TCommand c) bool
+      +undo() bool
       +redo() TCommand
     }
   }
@@ -228,6 +241,9 @@ classDiagram
       #inner IGameRules
     }
     class BonusMultiplierDecorator~TCell,TMove,TState~
+    class TimedRulesDecorator~TCell,TMove,TState~ {
+      +adjust(int points, Duration elapsed) int
+    }
   }
 
   namespace shared {
@@ -290,6 +306,38 @@ classDiagram
     class TrayRefilled
   }
 
+  namespace variants_fit {
+    class PieceId {
+      +value int
+    }
+    class FitLevel {
+      +id String
+      +layout String
+      +minimumMoves int
+      +starsLostToMoves(int moves) int
+      +starsLostToTime(Duration elapsed) int
+    }
+    class FitPlacement {
+      +slot int
+      +anchor HexCoord
+      +rotation int
+    }
+    class FitState {
+      +tray List~Piece~
+      +isComplete bool
+    }
+    class FitRules
+    class FitScoring
+    class FitFactory {
+      +level FitLevel
+      +timer ITimed
+    }
+    class FitPiecePlaced {
+      +slot int
+      +cells List~HexCoord~
+    }
+  }
+
   namespace variants_merge {
     class MergeTile {
       +value int
@@ -346,6 +394,7 @@ classDiagram
   GameEngine o-- MatchTimer : timer
   GameEngine o-- "0..*" IDomainEventListener : listeners
   ITimed <|.. MatchTimer
+  IMoveCounted <|.. CommandHistory
   MatchTimer --> IClock : clock
 
   %% engine: State
@@ -384,6 +433,8 @@ classDiagram
   IGameRules <|.. GameRulesDecorator
   GameRulesDecorator --> IGameRules : inner
   GameRulesDecorator <|-- BonusMultiplierDecorator
+  GameRulesDecorator <|-- TimedRulesDecorator
+  TimedRulesDecorator --> ITimed : timer
 
   %% shared: Strategy, Prototype, Abstract Factory
   IRotatable <|.. Piece
@@ -424,6 +475,27 @@ classDiagram
   IDomainEvent <|.. PiecePlaced
   IDomainEvent <|.. LinesCleared
   IDomainEvent <|.. TrayRefilled
+
+  %% variant Fit: TCell = PieceId, TMove = FitPlacement, TPiece = Piece of PieceId, TState = FitState
+  IClonable <|.. PieceId
+  IGameState <|.. FitState : PieceId, FitState
+  FitState *-- "0..*" Piece : tray
+  FitState *-- FixedPieceSource : pieces
+  TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
+  FitRules --> IScoringPolicy : scoring
+  FitRules ..> FitPlacement : interprets
+  IScoringPolicy <|.. FitScoring : FitState
+  FitScoring --> FitLevel : level
+  FitScoring --> IMoveCounted : moves
+  IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece, FitState
+  FitFactory --> FitLevel : level
+  FitFactory --> ITimed : timer
+  FitFactory *-- CommandHistory : history
+  FitFactory ..> FixedBoardBuilder : builds the figure
+  FitFactory ..> FixedPieceSource : deals the level's pieces
+  FitFactory ..> LevelStarsProgress : creates
+  FitFactory ..> TimedRulesDecorator : wraps rules
+  IDomainEvent <|.. FitPiecePlaced
 
   %% variant Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState of MergeTile
   IMergeable <|.. MergeTile

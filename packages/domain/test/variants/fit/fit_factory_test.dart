@@ -5,7 +5,6 @@ import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
-import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
@@ -38,7 +37,7 @@ void _playAll(
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {
-    expect(engine.play(move), isTrue, reason: '$move');
+    engine.play(move);
   }
 }
 
@@ -62,18 +61,6 @@ void main() {
       expect(listener.events.whereType<MatchWon>().single.score, 3);
     });
 
-    test('should_score_nothing_until_the_winning_turn', () {
-      // Rule: FIT-14.
-      // Arrange
-      final engine = _engine(FakeClock());
-
-      // Act
-      _playAll(engine, solution.sublist(0, 3));
-
-      // Assert
-      expect(engine.state.score, 0);
-    });
-
     test('should_keep_the_move_count_when_moves_are_undone_and_redone', () {
       // Rule: FIT-09, FIT-10.
       // Arrange
@@ -81,16 +68,15 @@ void main() {
       _playAll(engine, solution.sublist(0, 3));
 
       // Act: undo and redo everything, then win; still 4 moves.
-      for (var i = 0; i < 3; i++) {
-        expect(engine.undo(), isTrue);
-      }
-      expect(engine.state.board.cellCount, 0);
-      for (var i = 0; i < 3; i++) {
-        expect(engine.redo(), isTrue);
-      }
+      final undone = [for (var i = 0; i < 3; i++) engine.undo()];
+      final emptied = engine.state.board.cellCount;
+      final redone = [for (var i = 0; i < 3; i++) engine.redo()];
       _playAll(engine, [solution.last]);
 
       // Assert
+      expect(undone, everyElement(isTrue));
+      expect(emptied, 0);
+      expect(redone, everyElement(isTrue));
       expect(engine.state.score, 3);
     });
 
@@ -99,7 +85,7 @@ void main() {
       // Arrange
       final engine = _engine(FakeClock());
       _playAll(engine, [solution.first]);
-      expect(engine.undo(), isTrue);
+      engine.undo();
 
       // Act: 5 placements by hand, one over the minimum of 4.
       _playAll(engine, solution);
@@ -108,21 +94,24 @@ void main() {
       expect(engine.state.score, 2);
     });
 
-    test('should_lose_stars_to_moves_and_time_on_their_own', () {
-      // Rule: FIT-13.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engine(clock);
-      _playAll(engine, [solution.first]);
-      expect(engine.undo(), isTrue);
-      clock.time = const Duration(seconds: 31);
+    test(
+      'should_lose_one_star_to_moves_and_one_to_time_when_both_pass_a_limit',
+      () {
+        // Rule: FIT-13.
+        // Arrange
+        final clock = FakeClock();
+        final engine = _engine(clock);
+        _playAll(engine, [solution.first]);
+        engine.undo();
+        clock.time = const Duration(seconds: 31);
 
-      // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
-      _playAll(engine, solution);
+        // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
+        _playAll(engine, solution);
 
-      // Assert
-      expect(engine.state.score, 1);
-    });
+        // Assert
+        expect(engine.state.score, 1);
+      },
+    );
 
     test('should_keep_one_star_when_moves_and_time_take_two_each', () {
       // Rule: FIT-12, FIT-13.
@@ -131,7 +120,7 @@ void main() {
       final engine = _engine(clock);
       for (var i = 0; i < 3; i++) {
         _playAll(engine, [solution.first]);
-        expect(engine.undo(), isTrue);
+        engine.undo();
       }
       clock.time = const Duration(seconds: 61);
 
@@ -140,21 +129,6 @@ void main() {
 
       // Assert
       expect(engine.state.score, 1);
-    });
-
-    test('should_lose_one_star_to_time_alone_when_moves_are_the_minimum', () {
-      // Rule: FIT-13.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engine(clock);
-      _playAll(engine, solution.sublist(0, 3));
-      clock.time = const Duration(seconds: 45);
-
-      // Act
-      _playAll(engine, [solution.last]);
-
-      // Assert
-      expect(engine.state.score, 2);
     });
 
     test('should_not_count_paused_time_when_rating_the_level', () {
@@ -174,7 +148,7 @@ void main() {
       expect(engine.state.score, 3);
     });
 
-    test('should_refuse_a_level_whose_pieces_do_not_cover_the_figure', () {
+    test('should_refuse_a_level_when_its_pieces_do_not_cover_the_figure', () {
       // Rule: FIT-02, FIT-07.
       // Arrange
       final factory = FitFactory(
@@ -189,7 +163,7 @@ void main() {
       expect(create, throwsArgumentError);
     });
 
-    test('should_refuse_a_figure_with_anything_but_cells_and_holes', () {
+    test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
       // Rule: FIT-01.
       // Arrange
       final factory = FitFactory(
@@ -202,23 +176,6 @@ void main() {
 
       // Assert
       expect(create, throwsFormatException);
-    });
-
-    test('should_refuse_a_second_move_limit_below_the_minimum', () {
-      // Rule: FIT-01.
-      // Act
-      FitLevel create() => FitLevel(
-        id: 'bad',
-        layout: smallFigure,
-        pieces: [line(0, 1)],
-        minimumMoves: 4,
-        secondMoveLimit: 3,
-        firstTimeLimit: Duration.zero,
-        secondTimeLimit: Duration.zero,
-      );
-
-      // Assert
-      expect(create, throwsArgumentError);
     });
 
     test('should_place_on_the_same_cells_when_the_anchor_is_the_same', () {

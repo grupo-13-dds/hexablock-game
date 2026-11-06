@@ -3,7 +3,6 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_shape_composite.dart';
 import '../support/test_shapes.dart';
-import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
@@ -153,19 +152,6 @@ void main() {
       // Assert
       expect(shifted, isNot(a));
       expect(HexShapeComposite([a]), isNot(HexShapeComposite([shifted])));
-    });
-  });
-
-  group('GameId', () {
-    test('should_expose_its_string_when_created', () {
-      // Arrange
-      const id = GameId('lines');
-
-      // Act
-      final value = id.value;
-
-      // Assert
-      expect(value, 'lines');
     });
   });
 }

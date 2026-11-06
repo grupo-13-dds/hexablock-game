@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/decorators/game_rules_decorator.dart';
@@ -7,6 +5,7 @@ import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/i_state_transition.dart';
@@ -445,38 +444,24 @@ void main() {
       ]);
     });
 
-    test('should_keep_changing_the_phase_out_of_the_public_api', () {
-      // Arrange
-      final dynamic engine = _engineIn(
-        PlayingState<FakeCell, int, FakeState>(),
-      ).$1;
+    test('should_follow_the_phase_a_state_picks_when_the_phase_is_custom', () {
+      // Arrange: phases the engine has never heard of; only the first one asks
+      // for a change, so the engine can move to the second only because its
+      // current state told it to.
+      final second = _FakeHandOverPhase('second');
+      final first = _FakeHandOverPhase('first', next: second);
+      final (engine, listener) = _engineIn(first);
 
       // Act
-      void change() =>
-          engine.changeState(VictoryState<FakeCell, int, FakeState>());
+      engine.start();
 
       // Assert
-      expect(change, throwsNoSuchMethodError);
-      expect(engine.matchState.name, 'playing');
+      expect(engine.matchState, same(second));
+      expect(first.requests, ['start']);
+      expect(second.requests, isEmpty);
+      expect(listener.events.single, isA<MatchStateChanged>());
+      expect((listener.events.single as MatchStateChanged).state, 'second');
     });
-  });
-
-  test('should_name_no_concrete_state_when_the_engine_source_is_read', () {
-    // Arrange
-    final source = File('lib/engine/game_engine.dart').readAsStringSync();
-
-    // Act
-    final named = [
-      'MenuState',
-      'PlayingState',
-      'ResolvingState',
-      'PausedState',
-      'VictoryState',
-      'GameOverState',
-    ].where(source.contains);
-
-    // Assert
-    expect(named, isEmpty);
   });
 }
 
@@ -500,4 +485,76 @@ final class _FakeRecordingTransition
     IMatchState<FakeCell, int, FakeState> next, [
     List<IDomainEvent> events = const [],
   ]) => phases.add(next.name);
+}
+
+/// A phase the engine does not know: it records each request it receives and,
+/// when given a [next] phase, asks the transition to move the match there.
+final class _FakeHandOverPhase implements _State {
+  _FakeHandOverPhase(this.name, {this.next});
+
+  @override
+  final String name;
+
+  final _State? next;
+  final List<String> requests = [];
+
+  bool _handle(
+    String request,
+    IStateTransition<FakeCell, int, FakeState> transition,
+  ) {
+    requests.add(request);
+    final target = next;
+    if (target != null) transition.changeState(target);
+    return true;
+  }
+
+  @override
+  bool start(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    MatchTimer? timer,
+  ) => _handle('start', transition);
+
+  @override
+  bool play(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    MoveCommand<FakeCell, int, FakeState> command,
+    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    MatchTimer? timer,
+  ) => _handle('play', transition);
+
+  @override
+  bool pause(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    MatchTimer? timer,
+  ) => _handle('pause', transition);
+
+  @override
+  bool resume(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    MatchTimer? timer,
+  ) => _handle('resume', transition);
+
+  @override
+  bool undo(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    MatchTimer? timer,
+  ) => _handle('undo', transition);
+
+  @override
+  bool redo(
+    IStateTransition<FakeCell, int, FakeState> transition,
+    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    MatchTimer? timer,
+  ) => _handle('redo', transition);
+
+  @override
+  bool canUndo(
+    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+  ) => false;
+
+  @override
+  bool canRedo(
+    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+  ) => false;
 }

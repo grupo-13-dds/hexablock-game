@@ -573,11 +573,42 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the change.
 - **Lessons or limitations:** Fit's stars were already right, because they are computed during the winning move; the change fixes every later read of the time.
 
+### 45. Project audit with sub-agents, and its fixes (2026-11-05, César Sánchez)
+
+- **Task:** Audit the project with cheaper sub-agents (completion against the assignment, GoF patterns and extensibility, Clean Architecture, SOLID and generics, tests, dead code and docs), report everything before fixing, then fix what the member approved.
+- **Tool:** Claude Code, `claude-opus-5-5`, with seven `sonnet` sub-agents: five read-only auditors, one docs writer and one test writer.
+- **Prompt:** "make a full findings report before doing anything and wait for input before fixing". Then: "Fix the docs, fix the convention breaks, delete reduntand and low-value tests, replace the source-reading one. Delete dead code but keep IRandomSeeded and IHexIterator [...] Fit is not random, remove it. [...] FIT-01 remains stashed until teacher consultation."
+- **Result:**
+  - The audit found:
+    - no layer violations, no branching on the game in the engine, and bounds that match the README;
+    - every claimed pattern real;
+    - about 30 doc sentences still describing two games;
+    - adding Fit edited "closed" engine files without the guide saying so;
+    - a stateful `FitFactory`;
+    - an `IMatchState` that gains a parameter in every state for each shared service;
+    - a random source Fit never used;
+    - redundant tests, convention breaks, and a test that read the engine's source file.
+  - Code: `MatchTimer.isRunning` (used nowhere) deleted. Fit no longer holds a random source: `FixedPieceSource.take()` deals without one, and `next` uses it.
+  - Docs:
+    - README, `AGENTS.md` (four games, all seven domain folders, `FIT-01` example), `docs/EXTENSIBILITY.md` (Fit as the level-based example, plus a new section on what adding Fit changed in the engine, as an open design issue), `docs/requirements.md` (DIA-01, DIA-03, TST-01, TST-02, new REP-03 for the backend repository) and the README's AI Usage section.
+    - All three diagrams now draw Fit, `IMoveCounted` and `TimedRulesDecorator`.
+  - Tests (334 to 320 in the domain, 15 to 13 in the CLI):
+    - two doubles renamed to Fake;
+    - setup assertions removed;
+    - 11 names given a `_when_` condition;
+    - missing rule IDs added;
+    - redundant and low-value tests deleted, each with the test that still covers it;
+    - the source-reading test replaced by a behavioural one, in which a fake phase the engine has never heard of hands the match to another;
+    - two tests added for `take()`.
+  - Claude checked the auditors' main claims against the code before reporting, and rejected one: a redo cannot re-score a win, because a won level refuses undo and redo.
+- **Team changes:** The member chose what to fix, kept `IRandomSeeded` and `IHexIterator`, removed Fit's randomness and kept `FIT-01` on hold.
+- **Lessons or limitations:** Still open for the member: `scatter` in `IBoardBuilder`, `HexBoard` returning `IHexIterator`, per-play factories, and a context object for `IMatchState`. The test writer named a new double `_FakeHandOverPhase` and Claude named `take()`, both without asking first.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 11,950 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 12,215 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 

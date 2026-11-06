@@ -35,7 +35,7 @@ void main() {
       expect(lost, [0, 1, 1, 2]);
     });
 
-    test('should_refuse_a_minimum_below_the_number_of_pieces', () {
+    test('should_refuse_a_minimum_when_it_is_below_the_number_of_pieces', () {
       // Rule: FIT-02.
       // Act: four pieces need at least four placements.
       FitLevel create() => FitLevel(
@@ -52,7 +52,7 @@ void main() {
       expect(create, throwsArgumentError);
     });
 
-    test('should_refuse_a_second_time_limit_below_the_first', () {
+    test('should_refuse_a_second_time_limit_when_it_is_below_the_first', () {
       // Rule: FIT-01.
       // Act
       FitLevel create() => FitLevel(
@@ -63,6 +63,23 @@ void main() {
         secondMoveLimit: 1,
         firstTimeLimit: const Duration(seconds: 2),
         secondTimeLimit: const Duration(seconds: 1),
+      );
+
+      // Assert
+      expect(create, throwsArgumentError);
+    });
+
+    test('should_refuse_a_second_move_limit_when_it_is_below_the_minimum', () {
+      // Rule: FIT-01.
+      // Act
+      FitLevel create() => FitLevel(
+        id: 'bad',
+        layout: smallFigure,
+        pieces: [line(0, 1)],
+        minimumMoves: 4,
+        secondMoveLimit: 3,
+        firstTimeLimit: Duration.zero,
+        secondTimeLimit: Duration.zero,
       );
 
       // Assert

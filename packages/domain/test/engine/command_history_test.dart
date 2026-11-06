@@ -37,17 +37,22 @@ void main() {
       expect(history.canUndo, isTrue);
     });
 
-    test('should_not_keep_the_command_when_execute_returns_false', () {
-      // Arrange
-      final history = CommandHistory();
+    test(
+      'should_not_keep_nor_count_the_command_when_execute_returns_false',
+      () {
+        // Rule: FIT-10.
+        // Arrange
+        final history = CommandHistory();
 
-      // Act
-      final ran = history.run(_FakeCommand([], 'a', works: false));
+        // Act
+        final ran = history.run(_FakeCommand([], 'a', works: false));
 
-      // Assert
-      expect(ran, isFalse);
-      expect(history.canUndo, isFalse);
-    });
+        // Assert
+        expect(ran, isFalse);
+        expect(history.canUndo, isFalse);
+        expect(history.moves, 0);
+      },
+    );
 
     test('should_undo_in_reverse_order_when_undone_twice', () {
       // Arrange
@@ -185,18 +190,6 @@ void main() {
       expect(history.moves, 2);
     });
 
-    test('should_not_count_a_move_when_execute_returns_false', () {
-      // Rule: FIT-10.
-      // Arrange
-      final history = CommandHistory();
-
-      // Act
-      history.run(_FakeCommand([], 'a', works: false));
-
-      // Assert
-      expect(history.moves, 0);
-    });
-
     test('should_keep_the_count_when_moves_are_undone_and_redone', () {
       // Rule: FIT-10.
       // Arrange
@@ -247,17 +240,20 @@ void main() {
       expect(history.moves, 1);
     });
 
-    test('should_not_count_a_rejected_move_after_an_accepted_one', () {
-      // Rule: FIT-10.
-      // Arrange
-      final history = CommandHistory()..run(_FakeCommand([], 'a'));
+    test(
+      'should_not_count_a_rejected_move_when_it_follows_an_accepted_one',
+      () {
+        // Rule: FIT-10.
+        // Arrange
+        final history = CommandHistory()..run(_FakeCommand([], 'a'));
 
-      // Act
-      history.run(_FakeCommand([], 'b', works: false));
+        // Act
+        history.run(_FakeCommand([], 'b', works: false));
 
-      // Assert
-      expect(history.moves, 1);
-    });
+        // Assert
+        expect(history.moves, 1);
+      },
+    );
 
     test('should_include_the_running_command_when_it_reads_the_count', () {
       // Rule: FIT-10.

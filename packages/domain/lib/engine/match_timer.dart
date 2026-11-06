@@ -10,9 +10,6 @@ final class MatchTimer implements ITimed {
   Duration _accumulated = Duration.zero;
   Duration? _runningSince;
 
-  /// Whether the timer is counting.
-  bool get isRunning => _runningSince != null;
-
   /// Starts counting from zero.
   void start() {
     _accumulated = Duration.zero;

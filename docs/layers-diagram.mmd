@@ -20,7 +20,7 @@ flowchart TB
           Engine["GameEngine, IGameRules, TurnTemplate,<br/>IGameState, decorators, commands, match states"]:::domainNode
           Shared["IGameVariantFactory, IPieceSource,<br/>IScoringPolicy, IProgressModel"]:::domainNode
           Board["HexBoard, IHexShape, IBoardBuilder"]:::domainNode
-          Variants["Variants: LinesFactory, MergeFactory<br/>Fit and Sort not built"]:::domainNode
+          Variants["Variants: LinesFactory, MergeFactory, FitFactory<br/>Sort not built"]:::domainNode
         end
       end
     end

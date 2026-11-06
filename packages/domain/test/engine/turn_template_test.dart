@@ -104,7 +104,7 @@ void main() {
 
     test('should_score_zero_when_a_subclass_does_not_override_score', () {
       // Arrange
-      final rules = _BareRules();
+      final rules = _FakeBareRules();
 
       // Act
       final result = rules.takeTurn(FakeState(), 1);
@@ -116,7 +116,7 @@ void main() {
 }
 
 /// Implements only the abstract steps, so the default hooks are used.
-final class _BareRules extends TurnTemplate<FakeCell, int, FakeState> {
+final class _FakeBareRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   Validation validate(FakeState state, int move) => const Validation.accepted();
 

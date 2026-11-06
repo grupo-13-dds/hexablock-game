@@ -86,7 +86,7 @@ void main() {
     test(
       'should_report_two_lines_and_a_combo_when_one_cell_completes_both',
       () {
-        // Rule: LIN-05, LIN-07.
+        // Rule: LIN-05, LIN-06, LIN-07.
         // Arrange: the cell (2,-2) closes row r=-2 and column q=2 at once.
         final state = stateWith(
           filled: [

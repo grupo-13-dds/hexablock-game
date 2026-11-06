@@ -4,17 +4,17 @@ This guide says how to add a fifth variant, which files it creates, which files 
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](extensibility-diagram.svg)
 
-Editable source: [extensibility-diagram.mmd](extensibility-diagram.mmd). Dashed boxes are variants that are not built.
+Editable source: [extensibility-diagram.mmd](extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built.
 
 ## What a variant is
 
-A variant is an instantiation of the generic engine plus one factory. It fills in the type parameters of the engine (`TCell`, `TMove`, `TPiece`, `TState`), supplies its rules, scoring, pieces and progress model, and exposes them all through one [`IGameVariantFactory`](../packages/domain/lib/shared/i_game_variant_factory.dart). The engine, the board and the generic use cases do not change. Hexa Lines ([`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart)) and Hexa Merge ([`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart)) are the two examples that exist.
+A variant is an instantiation of the generic engine plus one factory. It fills in the type parameters of the engine (`TCell`, `TMove`, `TPiece`, `TState`), supplies its rules, scoring, pieces and progress model, and exposes them all through one [`IGameVariantFactory`](../packages/domain/lib/shared/i_game_variant_factory.dart). The engine, the board and the generic use cases do not change. Hexa Lines ([`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart)), Hexa Merge ([`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart)) and Hexa Fit ([`FitFactory`](../packages/domain/lib/variants/fit/fit_factory.dart)) are the three examples that exist. Lines and Merge are endless games; Fit is the level-based example: it builds its board from a level's figure with `FixedBoardBuilder`, deals the level's pieces with `FixedPieceSource`, saves stars with `LevelStarsProgress` and wraps its rules in `TimedRulesDecorator`.
 
 ## Adding a fifth variant
 
 The example is Hexa Fill, "paint cells with constraints". The names below are placeholders written as `<name>`: the team chooses the real ones before any file is created.
 
-1. **Write the rules down first.** Add `docs/specs/<game>.md` with numbered rule IDs and a new three-letter prefix, following [lines.md](specs/lines.md) and [merge.md](specs/merge.md). Every rule test cites its ID as `// Rule: XXX-01.`
+1. **Write the rules down first.** Add `docs/specs/<game>.md` with numbered rule IDs and a new three-letter prefix, following [lines.md](specs/lines.md), [merge.md](specs/merge.md) and [fit.md](specs/fit.md). Every rule test cites its ID as `// Rule: XXX-01.`
 2. **Create the folder** `packages/domain/lib/variants/<name>/`. The import checker needs no change: any `variants/<name>` folder may import the core folders and itself, and never another variant ([`check_imports.dart`](../.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart)).
 3. **Define the cell type, `TCell`.** A class implementing [`IClonable<TCell>`](../packages/domain/lib/contracts/i_clonable.dart), because the board clones its cells. For Hexa Fill it holds the paint of a cell. If your cell must merge, implement [`IMergeable<T>`](../packages/domain/lib/contracts/i_mergeable.dart) as Merge does.
 4. **Define the move type, `TMove`.** A plain class, as [`PlacePiece`](../packages/domain/lib/variants/lines/place_piece.dart) or [`SlideMove`](../packages/domain/lib/variants/merge/slide_move.dart): what the player does, for example paint a cell with a color.
@@ -25,9 +25,9 @@ The example is Hexa Fill, "paint cells with constraints". The names below are pl
 9. **Choose the pieces.** Reuse [`WeightedPieceSource`](../packages/domain/lib/shared/weighted_piece_source.dart) or [`FixedPieceSource`](../packages/domain/lib/shared/fixed_piece_source.dart) behind your own [`IPieceSource<TPiece>`](../packages/domain/lib/shared/i_piece_source.dart), as [`MergeTileSource`](../packages/domain/lib/variants/merge/merge_tile_source.dart) does.
 10. **Choose the progress model.** Reuse [`HighScoreProgress`](../packages/domain/lib/shared/high_score_progress.dart) or [`LevelStarsProgress`](../packages/domain/lib/shared/level_stars_progress.dart), or implement [`IProgressModel`](../packages/domain/lib/shared/i_progress_model.dart).
 11. **Choose the board.** Reuse [`StandardBoardBuilder`](../packages/domain/lib/board/standard_board_builder.dart) (a hexagon of a given radius) or [`FixedBoardBuilder`](../packages/domain/lib/board/fixed_board_builder.dart) (a text layout), or implement [`IBoardBuilder<TCell>`](../packages/domain/lib/board/i_board_builder.dart) for another outline.
-12. **Write the factory.** A class implementing [`IGameVariantFactory<TCell, TMove, TPiece, TState>`](../packages/domain/lib/shared/i_game_variant_factory.dart) that returns the objects above, with any rule decorators already applied (as `LinesFactory.createRules` does). `createHistory()` returns a `CommandHistory` if the variant has undo, or null.
+12. **Write the factory.** A class implementing [`IGameVariantFactory<TCell, TMove, TPiece, TState>`](../packages/domain/lib/shared/i_game_variant_factory.dart) that returns the objects above, with any rule decorators already applied (as `LinesFactory.createRules` does, and `FitFactory.createRules` with `TimedRulesDecorator`). `createHistory()` returns a `CommandHistory<MoveCommand<TCell, TMove, TState>>` if the variant has undo, or null. If a part of the variant needs the history or the match timer (Fit's scoring counts the moves in the history; its decorator reads the time), the factory takes or keeps it, and then it serves one play: build a new factory for each play, and give it the same `ITimed` the engine gets, as [`FitFactory`](../packages/domain/lib/variants/fit/fit_factory.dart) does. A capability a factory may wire: [`ITimed`](../packages/domain/lib/capabilities/i_timed.dart) (the playing time, implemented by `MatchTimer`) and [`IMoveCounted`](../packages/domain/lib/capabilities/i_move_counted.dart) (the moves made, implemented by `CommandHistory`).
 13. **Write the tests.** One test file where a game is played and its result compared, like [`lines_factory_test.dart`](../packages/domain/test/variants/lines/lines_factory_test.dart), plus rule and scoring tests. Test names follow `should_[expected]_when_[condition]`.
-14. **Levels, if the variant has them (planned).** A level reader and the level files. The file format is an open question (Q-4 in [requirements.md](requirements.md)), so there is no reader yet.
+14. **Levels, if the variant has them (partly built).** [`FitLevel`](../packages/domain/lib/variants/fit/fit_level.dart) holds a level's data (figure, pieces, move and time limits), and today levels are built in code. Only the level file reader is planned: the file format is an open question (Q-4 in [requirements.md](requirements.md)), so there is no reader yet.
 15. **Screens and presenters (planned).** They live in the adapters layer and the Flutter app, which do not exist yet.
 16. **Register the factory in `main` (planned).** The composition root creates the factory and hands it to the generic use cases. It is the only place that names the new factory. It does not exist yet.
 
@@ -38,22 +38,37 @@ Steps 1 to 13 are possible today. Steps 14 to 16 depend on layers that are not b
 | File or folder | Why it stays closed |
 |---|---|
 | [`engine/game_engine.dart`](../packages/domain/lib/engine/game_engine.dart) | It runs any `IGameRules`; it has no conditional on the variant |
-| [`engine/turn_template.dart`](../packages/domain/lib/engine/turn_template.dart), [`engine/decorators/`](../packages/domain/lib/engine/decorators), `engine/commands/`, `engine/states/` | The turn order, the decorators, the history and the match lifecycle are shared by every variant |
+| [`engine/turn_template.dart`](../packages/domain/lib/engine/turn_template.dart), [`engine/decorators/`](../packages/domain/lib/engine/decorators), `engine/commands/`, `engine/states/` (see the next section: adding Fit edited them) | The turn order, the decorators, the history and the match lifecycle are shared by every variant |
 | [`board/hex_board.dart`](../packages/domain/lib/board/hex_board.dart) and the other files of `board/` | One board for every variant; a new outline is a new `IHexShape` or a new `IBoardBuilder`, not an edit |
 | `geometry/`, `contracts/`, `capabilities/` | Shared vocabulary |
 | `shared/` interfaces and the existing implementations | A new variant adds its own classes next to them |
-| `variants/lines/`, `variants/merge/` | Another variant is never imported by a variant, and the import checker enforces it |
+| `variants/lines/`, `variants/merge/`, `variants/fit/` | Another variant is never imported by a variant, and the import checker enforces it |
 | The generic use cases (planned) and the shared screens (planned) | They work through the interfaces above |
 
 If adding a variant ever requires editing one of these files, that is a design problem. Report it to the team instead of editing the file.
+
+## What adding Fit changed in the engine
+
+The list above says the engine's files stay closed. Adding Hexa Fit did not keep that promise: these files of the generic engine were edited, and two were added.
+
+- **Edited:** `IMatchState` and all six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `VictoryState`, `GameOverState`), `GameEngine` and `CommandHistory`, plus a small addition to `FixedPieceSource` in `shared/` (`take()`, for a game with no random source).
+- **Added:** [`IMoveCounted`](../packages/domain/lib/capabilities/i_move_counted.dart) and [`TimedRulesDecorator`](../packages/domain/lib/engine/decorators/timed_rules_decorator.dart).
+
+Why each was needed:
+
+- **The move count must survive undo.** Fit rates a level by its moves (FIT-10), and undo must not lower the count. Only the history tells a new move from a redo, so `CommandHistory` counts and implements `IMoveCounted`, which `FitScoring` reads.
+- **The time must stop at the end.** The stars depend on the time a level was beaten in, so `ResolvingState` stops the timer when a match is won or lost, and `GameOverState.undo` resumes it. For that the states needed the timer on `play`, `undo` and `redo`, not only on `start`, `pause` and `resume`.
+- **Time-based stars need the timer.** `TimedRulesDecorator` reads the playing time through `ITimed` and lowers the winning turn's stars, so the factory must be given the same timer the engine gets. That is why `FitFactory` serves one play.
+
+**Open design issue.** `IMatchState` receives each shared service (the transition, the history, the timer) as a separate parameter of each method. A new shared service therefore changes the signature of every method and every state, as the timer did here. By the rule above this is a design problem. It is recorded for the team to decide; no solution is chosen.
 
 ## Small rule changes
 
 | Change | Where it goes | Why the engine does not change |
 |---|---|---|
-| A new board size | The radius the factory passes to its builder: `_radius` in [`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart) or [`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart), given to `StandardBoardBuilder(radius: ...)`. For a level-based variant it would be level data (planned) | The board is built by an `IBoardBuilder`; the engine only receives the finished `HexBoard` |
-| A different scoring policy | A new class implementing `IScoringPolicy`, returned by the factory's `createScoringPolicy()`; or new values for the existing one, for example `LinesScoring(pointsPerCell: ..., pointsPerLine: ...)`; or a decorator over the rules such as `BonusMultiplierDecorator` for a bonus | The rules call the policy through the interface |
-| A new piece shape | For Lines, one more entry in the catalog of [`LinesPieceSource`](../packages/domain/lib/variants/lines/lines_piece_source.dart) (a `Piece` built from `HexShapeCell`s), or a new `IPieceSource`. For a level-based variant it would be the level file (planned) | The engine asks an `IPieceSource` for the next piece and never looks at its shape |
+| A new board size | The radius the factory passes to its builder: `_radius` in [`LinesFactory`](../packages/domain/lib/variants/lines/lines_factory.dart) or [`MergeFactory`](../packages/domain/lib/variants/merge/merge_factory.dart), given to `StandardBoardBuilder(radius: ...)`. For a level-based variant it is level data: Fit's `FitLevel.layout`, read by `FixedBoardBuilder` | The board is built by an `IBoardBuilder`; the engine only receives the finished `HexBoard` |
+| A different scoring policy | A new class implementing `IScoringPolicy`, returned by the factory's `createScoringPolicy()`; or new values for the existing one, for example `LinesScoring(pointsPerCell: ..., pointsPerLine: ...)`; or a decorator over the rules such as `BonusMultiplierDecorator` for a bonus or `TimedRulesDecorator` for a time penalty | The rules call the policy through the interface |
+| A new piece shape | For Lines, one more entry in the catalog of [`LinesPieceSource`](../packages/domain/lib/variants/lines/lines_piece_source.dart) (a `Piece` built from `HexShapeCell`s), or a new `IPieceSource`. For a level-based variant it is the level's piece list (`FitLevel.pieces`, dealt by `FixedPieceSource`); a level file is planned | The engine asks an `IPieceSource` for the next piece and never looks at its shape |
 | A different spawn chance in Merge | The weights in [`MergeTileSource`](../packages/domain/lib/variants/merge/merge_tile_source.dart) | Same as above |
 | A bonus on some turns | Wrap the rules in `BonusMultiplierDecorator` inside the factory's `createRules()`, as `LinesFactory` does for the streak | A decorator is an `IGameRules`, so the engine cannot tell the difference |
 
@@ -72,6 +87,7 @@ A new piece shape in Lines edits one file of the variant, never the engine. Chan
 | [`IBoardBuilder`](../packages/domain/lib/board/i_board_builder.dart) | How the board is assembled |
 | [`IClonable`](../packages/domain/lib/contracts/i_clonable.dart), [`IMergeable`](../packages/domain/lib/contracts/i_mergeable.dart) | The bounds a cell type must satisfy; see the README's Generic Engine section |
 | [`IDomainEvent`](../packages/domain/lib/engine/events/i_domain_event.dart) | The events the variant publishes (optional) |
+| [`ITimed`](../packages/domain/lib/capabilities/i_timed.dart), [`IMoveCounted`](../packages/domain/lib/capabilities/i_move_counted.dart) | Capabilities a factory may wire into a scoring policy or a rules decorator (optional) |
 
 ## Status of this guide
 

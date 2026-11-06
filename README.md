@@ -77,7 +77,7 @@ Editable source: [docs/class-diagram.mmd](docs/class-diagram.mmd).
 
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
-| Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines and Hexa Merge complete, with tests |
+| Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
 | Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
@@ -90,7 +90,7 @@ Inside `packages/domain/lib`, each folder may import only the folders before it:
 
 `contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← `shared` ← `variants/<name>`
 
-A variant folder (`variants/lines`, `variants/merge`) may import the core folders and itself, never another variant. A new variant needs no change to this rule.
+A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import the core folders and itself, never another variant. A new variant needs no change to this rule.
 
 ### How the dependency rule is enforced
 
@@ -118,12 +118,12 @@ Use cases, ports, adapters, the Flutter app and the composition root are not bui
 
 One engine runs every game. It is written once against four type parameters, and each game fills them in:
 
-| Parameter | Meaning | Lines | Merge |
-|---|---|---|---|
-| `TCell` | what a board cell holds | `Color` | `MergeTile` |
-| `TMove` | what the player does | `PlacePiece` | `SlideMove` |
-| `TPiece` | what the piece source deals | `Piece<Color>` | `MergeTile` |
-| `TState` | the whole game state | `LinesState` | `MergeState<MergeTile>` |
+| Parameter | Meaning | Lines | Merge | Fit |
+|---|---|---|---|---|
+| `TCell` | what a board cell holds | `Color` | `MergeTile` | `PieceId` |
+| `TMove` | what the player does | `PlacePiece` | `SlideMove` | `FitPlacement` |
+| `TPiece` | what the piece source deals | `Piece<Color>` | `MergeTile` | `Piece<PieceId>` |
+| `TState` | the whole game state | `LinesState` | `MergeState<MergeTile>` | `FitState` |
 
 ### Bounds, and why each exists
 
@@ -172,7 +172,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | History | none (`createHistory()` returns null) | `CommandHistory(maxDepth: 1)` | `CommandHistory()`, unlimited | not built |
 | Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | not built |
 
-Both variants run in the same `GameEngine`; they differ only through what their factory produces.
+All three variants run in the same `GameEngine`; they differ only through what their factory produces.
 
 ### Adding a variant
 
@@ -189,8 +189,8 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines and Merge score, deal pieces and save progress differently, and the engine never knows which one it holds |
-| Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, history and progress model |
+| Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds |
+| Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, history and progress model |
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`StandardBoardBuilder`](packages/domain/lib/board/standard_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`HexBoard`](packages/domain/lib/board/hex_board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart), [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart), [`HexShapeComposite`](packages/domain/lib/geometry/hex_shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
@@ -198,7 +198,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase handles every request itself and sets the next phase on the engine, so the engine has no `if` chains and names no phase |
-| Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
+| Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IHexIterator`](packages/domain/lib/board/i_hex_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`HexBoard`](packages/domain/lib/board/hex_board.dart) | Lines needs every line on three axes and Sort will need rings, without seeing how the board stores its cells |
 | Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart), [`GameId`](packages/domain/lib/shared/game_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up |
 
@@ -222,7 +222,7 @@ abstract interface class IScoringPolicy<TState> {
 }
 ```
 
-[`i_scoring_policy.dart`](packages/domain/lib/shared/i_scoring_policy.dart) has two implementations, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart) and [`MergeScoring`](packages/domain/lib/variants/merge/merge_scoring.dart). The factories choose them:
+[`i_scoring_policy.dart`](packages/domain/lib/shared/i_scoring_policy.dart) has three implementations, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart), [`MergeScoring`](packages/domain/lib/variants/merge/merge_scoring.dart) and [`FitScoring`](packages/domain/lib/variants/fit/fit_scoring.dart). The factories choose them:
 
 ```dart
   @override
@@ -247,12 +247,12 @@ abstract interface class IGameVariantFactory<
   IScoringPolicy<TState> createScoringPolicy();
   IGameRules<TCell, TMove, TState> createRules();
   TState createInitialState(int seed);
-  CommandHistory? createHistory();
+  CommandHistory<MoveCommand<TCell, TMove, TState>>? createHistory();
   IProgressModel createProgressModel();
 }
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) and [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) implement it.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. `FitFactory` is the only stateful one: it keeps the history that `FitScoring` counts moves in, so one factory serves one play, and it is given the same `ITimed` the engine gets.
 
 ### Builder
 
@@ -266,7 +266,7 @@ abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
 }
 ```
 
-[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `StandardBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, not yet used by a variant.
+[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `StandardBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` calls `fromLayout(level.layout)`).
 
 ### Prototype
 
@@ -330,7 +330,7 @@ abstract interface class ICommand {
 }
 ```
 
-[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `MoveCommand` wraps a move and keeps a `StateMemento`, the state before the move, so `CommandHistory` can undo and redo it. Merge has a history of depth 1; Lines has none.
+[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `MoveCommand` wraps a move and keeps a `StateMemento`, the state before the move, so `CommandHistory` can undo and redo it. Merge has a history of depth 1, Fit's is unbounded, and Lines has none.
 
 ### State
 
@@ -339,14 +339,19 @@ The match lifecycle is a set of states, and `GameEngine` is their context. The e
 ```dart
 // GameEngine: only passes the request on.
 bool play(TMove move) => _request(
-  () => _matchState.play(_transition, MoveCommand(rules: _rules, move: move, ...), _history),
+  () => _matchState.play(
+    _transition,
+    MoveCommand<TCell, TMove, TState>(rules: _rules, move: move, ...),
+    _history,
+    _timer,
+  ),
 );
 
 // PlayingState: enters resolving, which runs the turn.
-bool play(transition, command, history) {
+bool play(transition, command, history, timer) {
   final resolving = ResolvingState<TCell, TMove, TState>();
   transition.changeState(resolving);
-  return resolving.resolve(transition, command, history);
+  return resolving.resolve(transition, command, history, timer);
 }
 ```
 
@@ -364,7 +369,7 @@ The order of a turn is written once and variants cannot change it.
     return TurnResult(state: next, events: events, points: score(state, next, events));
 ```
 
-[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules` and `MergeRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve` and `score`.
+[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve` and `score`.
 
 The template returns the points without adding them to the score, because a decorator may still change them (Lines' streak doubles them). `MoveCommand`, where a turn becomes part of the game, adds the final points to the score once and only then asks the rules for the outcome, so the outcome always sees the final score. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change what they return.
 
@@ -395,7 +400,7 @@ final class LinesScoring implements IScoringPolicy<LinesState> {
 
 ### Open/Closed (OCP)
 
-A new variant is new classes; `GameEngine` and `HexBoard` do not change. The engine depends only on `IGameRules`, and the order of a turn is fixed in `TurnTemplate`, so a variant extends the turn by filling in steps. Merge was added next to Lines without editing the engine ([docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) lists what a new variant touches).
+A new variant is new classes; `GameEngine` and `HexBoard` do not change. The engine depends only on `IGameRules`, and the order of a turn is fixed in `TurnTemplate`, so a variant extends the turn by filling in steps. Merge was added next to Lines without editing the engine. Adding Fit did edit it (the state interface, the engine and the history), which the guide records as an open design issue ([docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) lists what a new variant touches).
 
 ```dart
 final class GameEngine<
@@ -403,7 +408,7 @@ final class GameEngine<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements IDomainEventPublisher {
+    implements IDomainEventPublisher, IUndoable {
 ```
 
 [`game_engine.dart`](packages/domain/lib/engine/game_engine.dart): the engine names no variant.
@@ -427,11 +432,12 @@ abstract base class GameRulesDecorator<
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart) and [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedRulesDecorator`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedRulesDecorator`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
 
 ```dart
   @override
-  CommandHistory? createHistory() => null;
+  CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>? createHistory() =>
+      null;
 ```
 
 [`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`, so its engine's `undoable` is the engine itself. Its undo goes through the match states, so it is refused while paused and always announced.
@@ -464,7 +470,7 @@ The names of the decorators are not decided yet.
 
 ### What exists today
 
-The domain already uses the same technique, for game rules instead of use cases: [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart) wraps any `IGameRules` (see the Decorator pattern above). `BonusMultiplierDecorator` adds behavior without editing the rules it wraps. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
+The domain already uses the same technique, for game rules instead of use cases: [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart) wraps any `IGameRules` (see the Decorator pattern above). `BonusMultiplierDecorator` and `TimedRulesDecorator` add behavior without editing the rules they wrap. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
 
 ## Getting Started
 
@@ -498,7 +504,7 @@ TODO: the Flutter app's tests (`flutter test`), and a single command for the who
 
 ## AI Usage Documentation
 
-The team uses Claude Code (model `claude-opus-5-5`) for design consultation and for writing documentation, with Engram for memory between sessions and gentle-ai to configure that workflow. Every result is reviewed by the member who ran the session. As of 2026-11-03 the app holds no Dart code yet; the AI-assisted share will be measured from git once app code is committed. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
+The team uses Claude Code (model `claude-opus-5-5`) for design consultation and for writing code, tests and documentation, with Engram for memory between sessions and gentle-ai to configure that workflow. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
 
 ## Contributing
 

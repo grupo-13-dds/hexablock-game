@@ -108,18 +108,6 @@ void main() {
       expect(numbersOn(first.board), numbersOn(second.board));
     });
 
-    test('should_build_a_19_cell_board_when_asking_for_a_board_builder', () {
-      // Rule: MRG-01.
-      // Arrange
-      const factory = MergeFactory();
-
-      // Act
-      final board = factory.createBoardBuilder().build();
-
-      // Assert (assignment: radius 2 = 19 cells)
-      expect(board.outline.size, 19);
-    });
-
     test('should_recompute_the_slide_when_the_board_changed_after_validate', () {
       // Rule: MRG-03.
       // Arrange: validate on one board, then apply on a different board

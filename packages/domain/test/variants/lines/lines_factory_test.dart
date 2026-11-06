@@ -62,8 +62,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
 
 void main() {
   group('LinesFactory', () {
-    test('should_expose_the_lines_id_and_no_history_when_created', () {
-      // Rule: LIN-10.
+    test('should_expose_the_lines_id_when_created', () {
       // Arrange
       final factory = LinesFactory();
 
@@ -72,19 +71,18 @@ void main() {
 
       // Assert
       expect(id.value, 'lines');
-      expect(factory.createHistory(), isNull);
     });
 
-    test('should_build_a_61_cell_board_when_asking_for_a_board_builder', () {
-      // Rule: LIN-01.
+    test('should_offer_no_history_when_asked_to_create_one', () {
+      // Rule: LIN-10.
       // Arrange
       final factory = LinesFactory();
 
       // Act
-      final board = factory.createBoardBuilder().build();
+      final history = factory.createHistory();
 
-      // Assert (assignment: radius 4 = 61 cells)
-      expect(board.outline.size, 61);
+      // Assert
+      expect(history, isNull);
     });
 
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
@@ -188,7 +186,7 @@ void main() {
       expect(state.tray.where((piece) => piece == null), hasLength(1));
     });
 
-    test('should_reach_game_over_and_publish_match_lost_when_nothing_fits', () {
+    test('should_end_the_match_and_refuse_every_move_when_nothing_fits', () {
       // Rule: LIN-09.
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
@@ -200,35 +198,17 @@ void main() {
       final engine = _engineFor(_rulesOver(twoInLine), initial, recorder);
 
       // Act
-      final accepted = engine.play(const PlacePiece(0, HexCoord(-1, 0)));
+      final losing = engine.play(const PlacePiece(0, HexCoord(-1, 0)));
+      final afterwards = engine.play(const PlacePiece(0, HexCoord(0, -1)));
 
-      // Assert: score is the 2 cells placed.
-      expect(accepted, isTrue);
+      // Assert: the losing move counts, the one after it is refused.
+      expect(losing, isTrue);
       expect(
         engine.matchState,
         isA<GameOverState<Color, PlacePiece, LinesState>>(),
       );
       expect(recorder.events.whereType<MatchLost>().single.score, 2);
-    });
-
-    test('should_refuse_every_move_when_the_match_is_over', () {
-      // Rule: LIN-09.
-      // Arrange
-      final initial = _startOver(twoInLine, radius: 1, traySize: 1)
-        ..board.place(const HexCoord(1, -1), Color.green)
-        ..board.place(const HexCoord(0, 1), Color.green);
-      final engine = _engineFor(
-        _rulesOver(twoInLine),
-        initial,
-        _FakeRecorder(),
-      );
-      engine.play(const PlacePiece(0, HexCoord(-1, 0)));
-
-      // Act
-      final accepted = engine.play(const PlacePiece(0, HexCoord(0, -1)));
-
-      // Assert
-      expect(accepted, isFalse);
+      expect(afterwards, isFalse);
       expect(engine.state.score, 2);
     });
   });
@@ -249,7 +229,7 @@ void main() {
           initial: const MenuState<Color, PlacePiece, LinesState>(),
         )..subscribe(recorder);
         engine.start();
-        expect(engine.play(const PlacePiece(0, HexCoord(0, 0))), isTrue);
+        engine.play(const PlacePiece(0, HexCoord(0, 0)));
         final before = engine.state;
         recorder.events.clear();
 

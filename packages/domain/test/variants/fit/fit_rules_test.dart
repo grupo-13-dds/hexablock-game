@@ -188,7 +188,7 @@ void main() {
       expect(result.rejection, 'slot 1 is empty');
     });
 
-    test('should_report_playing_until_every_piece_is_placed', () {
+    test('should_report_playing_when_not_every_piece_is_placed', () {
       // Rule: FIT-07, FIT-08.
       // Arrange
       final rules = _rules();

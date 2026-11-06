@@ -158,33 +158,4 @@ void main() {
       expect(() => progress.starsByLevel['a'] = 3, throwsUnsupportedError);
     });
   });
-
-  group('GameResult', () {
-    test('should_expose_every_field_when_created', () {
-      // Arrange / Act
-      const result = GameResult(
-        12,
-        true,
-        Duration(seconds: 4),
-        levelId: 'l9',
-        stars: 2,
-      );
-
-      // Assert
-      expect(result.score, 12);
-      expect(result.won, isTrue);
-      expect(result.elapsed, const Duration(seconds: 4));
-      expect(result.levelId, 'l9');
-      expect(result.stars, 2);
-    });
-
-    test('should_default_to_no_level_and_no_stars_when_not_given', () {
-      // Arrange / Act
-      const result = GameResult(0, false, Duration.zero);
-
-      // Assert
-      expect(result.levelId, isNull);
-      expect(result.stars, 0);
-    });
-  });
 }

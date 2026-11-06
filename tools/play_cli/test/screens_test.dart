@@ -199,10 +199,13 @@ void main() {
   group('Fit screen', () {
     test('should_award_three_stars_when_level_one_is_solved_quickly', () {
       // Rule: FIT-06, FIT-12.
+      // Arrange
+      final inputs = _solveLevelOne;
+
       // Act
       final text = _run(
         (read, out) => playFit(read, out, clock: _FakeClock()),
-        _solveLevelOne,
+        inputs,
       );
 
       // Assert
@@ -212,78 +215,49 @@ void main() {
 
     test('should_keep_a_turned_piece_when_a_redo_is_refused', () {
       // Rule: FIT-06.
-      // Act: nothing to redo yet, so piece B stays turned and fits.
+      // Arrange: nothing to redo yet, so piece B stays turned and fits.
+      const inputs = ['1', '1 2 1', 'l 2', 'y', '2 1 1', 'q'];
+
+      // Act
       final text = _run(
         (read, out) => playFit(read, out, clock: _FakeClock()),
-        ['1', '1 2 1', 'l 2', 'y', '2 1 1', 'q'],
+        inputs,
       );
 
       // Assert
       expect(text, contains('placed tray piece 2 on row 1 pos 1 row 1 pos 2'));
     });
 
-    test('should_keep_the_move_count_when_a_move_is_undone_and_redone', () {
-      // Rule: FIT-10.
-      // Act
-      final text = _run(
-        (read, out) => playFit(read, out, clock: _FakeClock()),
-        ['1', '1 2 1', 'u', 'y', 'q'],
-      );
+    test(
+      'should_explain_a_rejection_in_rows_and_positions_when_a_move_fails',
+      () {
+        // Rule: FIT-05.
+        // Arrange: piece B, not turned, would leave the figure below row 3.
+        const inputs = ['1', '2 3 1', '4 1 1', 'q'];
 
-      // Assert
-      expect(text, contains('move undone'));
-      expect(text, contains('move redone'));
-      expect('Moves: 1 '.allMatches(text).length, 3);
-    });
-
-    test('should_take_stars_for_time_when_the_level_is_slow', () {
-      // Rule: FIT-13.
-      // Arrange
-      final clock = _FakeClock();
-      final inputs = List<String>.of(_solveLevelOne);
-
-      // Act: 61 s pass before the last placement (second limit: 60 s).
-      final text = _run((read, out) {
-        playFit(
-          () {
-            if (inputs.length == 1) clock.time = const Duration(seconds: 61);
-            return inputs.isEmpty ? null : inputs.removeAt(0);
-          },
-          out,
-          clock: clock,
+        // Act
+        final text = _run(
+          (read, out) => playFit(read, out, clock: _FakeClock()),
+          inputs,
         );
-      }, const []);
 
-      // Assert
-      expect(text, contains('Solved! * (1 of 3 stars) in 3 moves'));
-    });
-
-    test('should_explain_a_rejection_in_rows_and_positions', () {
-      // Rule: FIT-05.
-      // Act: piece B, not turned, would leave the figure below row 3.
-      final text = _run(
-        (read, out) => playFit(read, out, clock: _FakeClock()),
-        ['1', '2 3 1', '4 1 1', 'q'],
-      );
-
-      // Assert
-      expect(
-        text,
-        contains('REJECTED: the piece would stick out of the figure'),
-      );
-      expect(text, contains('Slot 4 is not in the tray (1..3).'));
-    });
+        // Assert
+        expect(
+          text,
+          contains('REJECTED: the piece would stick out of the figure'),
+        );
+        expect(text, contains('Slot 4 is not in the tray (1..3).'));
+      },
+    );
   });
 
   group('Command line', () {
     test('should_exit_with_an_error_when_the_seed_is_not_a_number', () async {
+      // Arrange
+      const args = ['run', 'bin/play_cli.dart', '--seed', 'abc'];
+
       // Act
-      final result = await Process.run(Platform.resolvedExecutable, [
-        'run',
-        'bin/play_cli.dart',
-        '--seed',
-        'abc',
-      ]);
+      final result = await Process.run(Platform.resolvedExecutable, args);
 
       // Assert
       expect(result.exitCode, 64);

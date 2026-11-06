@@ -35,19 +35,22 @@ void main() {
       );
     });
 
-    test('should_spawn_a_two_nine_times_in_ten_and_a_four_once', () {
-      // Rule: MRG-05.
-      // Arrange
-      final source = MergeTileSource();
-      final random = _FakeEveryValue();
+    test(
+      'should_spawn_a_two_nine_times_in_ten_and_a_four_once_when_each_outcome_is_drawn_once',
+      () {
+        // Rule: MRG-05.
+        // Arrange
+        final source = MergeTileSource();
+        final random = _FakeEveryValue();
 
-      // Act: one draw for each of the ten possible outcomes.
-      final values = [for (var i = 0; i < 10; i++) source.next(random).value];
+        // Act: one draw for each of the ten possible outcomes.
+        final values = [for (var i = 0; i < 10; i++) source.next(random).value];
 
-      // Assert
-      expect(random.asked, everyElement(10));
-      expect(values.where((v) => v == 2), hasLength(9));
-      expect(values.where((v) => v == 4), hasLength(1));
-    });
+        // Assert
+        expect(random.asked, everyElement(10));
+        expect(values.where((v) => v == 2), hasLength(9));
+        expect(values.where((v) => v == 4), hasLength(1));
+      },
+    );
   });
 }

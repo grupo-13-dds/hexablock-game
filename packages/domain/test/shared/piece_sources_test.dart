@@ -191,5 +191,32 @@ void main() {
       expect(dealt, piece);
       expect(identical(dealt, piece), isFalse);
     });
+
+    test('should_deal_copies_in_order_when_taken_without_a_random_source', () {
+      // Arrange
+      final pieces = [FakeTagCell('a'), FakeTagCell('b')];
+      final source = FixedPieceSource<FakeTagCell>(pieces);
+
+      // Act
+      final dealt = [source.take(), source.take()];
+
+      // Assert
+      expect(dealt, pieces);
+      expect(identical(dealt.first, pieces.first), isFalse);
+      expect(identical(dealt.last, pieces.last), isFalse);
+      expect(source.remaining, 0);
+    });
+
+    test('should_throw_state_error_when_taken_after_it_is_exhausted', () {
+      // Arrange
+      final source = FixedPieceSource<FakeTagCell>([a]);
+      source.take();
+
+      // Act
+      void takeAgain() => source.take();
+
+      // Assert
+      expect(takeAgain, throwsStateError);
+    });
   });
 }
