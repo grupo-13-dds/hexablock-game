@@ -1,0 +1,135 @@
+# HexaBlock Suite: requirements checklist
+
+One row per requirement of the assignment ("Proyecto Semestral HexaBlock Suite", v1.0, 2026-10-23); "§" refers to its sections. The code, the class diagram and the README describe the design; this file only tracks what is done.
+
+Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Open** (see the open questions below), **Not started**. Update a row in the same commit as the change that moves it.
+
+## Generic engine and extensibility (§3.1)
+
+| ID | Requirement | Status |
+|---|---|---|
+| GEN-01 | `HexBoard<TCell>`: axial coordinates, configurable shape, neighbors, axis walks, rotation; one class reused by every variant | Done (domain code and tests) |
+| GEN-02 | `IGameRules<TCell, TMove, TState>`: valid moves, apply, resolve, end condition; one implementation per variant | Done (domain code and tests) |
+| GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | Done (domain code and tests) |
+| GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
+| GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
+| GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
+| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` written against the domain code; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
+| GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | Designed (board size is a builder parameter; scoring and piece sources are swappable Strategies) |
+
+## SOLID (§3.2)
+
+| ID | Requirement | Status |
+|---|---|---|
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples; DIP for use cases and ports pending until the application layer exists) |
+
+## Design patterns (§3.3)
+
+| ID | Requirement | Status |
+|---|---|---|
+| PAT-01 | Abstract Factory: One factory per variant: rules, piece source, scoring, board shape | Done (domain code and tests) |
+| PAT-02 | Builder: Fit and Sort levels from JSON/YAML | Partial (`IBoardBuilder` with `StandardBoardBuilder` and `FixedBoardBuilder`; level builders for Fit and Sort pending) |
+| PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
+| PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
+| PAT-05 | Composite: Pieces as compositions of cells; level figures as compositions of regions | Done (domain code and tests) |
+| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (`GameRulesDecorator` base; `BonusMultiplierDecorator`, used by Lines for its streak; `TimedRulesDecorator`, used by Fit to take the stars lost to time, never refusing a move) |
+| PAT-07 | Adapter: Wrap external database, analytics and network libraries | Designed (outline) |
+| PAT-08 | Facade: Simplified interface to audio, persistence or network | Designed (outline) |
+| PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
+| PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests) |
+| PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
+| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (states handle each request and set the next one through `IStateTransition.changeState`, which the engine implements privately and which announces `MatchStateChanged`; tests) |
+| PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests) |
+| PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (domain code and tests) |
+| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the 11 patterns in the code are documented with snippets; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
+
+## Clean Architecture (§3.4)
+
+| ID | Requirement | Status |
+|---|---|---|
+| ARC-01 | Four layers; dependencies point inward only | Designed (outline) |
+| ARC-02 | Entities have no external dependencies and can be tested without UI or database | Designed |
+| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
+| ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
+| ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
+| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/layers-diagram.mmd`/`.svg` embedded in the README; every layer except the domain is drawn dashed as planned) |
+
+## AOP (§3.5)
+
+| ID | Requirement | Status |
+|---|---|---|
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Not started (no use cases yet; the README describes the planned strategy; domain rule decorators exist but are not the aspect) |
+
+## Tests (§3.6)
+
+| ID | Requirement | Status |
+|---|---|---|
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` is tested in `test/shared/progress_models_test.dart`; Sort pending) |
+| TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests exist for Lines, Merge and Fit, Sort pending) |
+| TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
+| TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
+| TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
+| TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
+| TST-07 | Contract tests with Pact (recommended) | Not started |
+| TST-08 | Tests run in CI on every pull request | Done (CI runs format, analyze and the domain tests on every pull request) |
+
+## Diagrams (§4)
+
+| ID | Requirement | Status |
+|---|---|---|
+| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 96 domain classes, Fit's eight included; other layers not built yet) |
+| DIA-02 | Layer diagram (same deliverable as ARC-06) | Partial (see ARC-06) |
+| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/extensibility-diagram.mmd`/`.svg`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
+| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all three diagrams have source and SVG in `/docs`; all three are embedded in the README; the class diagram covers only the domain) |
+
+## App features (§5.1)
+
+| ID | Requirement | Status |
+|---|---|---|
+| APP-01 | Home screen: suite name, settings, game selector | Not started |
+| APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Not started |
+| APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
+| APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
+| APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
+| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedRulesDecorator` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
+| APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
+| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
+| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
+| APP-10 | Sound effects and background music, with a mute option | Not started |
+| APP-11 | At least two languages: Spanish and English | Not started |
+
+## Backend (§5.2)
+
+| ID | Requirement | Status |
+|---|---|---|
+| API-01 | User registration and login with JWT | Not started |
+| API-02 | Progress sync with `gameId` as a mandatory dimension: one progress entry per user and per variant | Not started |
+| API-03 | Global leaderboard per `gameId`, and per level in the level-based variants | Not started |
+| API-04 | Get and update level definitions for Fit and Sort; one generic schema with a section per `gameId` | Not started |
+| API-05 | API documentation with Swagger / OpenAPI | Not started |
+| API-06 | Proper HTTP error handling and consistent responses | Not started |
+
+## Repository, documentation, AI use, deliverables (§2, §6–§9)
+
+| ID | Requirement | Status |
+|---|---|---|
+| REP-01 | GitHub, protected branches, pull requests, a clean semantic commit history | Partial (pull requests and Conventional Commits history; branch protection needs a public repository or a paid GitHub plan) |
+| REP-02 | Every member has significant commits (§9) | — |
+| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections; Architecture, Generic Engine, Design Patterns and SOLID written from the code, AOP states it is not implemented; Demo, test badges, backend link and some Contributing items still TODO) |
+| DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
+| AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
+| AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Partial (mulberry32 cited in `SeededRandom`) |
+| REP-03 | The backend repository's own deliverables: its README, its `AI_USAGE.md`, CI and its endpoint integration tests (§2, §3.6) | Not started |
+| DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
+
+## Open questions
+
+| ID | Question |
+|---|---|
+| Q-1 | §3.4 names `ApplyMoveUseCase` and `UndoMoveUseCase`, and §3.5's AOP example intercepts `ApplyMoveUseCase.execute()`. Decide how moves and undo reach the engine through use cases. |
+| Q-2 | Sort's design: `ColorStack` cells, the cascade transfer, the 10-chip goal, at least 10 levels, defeat when the board is full, its progress model. |
+| Q-3 | Resolved 2026-11-05: `FixedPieceSource` is clonable and deals copies, so a game keeps it in its state and undo rewinds it with the board. Fit's state must hold its source. |
+| Q-4 | The level file format: one generic schema with a section per `gameId`, shared with the backend (§5.2). |
+| Q-5 | Resolved 2026-11-05: the team approved Lines' and Merge's values and Merge's 2048 behaviour; they are documented in the README under Scoring and rules. Fit's rules are set (docs/specs/fit.md), but its 15 levels and their limits are still to be designed; Sort's values are still to be set. |
+| Q-6 | Resolved: `undo` changes the match state before publishing `StateRestored`, like play and redo (since 52b472e; pinned by a test on 2026-11-05). |
+| Q-7 | Shape extensibility, parked on 2026-11-05 (expected to come up again). Two questions. (1) Outlines other than the hexagon, made of hex cells: already possible with `FixedBoardBuilder`, and Fit's level figures need only this. (2) Another grid (square, triangular): a grid is its neighbor directions and its line axes, and a square grid can reuse integer (q, r) pairs, but `HexCoord` also carries hex rules (`directions`, `neighbors`, `distanceTo`, `rotated` by 60°, `s`), and `StandardBoardBuilder`, the `IHexShape` family, Merge's six directions (MRG-03), Lines' three axes and triangle piece (LIN-03, LIN-05) and the CLI renderer assume hexagons. Two designs: (A) a generic coordinate type plus an axis interface (the `HexAxis` enum can implement it), type-safe but a new type parameter through the engine and variants; (B) a grid Strategy injected with directions, axes, rotation and distance, smaller but a square coordinate could reach a hex board unnoticed. The assignment asks only for hexagonal games. |

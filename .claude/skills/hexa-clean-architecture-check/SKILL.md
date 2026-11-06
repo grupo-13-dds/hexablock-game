@@ -1,11 +1,11 @@
 ---
 name: hexa-clean-architecture-check
-description: Read-only Clean Architecture review of HexaBlock Suite's code. It runs the analyzer and a bundled import checker, then reviews what a script can't judge (concrete classes only in main, what the application layer holds, generic use cases, no variant conditionals in the engine) and reports each finding with its rule ID from docs/design-baseline.md (ARC-01…06, D-07, D-15, 4.1). Use it whenever HexaBlock code in packages/ or the app is written, changed or reviewed, before a commit or pull request, when someone asks "does this respect the layers?", "check the architecture", "is this the right layer for X?" or "review my use case or engine code", and when a defense rehearsal touches the dependency rule, even if nobody says "Clean Architecture".
+description: Read-only Clean Architecture review of HexaBlock Suite's code. It runs the analyzer and a bundled import checker, then reviews what a script can't judge (concrete classes only in main, what the application layer holds, generic use cases, no variant conditionals in the engine) and reports each finding with its rule ID (ARC-01…06 from docs/requirements.md, plus COMPOSITION-ROOT, APP-LAYER and FOLDERS defined in this skill). Use it whenever HexaBlock code in packages/ or the app is written, changed or reviewed, before a commit or pull request, when someone asks "does this respect the layers?", "check the architecture", "is this the right layer for X?" or "review my use case or engine code", and when a defense rehearsal touches the dependency rule, even if nobody says "Clean Architecture".
 ---
 
 # hexa-clean-architecture-check
 
-This skill only reports. It never edits code: the team writes HexaBlock's code and fixes what this check finds. Its job is to say which rule a piece of code breaks, where, and why, using the IDs in `docs/design-baseline.md`, so the team can defend every boundary at the defense.
+This skill only reports. It never edits code: the team writes HexaBlock's code and fixes what this check finds. Its job is to say which rule a piece of code breaks, where, and why, using the rule IDs below, so the team can defend every boundary at the defense.
 
 ## Why it matters
 
@@ -19,9 +19,9 @@ This skill only reports. It never edits code: the team writes HexaBlock's code a
 | ARC-02 | The domain (`packages/domain`) depends on no package and imports no I/O, JSON or UI (`dart:io`, `dart:convert`, `dart:html`, `dart:ui`, Flutter) | Script |
 | ARC-03 | Use cases depend only on the domain and on ports declared in the application layer; they are generic, never one per variant | Script (external imports) and review |
 | ARC-05 | The application layer imports no Flutter or I/O, so the frameworks layer can be replaced | Script |
-| 4.1 | Inside the domain, folders import in order: `geometry` ← `engine` ← `shared` ← each variant; a variant never imports another variant | Script |
-| D-15 | The application layer holds only use cases and what they declare: ports, inputs and outputs (plus the baseline's `GameSession` facade and the AOP decorators over `IUseCase`) | Review |
-| D-07, section 5 | Only `main` (the composition root) names concrete classes: factories, repositories, adapters, rule decorators | Review |
+| FOLDERS | Inside the domain, folders import in order: `contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← `shared` ← each variant; a variant never imports another variant | Script |
+| APP-LAYER | The application layer holds only use cases and what they declare: ports, inputs and outputs (plus a `GameSession` facade and the AOP decorators over `IUseCase`) | Review |
+| COMPOSITION-ROOT | Only `main` (the composition root) names concrete classes: factories, repositories, adapters, rule decorators | Review |
 | ARC-04 | Mappers and serialization live in the adapters layer | Review |
 | GEN-03, §3.2 LSP | The engine has no conditionals on the variant | Review |
 | AOP-01 | Cross-cutting concerns (logging, retries, timing) wrap use cases as decorators; use cases contain no logger calls (§3.5) | Review |
@@ -41,14 +41,14 @@ dart .claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart
 
 If the team has written tests that guard the architecture, run them too, for example `dart test` in `packages/domain`.
 
-When a package or a domain folder has no rule yet, the script prints `MAP` or "has no import rule". Their names are the team's choice, so ask where the new package or folder sits in the baseline's layers. Then add it to the `_layers` or `_domainFolders` map at the top of the script.
+When a package or a domain folder has no rule yet, the script prints `MAP` or "has no import rule". Their names are the team's choice, so ask where the new package or folder sits in the layers. Then add it to the `_layers` or `_domainFolders` map at the top of the script.
 
 ### 2. Review what the script can't judge
 
 Read the changed files with these questions, and cite the rule ID for each problem you find:
 
-- **D-15:** Does every class in the application layer play one of the allowed roles? Classes named after a mechanism (`*Assembly`, `*Manager`, `*Helper`) usually mean the logic belongs in a use case or in `main`. The team rejected `MatchAssembly` for this reason.
-- **D-07 and section 5:** Does code outside `main` construct a concrete factory, repository, adapter or decorator? Use cases receive ports through their constructors. Domain value objects (`HexCoord`, `Step`) may be constructed anywhere.
+- **APP-LAYER:** Does every class in the application layer play one of the allowed roles? Classes named after a mechanism (`*Assembly`, `*Manager`, `*Helper`) usually mean the logic belongs in a use case or in `main`. The team rejected `MatchAssembly` for this reason.
+- **COMPOSITION-ROOT:** Does code outside `main` construct a concrete factory, repository, adapter or decorator? Use cases receive ports through their constructors. Domain value objects (`HexCoord`, `TurnResult`) may be constructed anywhere.
 - **ARC-03:** Is there a use case per variant, such as `StartLinesGame`? Does a use case reach for a concrete class instead of a port?
 - **GEN-03 and LSP:** Does the engine or shared code test the variant, for example `is LinesState`, `gameId == …` or a `switch` over variants? Each variant's behavior belongs in its own rules, factory or strategies.
 - **ARC-04:** Does JSON or DTO mapping appear outside the adapters?
@@ -62,7 +62,7 @@ Report in this shape, most severe first, without fixing anything:
 |---|---|---|---|
 | ARC-01 | `packages/application/pubspec.yaml` | depends on `adapters` | an inner layer would know an outer one |
 
-Close with what you ran and its result (analyzer, script exit code, tests), and say "No findings" when there are none. If a finding shows that the baseline itself is wrong or silent, say so and hand it to `hexa-baseline-keeper`. Don't bend the rule to fit the code.
+Close with what you ran and its result (analyzer, script exit code, tests), and say "No findings" when there are none. If a finding shows that the rule itself is wrong or silent, say so to the team. Don't bend the rule to fit the code.
 
 ## Scope
 

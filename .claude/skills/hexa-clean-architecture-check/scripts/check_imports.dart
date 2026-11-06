@@ -4,7 +4,7 @@
 // - ARC-02: the domain depends on no package and imports no I/O, JSON or UI;
 // - ARC-03: use cases depend only on the domain and their own ports;
 // - ARC-05: the application layer imports no Flutter or I/O;
-// - 4.1: the domain's folders import each other in the baseline's order.
+// - FOLDERS: the domain's folders import each other in their layer order.
 //
 // Usage: dart check_imports.dart [repository root]
 // Exits with 0 when every rule holds, 1 when one is broken, 64 on bad
@@ -16,17 +16,34 @@ import 'dart:io';
 // (frameworks and main), so it may depend on all of them.
 const _layers = ['domain', 'application', 'adapters'];
 
-// Baseline section 4.1 and D-23: which domain folders each folder may import.
-const _domainFolders = {
-  'geometry': {'geometry'},
-  'engine': {'geometry', 'engine'},
-  'shared': {'geometry', 'engine', 'shared'},
-  'lines': {'geometry', 'engine', 'shared', 'lines'},
-  'fit': {'geometry', 'engine', 'shared', 'fit'},
-  'sort': {'geometry', 'engine', 'shared', 'sort'},
+// FOLDERS: which domain folders each folder may
+// import. Any `variants/<name>` folder may import the core folders and itself,
+// never another variant, so a new variant needs no entry here. A file placed
+// directly under `variants/` belongs to no variant and has no rule.
+const _core = {
+  'contracts',
+  'capabilities',
+  'geometry',
+  'board',
+  'engine',
+  'shared',
 };
+const _domainFolders = {
+  'contracts': {'contracts'},
+  'capabilities': {'contracts', 'capabilities'},
+  'geometry': {'contracts', 'capabilities', 'geometry'},
+  'board': {'contracts', 'capabilities', 'geometry', 'board'},
+  'engine': {'contracts', 'capabilities', 'geometry', 'board', 'engine'},
+  'shared': _core,
+};
+final _variantFolder = RegExp(r'^variants/[^/]+$');
 
-// Dart libraries the inner layers may not import (baseline 4.1, §3.4).
+/// The folders [folder] may import, or null when it has no rule.
+Set<String>? _allowedFor(String folder) => _variantFolder.hasMatch(folder)
+    ? {..._core, folder}
+    : _domainFolders[folder];
+
+// Dart libraries the inner layers may not import (§3.4).
 const _forbiddenInDomain = {
   'dart:io',
   'dart:convert',
@@ -84,7 +101,7 @@ void main(List<String> args) {
           findings.add('$rule  $where  imports $uri');
         } else if (name == 'domain') {
           final folderIssue = _folderIssue(lib, file, uri);
-          if (folderIssue != null) findings.add('4.1     $where  $folderIssue');
+          if (folderIssue != null) findings.add('FOLDERS $where  $folderIssue');
         }
       }
     }
@@ -98,7 +115,7 @@ void main(List<String> args) {
   );
   stdout.writeln(
     'Not checked here: concrete classes named outside main, the contents of '
-    'the application layer (D-15, ARC-03) and variant conditionals in the '
+    'the application layer and variant conditionals in the '
     'engine. Review those by hand.',
   );
   exitCode = findings.isEmpty ? 0 : 1;
@@ -189,7 +206,7 @@ String? _folderIssue(Directory lib, File file, String uri) {
   }
   final to = _folderOf(lib, target);
   if (to == null || to == from) return null;
-  final allowed = _domainFolders[from];
+  final allowed = _allowedFor(from);
   if (allowed == null) {
     return 'folder "$from" has no import rule: add it to _domainFolders';
   }
@@ -209,6 +226,9 @@ String? _folderOf(Directory lib, Uri file) {
   if (segments.length == 1) {
     final name = segments.single.replaceAll('.dart', '');
     return _domainFolders.containsKey(name) ? name : null;
+  }
+  if (segments.first == 'variants') {
+    return segments.length > 2 ? 'variants/${segments[1]}' : 'variants';
   }
   return segments.first;
 }

@@ -1,0 +1,401 @@
+import 'package:domain/engine/outcome.dart';
+import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/variants/merge/slide_move.dart';
+import 'package:domain/variants/merge/tile_spawned.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
+import 'package:domain/variants/merge/tiles_merged.dart';
+import 'package:test/test.dart';
+
+import 'merge_test_support.dart';
+
+// Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
+// the edge, equal tiles merge into their double, a new tile after each valid
+// move, win on the target, loss when no move changes the board, score is the
+// sum of the values produced by the merges.
+
+const _right = SlideMove(HexCoord(1, 0));
+const _left = SlideMove(HexCoord(-1, 0));
+
+void main() {
+  group('MergeRules slide', () {
+    for (var i = 0; i < HexCoord.directions.length; i++) {
+      final direction = HexCoord.directions[i];
+      test(
+        'should_slide_a_tile_to_the_edge_when_sliding_toward_direction_$i',
+        () {
+          // Rule: MRG-03.
+          // Arrange
+          final rules = rulesWithTarget();
+          final state = stateOf({HexCoord.origin: 2});
+
+          // Act
+          final result = rules.takeTurn(state, SlideMove(direction));
+
+          // Assert
+          final edge = direction.scaled(2);
+          expect(result.accepted, isTrue);
+          expect(result.state.board[edge]?.value, 2);
+          expect(result.state.board.cellCount, 2); // the slid tile + the spawn
+        },
+      );
+
+      test('should_merge_at_the_edge_when_two_equal_tiles_slide_toward_'
+          'direction_$i', () {
+        // Rule: MRG-04.
+        // Arrange
+        final rules = rulesWithTarget();
+        final state = stateOf({HexCoord.origin: 2, direction: 2});
+
+        // Act
+        final result = rules.takeTurn(state, SlideMove(direction));
+
+        // Assert: both tiles meet at the edge as a single 4
+        final edge = direction.scaled(2);
+        expect(result.state.board[edge]?.value, 4);
+        expect(result.points, 4);
+        final merged = result.events.whereType<TilesMerged<dynamic>>().single;
+        expect(merged.produced, hasLength(1));
+      });
+    }
+
+    test('should_merge_into_the_edge_cell_when_2_and_2_slide_right', () {
+      // Rule: MRG-04.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(1, 0)], isNull);
+    });
+
+    test('should_report_the_edge_cell_and_value_when_tiles_merge', () {
+      // Rule: MRG-04.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      expect(merged.produced, [(const HexCoord(2, 0), MergeTile(4))]);
+    });
+
+    test('should_merge_only_the_leading_pair_when_three_equal_tiles_slide', () {
+      // Rule: MRG-04.
+      // Arrange: 2 2 2 on (-1,0) (0,0) (1,0); the leading edge is q = 2
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-1, 0): 2,
+        const HexCoord(0, 0): 2,
+        const HexCoord(1, 0): 2,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert: [2,2,2] from the leading edge -> [4,2]
+      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(1, 0)]?.value, 2);
+      expect(result.points, 4);
+    });
+
+    test('should_merge_the_trailing_pair_when_three_equal_tiles_slide_left', () {
+      // Rule: MRG-04.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-1, 0): 2,
+        const HexCoord(0, 0): 2,
+        const HexCoord(1, 0): 2,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _left);
+
+      // Assert: the leading edge is now q = -2, so the pair nearest to it merges
+      expect(result.state.board[const HexCoord(-2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(-1, 0)]?.value, 2);
+    });
+
+    test('should_make_two_fours_when_four_equal_tiles_slide', () {
+      // Rule: MRG-04.
+      // Arrange: 2 2 2 2 on q = -2..1
+      final rules = rulesWithTarget();
+      final state = stateOf({for (var q = -2; q <= 1; q++) HexCoord(q, 0): 2});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert: [2,2,2,2] -> [4,4], never an 8
+      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(1, 0)]?.value, 4);
+      expect(result.points, 8);
+    });
+
+    test('should_not_merge_a_merged_tile_again_when_it_meets_an_equal_one', () {
+      // Rule: MRG-04.
+      // Arrange: 2 2 4 from the leading edge
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(1, 0): 2,
+        const HexCoord(0, 0): 2,
+        const HexCoord(-1, 0): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert: 2+2 gives a 4 that leaves the other 4 alone
+      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(1, 0)]?.value, 4);
+      expect(result.points, 4);
+    });
+
+    test('should_slide_every_line_when_the_board_has_several', () {
+      // Rule: MRG-03.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+        const HexCoord(-2, 1): 4,
+        const HexCoord(-1, 1): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert: row r=0 ends at q=2, row r=1 ends at q=1
+      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      expect(result.state.board[const HexCoord(1, 1)]?.value, 8);
+    });
+
+    test('should_not_change_the_given_state_when_taking_a_turn', () {
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(-1, 0): 2});
+
+      // Act
+      rules.takeTurn(state, _right);
+
+      // Assert
+      expect(numbersOn(state.board), {const HexCoord(-1, 0): 2});
+      expect(state.score, 0);
+    });
+  });
+
+  group('MergeRules validation', () {
+    test('should_reject_the_move_when_nothing_would_move', () {
+      // Rule: MRG-03.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(2, 0): 2});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.rejection, 'nothing moves');
+      expect(result.events, isEmpty);
+      expect(numbersOn(result.state.board), {const HexCoord(2, 0): 2});
+    });
+
+    test('should_reject_the_move_when_the_direction_is_not_a_unit_step', () {
+      // Rule: MRG-03.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({HexCoord.origin: 2});
+
+      // Act
+      final validation = rules.validate(state, const SlideMove(HexCoord(2, 0)));
+
+      // Assert
+      expect(validation.isAccepted, isFalse);
+    });
+
+    test('should_accept_the_move_when_a_tile_can_slide', () {
+      // Rule: MRG-03.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({HexCoord.origin: 2});
+
+      // Act
+      final validation = rules.validate(state, _right);
+
+      // Assert
+      expect(validation.isAccepted, isTrue);
+    });
+  });
+
+  group('MergeRules spawn', () {
+    test('should_spawn_one_tile_in_an_empty_cell_when_the_move_is_valid', () {
+      // Rule: MRG-05.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(-1, 0): 2});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      final spawned = result.events.whereType<TileSpawned<dynamic>>().single;
+      expect(spawned.tile.value, 2);
+      expect(result.state.board[spawned.at]?.value, 2);
+      expect(result.state.board.cellCount, 2);
+    });
+
+    test('should_not_spawn_when_the_move_is_rejected', () {
+      // Rule: MRG-05.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(2, 0): 2});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.events.whereType<TileSpawned<dynamic>>(), isEmpty);
+      expect(result.state.board.cellCount, 1);
+    });
+
+    test('should_spawn_the_same_tile_when_the_seed_is_the_same', () {
+      // Rule: MRG-05, MRG-11.
+      // Arrange
+      final rules = rulesWithTarget();
+
+      // Act
+      final first = rules.takeTurn(
+        stateOf({HexCoord.origin: 2}, seed: 5),
+        _left,
+      );
+      final second = rules.takeTurn(
+        stateOf({HexCoord.origin: 2}, seed: 5),
+        _left,
+      );
+
+      // Assert
+      expect(numbersOn(first.state.board), numbersOn(second.state.board));
+    });
+  });
+
+  group('MergeRules outcome', () {
+    test('should_win_when_a_tile_equals_the_target', () {
+      // Rule: MRG-08.
+      // Arrange
+      final rules = rulesWithTarget(8);
+      final state = stateOf({
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(rules.evaluate(result.state), Outcome.won);
+    });
+
+    test('should_keep_playing_when_the_target_has_not_appeared', () {
+      // Rule: MRG-08.
+      // Arrange
+      final rules = rulesWithTarget(16);
+      final state = stateOf({
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(rules.evaluate(result.state), Outcome.playing);
+    });
+
+    test('should_lose_when_no_direction_changes_the_board', () {
+      // Rule: MRG-09.
+      // Arrange: radius 1, a ring alternating 4 and 2 around an 8
+      final rules = rulesWithTarget();
+      final state = stateOf(_blockedRadiusOne, radius: 1);
+
+      // Act
+      final outcome = rules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.lost);
+    });
+
+    test('should_keep_playing_when_a_full_board_still_has_a_merge', () {
+      // Rule: MRG-09.
+      // Arrange: the blocked board with one 2 turned into a 4
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        ..._blockedRadiusOne,
+        const HexCoord(0, 1): 4,
+      }, radius: 1);
+
+      // Act
+      final outcome = rules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.playing);
+    });
+  });
+
+  group('MergeRules score', () {
+    test('should_add_the_values_produced_when_several_lines_merge', () {
+      // Rule: MRG-07.
+      // Arrange: 2+2 on row 0 makes a 4; 4+4 on row 1 makes an 8
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+        const HexCoord(-2, 1): 4,
+        const HexCoord(-1, 1): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.points, 12);
+    });
+
+    test('should_score_zero_when_tiles_only_slide', () {
+      // Rule: MRG-07.
+      // Arrange
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(-1, 0): 2});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.points, 0);
+    });
+  });
+}
+
+// A full radius-1 board where no neighbours are equal: the ring alternates
+// 4 and 2 (an even cycle) and the centre is an 8.
+final _blockedRadiusOne = {
+  HexCoord(0, 0): 8,
+  HexCoord(1, 0): 4,
+  HexCoord(1, -1): 2,
+  HexCoord(0, -1): 4,
+  HexCoord(-1, 0): 2,
+  HexCoord(-1, 1): 4,
+  HexCoord(0, 1): 2,
+};

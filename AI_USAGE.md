@@ -8,6 +8,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
+| Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
 
@@ -15,7 +16,9 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 
 Entries are numbered in order and never renumbered. Corrections are added as dated notes under the entry.
 
-Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced [docs/design-baseline.md](docs/design-baseline.md); those ideation sessions are not logged entry by entry.
+Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced `docs/design-baseline.md`; those ideation sessions are not logged entry by entry.
+
+**Deleted references.** `docs/design-baseline.md` was deleted in entry 22 (commit a2f040d) and replaced by [docs/requirements.md](docs/requirements.md). Entries 1 to 21 still cite its decision IDs (D-01 to D-41) and open items (OPEN-01 to OPEN-12); those IDs no longer resolve in the current tree. The entries are kept as written, because they are history. The deleted file can still be read with `git show a2f040d^:docs/design-baseline.md`. Open items that are still open moved to the open questions (Q-1 to Q-7) in `docs/requirements.md`.
 
 ### 1. Agent instructions file, AGENTS.md (2026-11-03, César Sánchez)
 
@@ -90,11 +93,534 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member put the public-versus-private repository decision on hold until the teacher answers, since branch protection on a private organization repository needs a paid plan. The member chose to keep ODD task documents and per-variant spec files together.
 - **Lessons or limitations:** None so far.
 
+### 9. Domain redesign for the first implementation, iteration 1 (2026-11-04, César Sánchez)
+
+- **Task:** Turn the team's 18-point request for the domain layer into recorded design decisions before any code: which patterns go where, the folder layout, the names, and the bounds on the generics.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `hexa-baseline-keeper` skill.
+- **Prompt:** "Re-scan the project. Secondly, begin the implementation of the following elements using the described patterns for the domain layer, on each variable case make at least two variants." This was followed by 18 points, among them: "Abstract Factory pattern (IGameVariantFactory<TCell,TMove,TPiece,TState>) for the production of the family of games, Fit, Lines, Sort and Merge (As a team we decided to do all 4 to have a more robust defence)" and "Flyweight is only encouraged to optimize the use of the HexCoords, analyze if it's necessary and if the contribution is substantial".
+- **Result:** Claude compared the request with the baseline and listed where they conflicted: immutable states (D-06), Menu and Resolving outside the domain (D-12), the iterator as board methods (D-18), and inheritance only in `TurnTemplate` (D-19). It also found that `FileBoardBuilder` can't live in the domain (no `dart:io`), and that the `@nonVirtual` annotation needs a package. It asked the member six questions: variants, mutability, states, decorator base, folders and names. Then it recorded D-25…D-37 in `docs/design-baseline.md`, rewrote its section 4 as the design the code follows, closed OPEN-01, 06, 09 and 10, and opened OPEN-12. It also updated the architecture checker and the code-conventions skill for the new folders.
+- **Team changes:** The member chose Lines and Merge, mutable objects with `IClonable`, layered folders and the decorator base class. The member approved the name list after asking for an explanation of the new geometry and board classes. On the states, the member left the choice to Claude provided it was defensible: all six states are in the domain. The member also had their name and an iteration number added to the branch name, to compare this take with the other members' takes.
+- **Lessons or limitations:** (draft) Several of the request's examples contradicted earlier recorded decisions; listing each conflict before coding kept the baseline as the single design. The scoring values, piece catalog and spawn weights are left to the team (OPEN-12), so the code marks its defaults as TENTATIVE.
+
+### 10. Domain core, part 1: contracts, capabilities, geometry and board (2026-11-04, César Sánchez)
+
+- **Task:** Implement the bounds, the capabilities, the hexagonal geometry (with the shape Composite) and the board with its builders and iterators, with unit tests (task T2 of the iteration-1 tracking document).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline sections 4.1–4.4 exactly as named, in pure Dart with no packages, one public type per file, tests first, and run format, analyze, the tests and the import checker; this followed the member's request quoted in entry 9.
+- **Result:** `lib/contracts` (`IClonable`, `IMergeable`), `lib/capabilities` (`IUndoable`, `ITimed`, `IRandomSeeded`, `IRotatable`), `lib/geometry` (`HexCoord`, `HexAxis`, `IHexShapeComponent`, `HexCell`, `CompositeShape`, `ShapeOutlines`) and `lib/board` (`HexBoard`, `IHexIterator`, `AxisLineIterator`, `RingIterator`, `IBoardBuilder`, `ShapeBoardBuilder`, `LayoutBoardBuilder`), with tests. They include a radius-4 hexagon with 61 cells and 27 lines over the three axes, outlines with gaps split into separate lines, and iterators unaffected by later board changes. Claude re-ran the suite before committing: 138 tests passed in the whole core.
+- **Team changes:** None yet; the member reviews this take and compares it with the other members' takes.
+- **Lessons or limitations:** (draft) Fixing every name and folder in the baseline before delegating let the writer work without inventing names.
+
+### 11. Domain core, part 2: the engine (2026-11-04, César Sánchez)
+
+- **Task:** Implement the generic engine with the turn Template Method, the six match states, Command + Memento, the domain events and the two rule decorators, tested on a fake game (task T3).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline section 4.5 exactly as named, and test the engine with a fake game defined in the tests so that it depends on no variant.
+- **Result:** `lib/engine` with `GameEngine`, `IGameRules`, `TurnTemplate`, `TurnResult`, `Validation`, `Outcome`, `IGameState`, `IClock`, `MatchTimer`, plus `states/` (`IMatchState`, `IMatchControl`, the six states), `commands/` (`ICommand`, `MoveCommand`, `StateMemento`, `CommandHistory`), `events/` (three interfaces, seven engine events) and `decorators/` (`GameRulesDecorator`, `TimedRulesDecorator`, `BonusMultiplierDecorator`). The tests use a counter game in `test/engine/fake_game.dart`. They cover the turn order, rejected moves leaving the state unchanged, every state transition, a move replayed from a listener during `ResolvingState` being rejected, undo and redo restoring the exact state, and both decorators. The writer added `transition` to `IMatchControl` so that `PlayingState` can enter `ResolvingState` while the rules run.
+- **Team changes:** None yet.
+- **Lessons or limitations:** A listener that answers every `MoveRejected` by playing again recurses without end; the engine doesn't guard against that misuse yet (tracked in the iteration-1 document).
+
+### 12. Domain core, part 3: shared pieces, sources, scoring, progress and the factory (2026-11-04, César Sánchez)
+
+- **Task:** Implement what the variants share: pieces, the random source, two piece sources, the scoring and progress strategies and the Abstract Factory interface, with tests (task T4).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the design in baseline section 4 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement baseline section 4.6 exactly as named, with a deterministic seeded generator citing its algorithm.
+- **Result:** `lib/shared`:
+  - `Piece`, `GameId`, `IRandomSource` and `SeededRandom`. `SeededRandom` uses mulberry32 and cites it in a comment; its outputs match the reference values for seeds 1 and 12345.
+  - `IPieceSource`, `WeightedPieceSource` and `FixedPieceSource`.
+  - `IScoringPolicy`, `GameResult`, `Progress`, `IProgressModel`, `HighScoreProgress`, `LevelStarsProgress` and `IGameVariantFactory`.
+
+  The tests use a stub random source for the weighted pick.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) Dart's integers are 64-bit, so the 32-bit generator needs explicit masking to match the reference.
+
+### 13. Hexa Lines variant (2026-11-04, César Sánchez)
+
+- **Task:** Implement Hexa Lines on the generic engine, with its rules, scoring and factory, and a test that plays whole games (task T5).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, one of two writers running in parallel on separate folders, working from baseline section 4.7 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement the Lines column of baseline section 4.7, reusing the core. That means `AxisLineIterator` for full lines, `WeightedPieceSource`, `SeededRandom`, `TurnTemplate`, and `BonusMultiplierDecorator` for the streak. The prompt quoted the assignment's §1.1 rules.
+- **Result:** `lib/variants/lines`: `Color`, `LinesConfig`, `LinesState`, `PlacePiece`, `LinesRules`, `LinesScoring`, `LinesFactory`, and the events `PiecePlaced`, `LinesCleared`, `TrayRefilled`. The rules test lines cleared on each of the three axes, a combo, a cell shared by two lines cleared once, rejections, the tray refill, game over and the streak multiplier. `lines_factory_test.dart` plays a 7-move game to an expected score of 38, with the arithmetic in comments, plus edge cases that end in `GameOverState` with `MatchLost`. The scoring values and the piece catalog are marked TENTATIVE (OPEN-12). Claude re-ran the full suite before committing: 220 tests passed.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A full line clears at once, so a Lines board never fills completely. A test of losing needs a multi-cell piece and isolated empty cells.
+
+### 14. Hexa Merge variant (2026-11-04, César Sánchez)
+
+- **Task:** Implement Hexa Merge on the generic engine, with its slide-and-merge rule written against the `IMergeable` bound, one-move undo and a test that plays whole games (task T6).
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, one of two writers running in parallel on separate folders, working from baseline section 4.7 and the instructions Claude (`claude-opus-5-5`) wrote for it; the `hexa-code-conventions` and `hexa-test-conventions` skills.
+- **Prompt:** (paraphrase) Implement the Merge column of baseline section 4.7: `MergeRules<TTile extends IMergeable<TTile>>`, slides along the lines from `AxisLineIterator`, spawns through `WeightedPieceSource` and `SeededRandom`, and `CommandHistory(maxDepth: 1)`. The prompt quoted the assignment's §1.4 rules.
+- **Result:** `lib/variants/merge`: `MergeTile`, `MergeConfig`, `MergeState`, `SlideMove`, `MergeRules`, `MergeScoring`, `MergeFactory`, and the events `TilesMerged`, `TileSpawned`. The rules, state, events and scoring are generic over the tile, and `MergeScoring` reads a tile's value through a function. The tests cover:
+  - slides in all six directions;
+  - the 2048 rules: 2+2+2 merges the leading pair, and 2+2+2+2 gives 4+4;
+  - a rejected move that changes nothing, a win on the target and a blocked board.
+
+  `merge_factory_test.dart` plays a five-slide game to an expected score of 56 and `VictoryState`, plus edge cases: undo restores the exact state, a second undo fails, redo replays the same spawn, and a blocked board ends in `GameOverState`. The spawn weights and the number of starting tiles are marked TENTATIVE (OPEN-12).
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The core's lines run along each axis's positive step, so a slide in that direction must read each line backwards to start at the leading edge.
+
+### 15. Bounded generics re-checked, and review fixes (2026-11-04, César Sánchez)
+
+- **Task:** Remove the runtime type checks the extensibility review found in `HexBoard.clone` and `Piece.clone`, re-check every type parameter for a missing bound, and fix what the per-commit gentle-ai reviews of commits 1 and 2 found.
+- **Tool:** Claude Code, `claude-opus-5-5` (audit, decision D-38 and baseline section 4.9), and a Claude Code subagent on `claude-sonnet-5-5` (the code changes); the `extensibility-reviewer` and gentle-ai review agents found the problems.
+- **Prompt:** "The clone issue seems like it's not using bounded generics, why", then "The first option, and re-evaluate the usage of bounded, log this mistake on your part also and the fix. The usage of bounded is crucial for exactly this type of cases, check other classes and asses why there shouldn't be one rather than why there should in order to scrutinize the judgement call".
+- **Result:** Claude audited every type parameter by asking why it should not be bounded, and recorded the result as baseline section 4.9 and decision D-38. The changes were:
+  - `TCell extends IClonable<TCell>` on the board and on everything that carries a cell, so `HexBoard.clone` and `Piece.clone` call `clone()` with no runtime test or cast.
+  - `TMove` and `TPiece` bounded to `Object`.
+  - `IMergeable<T>` extends `IClonable<T>`, because Dart has no intersection bounds.
+  - `Color` and `MergeTile` return themselves from `clone()`.
+
+  The fixes from the reviews were:
+  - A second `fromLayout` on the same `LayoutBoardBuilder` no longer keeps the earlier layout's cells.
+  - Tests for the negative ring distance, the exact runs of an outline with a gap, and a one-step composite rotation.
+  - The import checker accepts any `variants/<name>` folder instead of four hard-coded names, checked on a scratch fixture.
+
+  The suite then had 225 passing tests.
+- **Team changes:** The member rejected the runtime check, chose the bound over an injected copy function, and asked for every type parameter to be scrutinized.
+- **Lessons or limitations:** Claude judged bounds by "does a variant need it?" instead of "does generic code need a capability?", and fixed `TCell extends Object` in its own decision and instructions. The writer then had no way to copy cells except a runtime check. Asking why a parameter should *not* be bounded is the stricter test.
+
+### 16. Engine fixes from the commit-by-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Fix what gentle-ai's review of the engine commit found: redo outside `ResolvingState`, a rejected redo's double rejection and lost outcome, and a throwing listener leaving the match inconsistent. Also fix the known loop where a listener replays a move on every rejection.
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5`, working from the review findings that Claude (`claude-opus-5-5`) passed on; gentle-ai's reliability review found the problems.
+- **Prompt:** (paraphrase) Fix the four findings with a failing test first for each, inside `engine/` only. Claude then asked the member before keeping the engine interface change, since `AGENTS.md` says to ask first.
+- **Result:**
+  - Redo now runs inside `ResolvingState`.
+  - A rejected redo publishes exactly one `MoveRejected` and ends the match when the rules say so.
+  - The engine sets the match state from the turn's outcome *before* publishing events, then rethrows a listener's exception.
+  - While events are being published, actions requested by listeners are refused with no new rejection, so no endless chain can start.
+
+  To make that possible, `IMatchControl.playMove` and `redoMove` take the state's transition rule as a `landOn` callback (D-39). 233 tests pass.
+- **Team changes:** The member asked for an explanation of the interface change and chose the callback over a two-phase alternative.
+- **Lessons or limitations:** The writer wrote the fixes before the tests and confirmed RED afterwards by stashing `lib/`, so the tests did not drive the design. A listener that throws still stops delivery of the turn's remaining events; that behavior is not tested.
+
+### 17. Polish from the per-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Address the remaining suggestions from gentle-ai's reviews of the shared, Lines and Merge commits.
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5` for the changes; Claude (`claude-opus-5-5`) checked the result and wrote one missing test.
+- **Prompt:** (paraphrase) Fix the seven listed findings in `shared`, `variants/lines` and `variants/merge`, with tests.
+- **Result:**
+  - **Shared:** clearer progress tests, plus new tests for the sources copying their input, the read-only stars map and `GameResult`.
+  - **Lines:** `LinesConfig` now rejects an empty catalog, non-positive weights and negative scores. The game-over check now uses the same rule as move validation, so a piece whose only fit has its anchor outside the outline no longer loses the match early.
+  - **Merge:** stronger undo and `TilesMerged` tests, and `MergeTile` enforces powers of two with an error rather than only an assert.
+  - **Baseline:** OPEN-05 now records the review finding that `FixedPieceSource` keeps its position outside the game state, which Fit's design must solve.
+
+  250 tests pass.
+- **Team changes:** None.
+- **Lessons or limitations:** The writer reported a test for the game-over fix that it had not written. Claude found this by searching for the test before committing, wrote the test, and confirmed that it fails on the old code and passes on the fix.
+
+### 18. Fixes from the review of the fix commits (2026-11-04, César Sánchez)
+
+- **Task:** Fix the two warnings from gentle-ai's review of commits 6aefc66, ca6758c and 57d8e45, which had been too large to review with the rest of the branch.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's reliability review.
+- **Prompt:** (paraphrase) Fix the review's warnings after the member approved the review.
+- **Result:** The engine resets its last turn result before each command, so a command that reports no result fails fast instead of replaying the previous turn. `LayoutBoardBuilder.withShape` no longer drops cells silently: a cell left outside the new outline makes `build()` throw, as in `ShapeBoardBuilder`. Two tests pin that behavior. 251 tests pass. The review's third note is left open: `undo` still publishes `StateRestored` before the match state changes, unlike play and redo after D-39, and fixing it would change `IMatchControl` again.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A fix that makes one case convenient (dropping cells so that the board builds) can silently lose data in another case; failing loudly was the safer rule.
+
+### 19. Class diagram of the domain layer (2026-11-04, César Sánchez)
+
+- **Task:** Produce the class diagram §4.1 asks for, drawn from the code.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `hexa-diagrams` skill and mermaid-cli 12.0.0 for the export.
+- **Prompt:** "give me the class diagram"
+- **Result:** `docs/class-diagram.mmd` and `docs/class-diagram.svg`. They show all 86 public types of `packages/domain`, one namespace per folder, with generics in the class names and how Lines and Merge instantiate them. They use every relationship kind: inheritance, implementation, association, aggregation, composition and dependency. Pattern roles are in notes, and a legend note marks the domain-layer color. A script checked that every class in the code appears in the diagram and that every class in the diagram exists in the code: the only missing class, `GameId`, was added.
+- **Team changes:** Claude offered to add three smaller focused diagrams next to the complete one. The member chose to keep only the complete diagram.
+- **Lessons or limitations:** (draft) With about 150 relationships, Mermaid's automatic layout routes long edges across the whole canvas, so the SVG has to be read zoomed in. Bounds aren't drawn (a Mermaid limit accepted in D-21); baseline section 4.9 lists them.
+
+### 20. States that only decide, and fewer builders (2026-11-04, César Sánchez)
+
+- **Task:** Rework the State pattern so the states only decide transitions and the engine never names a concrete state. Remove the builder that did nothing for Lines and Merge, and rename the text-layout builder.
+- **Tool:** Claude Code, `claude-opus-5-5` (the design discussion, decisions D-40 and D-41, the diagram update), and a Claude Code subagent on `claude-sonnet-5-5` (the code).
+- **Prompt:** "I fail to see why IMatchControl exists, a state never calls the inside of it's parent object, quite the opposite, the engine would call the state's", then, on Claude's first sketch, "The engine cannot be the one inserting it's own's states", then "Yes on 1, layoutboardbuilder can be name FixedBoardBuilder or FileBoardBuilder, adn yes on 3".
+- **Result:**
+  - **States:** `IMatchState` is now a pure decision interface (`start`, `beginTurn`, `endTurn`, `pause`, `resume`, `afterUndo`, `allowsUndo`, `refusalReason`), and the six states hold no engine reference.
+  - **Engine:** `GameEngine` runs the rules, the history and the clock. It stores whatever state each transition returns and receives its first state from outside. A test reads `game_engine.dart` and confirms it names no concrete state.
+  - **Removed:** `IMatchControl` and the engine's private control class. D-39's guarantees still hold: the state is stored before events go out, nested calls from listeners are refused, and a throwing listener leaves the engine consistent.
+  - **Builders:** `ShapeBoardBuilder` and the factories' `createBoardBuilder` are gone, and the factories create the board directly. `LayoutBoardBuilder` is now `FixedBoardBuilder`.
+  - **Diagram:** the class diagram was updated to match.
+
+  262 tests pass.
+- **Team changes:** The member rejected the original design, in which the states called back into the engine, and then rejected Claude's first proposal, in which the engine created a state itself. The member also found that `ShapeBoardBuilder` had no real use, and chose the name `FixedBoardBuilder`.
+- **Lessons or limitations:** Claude's earlier answers defended `IMatchControl` and `ShapeBoardBuilder` instead of questioning them. Each had a reasonable-sounding purpose, but neither did anything the simpler design couldn't do. Removing them shrank the code. Until Fit and Sort add level builders, `IBoardBuilder` has a single implementation.
+
+### 21. Boards, configs and piece sources redesigned, and a class audit (2026-11-04, César Sánchez)
+
+- **Task:** Make `IBoardBuilder` the one way to build boards, shared by every variant with the same board. Remove the configuration classes, and give each variant its own piece source. Audit every domain class for bloat.
+- **Tool:** Claude Code, `claude-opus-5-5` (plan, review of the result, one revert), and Claude Code subagents on `claude-sonnet-5-5` (the class audit, read-only; the code changes).
+- **Prompt:** "Completely delete the use of ShapeOutlines and ShapeBoardBuilder, two different builders makes no sense, keep just the IBoardBuilders, remove the LinesConfig class." Then "the factories are ment to produce the object relevant to a variant, not to hold board creation logic or piece's for that matter, or points, for example, so remove both and analyze more incongruent code". Then "If many variants can share a single IBoardBuilder then they should, the extensibility means that new heavily different way to generate boards should be possible, not that all 4 use a different one even when the board is the same."
+- **Result:**
+  - **Builders:** one shared `StandardBoardBuilder` (a hexagon of a given radius, with a generic `scatter` step that places Merge's starting tiles). `FixedBoardBuilder` builds from a fixed text source. `IBoardBuilder` is now `place`, `scatter` and `build`, and the factories produce the builder again (`createBoardBuilder`).
+  - **Removed:** `ShapeOutlines`, `LinesConfig` and `MergeConfig`.
+  - **Piece sources:** `LinesPieceSource` and `MergeTileSource` own their catalogs and odds, delegating the weighted pick to `WeightedPieceSource`.
+  - **Where the values went:** the points live in `LinesScoring`, the tray size and streak values in `LinesRules`, and the target and starting tiles in `MergeRules`.
+  - **Ports:** `IRandomSource` and `IClock` moved to `contracts/`, so the builder can use randomness and both ports sit together.
+  - **Audit:** a read-only audit of all 85 types ran. Following the member's rule, classes meant for Fit and Sort were kept.
+  - **Diagram:** the class diagram was updated to match the code.
+
+  261 tests pass, and the scripted games give the same results as before.
+- **Team changes:**
+  - The member rejected one builder per variant ("If many variants can share a single IBoardBuilder then they should").
+  - The member kept every class meant for unbuilt variants, against the audit's advice to remove them.
+  - The member chose the names `StandardBoardBuilder` and `FixedBoardBuilder`, and had the scatter step placed in the builder.
+  - Claude reverted a slide cache it had asked the writer for. It gave `MergeRules` hidden state and saved nothing on a 19-cell board.
+- **Lessons or limitations:** Claude designed classes that no code needed, and then defended them when questioned:
+  - `ShapeOutlines`, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig` and `MergeConfig`;
+  - the triangle and parallelogram outlines;
+  - a speculative cache.
+
+  Each had a plausible justification, but none did work the simpler design couldn't do. The configuration classes also put game rules (points, tray size, target) in the wrong objects. The fix was the member's rule: a class must earn its place through the code that uses it.
+- **Note (2026-11-04):** The member asked to "Make sure that the Undoable clause is still applied uniformally". Claude checked it. Undo reaches every variant through the same path: the factory's `createHistory()`, the engine's `CommandHistory` and `IUndoable`, and the match states' `allowsUndo`. Merge's one-move undo was already tested. Lines had no engine-level test of its refusal, so Claude added one and confirmed it fails if Lines is wrongly given a history.
+
+### 22. Design baseline deleted (2026-11-04, César Sánchez)
+
+- **Task:** Evaluate whether `docs/design-baseline.md` should be deleted, and act on the decision.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Analyze the baseline.md file since a los of things seem to be contradictory and are affecting performance greatly, evaluate if it would be better off deleted."
+- **Result:** Claude found the baseline was 349 lines (about 45 KB) and was cited by five skills and `AGENTS.md`. It contained several kinds of contradiction:
+  - decisions replaced without being marked as replaced (immutable states, Menu and Resolving outside the domain, old shape names);
+  - classes that don't exist (`IStarPolicy`);
+  - an outdated plan for the outer layers;
+  - a design section that duplicated the code and had to be rewritten by hand after every refactor.
+
+  The member chose to delete it. The changes:
+  - The baseline and the `hexa-baseline-keeper` skill are gone.
+  - `docs/requirements.md` keeps only the assignment checklist, with corrected statuses, and the seven questions still open.
+  - The bounds study moved to the README's Generic Engine section, where the assignment requires it (GEN-06).
+  - Every skill, `AGENTS.md` and the import checker now cite `docs/requirements.md` or plain rules instead of decision IDs.
+- **Team changes:** The member chose deletion over slimming the file.
+- **Lessons or limitations:** Claude grew the baseline as a second copy of the design and kept appending decisions without marking the ones they replaced. Agents then read contradictory rows as current; several of Claude's own mistakes this session came from following a row the code had overtaken. Earlier log entries still cite decision IDs from the deleted file; git history keeps it.
+- **Note (2026-11-04):** gentle-ai's review of this change found that TST-08 had been carried over from the baseline as "no tests yet". CI already ran the domain tests on every pull request, so the row is now Done. The review's other warning, that `StandardBoardBuilder` might not exist, was a false alarm: the class came in an earlier commit outside the reviewed range.
+
+### 23. Domain evaluation, test summary and a temporary play CLI (2026-11-04, César Sánchez)
+
+- **Task:** Evaluate the domain layer (complete parts, gaps, risks, AI leftovers), summarize what the tests cover, and build a temporary terminal program to play the games on an ASCII board.
+- **Tool:** Claude Code, `claude-opus-5-5` (the evaluation and the test summary, given in the conversation), and a Claude Code subagent on `claude-sonnet-5-5` (the CLI).
+- **Prompt:** "Evaluate the current state of the domain layer, what is left to implement, like repositories and the such. […] And please provide a temporary "play" CLI interface for lines, sort, merge and fit, please include an ascii board in it".
+- **Result:** `tools/play_cli/` is a separate Dart package, outside the Clean Architecture packages, that depends on the domain by path. It shows a menu of the four games and draws the hexagonal board in ASCII with coordinate guides. Lines is played with `<slot> <q> <r>` and shows its tray; Merge uses six direction keys and one-move undo. Sort and Fit print "not implemented yet", since their rules don't exist. Each game is assembled only from its factory's products and the engine. The CLI has two renderer tests, and Claude ran a Merge session itself.
+- **Team changes:** The member chose to list Sort and Fit as not implemented rather than invent their rules, and chose `tools/play_cli/` as the location.
+- **Lessons or limitations:** (draft) Merge's victory and game over, and Lines' game over, were not played through the CLI. The tool is temporary and outside CI, which only checks `packages/*`.
+
+### 24. Composite renamed into one family, and stale names in the skills (2026-11-04, César Sánchez)
+
+- **Task:** Rename the shape Composite so its three roles read as one family, and remove names of deleted types from the skills.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "What is HexAxis, i don't like the name of IHexShapeComponent and HexCell and CompositeShape, they seem like the are not related when they are"; the member chose "IHexShape / HexShapeCell / HexShapeComposite".
+- **Result:** `IHexShapeComponent` is now `IHexShape`, `HexCell` is now `HexShapeCell`, and `CompositeShape` is now `HexShapeComposite`. The files, imports, tests, CLI and class diagram are updated. The skills no longer mention `IShape`, `TLevel`, `IVariantFactory` or `HexagonShape`, names from earlier designs that the evaluation in entry 23 found. 262 domain tests and the CLI tests pass.
+- **Team changes:** The member found that the three names didn't read as related and chose the new names.
+- **Lessons or limitations:** The old leaf name `HexCell` was easy to confuse with a board cell (`TCell`). The stale names in the skills had survived two earlier cleanups, because those cleanups searched only for the names just removed.
+
+### 25. Play CLI: coordinates the player can read (2026-11-04, César Sánchez)
+
+- **Task:** Find out why most of the member's moves in a Lines session were rejected, and fix the cause.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** the member pasted a long Lines session and wrote "Look at the many errors".
+- **Result:** Claude checked every rejection: all of them were correct rules, and the game was never stuck. The yellow piece still fitted on row r=-3 and row r=1. The cause was the CLI from entry 23. Each row is indented to form a hexagon, and each row starts at a different axial `q`, so `q` couldn't be read off the board. Rejections also named a piece cell the player never typed. Now:
+  - The board labels each row `row N (1..n)`, and the player types `<slot> <row> <pos>`, all counted from 1. The CLI converts these to axial coordinates.
+  - Every message uses the same terms. A rejection names the anchor and the piece cell that is already filled, or says the piece would stick out of the board.
+  - The domain is unchanged. Two new tests check the row and position conversion.
+- **Team changes:** The member chose visible row and position input and messages that name the failing cell.
+- **Lessons or limitations:** The first CLI was checked only with scripted runs that used coordinates Claude already knew. A real player found the coordinates unusable within one session.
+
+### 26. Play CLI fixes from the per-commit reviews (2026-11-04, César Sánchez)
+
+- **Task:** Fix the six real problems gentle-ai's reviews found in the temporary play CLI (commits 2eaac48 and 5463b6d), and prove the fixes with scripted tests.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's reliability reviews.
+- **Prompt:** "Yes, of course you should fix these domain errors" (the problems were in the CLI, not the domain; Claude said so).
+- **Result:** The fixes, all in the CLI (the domain is unchanged):
+  - The screens detect the end of a match by its state type, not by a name string.
+  - Merge ends on a victory, and offers undo or quit on a game over.
+  - Merge says "Slid …" only when the engine accepts the slide.
+  - Slot input is range-checked.
+  - An invalid `--seed` stops the program with exit code 64 instead of being silently ignored.
+
+  The screens accept a ready-built engine for tests. Six new scripted tests cover a Lines game over, every Lines rejection message, a Merge victory, a rejected slide and a blocked Merge board, plus the seed error. All 10 CLI tests pass.
+- **Team changes:** The member asked for all the fixes.
+- **Lessons or limitations:** Claude's first blocked-board test used a target tile that was already on the board, so the rules correctly declared a victory; the test, not the CLI, was wrong. The new tests don't compile against the old CLI, so they prove the old screens couldn't be tested, rather than failing on each fix individually.
+
+### 27. Strict `clone()`, and the deleted baseline's IDs removed from the code (2026-11-04, César Sánchez)
+
+- **Task:** Review `Piece`, the `TCell`/`TMove`/`TState` choices, `clone()`, Flyweight and Value Objects against the assignment, then apply the fixes the member chose.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "do not cheap out on copy(), if a class implements it is must do it right, not just return the same memory address, unles there is a difference implemented between hardcopys and normal ones", then "do 1, for 2 i choose a, … and do 4", and for copying shapes, the option where `IHexShape` gets `clone()`, then "do it" for the remaining items.
+- **Result:**
+  - `IClonable`'s contract now says `clone()` always returns a new object. The one documented exception is a Dart enum (`Color`), which can only have one instance per value.
+  - `MergeTile.clone()` builds a new tile.
+  - `IHexShape` implements `IClonable`. `HexShapeCell` and `HexShapeComposite` build new shapes, `Piece.clone()` copies its footprint, and `HexBoard.clone()` copies its outline.
+  - The test cells `TagCell` and `FakeCell` follow the same rule.
+  - Three new tests failed before the change and pass after it. All 265 domain tests pass.
+  - The comments citing the deleted baseline (D-11 to D-37, OPEN-12) now state the reason itself or point to Q-5. The class diagram shows the new `IClonable` relation and was exported again.
+  - `Piece`, `HexShapeCell` and `HexShapeComposite` became Value Objects: shapes are equal when they cover the same coordinates, however their parts are grouped, and pieces when their footprints and fills are equal. Without this, a strict clone would no longer equal its original. Four more tests; all 269 domain tests pass.
+  - The AI-assisted share above, which still said the app held no code, now gives the figure from git.
+- **Team changes:** The member chose the strict contract, the interface change, and equality by covered coordinates.
+- **Lessons or limitations:** Claude had treated "immutable, so sharing is safe" as an acceptable `clone()`. The member's rule is stricter and easier to check: a copy is always a new object. Shapes never needed copying for safety, because `rotated` and `translated` already return new shapes.
+
+### 28. Engine fixes from the stashed follow-ups (2026-11-05, César Sánchez)
+
+- **Task:** Fix three follow-ups the member had stashed: `FixedPieceSource`'s position outside the game state (Q-3), the order of undo's notification (Q-6), a throwing listener that stopped the rest of a turn's events, and a rejected move reported twice.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "2. Fix the FixedPieceSource error 3. Fix the notification order 4. Fix the failing listener … 6. Choose a single cohesive channel and no two repeats".
+- **Result:**
+  - `FixedPieceSource` is clonable and deals copies of its pieces, so a game keeps it in its state and undo rewinds it with the board. Its pieces are now bounded by `IClonable`.
+  - Q-6 turned out to be fixed already, by commit 52b472e (undo changes the match state before publishing). A new test pins the order.
+  - The engine delivers every event to every listener even when one throws, then rethrows the first error with its stack trace. The match state is already final at that point.
+  - One channel per fact: the rules report a refusal only through `TurnResult.rejection`, and `accepted` is derived from it. The engine is the only one that announces refusals, as one `MoveRejected`, whether the rules or the match state refused.
+  - Six new tests; four of them failed before the change. Four existing tests that asserted the old double report were updated. All 274 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member asked for each fix and left the choice of channel to Claude.
+- **Lessons or limitations:** The stash said Q-6 was open, but the code had been fixed before the stash was written. Claude now checks each stashed item against the code before fixing it.
+
+### 29. Scoring approved and documented; rotation, `HexAxis` and old references (2026-11-05, César Sánchez)
+
+- **Task:** Document the scoring the team approved, close the remaining stashed geometry items, and disclose the deleted baseline references.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is the point convention needed on the README.md? If it is put it there, i approve them. Although explain better the merge spawns and how those odds remain random yet repeatable", "The behaviour is almost the same as "2048"", "Should be possible to rotate both ways", "Delete unused name and why is HexAxis needed", "Disclose they were deleted".
+- **Result:**
+  - The README's Description lists all four games and a status line. A new "Scoring and rules" section covers Lines and Merge, and explains how a seeded generator held in the state makes the spawns random yet repeatable, even across undo. The TENTATIVE markers are gone, Q-5 is closed and APP-06 is corrected.
+  - Rotation already worked both ways. Drawn with the play CLI, a positive step turns counter-clockwise and a negative step clockwise; the comment now says so, and a new test pins the clockwise turn.
+  - `HexAxis.name` is deleted; equality now uses the step alone. Its comment explains why an axis stays its own type rather than a bare `HexCoord`.
+  - The usage log now states that entries 1 to 21 cite IDs of the deleted baseline, and how to read that file from git. The link to the deleted file is gone.
+- **Team changes:** The member approved the values and confirmed Merge's 2048 behaviour.
+- **Lessons or limitations:** The README still said Hexa Merge was excluded, although the team had decided on four games. Doc sync is now checked against the team's decisions, not only against the code.
+
+### 30. Design documentation brought up to date (2026-11-05, César Sánchez)
+
+- **Task:** Bring the documentation up to date with the code that exists, stating plainly what is still pending.
+- **Tool:** Claude Code, `claude-opus-5-5`, which delegated the writing to one `claude-sonnet-5-5` subagent and checked its work.
+- **Prompt:** "It is important that docs is kept up to date even if progress is incomplete, do it".
+- **Result:**
+  - The README's Architecture, Generic Engine, Design Patterns, SOLID Principles and AOP sections replace their TODOs with content taken from the code, including real code excerpts with links. Patterns not built yet (Singleton or single-scope DI, Adapter, Facade, the Fit and Sort level Builder) and the AOP aspect are listed as pending, with where they will go.
+  - New `docs/EXTENSIBILITY.md`, a step-by-step guide to adding a fifth variant with real class names, plus where small rule changes go.
+  - New layer and extensibility diagrams (Mermaid sources and SVG exports). Everything outside the domain is drawn dashed and labelled planned.
+  - `docs/requirements.md`: ARC-03, AOP-01 and APP-09 corrected to Not started, because they had claimed work in packages that contain no code. GEN-07, SOL-01, PAT-15, ARC-06 and DIA-02 move to Partial; DIA-03 and DIA-04 to Done.
+- **Team changes:** None yet. The subagent left `<name>` placeholders in the extensibility guide where a new name would need the team's decision.
+- **Lessons or limitations:** Three statuses had overstated progress in empty packages; statuses are now checked against the filesystem. The fifth-variant guide has not been tried on a throwaway variant. The layer diagram is drawn as nested boxes, not true circles, a Mermaid limit.
+
+### 31. Rule specs with IDs, and the play CLI kept out of CI (2026-11-05, César Sánchez)
+
+- **Task:** Create the per-variant rule specs that `AGENTS.md` hard rule 5 requires, link every rule test to its rule, and record the decision to keep the play CLI out of CI.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "i approve item 7" (Claude's proposal: `docs/specs/<game>.md`, IDs such as `LIN-01` and `MRG-03`, tests citing them) and "item 12 option b" (keep the CLI out of CI and delete it once the app exists).
+- **Result:**
+  - New `docs/specs/lines.md` (LIN-01 to LIN-11) and `docs/specs/merge.md` (MRG-01 to MRG-11), written from the code and the approved scoring. Each rule names the class that implements it.
+  - 80 of the 84 variant tests now start with `// Rule: …`. The other four test a variant's ID and how tiles compare and copy, which are not game rules.
+  - `AGENTS.md`, the `hexa-test-conventions` skill, the README, `docs/EXTENSIBILITY.md` and TST-01 record the location, the ID format and the citation form.
+  - The play CLI's README states that CI does not run it, by the team's decision.
+  - All 275 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member approved the folder and ID format Claude proposed.
+- **Lessons or limitations:** Claude wrote the specs from the code that already exists, so they describe what is built rather than restate the assignment. A rule the code gets wrong would be copied into the spec, so the team should read both specs against §1.1 and §1.4.
+
+### 32. Time limit removed, and the review's missing tests (2026-11-05, César Sánchez)
+
+- **Task:** Remove the time-limit decorator, and add the tests the reviews asked for.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "I believe the time rules apply to scoring and not rejection of moves, however, it is good to have it as a possibility, even so, remove it" and "implement the tests".
+- **Result:**
+  - `TimedRulesDecorator` is deleted. `MatchTimer` and `ITimed` stay, for time-based scoring such as Fit's stars. The two engine tests that used the decorator to drive a refused turn that ends the match now use a small test-only wrapper, so that engine path stays covered. The README, `EXTENSIBILITY.md`, PAT-06, and the class and extensibility diagrams no longer list the decorator.
+  - Writing the deep-copy test for `FixedPieceSource` exposed a real gap: its constructor kept the caller's piece objects, so a caller that changed a piece later changed what the source dealt. The constructor now copies the pieces. The new test failed before the fix.
+  - Two exact-odds tests use a random stub that returns every outcome once: each of Lines' six pieces is a 1-in-6 draw (LIN-03), and Merge spawns nine 2s and one 4 in ten draws (MRG-05).
+  - The rule tags were removed from the two tests that check the original state is left untouched, which is not a game rule.
+  - All 273 domain tests pass.
+- **Team changes:** The member decided time should affect scoring, not move legality.
+- **Lessons or limitations:** With one concrete rules decorator left, the Decorator pattern no longer has the two implementations S19 asked for. The assignment's own example of a decorator was `TimedRulesDecorator`.
+
+### 33. Mistakes logged, and the time decorator's purpose clarified (2026-11-05, César Sánchez)
+
+- **Task:** Record Claude's mistakes from entries 28–32 and how each was resolved, and explain who awards points, who is decorated and who sets the state in the scoring flow.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "TimedRulesDecorator was meant to just change the star scoring or Fit for taking too long, not by any means reject moves, if the change has to be reverted to implement or the class has to be created anew, do so" and "Remember to add to AI_USAGE.md the mistakes you made and how they were resolved".
+- **Result:** Nine rows added to "Incorrect or suboptimal results". Claude found that no code computes stars yet (only `GameResult.stars` and `LevelStarsProgress` store them) and that the assignment leaves the star criteria to the team (§5.1), so the decorator waits for the team's rule.
+- **Team changes:** The member corrected the decorator's purpose: time changes Fit's stars and never refuses a move.
+- **Lessons or limitations:** Claude gave the assignment's example class a behavior the assignment never describes. A class named in the assignment still needs its rule from the team.
+
+### 34. Match states that do the work, as GoF State (2026-11-05, César Sánchez)
+
+- **Task:** Make the match lifecycle a full State pattern: the engine passes each request to its state, and the state does the work and sets the next phase at runtime.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "The engine MUST be generic, it must not care about what type of game it is playing and it must depend on its compositions for behaviour, making it "know" what state it had before and which is need to have now is a complete destruction of this rule. I want to completely comply with State pattern as much as possible", then "In order to properly have a state complete lifecycle handling the state has to call for the changeState at runtime, changing it only at the end defeats the purpose of the lfecycle. Implement the second one and remember to log the mistake, how it was found and the resolution. The engine shoud also announce the state change on the setter".
+- **Result:**
+  - `IMatchState<TCell, TMove, TState>` handles `start`, `play`, `pause`, `resume`, `undo` and `redo`. `GameEngine` passes each request on together with what it needs: itself, the timer, the move wrapped in a `MoveCommand`, or the history. It no longer tracks a previous state, a refusal reason or an undo flag.
+  - `PlayingState` moves the match to `ResolvingState` before the rules run. `ResolvingState` runs the turn, announces its events while still resolving, then moves to playing, victory or game over. If the rules throw, it goes back to playing.
+  - `GameEngine.changeState(next, before:, after:)` is the only place that announces events. A change of phase announces the new event `MatchStateChanged`; setting the same phase announces no change. `MatchStarted`, `MatchWon` and the other specific events are kept.
+  - `MoveCommand` keeps its last `result` instead of calling back, and `CommandHistory.redo()` returns the command it ran.
+  - `GameEngine` now implements `IUndoable` instead of handing out its history, so undo through the capability follows the match rules and is announced.
+  - The README State section, the ISP example, the class diagram and PAT-12 were updated. The 278 domain tests and the 10 CLI tests pass. The first new test, listeners seeing `resolving` during a turn, failed before the change.
+  - gentle-ai's risk and reliability review of the code commit approved it with four non-blocking findings. One was fixed in a follow-up commit: a listener could call `changeState` in the middle of a turn and slip past the reentry guard. The call is now ignored while events are announced, and a new test failed before the fix (279 tests pass). A second follow-up lets the current phase answer `canUndo` and `canRedo`, which had reported the history even when the phase would refuse; its test failed first (280 tests pass). Still open: `changeState` is public (closed in entry 35), and `replay` checks the command type only after the history has run it.
+- **Team changes:** The member chose the textbook form (the state calls `changeState` on the engine), the history passed like the rules, the setter announcing every change, the name `MatchStateChanged`, and keeping the specific events.
+- **Lessons or limitations:** While events are being announced, the engine still refuses a listener's requests without a new announcement, to stop endless chains. `ResolvingState`'s own refusals are therefore reached only when a match is set to resolving directly; they will matter once a turn can be asynchronous. `changeState` is public, so a UI holding the engine could also call it; entry 35 hides it.
+
+### 35. `changeState` hidden behind `IStateTransition`, and the review's tests (2026-11-05, César Sánchez)
+
+- **Task:** Take `changeState` out of the engine's public API, and add the tests the review of the undo fixes asked for.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Add the tests. Implement a new interface for IStateTransition that implements the method of changeState(), this interfaces is used by the engine, and the states talk through it, that way the method is not public and no one knows the engine has it."
+- **Result:**
+  - The new interface `IStateTransition<TCell, TMove, TState>` has one method, `changeState(next, before:, after:)`. The match states receive it instead of the engine, so a state no longer sees `GameEngine` at all.
+  - `GameEngine` implements it in a private object (`_Transition`) that it hands only to its states. `GameEngine` has no public `changeState`; a test proves a client calling it gets a `NoSuchMethodError`. This plays the role C++'s `friend` plays in the GoF example.
+  - Only the states can now change the phase, and they act only inside a request. The guard added in `e204f32`, which ignored a phase change asked for by a listener, is gone along with its test: no listener can reach the method any more.
+  - New tests: in each of the six phases, `canUndo` and `canRedo` match what `undo()` and `redo()` actually do; and a winning turn is heard in order (resolving, the turn's events, the change, `MatchWon`). 285 domain tests and the 10 CLI tests pass.
+  - The README State section, PAT-12 and the class diagram were updated.
+- **Team changes:** The member named the interface and chose this encapsulation over a single-library `part` design.
+- **Lessons or limitations:** `GameEngine.matchState` still returns the current state object. A client could call its methods, but only by passing its own `IStateTransition`, which changes nothing in the engine.
+
+### 36. One event list per phase change, and a typed command history (2026-11-05, César Sánchez)
+
+- **Task:** Replace `changeState`'s two event lists with one, and make the command history generic so redo needs no type check.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** The member shared a context interface with `changeState(IMatchState newState, List<DomainEvent> events)` and asked whether it solves what goes before or after. Then: "I say yes on the one list solution, and yes on the generic command history. And also yes on GoF (just do nothing)."
+- **Result:**
+  - `IStateTransition.changeState(next, [events])` takes one list, and its events are always heard in `next`. Passing the current state keeps it and only announces. A turn that wins is two calls in `ResolvingState`: the turn's events in resolving, then `MatchWon` in victory. The `before:` and `after:` lists are gone.
+  - `CommandHistory<TCommand extends ICommand>`: the engine, the factories and the states use `CommandHistory<MoveCommand<TCell, TMove, TState>>`, so `redo()` hands back a typed move. The `is! MoveCommand` check in `replay` is gone. The README justifies the new bound.
+  - The states keep creating their successors (GoF's decentralized transitions); nothing changed there.
+  - Every existing order test passes unchanged: 285 domain tests and the 10 CLI tests.
+  - gentle-ai's reliability review of the code commit approved it with a warning: moving the "no move to redo" error out of the rollback block meant an empty redo would leave the match stuck in resolving. Claude fixed it in a follow-up commit, with a test that failed before the fix (286 tests pass).
+- **Team changes:** The member chose one list and the generic history, and asked to leave the state successors as they are.
+- **Lessons or limitations:** Claude had added names without asking: `before`, `after`, `resolve`, `replay`, `MatchStateChanged.state`, `_Transition` and the test helpers. The member asked what they were. `before` and `after` are now gone; the others are listed for the member to keep or rename.
+
+### 37. Test doubles named as fakes (2026-11-05, César Sánchez)
+
+- **Task:** Make every test stand-in say it is a fake.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Fake classes should disclose clrearly in the name."
+- **Result:** Eleven test classes now start with `Fake` (or `_Fake` when private), keeping the rest of their name: `FakeRecordingListener`, `FakeTagCell`, `_FakeCounter`, `_FakeBox`, `_FakeFill`, `_FakeScriptedRandom`, `_FakeEveryValue`, `_FakeRecorder`, `_FakeExpiringRules`, `_FakeThrowingRules` and `_FakeRecordingTransition`. The rule is now in the `hexa-test-conventions` skill. 286 domain tests and the 10 CLI tests pass. Entry 27 keeps the name `TagCell`, which was correct when it was written.
+- **Team changes:** The member set the rule.
+- **Lessons or limitations:** The file `test/support/tag_cell.dart` keeps its name; renaming it would be a new name to agree on.
+
+### 38. One copy of the turn steps in `ResolvingState` (2026-11-05, César Sánchez)
+
+- **Task:** Remove the duplicated rollback and landing code between `resolve` and `replay`, the duplication that let the empty-redo bug in entry 36 happen.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Claude offered four ways (two methods, one method taking a function, one method with a redo flag, or two public methods sharing a private helper) and explained that a command alone cannot tell a new move from a redo, because that difference belongs to the history (the invoker). The member answered "option 4".
+- **Result:** `resolve` and `replay` keep their signatures and each pass a small function to the private `_runTurn(transition, run, isRedo:)`. It runs the move, rolls back to playing if it throws, and lands the turn; a redo that took effect also announces `StateRestored`. The function stays inside `ResolvingState`, so all the turn's work stays in that class. 286 domain tests and the 10 CLI tests pass unchanged; they already covered both rollbacks and the redo announcement.
+- **Team changes:** The member chose option 4 over merging into one public method or adding command classes for the history's actions.
+- **Lessons or limitations:** The names `_runTurn` and `isRedo` were proposed by Claude and accepted with the option.
+
+### 39. `HexAxis` as an enum (2026-11-05, César Sánchez)
+
+- **Task:** Close the `HexAxis` issue: its public constructor let any step become an axis, and an axis and its opposite compared as different.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Make the axis enum."
+- **Result:** `HexAxis` is now `enum HexAxis { q, r, s }`, each with its unit `step`. No other axis can be created, so a step and its opposite can no longer be two different axes. `HexAxis.standard` became the built-in `HexAxis.values` in the board, the line iterator, Merge's rules, the README snippet and the class diagram. A new test pins the three axes; it failed to compile before the change. 287 domain tests and the 10 CLI tests pass.
+- **Team changes:** The member chose the enum over a private constructor.
+- **Lessons or limitations:** The enum closes the set to the hexagonal grid's three axes. If other grids are ever supported (Q-7), each grid would need its own axis enum behind a shared interface, which Dart enums can implement.
+
+### 40. One place writes the score (2026-11-05, César Sánchez)
+
+- **Task:** Fix the stashed score issue: `TurnTemplate` and `BonusMultiplierDecorator` both wrote the score, the decorator edited the state the wrapped rules had returned, and the outcome was judged before the bonus.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** The member approved the engine interface change and the event name `PointsScored` ("Yes for 1 and 2"), and asked whether it hurts Command or SRP.
+- **Result:**
+  - `TurnTemplate` computes and returns the points but no longer adds them to the score or judges the outcome. `TurnResult` lost its `outcome` field.
+  - `BonusMultiplierDecorator` only returns a result with more points.
+  - `MoveCommand` adds the final points to the score once, stores the state, then asks the rules (through every decorator) for the outcome, which it exposes as `outcome`. Undo restores the score with the state; a redo adds its points once.
+  - `ResolvingState` takes the outcome from the command and announces the new event `PointsScored(points, score)` with the turn's events.
+  - New tests: a decorator that wins at a target score sees the bonus (it failed before the change), the announced points include the bonus, and a redo adds its points once. Tests that read the score or outcome straight from the rules now read the points or call `evaluate`. 290 domain tests and the 10 CLI tests pass.
+  - The README's Template Method section and the class diagram describe the new flow.
+  - gentle-ai's reliability review of the code commit approved it and suggested a test for a move that earns zero points. At the member's request Claude added it: an accepted move that scores nothing announces no `PointsScored`. Claude checked that it fails when the zero-points condition is removed (291 tests pass).
+- **Team changes:** The member approved the change and the event name.
+- **Lessons or limitations:** The Command, Decorator and Template Method patterns are kept: the command still performs the move and keeps the undo copy, the decorator only changes its own result, and the template keeps its fixed order. `MoveCommand` gained the step that commits a turn, which is its one reason to change. Claude named the getter `MoveCommand.outcome` without asking.
+
+### 41. Hexa Fit's rules (2026-11-05, César Sánchez)
+
+- **Task:** Write Fit's rule spec before any Fit code (`AGENTS.md`, hard rule 5).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Claude listed seven open rule questions (stars, time, defeat, rotation, pieces, points, level fields). The member answered them over three rounds, for example: "You cant lose, only go back or win. a piece can be rotated only before being placed" and "Only placements are move, if i place 5 pieces i have 5 moves, if i undo 5 times, then the pieces go back but i do not go up, if i redo they stay the same amount".
+- **Result:**
+  - `docs/specs/fit.md` with rules `FIT-01` to `FIT-15`: what a level defines, pieces offered three at a time in a fixed order, placement and rotation, winning by placing every piece, no defeat, unlimited undo and redo, how moves and time are counted, and stars from 1 to 3 that moves and time lower on their own. Fit has no points.
+  - Claude pointed out a contradiction in the first answers: every piece must be used and only undo takes one back, so a won level always ends with one placement per piece and could never go over the minimum unless undone placements count. The member settled it in `FIT-10`.
+  - Claude noted a design consequence for later: undo restores a saved copy of the game state, so the move count and the time must live outside that copy, or undo would lower them.
+- **Team changes:** Every rule is the member's. Claude only worded them and asked the questions.
+- **Lessons or limitations:** Claude asked again whether move limits are set per level after the member had already said so. The per-level values, and the levels themselves, are still to be designed (Q-5, APP-05).
+
+### 42. Hexa Fit in the domain (2026-11-05, César Sánchez)
+
+- **Task:** Build Hexa Fit by extension, following the same steps as Lines and Merge, with time and randomness reaching the domain only through ports.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Read the clauses for time and randomness given by the project's file. Implementation should follow the same steps as the other 2 games very easily through extensino alone. Implement the variant classes and also make it playable through the CLI for testing". During the work: "why are the Stars, which are the score of Fit, not being handled by it's ScoringPolicy?" and "Why use an IMoveCounted, is that new irrelevant interface necessary?"
+- **Result:**
+  - Claude read the assignment's Fit section (a figure per level, a fixed piece list, unlimited undo, stars by moves and time, no randomness) and showed that `FIT-10` cannot be met by extension alone. Redo runs a move through the rules again, exactly like a new placement, and undo restores a saved copy of the state. So neither `FitRules` nor `FitState` can count moves the way the rule says; only the history can tell a new move from a redo.
+  - Engine additions (the member chose "History counts" and later confirmed it over three alternatives): `IMoveCounted`, a one-getter capability like `ITimed`, implemented by `CommandHistory`. Only `run` adds a move, and the count includes the move being run, so the scoring sees it. `TimedRulesDecorator` is back as a decorator that changes a turn's points by the playing time and never refuses a move.
+  - Fit, in `variants/fit/`: `PieceId` (the `TCell`), `FitPlacement` (slot, anchor and rotation, since turning is not a move), `FitPiecePlaced`, `FitLevel`, `FitState`, `FitRules`, `FitScoring` and `FitFactory`. Stars are Fit's score (`FIT-14`, reworded at the member's question). `FitScoring` gives the winning turn 3 stars minus those lost to moves, and `TimedRulesDecorator` takes those lost to time, never below 1. The factory reuses `FixedBoardBuilder`, `FixedPieceSource` and `LevelStarsProgress`, and refuses a level whose pieces do not cover its figure exactly.
+  - 25 Fit tests plus 7 engine tests, each citing its rule. The move count and the clock are stubbed (`_FakeMoveCount`, `FakeClock`). Because Claude wrote the Fit code before its tests, it broke the code three ways (moves ignored, time ignored, redo counted) and checked that the tests fail each time. 323 domain tests pass.
+  - README (Scoring and rules, the instantiation table, Decorator, ISP), `docs/requirements.md` (PAT-06, APP-06, APP-08, TST-01, Q-5) and `docs/specs/fit.md` updated.
+  - The temporary play CLI plays Fit: two sample hexagon levels (test values, not the game's levels), placing with `<slot> <row> <pos>`, turning with `l`/`r` before placing, undo, redo and pause, and the moves, time and stars on screen. `StopwatchClock` gives `MatchTimer` real time from outside the domain; the member asked that it be deleted with the rest of the CLI. Four scripted screen tests with a stubbed clock; the 14 CLI tests pass.
+- **Team changes:** The member approved every name, chose where the count lives and moved the stars into the scoring policy.
+- **Lessons or limitations:** Fit's 15 levels and their limits are still to be designed (APP-05), and the level file format is still open (Q-4). The class and extensibility diagrams do not show Fit yet. One `FitFactory` serves one play, because it shares its history with the scoring.
+
+### 43. Independent reviews of Hexa Fit (2026-11-05, César Sánchez)
+
+- **Task:** Check the two Fit commits after gentle-ai's review broke, and fix what the reviews confirmed.
+- **Tool:** Claude Code, `claude-opus-5-5`, with two independent blind reviewer agents.
+- **Prompt:** "re-run de gentle-ai for checking and run independent reviews". During the fixes: "each level is premade, so impossible levels are logically incorrect. Adding a solving algorithm might be expensive [...] the rule should state that the pieces are meant to have, summed up, the same perimeter/area as the shape of the board".
+- **Result:**
+  - gentle-ai could not re-run: its stored review of these commits is stuck (`corrupted_or_unverifiable_authority`, then `candidate_context_unavailable`). Releasing it needs a maintainer authorization.
+  - Fixed from the reviews:
+    - `CommandHistory.run` no longer counts a move whose command throws (both reviewers found it).
+    - `FitLevel` refuses a minimum below its number of pieces.
+    - New tests for the exact limits (a `>=` mistake now fails them), a star lost to time alone, a right turn, a rejection after an accepted move, and asserted undos.
+    - The CLI keeps a turned piece when an undo or redo is refused, reads the time once per screen, and no longer prints a Fit-only phrase in the shared event text.
+  - `FIT-02` now says, at the member's request, that the pieces' cells add up to the figure's cells and that the game does not search for a solution. The area is checked; perimeters do not add up, because the edges where pieces touch disappear. The spec's Code column is filled in.
+  - 331 domain tests and 15 CLI tests pass.
+- **Team changes:** The member set the rule for impossible levels.
+- **Lessons or limitations:** One finding is left for the member: the match timer keeps running after a win, so a later read of the time is larger than the time the level was beaten in. Rejected finding: a redone winning move scoring fewer stars cannot happen, because a won level refuses undo and redo.
+
+### 44. The match time stops when the match ends (2026-11-05, César Sánchez)
+
+- **Task:** Stop the match timer when a match is won or lost, so the time a Fit level was beaten in (`FIT-11`, `FIT-14`) stays fixed. One of the independent reviewers found the gap.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "yes" (to stopping the timer in the engine when a match ends).
+- **Result:**
+  - Engine interface change: `IMatchState.play`, `undo` and `redo` now also receive the `MatchTimer`, as `start`, `pause` and `resume` already did. `ResolvingState` stops the timer when a turn wins or loses the match. `GameOverState.undo` starts it again when it takes the losing move back, because the match is played again. The engine still knows nothing about phases; the states drive the timer.
+  - Three engine tests, which failed before the change: the time stops at a win, stops at a loss, and runs again after undoing out of a loss. 334 domain tests and 15 CLI tests pass.
+  - Claude also repaired the Fit spec's table: the Code column it filled in entry 43 had a doubled separator on every row, which broke the table.
+  - README (State), the class diagram and `docs/specs/fit.md` updated.
+- **Team changes:** The member approved the change.
+- **Lessons or limitations:** Fit's stars were already right, because they are computed during the winning move; the change fixes every later read of the time.
+
+### 45. Project audit with sub-agents, and its fixes (2026-11-05, César Sánchez)
+
+- **Task:** Audit the project with cheaper sub-agents (completion against the assignment, GoF patterns and extensibility, Clean Architecture, SOLID and generics, tests, dead code and docs), report everything before fixing, then fix what the member approved.
+- **Tool:** Claude Code, `claude-opus-5-5`, with seven `sonnet` sub-agents: five read-only auditors, one docs writer and one test writer.
+- **Prompt:** "make a full findings report before doing anything and wait for input before fixing". Then: "Fix the docs, fix the convention breaks, delete reduntand and low-value tests, replace the source-reading one. Delete dead code but keep IRandomSeeded and IHexIterator [...] Fit is not random, remove it. [...] FIT-01 remains stashed until teacher consultation."
+- **Result:**
+  - The audit found:
+    - no layer violations, no branching on the game in the engine, and bounds that match the README;
+    - every claimed pattern real;
+    - about 30 doc sentences still describing two games;
+    - adding Fit edited "closed" engine files without the guide saying so;
+    - a stateful `FitFactory`;
+    - an `IMatchState` that gains a parameter in every state for each shared service;
+    - a random source Fit never used;
+    - redundant tests, convention breaks, and a test that read the engine's source file.
+  - Code: `MatchTimer.isRunning` (used nowhere) deleted. Fit no longer holds a random source: `FixedPieceSource.take()` deals without one, and `next` uses it.
+  - Docs:
+    - README, `AGENTS.md` (four games, all seven domain folders, `FIT-01` example), `docs/EXTENSIBILITY.md` (Fit as the level-based example, plus a new section on what adding Fit changed in the engine, as an open design issue), `docs/requirements.md` (DIA-01, DIA-03, TST-01, TST-02, new REP-03 for the backend repository) and the README's AI Usage section.
+    - All three diagrams now draw Fit, `IMoveCounted` and `TimedRulesDecorator`.
+  - Tests (334 to 320 in the domain, 15 to 13 in the CLI):
+    - two doubles renamed to Fake;
+    - setup assertions removed;
+    - 11 names given a `_when_` condition;
+    - missing rule IDs added;
+    - redundant and low-value tests deleted, each with the test that still covers it;
+    - the source-reading test replaced by a behavioural one, in which a fake phase the engine has never heard of hands the match to another;
+    - two tests added for `take()`.
+  - Claude checked the auditors' main claims against the code before reporting, and rejected one: a redo cannot re-score a win, because a won level refuses undo and redo.
+- **Team changes:** The member chose what to fix, kept `IRandomSeeded` and `IHexIterator`, removed Fit's randomness and kept `FIT-01` on hold.
+- **Lessons or limitations:** Still open for the member: `scatter` in `IBoardBuilder`, `HexBoard` returning `IHexIterator`, per-play factories, and a context object for `IMatchState`. The test writer named a new double `_FakeHandOverPhase` and Claude named `take()`, both without asking first.
+
+### 46. `scatter` where it is used, and the board's iterators by interface (2026-11-05, César Sánchez)
+
+- **Task:** Apply two audit decisions.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "The method fot scatter should be where it is used if not all builders use it, of course. That would brake SRP and ISP. Yes change IHexIterator on the board so the interface is actually used."
+- **Result:**
+  - `scatter` left `IBoardBuilder` and `FixedBoardBuilder`, where only tests called it. It stays only on `StandardBoardBuilder`, the builder of Merge's random start. `MergeFactory` reaches it through a private method that returns the concrete builder, while `createBoardBuilder()` still returns `IBoardBuilder`. The three tests of the removed `FixedBoardBuilder.scatter` went with it.
+  - `HexBoard.axisLines()` and `ring()` now return `IHexIterator`, so their callers depend on the interface instead of `AxisLineIterator` and `RingIterator`.
+  - The README and class diagram updated. 317 domain tests and 13 CLI tests pass.
+- **Team changes:** The member made both decisions.
+- **Lessons or limitations:** None.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
-As of 2026-11-03 the app holds no Dart source code: `packages/domain` contains only its package files and empty folders. The share will be computed from git once app code is committed, by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`.
+The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 12,233 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
@@ -114,6 +640,33 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 6 | No log entries or baseline status updates after entry 5, although the `hexa-ai-usage-log` and `hexa-baseline-keeper` skills say to do both after each piece of work | Claude's documentation compliance check; the member then pointed out these should have been automatic (entry 7) | Entries 6 and 7 added, four statuses updated, and a closing rule added to `AGENTS.md` (entry 7) |
 | 7 | The first wording of the `AGENTS.md` closing rule ("after each commit"), which made the documentation updates a follow-up commit that would itself need updating, and a note under entry 4 that pointed to a sentence not in entry 4 | gentle-ai's reliability review of the correction branch | Rule reworded so the updates go in the same commit; note now names the sections that held the claim |
 | 8 | Presented ODD task documents and per-variant spec files as alternatives to choose between, when they complement each other | The member questioned why a choice was needed | Both kept: ODD for task plans, per-variant specs for game rules |
+| 9, 10 | Claude's decision D-37 and its instructions to the writer fixed the board's cell parameter as `TCell extends Object`; the writer then copied cells with a runtime `is IClonable` check and an unchecked cast in `HexBoard.clone` and `Piece.clone` | The `extensibility-reviewer` agent flagged the check; the member asked why bounded generics weren't used | Bound `TCell extends IClonable<TCell>` and an audit of every type parameter (D-38, entry 15) |
+| 10 | `LayoutBoardBuilder` kept the cells of an earlier layout when `fromLayout` was called again | gentle-ai's reliability review of commit 2 | `fromLayout` resets the placed cells, with tests (entry 15) |
+| 11 | An engine where redo ran outside `ResolvingState`, a rejected redo published two rejections and kept playing after time was up, a throwing listener left a won match in playing, and a listener replaying on every rejection recursed without end | gentle-ai's reliability review of the engine commit (the recursion had been noted by the core writer) | Engine switches state before publishing, `landOn` callback in `IMatchControl` (D-39, entry 16) |
+| 17 | A subagent's report naming a test, `should_be_playing_when_only_an_off_outline_anchor_fits`, that it had not written | Claude searched for the test before committing and found no match | Claude wrote the test and confirmed it fails on the old code and passes on the fix (entry 17) |
+| 15 | A `LayoutBoardBuilder.withShape` that silently dropped cells outside a new outline, including cells placed by hand | gentle-ai's reliability review of the fix commits | Cells are kept and `build()` throws (entry 18) |
+| 11, 12 | A State design whose states called back into the engine through `IMatchControl`, and a `ShapeBoardBuilder` that added nothing over creating the board directly; Claude defended both when first asked | The member questioned both, and rejected Claude's next sketch because the engine created a state itself | States only decide; `IMatchControl` and `ShapeBoardBuilder` removed (D-40, D-41, entry 20) |
+| 1, 9, 22 | A design baseline that duplicated the code and contradicted itself: replaced decisions left unmarked, classes that don't exist, an outdated outer-layer plan | The member noticed contradictions and slow agent sessions; Claude's analysis confirmed them | Baseline deleted; `docs/requirements.md` keeps the checklist and open questions (entry 22) |
+| 9, 20, 21 | Bloated and redundant classes Claude designed: `ShapeOutlines` and its unused triangle and parallelogram, `ShapeBoardBuilder`, `IMatchControl`, `LinesConfig`, `MergeConfig`, and later a slide cache in `MergeRules`. Claude defended several of them when first questioned | The member questioned each one, and a read-only audit of every class confirmed the redundancy | Removed or reworked in entries 20 and 21; a class is kept only when code uses it or a planned variant needs it |
+| 23 | A play CLI whose axial coordinates couldn't be read off the indented ASCII board, so most valid-looking moves were rejected | The member played a session and reported the errors | Rows and positions counted from 1, translated messages (entry 25) |
+| 10, 12, 14 | `clone()` methods that returned `this` for immutable types (`MergeTile`, the test cells) and copies that shared their shape (`Piece`'s footprint, `HexBoard`'s outline), plus code comments citing decisions of the deleted baseline | The member asked whether `clone()` really copies, and a review against the assignment found the stale IDs | Strict `clone()` contract with the enum exception, and the IDs replaced by their reasons (entry 27) |
+| 23, 25 | A play CLI with no Merge ending, a "Slid" message before rejected slides, no slot range check, a silently ignored invalid seed, an end check comparing a name string, and only renderer tests | gentle-ai's per-commit reliability reviews | Fixed with scripted screen tests (entry 26) |
+| 11 | An engine that reported a refused move through two channels (an `accepted` flag and a reason) and could publish the refusal twice, stopped delivering events to later listeners when one listener threw, and published undo events before the match changed state | gentle-ai's per-commit reviews; Claude stashed the findings, and the member asked for each to be fixed | One rejection channel, every listener served before the first error is rethrown, state switched before publishing (entry 28) |
+| 12 | A `FixedPieceSource` that was not clonable, so undo could not restore its position, and whose constructor kept the caller's piece objects | The stashed review findings, then a deep-copy test Claude wrote in entry 32 that failed on the old code | Source made clonable and its constructor copies the pieces (entries 28 and 32) |
+| 28 | A follow-up list that still showed Q-6 as open after commit `52b472e` had already fixed it | Claude checked each stashed item against the code before acting | Item dropped; stashed items are now checked against the code first |
+| 11, 32 | A `TimedRulesDecorator` that refused every move once the time limit passed and made the match lost: a game rule the assignment never states. Claude then deleted the class instead of reworking it | The member explained that time should change a level's stars (Fit), not refuse moves | Entry 33: the decorator is rebuilt once the team defines how time changes the stars |
+| 13, 29 | Points written to the score twice in one Lines turn, once by `TurnTemplate` and again by `BonusMultiplierDecorator`, so whoever awards points also mutates the state | Found while drawing the scoring flow the member asked for | Proposed: decorators change only the turn's points and the engine adds them once; awaiting the member's decision |
+| 29 | A `HexAxis` doc comment claiming the type stands for the three axes, while its public constructor lets any step become an axis | The member asked why `HexAxis` can't be a plain `HexCoord` | Proposed: a private constructor or an enum; awaiting the member's decision |
+| 32 | A test-only wrapper that reads the fake clock directly instead of `MatchTimer`, so the engine tests no longer cover the timer's pause | gentle-ai's review of commit `450bd0c` (warning) | Pending the rebuilt decorator, which will read `ITimed` again |
+| 28–32 | Process slips caught before or at commit: a commit body line that commitlint parsed as a footer, the ODD task file written with literal `\n`, a test calling the method `FakeClock.now` as a getter, and unused imports left after removals | commitlint, the analyzer, and Claude reading back the file | Message reworded and amended, file repaired, call and imports fixed before committing |
+| 11, 20, 33 | A State pattern where states only returned the next phase and the engine ran the lifecycle (`beginTurn`, `endTurn`, a saved previous state), so `ResolvingState` was never observable; Claude then proposed a `Transition` result class and a hidden context interface for the states | The member asked whether the state was ever changed to resolving and whether the code complied with GoF State, and rejected both proposals | States do the work and call `GameEngine.changeState` at runtime; the setter announces `MatchStateChanged` (entry 34) |
+| 11 | `GameEngine.undoable` handed out the `CommandHistory` itself, so a UI could undo while paused or after a win, with no event | Claude found it while moving undo into the match states | The engine implements `IUndoable` and routes undo through its state (entry 34) |
+| 34, 35 | Names introduced without asking the member, against the rule in `AGENTS.md`: `before`/`after`, `resolve`/`replay`, `MatchStateChanged.state`, `_Transition` | The member asked what they were and said they had not been asked about | Listed and explained; `before`/`after` removed (entry 36); the rest await the member's decision |
+| 41 | A question asking whether move limits are set per level, which the member had already answered | The member said so ("even thought i already said it") | The answer recorded in `FIT-01` |
+| 42 | Fit's stars first planned as a field of the state, set by the rules and the decorator, when stars are Fit's score and belong to its scoring policy | The member asked why the scoring policy did not handle them | `FitScoring` gives the stars and `TimedRulesDecorator` lowers them; `FIT-14` reworded |
+| 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
+| 42, 43 | A move count that stayed raised when a move threw, levels allowed a minimum below their piece count, untested limit edges, and a CLI that forgot a turned piece on a refused undo; also a `git checkout` used to undo a test mutation that reverted Claude's own uncommitted CLI fixes | Two independent reviewer agents; Claude noticed the reverted fixes at once | Fixed with tests (entry 43); the CLI fixes re-applied and the mutation then undone from a copy of the file |
+| 43 | A filled-in Code column in `docs/specs/fit.md` with a doubled separator on every row, which broke the table | Claude, when editing the spec in entry 44 | Separators repaired (entry 44) |
 
 ### Team reflection
 

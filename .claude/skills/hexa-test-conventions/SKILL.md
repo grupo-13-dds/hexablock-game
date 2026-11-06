@@ -34,7 +34,7 @@ The team writes the tests. This skill sets how they're written and how Claude re
   group('HexBoard', () {
     test('should_return_six_neighbors_when_cell_is_inside_the_board', () {
       // Arrange
-      final board = HexBoard<FakeCell>(HexagonShape(radius: 2));
+      final board = StandardBoardBuilder<FakeCell>(radius: 2).build();
 
       // Act
       final neighbors = board.neighbors(HexCoord.origin);
@@ -47,9 +47,11 @@ The team writes the tests. This skill sets how they're written and how Claude re
 
   The names in this example (`FakeCell`, the constructor arguments) show the form only; the team chooses its own.
 - **Determinism.** No real clock, no real randomness, no files or network in domain and application tests. Inject the time and random-source ports and pass stubs. A test that fails sometimes is a defect in the test.
-- **Fakes over mocking libraries.** The domain package has no dependencies (D-20). Hand-written fakes that implement the ports keep it that way and show the interfaces at work. Adding a mocking package as a `dev_dependency` is a team decision; ask first.
-- **Fake cell and fake game.** Define them in the test folder of the package under test, small and neutral (no colors or pieces from a real variant), so a test can't pass by accident through variant logic. Their names are the team's choice.
+- **Fakes over mocking libraries.** The domain package has no dependencies. Hand-written fakes that implement the ports keep it that way and show the interfaces at work. Adding a mocking package as a `dev_dependency` is a team decision; ask first.
+- **Fake cell and fake game.** Define them in the test folder of the package under test, small and neutral (no colors or pieces from a real variant), so a test can't pass by accident through variant logic.
+- **Test doubles say so.** Every class a test defines to stand in for a real one (a cell, rules, a random source, a listener, a transition) starts its name with `Fake`, private ones with `_Fake`: `FakeCell`, `FakeRecordingListener`, `_FakeEveryValue`. A reader then never mistakes one for production code. The rest of the name is the team's choice.
 - **One reason to fail.** If a test needs several unrelated assertions, it's several tests.
+- **Rule IDs.** Each game's rules live in `docs/specs/<game>.md` (`lines.md`, `merge.md`, …), one numbered rule per row: `LIN-01`, `MRG-03`, and a three-letter prefix per game. A test that protects a game rule names it on the first line of its body, as `// Rule: LIN-05.` or `// Rule: MRG-03, MRG-05.`. A rule change edits the spec first (`AGENTS.md`, hard rule 5). A test of something that isn't a game rule (a variant's ID, how a value compares or copies) cites none.
 
 ## Reviewing tests
 

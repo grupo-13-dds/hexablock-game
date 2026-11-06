@@ -1,0 +1,79 @@
+import 'package:domain/contracts/i_random_source.dart';
+import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/lines_piece_source.dart';
+import 'package:test/test.dart';
+
+/// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
+/// exactly once and the odds can be read off exactly.
+final class _FakeEveryValue implements IRandomSource {
+  final List<int> asked = [];
+  int _next = 0;
+
+  @override
+  int nextInt(int max) {
+    asked.add(max);
+    return _next++ % max;
+  }
+}
+
+void main() {
+  group('LinesPieceSource', () {
+    test('should_deal_only_catalog_pieces_when_drawing_many_times', () {
+      // Rule: LIN-03.
+      // Arrange
+      final source = LinesPieceSource();
+      final random = SeededRandom(3);
+
+      // Act
+      final pieces = [for (var i = 0; i < 200; i++) source.next(random)];
+
+      // Assert: six pieces, one per color, sizes 1 to 5
+      expect(pieces.map((p) => p.fill).toSet(), {
+        Color.red,
+        Color.orange,
+        Color.yellow,
+        Color.green,
+        Color.blue,
+        Color.purple,
+      });
+      expect(
+        pieces.map((p) => p.footprint.size),
+        everyElement(inInclusiveRange(1, 5)),
+      );
+    });
+
+    test('should_deal_the_same_pieces_when_the_seed_is_the_same', () {
+      // Rule: LIN-11.
+      // Arrange
+      final first = LinesPieceSource();
+      final second = LinesPieceSource();
+      final randomA = SeededRandom(8);
+      final randomB = SeededRandom(8);
+
+      // Act
+      final a = [for (var i = 0; i < 20; i++) first.next(randomA).fill];
+      final b = [for (var i = 0; i < 20; i++) second.next(randomB).fill];
+
+      // Assert
+      expect(a, b);
+    });
+
+    test(
+      'should_give_each_of_the_six_pieces_one_chance_in_six_when_each_outcome_is_drawn_once',
+      () {
+        // Rule: LIN-03.
+        // Arrange
+        final source = LinesPieceSource();
+        final random = _FakeEveryValue();
+
+        // Act: one draw for each of the six possible outcomes.
+        final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+
+        // Assert: six different pieces, each drawn from a 1-in-6 pick.
+        expect(random.asked, everyElement(6));
+        expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
+      },
+    );
+  });
+}

@@ -27,7 +27,7 @@ The assignment is in Spanish. The required minimum, in English:
 
 The team also agreed (2026-11-02) that each log entry carries its **date** and the **member** who ran the session.
 
-§7.3 also bears on the log. Document the prompts that worked best; never put credentials or personal data in prompts or in the log; and cite AI-provided algorithms or non-trivial explanations in code comments or docs (requirement AI-02 in `docs/design-baseline.md`).
+§7.3 also bears on the log. Document the prompts that worked best; never put credentials or personal data in prompts or in the log; and cite AI-provided algorithms or non-trivial explanations in code comments or docs (requirement AI-02 in `docs/requirements.md`).
 
 ## Workflow
 
@@ -127,4 +127,4 @@ _To be written by the team before delivery: the effect of AI on productivity and
 
 - Both repositories need an `AI_USAGE.md` (§8, deliverable 7). This skill serves the app repository; the backend repository keeps its own file with the same structure.
 - Citing an algorithm in code (AI-02) is `hexa-code-conventions`' job. When a log entry's result reached the code, check that the citation exists and mention it in the entry.
-- Changes to the design baseline go through `hexa-baseline-keeper`, even when they come from a logged session.
+- When a logged change moves a requirement, update its row in `docs/requirements.md` in the same commit.

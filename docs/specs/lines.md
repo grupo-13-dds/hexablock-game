@@ -1,0 +1,17 @@
+# Hexa Lines: rules
+
+The rules of Hexa Lines (assignment §1.1), with the values the team approved on 2026-11-05. Each rule has an ID. A change to a rule edits this file first (`AGENTS.md`, hard rule 5), and every test that protects a rule names its ID in a comment.
+
+| ID | Rule | Code |
+|---|---|---|
+| LIN-01 | The board is a hexagon of radius 4: 61 cells. | `LinesFactory` |
+| LIN-02 | The tray offers 3 pieces. A played slot stays empty until all three are used; then the whole tray is refilled. | `LinesRules`, `LinesState` |
+| LIN-03 | Pieces come from a catalog of six, all equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle. Each piece fills its cells with its own color. | `LinesPieceSource` |
+| LIN-04 | A piece can be placed anywhere all its cells are on the board and empty; there is no gravity. A move outside the board, onto a filled cell, or with a used or missing tray slot is rejected and changes nothing. | `LinesRules.validate` |
+| LIN-05 | After a placement, every full line on any of the three axes is cleared. Lines that cross clear their shared cell once. | `LinesRules.resolve` |
+| LIN-06 | Each cell placed scores 1 point. | `LinesScoring` |
+| LIN-07 | Clearing `n` lines in one turn scores `10 × n × n` (combo): 10 for one line, 40 for two, 90 for three. | `LinesScoring` |
+| LIN-08 | From the second turn in a row that clears at least one line, the turn's points are doubled (streak). A turn that clears nothing resets the streak. | `BonusMultiplierDecorator` in `LinesFactory`, `LinesState.streak` |
+| LIN-09 | The game ends when no piece in the tray fits anywhere on the board. After that, every move is refused. | `LinesRules.evaluate` |
+| LIN-10 | There is no undo (assignment §1.5). | `LinesFactory.createHistory` |
+| LIN-11 | The same seed deals the same pieces, so a game can be replayed. | `SeededRandom` in `LinesState` |

@@ -10,13 +10,13 @@ These four README sections are where the course's main criteria (SOLID, GoF, Cle
 ## Rules for every section
 
 - **Real code only.** Every snippet is copied from a file in the repository, trimmed to the lines that show the point (about 15 at most), with a relative link to the file. If the code doesn't exist yet, the section says what's planned, marked as planned, and shows no snippet. Never write example code that looks like the project's.
-- **Same names as the code and the baseline.** Use the class names in the code and the requirement IDs and decisions in `docs/design-baseline.md`. When the code and the baseline disagree, stop and hand it to `hexa-baseline-keeper`.
-- **Justify in the game's terms.** "Strategy lets Lines and Fit score differently without the engine knowing" beats a textbook definition. Say why the alternative was rejected when the baseline records it (for example D-02 for Template Method behind an interface).
+- **Same names as the code.** Use the class names in the code and the requirement IDs in `docs/requirements.md`. When the code and a document disagree, the code wins: report the mismatch to the team.
+- **Justify in the game's terms.** "Strategy lets Lines and Fit score differently without the engine knowing" beats a textbook definition. Say why the alternative was rejected when the team recorded it (in `AI_USAGE.md` or the commit history).
 - **Keep snippets in sync.** When code that a section quotes changes, update the snippet in the same change.
 
 ## Architecture (ARC-01…06)
 
-- The four layers and what each holds, mapped to the repository: `packages/domain`, `packages/application`, `packages/adapters` and the Flutter app (frameworks and `main`), following the baseline's section 5.
+- The four layers and what each holds, mapped to the repository: `packages/domain`, `packages/application`, `packages/adapters` and the Flutter app (frameworks and `main`).
 - The dependency rule (§3.4), and how it's enforced: package dependencies, the import checker from `hexa-clean-architecture-check`, and any tests the team adds.
 - The ports and their adapters, such as `IProgressRepository` with its local-storage implementation.
 - What would change to swap a framework or a database (ARC-05). The teacher may ask for exactly this at the defense.
@@ -33,13 +33,13 @@ Start with a table, then one short subsection per pattern:
 (The path above shows the form; use the real file.)
 
 - Cover Strategy and Abstract Factory first: they're mandatory (§3.3).
-- For each pattern in the baseline's section 3.3, use the placement the assignment expects. Where the team's design differs (for example the match states, D-12 and OPEN-09), say so and why.
+- For each pattern of §3.3 (rows PAT-01…15 in `docs/requirements.md`), use the placement the assignment expects. Where the team's design differs, say so and why.
 - The "Where" column comes from the pattern-role lines in the code's doc comments (`hexa-code-conventions`). Check both directions: every pattern claimed in the README has its role in a doc comment, and every role in the code appears in the table.
 - Each subsection holds the justification, the snippet and the link. That's PAT-15.
 
 ## SOLID Principles (SOL-01)
 
-One subsection per principle, each with a class or module from the code, a snippet and the reason. §3.2's examples guide the choice (the baseline's SOL-01 row lists candidates):
+One subsection per principle, each with a class or module from the code, a snippet and the reason. §3.2's examples guide the choice:
 
 - **SRP:** geometry, rules, rendering and repositories in separate classes.
 - **OCP:** a new variant is a new factory and new rules; `GameEngine` and the screens don't change.
@@ -57,4 +57,4 @@ One subsection per principle, each with a class or module from the code, a snipp
 
 ## Checking the sections
 
-Compare each section with the code: every link resolves, every snippet matches its file, every class named exists, and every requirement ID cited is in the baseline. Report mismatches with the section and the file.
+Compare each section with the code: every link resolves, every snippet matches its file, every class named exists, and every requirement ID cited is in `docs/requirements.md`. Report mismatches with the section and the file.
