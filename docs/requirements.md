@@ -49,7 +49,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | ARC-01 | Four layers; dependencies point inward only | Designed (outline) |
 | ARC-02 | Entities have no external dependencies and can be tested without UI or database | Designed |
-| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
+| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Partial (the five, plus Redo, Pause, Resume and GetProgress, built in `packages/application`, each one generic class implementing `IUseCase`; `ListLevels` and stateless factories (UC-4) pending, see `docs/odd/application-use-cases.md`) |
 | ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
 | ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
 | ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/layers-diagram.mmd`/`.svg` embedded in the README; every layer except the domain is drawn dashed as planned) |
@@ -58,17 +58,17 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Not started (no use cases yet; the README describes the planned strategy; domain rule decorators exist but are not the aspect) |
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial (`LoggingUseCaseDecorator` over `IUseCase`, with tests and a README section; not yet applied in `main`, which does not exist) |
 
 ## Tests (§3.6)
 
 | ID | Requirement | Status |
 |---|---|---|
-| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` is tested in `test/shared/progress_models_test.dart`; Sort pending) |
+| TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` is tested in `test/shared/progress_models_test.dart`; every use case in `packages/application` has unit tests against a fake game; Sort pending) |
 | TST-02 | The generic engine tested with a test-double cell type | Partial (the engine is tested with a fake counter game; variant rule tests exist for Lines, Merge and Fit, Sort pending) |
-| TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
+| TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; hand-written fakes of the progress repository and the leaderboard gateway in `packages/application/test`; the real repositories and network are not built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
-| TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
+| TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Partial (use cases tested with an in-memory progress repository on a fake game; per-variant end-to-end tests pending) |
 | TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
 | TST-08 | Tests run in CI on every pull request | Done (CI runs format, analyze and the domain tests on every pull request) |
@@ -126,7 +126,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Question |
 |---|---|
-| Q-1 | §3.4 names `ApplyMoveUseCase` and `UndoMoveUseCase`, and §3.5's AOP example intercepts `ApplyMoveUseCase.execute()`. Decide how moves and undo reach the engine through use cases. |
+| Q-1 | §3.4 names `ApplyMoveUseCase` and `UndoMoveUseCase`, and §3.5's AOP example intercepts `ApplyMoveUseCase.execute()`. Decide how moves and undo reach the engine through use cases. Resolved 2026-11-09: `StartGameUseCase` returns a `GameSession` that exposes no way to act; `ApplyMoveUseCase`, `UndoMoveUseCase` and `RedoMoveUseCase` reach the engine through it (UC-3, `docs/odd/application-use-cases.md`). |
 | Q-2 | Sort's design: `ColorStack` cells, the cascade transfer, the 10-chip goal, at least 10 levels, defeat when the board is full, its progress model. |
 | Q-3 | Resolved 2026-11-05: `FixedPieceSource` is clonable and deals copies, so a game keeps it in its state and undo rewinds it with the board. Fit's state must hold its source. |
 | Q-4 | The level file format: one generic schema with a section per `gameId`, shared with the backend (§5.2). |

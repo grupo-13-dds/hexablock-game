@@ -1,0 +1,19 @@
+name: application
+description: >-
+  HexaBlock Suite's application layer in pure Dart: the use cases that
+  orchestrate the generic engine and the ports they declare.
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+# The only dependency is the domain, the layer inside this one (AGENTS.md,
+# repository map). No framework, storage or network package.
+dependencies:
+  domain:
+    path: ../domain
+
+# The dev dependencies are only for tests and static analysis.
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0

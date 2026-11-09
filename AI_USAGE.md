@@ -7,7 +7,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
-| Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
+| Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, and writing the application layer (entry 47) with Claude Code, always reviewed by the member | César Reyes |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
@@ -616,11 +616,25 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member made both decisions.
 - **Lessons or limitations:** None.
 
+### 47. The application layer: use cases, ports and the logging aspect (2026-11-09, César Reyes)
+
+- **Task:** Implement the use case layer from the team's design of 2026-11-09, on a separate branch, using the domain as it is.
+- **Tool:** Claude Code in a claude.ai project thread, `claude-opus-5-5` (high effort).
+- **Prompt:** "quiero que pueda subir el codigo del ultimo diseño que tenemos con esos detalles y problemas que dejamos abiertos en el thread usando claude code con opus 5.5 high y lo haces en una rama aparte siguiendo todas las indicaciones para el repo que mencionamos y subiendo esas nuevas implementaciones" (English: upload the code of our latest design, with the details and open problems left in the thread, using Claude Code with Opus 5.5 high, on a separate branch, following every repository rule, and push the new implementation.) Then: "no vayas a hacer el pr" (don't open the pull request).
+- **Result:**
+  - New package `packages/application`, depending only on `domain`: `IUseCase<TInput, TOutput>`; the ports `IVariantFactoryProvider`, `IProgressRepository`, `ILeaderboardGateway` and `ILogger`; `GameSession`, whose engine, rules, timer and progress model stay package-internal; nine generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `RedoMove`, `PauseGame`, `ResumeGame`, `SaveProgress`, `GetProgress`, `SyncLeaderboard`); and the first aspect, `LoggingUseCaseDecorator`.
+  - 34 tests against a fake game and hand-written fakes; `dart format`, `dart analyze --fatal-infos` and `check_imports.dart` pass, and the 317 domain tests still pass.
+  - The open problems recorded in `docs/odd/application-use-cases.md`: the per-play factory (UC-4), the `stars` field of `GameResult`, `ListLevels`, and the wiring in `main`. README, `docs/requirements.md` (ARC-03, AOP-01, TST-01, TST-03, TST-05, Q-1) updated.
+- **Team changes:** The member chose to leave the domain untouched: `stars` stays in `GameResult` until the team confirms option C, so Fit's stars are not saved yet. The member asked for no pull request.
+- **Lessons or limitations:** (draft) Claude departed from the design page in a few places and listed them for the team in the task document: `canUndo`/`canRedo` instead of exposing `IUndoable`, `unsubscribe`, a clock and a name for the logging aspect. Claude also chose the package-internal names (`SessionParts`, `openSession`, `partsOf`, `snapshotOf`) and the branch name without asking first, against `AGENTS.md`'s "ask before naming"; the team must confirm or rename them. The repository's `.gitignore` ignores every `odd/` folder, so the task document was added with `git add -f`.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
 
 The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/`. As of 2026-11-05 the only app code is the domain package, `packages/domain`, and all 12,233 lines committed under its `lib/` and `test/` came from Claude-assisted commits: 100 %, reviewed by the member who ran each session. The temporary play CLI in `tools/play_cli` is also entirely Claude-written. Update this figure as the team writes code of its own.
+
+As of 2026-11-09, the application package `packages/application` (1,674 lines under `lib/` and `test/`, entry 47) was also written in a Claude-assisted session and reviewed by the member who ran it.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 

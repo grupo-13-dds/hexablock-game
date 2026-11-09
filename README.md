@@ -78,7 +78,7 @@ Editable source: [docs/class-diagram.mmd](docs/class-diagram.mmd).
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Planned: the folder has no Dart code and no `pubspec.yaml` |
+| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Built: nine generic use cases, their ports and the logging aspect, with tests against a fake game. `ListLevels` and making the factories stateless (UC-4) are pending; see [docs/odd/application-use-cases.md](docs/odd/application-use-cases.md) |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
@@ -94,13 +94,13 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 
 ### How the dependency rule is enforced
 
-- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package will list only the layers it may depend on (`application` on `domain`; `adapters` on `application` and `domain`). Until `packages/application` and `packages/adapters` have a `pubspec.yaml`, that limit is not enforced.
+- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends only on `domain`; `adapters` will depend on `application` and `domain`. Until `packages/adapters` has a `pubspec.yaml`, its limit is not enforced.
 - **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` names concrete classes, are checked by review.
 
 ### Ports and adapters
 
-A use case declares the port it needs, for example `IProgressRepository` (planned), and an adapter implements it. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the engine and the rules receive randomness and time through `IRandomSource` and `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
+A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/src/ports/i_progress_repository.dart), and an adapter implements it. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the engine and the rules receive randomness and time through `IRandomSource` and `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
 
 ### What changes to swap a framework or a database (ARC-05)
 
@@ -112,7 +112,7 @@ Planned design, since the outer layers do not exist yet:
 
 ### Pending in this layer
 
-Use cases, ports, adapters, the Flutter app and the composition root are not built. The layer diagram marks them as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
+Adapters, the Flutter app and the composition root are not built; the use cases and their ports are (see the Application row above). The layer diagram marks them as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
 
 ## Generic Engine
 
@@ -454,20 +454,18 @@ High-level code depends on abstractions. `LinesRules` receives an `IPieceSource`
   final IScoringPolicy<LinesState> _scoring;
 ```
 
-[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart). The planned use cases will depend on ports such as `IProgressRepository`, declared in the application layer, in the same way; that layer does not exist yet.
+[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart). The use cases depend on ports such as `IProgressRepository`, declared in the application layer, in the same way: [`SaveProgressUseCase`](packages/application/lib/src/use_cases/save_progress_use_case.dart) receives it through its constructor.
 
 ## AOP
 
-**Status: not implemented yet.** An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. The use cases live in `packages/application`, which has no code yet, so no aspect exists today. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01 (not started).
+**Status: first aspect implemented, not yet wired.** An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. [`LoggingUseCaseDecorator`](packages/application/lib/src/aspects/logging_use_case_decorator.dart) logs the input, the output and the duration of any `IUseCase`, and logs and rethrows its failures. It is tested around a generic use case; `main`, which will put it around every use case, does not exist yet. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01.
 
-### The planned strategy
+### The strategy
 
 - **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, so one decorator, for example a logging one, can wrap any of them.
 - **Built in `main`.** The composition root wraps each use case with its aspects when it assembles the app. Business code contains no logger, timer or retry call.
 - **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends.
 - **Why it is SOLID.** The use case stays closed to modification (OCP) and each aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
-
-The names of the decorators are not decided yet.
 
 ### What exists today
 
@@ -488,7 +486,9 @@ cd hexablock-game/packages/domain
 dart pub get
 ```
 
-TODO: the exact Flutter version, `dart pub get` for `packages/application` and `packages/adapters` once they have a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
+`packages/application` installs the same way (`cd packages/application && dart pub get`).
+
+TODO: the exact Flutter version, `dart pub get` for `packages/adapters` once it has a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
 
 ## Running Tests
 
