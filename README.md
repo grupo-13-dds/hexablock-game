@@ -157,7 +157,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | [`IGameRules<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_rules.dart) | The rules of a variant: validate a move, take a turn, evaluate the match |
 | [`TurnTemplate<TCell, TMove, TState>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board and a score, and a typed `clone()` |
-| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant, built from its factory, a seed and a clock: plays moves through the rules, keeps the state, history, generator and timer, and publishes events |
+| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant from ready-made parts (rules, start state, history, timer, move counter, generator): plays moves through the rules, keeps the state, and publishes events. It never sees the factory |
 | [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the outer layers see it: `dispatch` an action, read `phase`, `canUndo`, `canRedo`, `copyState()`, the moves and the time, and listen to events |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
@@ -272,7 +272,7 @@ abstract interface class IGameVariantFactory<
 }
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine is built from the factory, `GameEngine(factory, seed: seed, clock: clock)`: it creates the one generator, the timer and the move counter, then asks the factory for the scoring policy, the rules, the initial state and the history, in that order, handing each the parts it needs. No caller wires those parts by hand, and no factory keeps state.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine never sees the factory. A match is assembled outside it, in this order: the move counter, the timer (from an `IClock`) and the generator (from the seed); then `createScoringPolicy(counter, timer)`, `createRules(scoring, counter, timer, random)`, `createInitialState(random)` and `createHistory()`; then `GameEngine(...)` with those parts. Today the CLI screens do it ([docs/TEMPORARY.md](docs/TEMPORARY.md)); later the application layer's generic `StartGameUseCase` does it once for every variant. No factory keeps state.
 
 ### Builder
 
@@ -441,7 +441,7 @@ Each example is real code from `packages/domain`. Where a principle will also ap
 
 ### Single Responsibility (SRP)
 
-Each class has one reason to change. In Hexa Lines, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart) only computes points, [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) only plays a turn, [`LinesPieceSource`](packages/domain/lib/variants/lines/lines_piece_source.dart) only decides which piece comes next, and [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) only assembles them. The geometry ([`HexCoord`](packages/domain/lib/geometry/hex_coord.dart)) and the board ([`HexBoard`](packages/domain/lib/board/hex_board.dart)) know nothing about any game. Changing the scoring touches one file, and the rules do not change.
+Each class has one reason to change. In Hexa Lines, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart) only computes points, [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) only plays a turn, [`LinesPieceSource`](packages/domain/lib/variants/lines/lines_piece_source.dart) only decides which piece comes next, and [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) only makes them. `GameEngine` runs a match; it does not assemble one: turning a factory into the match's parts is the composition root's job, so a change in how a variant is put together never touches the engine. The geometry ([`HexCoord`](packages/domain/lib/geometry/hex_coord.dart)) and the board ([`HexBoard`](packages/domain/lib/board/hex_board.dart)) know nothing about any game. Changing the scoring touches one file, and the rules do not change.
 
 ```dart
 final class LinesScoring implements IScoringPolicy<LinesState> {
@@ -464,7 +464,7 @@ final class GameEngine<
         IMatchContext<TCell, TMove, TState> {
 ```
 
-[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart): the engine names no variant; it is built from any `IGameVariantFactory`.
+[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart): the engine names no variant, and it receives its parts already made, so it never imports `IGameVariantFactory`.
 
 ### Liskov Substitution (LSP)
 
@@ -491,7 +491,7 @@ Capabilities are small, separate interfaces, so a type implements only what it c
 
 ### Dependency Inversion (DIP)
 
-High-level code depends on abstractions. `LinesRules` receives an `IPieceSource` and an `IScoringPolicy`, never a concrete class, and `GameEngine` receives an `IGameVariantFactory` and runs whatever `IGameRules` it makes. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
+High-level code depends on abstractions. `LinesRules` receives an `IPieceSource` and an `IScoringPolicy`, never a concrete class, and `GameEngine` receives an `IGameRules`, an `IMatchTimer` and an `ICommandHistory`, made by whoever assembles the match; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
 ```dart
   LinesRules(this._pieces, this._scoring);

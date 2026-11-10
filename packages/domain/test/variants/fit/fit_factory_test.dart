@@ -3,6 +3,8 @@ import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -21,10 +23,18 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   FakeClock clock, {
   FakeRecordingListener? listener,
 }) {
+  final factory = FitFactory(smallLevel());
+  final counter = MoveCounter();
+  final timer = MatchTimer(clock);
+  final random = SeededRandom(1);
+  final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    FitFactory(smallLevel()),
-    seed: 1,
-    clock: clock,
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
+    timer: timer,
+    history: factory.createHistory(),
   );
   if (listener != null) engine.subscribe(listener);
   return engine..dispatch(const StartMatch());

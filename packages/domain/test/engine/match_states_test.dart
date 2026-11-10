@@ -7,6 +7,8 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
@@ -18,6 +20,7 @@ import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/validation.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -32,13 +35,12 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
   IGameRules<FakeCell, int, FakeState>? rules,
 }) {
   final engine = GameEngine<FakeCell, int, FakeState>(
-    FakeVariantFactory<FakeCell, int, FakeState>(
-      rules: (scoring, moves, time, random) => rules ?? FakeRules(),
-      state: (_) => FakeState(),
-      history: history == null ? null : () => history,
-    ),
-    seed: 1,
-    clock: FakeClock(),
+    rules ?? FakeRules(),
+    FakeState(),
+    random: SeededRandom(1),
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
+    history: history,
     initial: state,
   );
   final listener = FakeRecordingListener();

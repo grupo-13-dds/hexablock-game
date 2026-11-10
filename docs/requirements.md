@@ -10,7 +10,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | GEN-01 | `HexBoard<TCell>`: axial coordinates, configurable shape, neighbors, axis walks, rotation; one class reused by every variant | Done (domain code and tests) |
 | GEN-02 | `IGameRules<TCell, TMove, TState>`: valid moves, apply, resolve, end condition; one implementation per variant | Done (domain code and tests) |
-| GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | Done (domain code and tests; built from the variant's factory, a seed and a clock, and seen by the outer layers as `IGameEngine`) |
+| GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | Done (domain code and tests; given ready-made parts by whoever assembles the match, never the factory, and seen by the outer layers as `IGameEngine`) |
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
 | GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
@@ -65,7 +65,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | TST-01 | Unit tests per entity and use case; rule tests per variant (lines on 3 axes, exact coverage, cascade) | Partial (unit tests for most core types and for the Lines, Merge and Fit rules (Fit's exact coverage included), each rule test citing its ID from `docs/specs/`; `GameResult` is tested in `test/shared/progress_models_test.dart`; Sort pending) |
-| TST-02 | The generic engine tested with a test-double cell type | Done (a whole match plays to victory with `FakeCell` and a fake game built through `FakeVariantFactory`, importing no variant; variant rule tests exist for Lines, Merge and Fit) |
+| TST-02 | The generic engine tested with a test-double cell type | Done (a whole match plays to victory with `FakeCell` and the fake game, importing no variant; variant rule tests exist for Lines, Merge and Fit) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |

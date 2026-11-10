@@ -2,6 +2,8 @@ import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -18,26 +20,27 @@ import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
-import 'fakes.dart';
 
-/// An engine for the fake game, built through a fake factory: [rules] make
-/// the rules from the engine's generator (plain [FakeRules] by default),
-/// [state] is the start state, [history] the history if any, and [clock]
-/// times the match.
+/// An engine for the fake game, assembled from its parts: [rules] make the
+/// rules from the engine's generator (plain [FakeRules] by default), [state]
+/// is the start state, [history] the history if any, and [clock] times the
+/// match.
 GameEngine<FakeCell, int, FakeState> _engine({
   CommandHistory? history,
   FakeState? state,
   FakeClock? clock,
   IGameRules<FakeCell, int, FakeState> Function(IRandomSource random)? rules,
-}) => GameEngine<FakeCell, int, FakeState>(
-  FakeVariantFactory<FakeCell, int, FakeState>(
-    rules: (scoring, moves, time, random) => rules?.call(random) ?? FakeRules(),
-    state: (_) => state ?? FakeState(),
-    history: history == null ? null : () => history,
-  ),
-  seed: 1,
-  clock: clock ?? FakeClock(),
-);
+}) {
+  final random = SeededRandom(1);
+  return GameEngine<FakeCell, int, FakeState>(
+    rules?.call(random) ?? FakeRules(),
+    state ?? FakeState(),
+    random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(clock ?? FakeClock()),
+    history: history,
+  );
+}
 
 /// Test-only rules that refuse every move once [_clock] passes [_limit], and
 /// report the match as lost; until then they play as [_inner]. They drive the

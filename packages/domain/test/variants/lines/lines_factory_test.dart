@@ -7,6 +7,8 @@ import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/board/hex_board.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -19,7 +21,6 @@ import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
-import '../../engine/fakes.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
@@ -62,13 +63,13 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
   _FakeRecorder recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
+  final random = SeededRandom(42);
   final engine = GameEngine<Color, PlacePiece, LinesState>(
-    FakeVariantFactory<Color, PlacePiece, LinesState>(
-      rules: (scoring, moves, time, random) => _rulesOver(piece, random),
-      state: (random) => state?.call(random) ?? _startOver(piece, random),
-    ),
-    seed: 42,
-    clock: FakeClock(),
+    _rulesOver(piece, random),
+    state?.call(random) ?? _startOver(piece, random),
+    random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
   )..subscribe(recorder);
   engine.dispatch(const StartMatch());
   return engine;
@@ -241,10 +242,19 @@ void main() {
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
         final recorder = _FakeRecorder();
+        const factory = LinesFactory();
+        final counter = MoveCounter();
+        final timer = MatchTimer(FakeClock());
+        final random = SeededRandom(7);
+        final scoring = factory.createScoringPolicy(counter, timer);
+        final rules = factory.createRules(scoring, counter, timer, random);
         final engine = GameEngine<Color, PlacePiece, LinesState>(
-          const LinesFactory(),
-          seed: 7,
-          clock: FakeClock(),
+          rules,
+          factory.createInitialState(random),
+          random: random,
+          moveCounter: counter,
+          timer: timer,
+          history: factory.createHistory(),
         )..subscribe(recorder);
         engine.dispatch(const StartMatch());
         engine.dispatch(const PlayMove(PlacePiece(0, HexCoord(0, 0))));

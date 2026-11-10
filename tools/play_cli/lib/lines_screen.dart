@@ -1,5 +1,8 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -27,11 +30,19 @@ void playLines(
   StringSink out, {
   IGameVariantFactory<Color, PlacePiece, Object, LinesState>? factory,
 }) {
-  // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
+  // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
+  factory ??= const LinesFactory();
+  final counter = MoveCounter();
+  final timer = MatchTimer(StopwatchClock());
+  final random = SeededRandom(seed);
+  final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<Color, PlacePiece, LinesState>(
-    factory ?? const LinesFactory(),
-    seed: seed,
-    clock: StopwatchClock(),
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
+    timer: timer,
+    history: factory.createHistory(),
   );
   final log = TurnLog();
   engine

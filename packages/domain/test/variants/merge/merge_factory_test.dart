@@ -6,6 +6,8 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -20,7 +22,6 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
-import '../../engine/fakes.dart';
 import 'merge_test_support.dart';
 
 // Whole games played through GameEngine, built from MergeFactory (S17). The
@@ -40,43 +41,46 @@ const _right = SlideMove(HexCoord(1, 0));
 const _down = SlideMove(HexCoord(0, 1)); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
-_Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) => _Engine(
-  FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-    rules: (scoring, moves, time, random) => MergeRules.standard(
+_Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
+  final random = SeededRandom(7);
+  return _Engine(
+    MergeRules.standard(
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       random,
       target: MergeTile(target),
     ),
-    state: (_) => stateOf(tiles, radius: 1),
-    history: const MergeFactory().createHistory,
-  ),
-  seed: 7,
-  clock: FakeClock(),
-)..dispatch(const StartMatch());
+    stateOf(tiles, radius: 1),
+    random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
+    history: const MergeFactory().createHistory(),
+  )..dispatch(const StartMatch());
+}
 
-/// A started engine whose parts all come from [factory], with [tiles]
-/// placed on top of the factory's start state.
+/// A started engine assembled from [factory] in the composition root's
+/// order, with [tiles] placed on top of the factory's start state.
 _Engine _engineWith(
   MergeFactory factory,
   Map<HexCoord, int> tiles, {
   int seed = 7,
-}) => _Engine(
-  FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-    scoring: factory.createScoringPolicy,
-    rules: factory.createRules,
-    state: (random) {
-      final state = factory.createInitialState(random);
-      tiles.forEach(
-        (coord, value) => state.board.place(coord, MergeTile(value)),
-      );
-      return state;
-    },
-    history: factory.createHistory,
-  ),
-  seed: seed,
-  clock: FakeClock(),
-)..dispatch(const StartMatch());
+}) {
+  final counter = MoveCounter();
+  final timer = MatchTimer(FakeClock());
+  final random = SeededRandom(seed);
+  final scoring = factory.createScoringPolicy(counter, timer);
+  final rules = factory.createRules(scoring, counter, timer, random);
+  final start = factory.createInitialState(random);
+  tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
+  return _Engine(
+    rules,
+    start,
+    random: random,
+    moveCounter: counter,
+    timer: timer,
+    history: factory.createHistory(),
+  )..dispatch(const StartMatch());
+}
 
 void main() {
   group('MergeFactory', () {
@@ -139,16 +143,17 @@ void main() {
       // Arrange: a fixed clock, so only the move can decide the points. The two
       // 2s on row r=0 merge into a 4 when sliding right (+4).
       const factory = MergeFactory();
+      final counter = MoveCounter();
+      final timer = MatchTimer(FakeClock());
+      final random = SeededRandom(7);
+      final scoring = factory.createScoringPolicy(counter, timer);
       final engine = _Engine(
-        FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-          scoring: factory.createScoringPolicy,
-          rules: factory.createRules,
-          state: (_) =>
-              stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
-          history: factory.createHistory,
-        ),
-        seed: 7,
-        clock: FakeClock(),
+        factory.createRules(scoring, counter, timer, random),
+        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
+        random: random,
+        moveCounter: counter,
+        timer: timer,
+        history: factory.createHistory(),
       )..dispatch(const StartMatch());
       final recorder = _FakeRecorder();
       engine

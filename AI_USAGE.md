@@ -812,6 +812,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - (draft) The engine now imports the factory interface and `SeededRandom` from `shared/`, two more findings of the folder rule the import checker reports; the folder rule is reviewed with section I.
   - The CLI compares phase names as text (`engine.phase == 'game over'`), which is acceptable only in the temporary CLI.
 
+*Note (2026-11-10):* the member revised Q10 after this entry: the engine no longer receives or uses the factory, and the constructor parameters this entry says were removed are the permanent constructor. Entry 61 records the change.
+
+### 61. The engine runs a match; it does not assemble one (2026-11-10, César Sánchez)
+
+- **Task:** The member's revision of Q10 (entry 50): `GameEngine` takes ready-made parts again, and assembling a match from a factory moves outside it.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Q10 is revised: GameEngine does not receive or use the factory. [...] Assembling a match from a factory happens outside the engine, in this order: counter, timer (from IClock), random (from the seed) → createScoringPolicy(counter, timer) → createRules(scoring, counter, timer, random) → createInitialState(random) → createHistory() → GameEngine(...). [...] The engine never imports IGameVariantFactory. Add an acceptance check for that."
+- **Result:**
+  - `GameEngine(rules, initialState, {random, moveCounter, timer, history, initial})`, with `initial` nullable and defaulting to the menu; the engine no longer imports `IGameVariantFactory`, `IClock` or `MatchTimer`. A search of `packages/domain/lib/engine` for `IGameVariantFactory` finds nothing.
+  - The CLI screens assemble each match in the member's order; `docs/TEMPORARY.md` says the generic `StartGameUseCase` will do it later.
+  - `FakeVariantFactory` is removed from the domain tests, which build the engine from its parts; the tests of a real factory assemble the match in the same order. The CLI test keeps `_FakeVariantFactory`, since the screens still take a factory.
+  - 376 domain tests and 13 CLI tests pass.
+- **Team changes:** The member caught that the design assistant's answer to Q10 mixed creation with orchestration in the engine (correction #34).
+- **Lessons or limitations:** (draft) The assembly is now written once per CLI screen and in the factory tests, until the use case exists.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -916,6 +931,7 @@ Each result was found by one of these:
 | 29 | Spec lines left stale after the answers | Review | Listed as superseded in the approval |
 | 30 | State × action combinations left undefined | Review | A full state × action table, covered by tests |
 | 31 | For the shared undo and redo steps of Playing, Victory and GameOver: first a top-level helper function, then an `IHistoryNavigator` interface and class. That was over-design | Member ("Explain following SOLID design why these classes are necessary?") | Undo and redo are handed over to `ResolvingState`, like a move |
+| 34 | Approved the engine building itself from the factory (Q10): `GameEngine(factory, seed, clock)` created its generator, timer and counter and asked the factory for the rest, which mixed creation with orchestration | Member | Constructor injection: the engine receives ready-made parts, and the match is assembled outside it (the CLI screens now, `StartGameUseCase` later) |
 | D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |

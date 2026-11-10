@@ -1,7 +1,5 @@
 import '../capabilities/i_move_counted.dart';
-import '../contracts/i_clock.dart';
 import '../contracts/i_clonable.dart';
-import '../shared/i_game_variant_factory.dart';
 import '../shared/seeded_random.dart';
 import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
@@ -12,7 +10,6 @@ import 'i_game_engine.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'i_match_timer.dart';
-import 'match_timer.dart';
 import 'move_counter.dart';
 import 'states/i_match_state.dart';
 import 'states/menu_state.dart';
@@ -62,37 +59,39 @@ final class GameEngine<
     implements
         IGameEngine<TCell, TMove, TState>,
         IMatchContext<TCell, TMove, TState> {
-  /// Creates the engine for one match of the variant [factory] makes, with
-  /// its randomness seeded by [seed] and its time read from [clock]. The
-  /// match starts in [initial], or in the menu when it is null.
+  /// Creates the engine for a match that starts from [initialState]
+  /// (copied), in the match state [initial], or in the menu when it is null.
   ///
-  /// The engine creates its own generator, timer and move counter, then asks
-  /// [factory] for the scoring policy, the rules, the initial state and the
-  /// history, in that order, handing each the parts it needs. Tests control
-  /// it through the seed and a fake clock. The factory's piece type is
-  /// `Object` because the engine never uses pieces: only the rules and the
-  /// initial state do.
+  /// The engine runs a match; it does not assemble one. Its caller (the
+  /// composition root: today the CLI screens, later the generic start-game
+  /// use case) makes the parts from the variant's factory and hands them in.
+  /// [random] is the match's only generator, and [moveCounter] and [timer]
+  /// its counter and clock: the same objects the rules, the scoring policy
+  /// and the initial state were made with, so a snapshot can rewind the
+  /// generator and the scoring reads the moves the engine commits. The states
+  /// start, pause and resume [timer] with the match. With a [history] the
+  /// match supports undo and redo.
   GameEngine(
-    IGameVariantFactory<TCell, TMove, Object, TState> factory, {
-    required int seed,
-    required IClock clock,
+    this._rules,
+    TState initialState, {
+    required SeededRandom random,
+    required MoveCounter moveCounter,
+    required IMatchTimer timer,
+    ICommandHistory? history,
     IMatchState<TCell, TMove, TState>? initial,
-  }) : _random = SeededRandom(seed),
-       _timer = MatchTimer(clock),
-       _moveCounter = MoveCounter(),
-       _matchState = initial ?? MenuState<TCell, TMove, TState>() {
-    final scoring = factory.createScoringPolicy(_moveCounter, _timer);
-    _rules = factory.createRules(scoring, _moveCounter, _timer, _random);
-    _state = factory.createInitialState(_random);
-    _history = factory.createHistory();
-  }
+  }) : _state = initialState.clone(),
+       _random = random,
+       _moveCounter = moveCounter,
+       _timer = timer,
+       _history = history,
+       _matchState = initial ?? MenuState<TCell, TMove, TState>();
 
+  final IGameRules<TCell, TMove, TState> _rules;
   final SeededRandom _random;
-  final MatchTimer _timer;
   final MoveCounter _moveCounter;
-  late final IGameRules<TCell, TMove, TState> _rules;
-  late final ICommandHistory? _history;
-  late TState _state;
+  final IMatchTimer _timer;
+  final ICommandHistory? _history;
+  TState _state;
   final List<IDomainEventListener> _listeners = [];
   IMatchState<TCell, TMove, TState> _matchState;
   int _publishing = 0;

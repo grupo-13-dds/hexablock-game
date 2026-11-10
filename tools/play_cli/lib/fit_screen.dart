@@ -1,6 +1,9 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
@@ -30,12 +33,20 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     return;
   }
   final level = levels[choice - 1];
-  // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
+  // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
   // Fit draws nothing, so any seed deals the same level.
+  final factory = FitFactory(level);
+  final counter = MoveCounter();
+  final timer = MatchTimer(clock ?? StopwatchClock());
+  final random = SeededRandom(0);
+  final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    FitFactory(level),
-    seed: 0,
-    clock: clock ?? StopwatchClock(),
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
+    timer: timer,
+    history: factory.createHistory(),
   );
   final log = TurnLog();
   engine
