@@ -1,0 +1,43 @@
+' Shared style of every HexaBlock diagram. Each diagram includes it with
+' !include style.iuml. One colour per Clean Architecture layer, the same in
+' every diagram, with the legend below.
+skinparam dpi 192
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam wrapWidth 400
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 11
+skinparam NoteBackgroundColor #FFFFFF
+skinparam NoteBorderColor #999999
+hide empty members
+
+' Layer colours.
+!$DOMAIN = "#FFF2B3"
+!$APPLICATION = "#F8C6C6"
+!$ADAPTERS = "#C9EBC9"
+!$FRAMEWORKS = "#C6DDF8"
+!$EXTENSION = "#FFD27F"
+
+skinparam class {
+  BackgroundColor $DOMAIN
+  BorderColor #8A7A2A
+  FontColor #222222
+}
+skinparam package {
+  BackgroundColor #FFFBE8
+  BorderColor #8A7A2A
+}
+skinparam rectangle {
+  BorderColor #8A7A2A
+}
+
+legend right
+  |= Colour |= Layer |
+  |<#FFF2B3>| Domain (entities and the generic engine) |
+  |<#F8C6C6>| Application (use cases and ports) |
+  |<#C9EBC9>| Interface adapters |
+  |<#C6DDF8>| Frameworks and main |
+endlegend

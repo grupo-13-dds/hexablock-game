@@ -63,15 +63,20 @@ TODO: one screenshot or GIF per game, once the screens exist.
 
 HexaBlock Suite follows Clean Architecture: four layers, and every dependency points inward, toward the domain. The inner layers know nothing about the outer ones, so a framework, a database or a REST client can be replaced without touching the rules of the games.
 
-![The four Clean Architecture layers of HexaBlock Suite](docs/layers-diagram.svg)
+![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/layers-diagram.mmd](docs/layers-diagram.mmd). Dashed boxes and arrows are **planned**: only the domain exists today.
+Editable source: [docs/diagrams/layers-diagram.puml](docs/diagrams/layers-diagram.puml). Dashed boxes and arrows are **planned**: only the domain exists today.
 
-The class diagram draws the domain's classes, with the generics and how each variant instantiates them:
+The class diagram draws the domain's classes, with the generics and how each variant instantiates them. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
 
-![Class diagram of the domain layer](docs/class-diagram.svg)
+<details>
+<summary>Full class diagram of the domain layer</summary>
 
-Editable source: [docs/class-diagram.mmd](docs/class-diagram.mmd).
+![Class diagram of the domain layer](docs/diagrams/class-diagram.png)
+
+</details>
+
+Editable source: [docs/diagrams/class-diagram.puml](docs/diagrams/class-diagram.puml). Every diagram is PlantUML, in [docs/diagrams/](docs/diagrams/), and shares the style in [style.iuml](docs/diagrams/style.iuml); `bash tools/render-diagrams` renders them all.
 
 ### The layers
 
@@ -178,9 +183,9 @@ All three variants run in the same `GameEngine`; they differ only through what t
 
 [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) walks through adding a fifth variant, which files are created and which are never touched, and where a small rule change goes.
 
-![The generic engine at the center, the variants around it and the extension points highlighted](docs/extensibility-diagram.svg)
+![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/extensibility-diagram.mmd](docs/extensibility-diagram.mmd). Dashed boxes are variants that are not built.
+Editable source: [docs/diagrams/extensibility-diagram.puml](docs/diagrams/extensibility-diagram.puml). Dashed boxes are variants that are not built.
 
 
 ## Design Patterns

@@ -20,7 +20,7 @@ These four README sections are where the course's main criteria (SOLID, GoF, Cle
 - The dependency rule (§3.4), and how it's enforced: package dependencies, the import checker from `hexa-clean-architecture-check`, and any tests the team adds.
 - The ports and their adapters, such as `IProgressRepository` with its local-storage implementation.
 - What would change to swap a framework or a database (ARC-05). The teacher may ask for exactly this at the defense.
-- Embed `docs/layers-diagram.svg` and `docs/class-diagram.svg` from `hexa-diagrams`, each with a link to its `.mmd` source.
+- Embed `docs/diagrams/layers-diagram.png`, `overview.png` and the smaller diagrams from `hexa-diagrams` inline, and the full `class-diagram.png` in a collapsed `<details>` block with a link to the PNG; each with a link to its `.puml` source.
 
 ## Design Patterns (PAT-01…15)
 

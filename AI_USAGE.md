@@ -8,6 +8,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
+| Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
@@ -616,6 +617,70 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member made both decisions.
 - **Lessons or limitations:** None.
 
+### 47. Architectural issues report, I1 to I10 (2026-11-05, César Sánchez)
+
+- **Task:** Explain the design problems left after the audit (Fit's move count and timer, redo, the decorators, the match states' parameters, `take()`, `MergeRules`' use of `==`) and collect best practices before deciding how to fix them.
+- **Tool:** Claude Code, `claude-opus-5-5`, with three Claude Code subagents for research.
+- **Prompt:** "How would option b look on the factories code and interface, what is the issue with it. Why os the CommandHistory handled that way. What are better options? [...] What is the method take()? Who uses it"; then "List all current unresolved issues, consult with 3 subagents and come back with a report ono best practices for each issue, what each issue is in layman terms. Also explain them completely without skipping parts of flows. I need to fix this issues correctly by collecting all the information i can as they are architectural"
+- **Result:** A report of ten issues, I1 to I10. Each has its explanation in plain terms, its options, a recommendation and a suggested order. Nothing was changed in the code. The member then stashed the report ("stash the report's issues for now. We'll tackle them later"); it was kept in Claude Code's memory for the refactor of entry 50.
+- **Team changes:** The member decided to fix the issues on a separate branch, after gathering all the information.
+- **Lessons or limitations:** (draft) The I6 recommendation reached the code unchanged in the refactor; others (I1, I2, I4) were reshaped by the member's own redesign (entry 50).
+
+### 48. Pull request #5 for the domain engine (2026-11-05, César Sánchez)
+
+- **Task:** Decide whether the branch was too big to merge, and write the pull request's title and description.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's review.
+- **Prompt:** "Should make a second branch out of this one, as this set of problems are big enough and he amount of commits is substantial? what do you recommend"; "Is the current branch too big?"; "title and description, in a way the project's file complies with"
+- **Result:**
+  - The advice to merge the branch as it stood and open a new branch for the issues of entry 47.
+  - The title "feat(domain): add the generic engine with Hexa Lines, Merge and Fit", with a description that follows the README's pull-request policy.
+  - A review of the whole branch, granted by the member, stopped because the branch was larger than the reviewers can read at once; the per-commit reviews already stood.
+  - The member merged the pull request as #5.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) A whole-branch review is too large for the review tool; reviewing commit by commit is what works.
+
+### 49. Class notes and PlantUML diagrams for the class session (2026-11-06, César Sánchez)
+
+- **Task:** Answer whether a memento should hold the move's command, and prepare the reports and the teacher questions for class.
+- **Tool:** Claude Code, `claude-opus-5-5`, with its Artifact publishing tool.
+- **Prompt:** "Does it make sense to include the Command of a move on a memento if the thing that is remembered is the state of the board"; "Publish the reports, summarized and the list of thing to ask the teacher on an artifact to ask them at class. I need them on the web"; "Also publish a High Resolution PNG of the class diagram and architecture diagram on PlantUML"
+- **Result:**
+  - The explanation that the memento holds only state and the command holds the memento (the member answered "I see, i was mistaken").
+  - Two private web pages: the summarized reports with twelve questions for the teacher, and PlantUML renders of the class and architecture diagrams, converted from the Mermaid sources by a one-off script.
+  - These renders led to the switch of entry 51.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The full class diagram clipped at 300 dpi; it fit with a left-to-right layout at 200 dpi.
+
+### 50. Engine redesign: spec review and plan (2026-11-06 to 2026-11-09, César Sánchez)
+
+- **Task:** Redesign the engine to resolve issues I1 to I7 with the teacher's answers of 2026-11-09, and turn the redesign into a change spec for Claude Code.
+- **Tool:** Claude (Anthropic), `claude-opus-5-5`, as a design assistant outside Claude Code, with two independent review subagents (Claude Sonnet); then Claude Code, `claude-opus-5-5`, to check the spec against the code.
+- **Prompt:**
+  - In Claude Code: "Explain clearly the issue I6 and It's options"; "Make a new branch for the second iteration and refactor of the domain layer".
+  - "Follow this guidelines for this second iteration: [...] Write a plan and send it to me. [...] Stop and ask for permission."
+  - "Diagrams will now be kept as PlantUML, and instead of .svg, we will use high-res .png's. Also, divide the diagrams into sections based on usage/domain [...] Have also a big one which is divided inse sections for readability. And another in layers."; "Give all questions again".
+  - The design assistant's prompts are not logged here; its mistakes are listed in the critical evaluation.
+- **Result:**
+  - The branch `refactor/domain-engine-cesar-sanchez-v2`.
+  - The spec v3: the engine as the State context, transitions returned by the states, Command with Memento, scoring decorators, a restorable generator, Fit without state, I6 and I7, hand-written iterators, and the documentation.
+  - Claude Code's plan, which compared the spec with the code and raised 23 questions. The member's approval answered them and added 13 corrections.
+- **Team changes:** The member drove the redesign. The design assistant's 30 design and 4 diagram mistakes were caught by the member, the project statement, Claude Code's plan, the assistant's own checks and its review subagents (see "Engine redesign" in the critical evaluation).
+- **Lessons or limitations:** Planning before any change caught two spec errors against the real code (the generator rewrite, and where the generator lives) before a file was touched.
+
+### 51. Diagrams in PlantUML and PNG (2026-11-09, César Sánchez)
+
+- **Task:** Replace D-21 (Mermaid and SVG) with PlantUML sources and high-resolution PNGs, as the first commit of the refactor.
+- **Tool:** Claude Code, `claude-opus-5-5`, with PlantUML 1.2024.7.
+- **Prompt:** "Diagrams will now be kept as PlantUML, and instead of .svg, we will use high-res .png's." The approval added "One shared style file, `docs/diagrams/style.iuml`" and "One script, `tools/render-diagrams`, renders them all."
+- **Result:**
+  - `docs/diagrams/` holds the class, layers and extensibility diagrams converted to PlantUML, with their PNGs and the shared `style.iuml` (layer colours, legend, 2x resolution). `tools/render-diagrams` renders them; the jar is git-ignored in `tools/plantuml/`.
+  - The Mermaid sources and SVGs are deleted.
+  - `docs/DECISIONS.md` starts with D-30, the switch and its reasons.
+  - The README collapses the full class diagram in a `<details>` block.
+  - The `hexa-diagrams` skill was rewritten for PlantUML, and two other skills point to the PNGs.
+- **Team changes:** None yet.
+- **Lessons or limitations:** The full class diagram made PlantUML's Graphviz layout crash on its notes (the PNG showed a stack trace instead of a diagram); the ELK layout renders it. The diagrams are redrawn and split by area later in the refactor.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -667,6 +732,61 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
 | 42, 43 | A move count that stayed raised when a move threw, levels allowed a minimum below their piece count, untested limit edges, and a CLI that forgot a turned piece on a refused undo; also a `git checkout` used to undo a test mutation that reverted Claude's own uncommitted CLI fixes | Two independent reviewer agents; Claude noticed the reverted fixes at once | Fixed with tests (entry 43); the CLI fixes re-applied and the mutation then undone from a copy of the file |
 | 43 | A filled-in Code column in `docs/specs/fit.md` with a doubled separator on every row, which broke the table | Claude, when editing the spec in entry 44 | Separators repaired (entry 44) |
+
+### Engine redesign (entry 50)
+
+From 2026-11-06 to 2026-11-09 a Claude design assistant (`claude-opus-5-5`) helped redesign the engine and wrote the change spec for Claude Code. The member kept a log of every incorrect or suboptimal result it produced.
+
+Each result was found by one of these:
+- **Member:** the member questioned the proposal.
+- **Statement:** the project statement contradicted it.
+- **Plan:** Claude Code's plan exposed it against the code.
+- **Self-check:** the assistant found it while re-checking its own work.
+- **Review:** two independent review subagents (Claude Sonnet), run at the member's request before the spec was sent.
+
+| # | What the AI produced | How the team detected it | Correction |
+|---|---|---|---|
+| 1 | A separate `IMatchOriginator` interface for commands, duplicating `CommandHistory` (caretaker) plus the context | Member | Dropped; its methods moved to the context interface |
+| 2 | An abstract `MatchStateBase` inherited by every state, only for one default | Member | Dropped; states implement `IMatchState` and use a `refuse` helper |
+| 3 | The current match state on the engine while `changeState` lived on a session: a circular reference | Member | Fixed; moot once the session was removed (#7) |
+| 4 | Renaming `StateMemento` to `MatchSnapshot` when it only needed new fields | Member | Kept `StateMemento` |
+| 5 | Removing Command in favour of a stack of mementos, although §3.3 asks for Command for history, undo and redo | Statement | Command kept, paired with Memento |
+| 6 | A list of "redundant" patterns (Composite, Iterator, Builder, `IRandomSeeded`, `ResolvingState`, merging Victory and GameOver, removing `createHistory()`), written before reading the statement, which requires them | Statement | All kept |
+| 7 | A `MatchSession` class plus an event bus: over-design, since the statement makes `GameEngine` the orchestrator that notifies | Member | Removed; the engine is the State context and the Observer subject |
+| 8 | A claim that §3.4 requires an `IGameEngine` interface | Member | Justification corrected: interface segregation and use-case tests |
+| 9 | A private adapter `_EngineContext` to hide `restore` and `commit`, which `IGameEngine` already hides | Member | Removed; the engine implements both interfaces |
+| 10 | A combined `MatchMetrics` interface and a private view, duplicating `IMoveCounted` and `ITimed` | Member | Removed |
+| 11 | An `enter` method on every state, used only by `ResolvingState` (an ISP violation), then a separate `IEntryAction` | Member | Replaced by the member's idea: Playing hands the action over to `ResolvingState` |
+| 12 | `IGameEngine.undoable` exposing the history, so outside code could skip the states and events | Self-check | `canUndo`/`canRedo`; undo only through `dispatch` |
+| 13 | No guard against handing an action over repeatedly | Self-check | A second hand-over throws `StateError` |
+| 14 | `MatchAction` not generic over the move type, so a wrong move failed only at runtime | Self-check | `MatchAction<TMove>`, the other actions `MatchAction<Never>` |
+| 15 | The spec saying both "the session publishes events" and "the engine stays the publisher" | Self-check | Resolved by #7 |
+| 16 | `Stream` and `sync*` suggested for Observer and Iterator, against the no-libraries rule | Member | Both written by hand |
+| 17 | "Rewrite `SeededRandom` as xorshift or splitmix", though a cited hand-written mulberry32 already existed | Plan (Q2) | Kept; only `restoreFrom` added |
+| 18 | Moving the generator into the engine without knowing it lived in `LinesState` and `MergeState`, then recommending moving it back | Plan (Q1, Q12) | The engine owns it; trade-off documented |
+| 19 | "Stateless scoring policies" proposed in chat but missing from the spec | Member | Added to section F, with tests |
+| 20 | `int moves` and `IMoveCounted moves` on the same class, and `state` meaning both a copy and the live state | Review | `moveCounter` on the context; `copyState()` on the engine |
+| 21 | `dispatch` returning the first transition's result, so a move rejected in Resolving looked accepted | Review | The last transition's result |
+| 22 | A same-points-after-undo test for every game, though Fit reads the live count and time | Review | Lines and Merge with a fixed clock; Fit with fakes |
+| 23 | "Undo never affects the timer" next to "undo out of Victory resumes it" | Review | Undo never rewinds the timer; only phase changes pause or resume it |
+| 24 | Snapshot rules left implicit (cloning, rejected moves and the generator, redo after a rejection) | Review | Capture clones; a rejected move restores `before`; redo is cleared only on acceptance |
+| 25 | `initial = const MenuState()`, which can't compile with the engine's type parameters | Review | Nullable parameter with `?? MenuState()` |
+| 26 | No recovery when a handed-over step throws | Review | The engine restores the previous state, then rethrows |
+| 27 | Two contradictory rules on when diagrams are re-rendered | Review | Conversion commit and section I, then the same-commit rule |
+| 28 | "The README embeds only the small diagrams", though §4 requires the class diagram | Review | Full diagram collapsed in the README |
+| 29 | Spec lines left stale after the answers | Review | Listed as superseded in the approval |
+| 30 | State × action combinations left undefined | Review | A full state × action table, covered by tests |
+| D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
+| D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
+| D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |
+| D4 | Proposal diagrams briefly showing classes already dropped | Member (rule: update the diagrams with each fix) | Redrawn each time; titles carry their date |
+
+Lessons the member drew from this log:
+
+- The assistant's main recurring error was over-design: a class or interface for a risk an existing piece already covered (#1, #7, #9, #10, #11). Asking "who actually uses this?" and "what already does this?" caught every instance.
+- Advice given before reading the project statement or the code had to be reversed (#5, #6, #17, #18). Design advice should start from both.
+- Claude Code's plan-before-changes step caught two spec errors (#17, #18) before any code was touched.
+- An independent review before sending found eleven more (#20 to #30), mostly contradictions between answers given at different times.
 
 ### Team reflection
 

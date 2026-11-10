@@ -52,7 +52,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
 | ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
 | ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
-| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/layers-diagram.mmd`/`.svg` embedded in the README; every layer except the domain is drawn dashed as planned) |
+| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/diagrams/layers-diagram.puml`/`.png` embedded in the README; every layer except the domain is drawn dashed as planned) |
 
 ## AOP (§3.5)
 
@@ -77,10 +77,10 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/class-diagram.mmd`/`.svg` covers the 96 domain classes, Fit's eight included; other layers not built yet) |
+| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/diagrams/class-diagram.puml`/`.png`, in PlantUML template notation, covers the 96 domain classes, Fit's eight included; other layers not built yet) |
 | DIA-02 | Layer diagram (same deliverable as ARC-06) | Partial (see ARC-06) |
-| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/extensibility-diagram.mmd`/`.svg`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
-| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all three diagrams have source and SVG in `/docs`; all three are embedded in the README; the class diagram covers only the domain) |
+| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/diagrams/extensibility-diagram.puml`/`.png`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
+| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all three diagrams have a PlantUML source and a 2x PNG in `docs/diagrams/`, rendered by `tools/render-diagrams`; all three are embedded in the README, the class diagram collapsed; the class diagram covers only the domain) |
 
 ## App features (§5.1)
 

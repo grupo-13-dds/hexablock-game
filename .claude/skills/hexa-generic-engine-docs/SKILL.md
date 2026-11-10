@@ -11,7 +11,7 @@ description: Writes and checks the README's Generic Engine section and docs/EXTE
 
 - **Real names only.** Every class, interface and file named exists in the code, linked by relative path. Until a part exists, mark it "planned" and ask the team for its name. Don't present planned names as code.
 - **Same vocabulary as the code:** the type parameters `TCell`, `TMove`, `TState`, `TPiece`, the interface names with the `I` prefix, and the engine's extension points.
-- **Diagram.** Embed `docs/extensibility-diagram.svg` (from `hexa-diagrams`) in both documents, with a link to its `.mmd` source.
+- **Diagram.** Embed `docs/diagrams/extensibility-diagram.png` (from `hexa-diagrams`) in both documents, with a link to its `.puml` source.
 
 ## README: Generic Engine section
 

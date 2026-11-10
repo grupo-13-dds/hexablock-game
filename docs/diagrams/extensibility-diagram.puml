@@ -1,0 +1,51 @@
+@startuml
+!include style.iuml
+title HexaBlock Suite - the generic engine and its variants (dashed = planned, not built yet) - updated 2026-11-09
+left to right direction
+
+package "Generic engine (packages/domain, never edited to add a variant)" as Core #FFFBEA;line:7A6A00 {
+  rectangle "GameEngine\n<TCell, TMove, TState>" as GameEngine $DOMAIN
+  rectangle "HexBoard, IHexShape,\niterators" as HexBoard $DOMAIN
+  rectangle "TurnTemplate\n(fixed order of a turn)" as Template $DOMAIN
+  rectangle "GameRulesDecorator\nBonusMultiplierDecorator\nTimedRulesDecorator" as Decorators $DOMAIN
+
+  package "Extension points: what a variant supplies" as Points #FFF3DC;line:C25A00;line.bold {
+    rectangle "IGameVariantFactory" as Factory $EXTENSION;line:C25A00;line.bold
+    rectangle "IGameRules" as Rules $EXTENSION;line:C25A00;line.bold
+    rectangle "IGameState" as State $EXTENSION;line:C25A00;line.bold
+    rectangle "IPieceSource" as Pieces $EXTENSION;line:C25A00;line.bold
+    rectangle "IScoringPolicy" as Scoring $EXTENSION;line:C25A00;line.bold
+    rectangle "IProgressModel" as Progress $EXTENSION;line:C25A00;line.bold
+    rectangle "IBoardBuilder" as Builder $EXTENSION;line:C25A00;line.bold
+  }
+
+  GameEngine --> Rules
+  GameEngine --> State
+  Template ..> Rules : implements
+  Decorators ..> Rules : wrap
+  Factory --> Rules : creates
+  Factory --> Pieces : creates
+  Factory --> Scoring : creates
+  Factory --> Progress : creates
+  Factory --> Builder : creates
+  Builder --> HexBoard : builds
+}
+
+rectangle "Hexa Lines\nLinesFactory, LinesRules, LinesState,\nLinesScoring, LinesPieceSource" as Lines $DOMAIN
+rectangle "Hexa Merge\nMergeFactory, MergeRules, MergeState,\nMergeScoring, MergeTileSource" as Merge $DOMAIN
+rectangle "Hexa Fit\nFitFactory, FitRules, FitState,\nFitScoring, FitLevel" as Fit $DOMAIN
+rectangle "Hexa Sort\nplanned, not built" as Sort #FFFFFF;line:7A6A00;line.dashed
+rectangle "Hexa Fill (example fifth variant)\nplanned in docs/EXTENSIBILITY.md" as Fill #FFFFFF;line:7A6A00;line.dashed
+
+Lines --> Points : IGameVariantFactory, TurnTemplate, IGameState,\nIScoringPolicy, IPieceSource, IProgressModel
+Merge --> Points : IGameVariantFactory, TurnTemplate, IGameState,\nIScoringPolicy, IPieceSource, IProgressModel
+Fit --> Points : IGameVariantFactory, TurnTemplate, IGameState,\nIScoringPolicy, IPieceSource, IProgressModel
+Sort ..> Points : same interfaces
+Fill ..> Points : same interfaces
+
+note bottom of Points
+  Orange, bold border: an extension point, open to extension.
+  Yellow: engine code, closed to modification, or a variant that exists.
+  White, dashed: a variant not built yet.
+end note
+@enduml

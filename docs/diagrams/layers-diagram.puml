@@ -1,0 +1,43 @@
+@startuml
+!include style.iuml
+title HexaBlock Suite - Clean Architecture layers (dashed = planned, not built yet) - updated 2026-11-09
+
+package "Frameworks and main (planned: no Flutter app yet)" as Frameworks #E3EEFB;line:2A5A9A;line.dashed {
+  rectangle "Flutter screens, widgets\n//planned//" as FlutterApp #C6DDF8;line:2A5A9A;line.dashed
+  rectangle "main: composition root\n//planned//" as Main #C6DDF8;line:2A5A9A;line.dashed
+
+  package "Interface adapters (planned: packages/adapters is empty)" as Adapters #E6F6E6;line:3A7A3A;line.dashed {
+    rectangle "Presenters and view models\n//planned//" as Presenters #C9EBC9;line:3A7A3A;line.dashed
+    rectangle "Repository implementations\n(local storage, REST)\n//planned//" as Repos #C9EBC9;line:3A7A3A;line.dashed
+    rectangle "Mappers (state to JSON)\n//planned//" as Mappers #C9EBC9;line:3A7A3A;line.dashed
+
+    package "Application: use cases and ports (planned: packages/application is empty)" as Application #FCE3E3;line:AA3333;line.dashed {
+      rectangle "Generic use cases: StartGame, ApplyMove,\nUndoMove, SaveProgress, SyncLeaderboard\n//planned, implement IUseCase//" as UseCases #F8C6C6;line:AA3333;line.dashed
+      rectangle "Ports declared by the use cases\nfor example IProgressRepository\n//planned//" as Ports #F8C6C6;line:AA3333;line.dashed
+
+      package "Domain: entities and the generic engine (packages/domain, built)" as Domain #FFF9DB;line:7A6A00;line.bold {
+        rectangle "GameEngine, IGameRules, TurnTemplate,\nIGameState, decorators, commands, match states" as Engine #FFF2B3;line:7A6A00
+        rectangle "IGameVariantFactory, IPieceSource,\nIScoringPolicy, IProgressModel" as Shared #FFF2B3;line:7A6A00
+        rectangle "HexBoard, IHexShape, IBoardBuilder" as Board #FFF2B3;line:7A6A00
+        rectangle "Variants: LinesFactory, MergeFactory, FitFactory\nSort not built" as Variants #FFF2B3;line:7A6A00
+      }
+    }
+  }
+}
+
+' Dependencies point inward. Everything except the domain is planned.
+FlutterApp ..> Presenters
+Main ..> Repos
+Main ..> UseCases
+Main ..> Variants
+Presenters ..> UseCases
+Repos ..> Ports : implements
+Mappers ..> Shared
+UseCases ..> Ports
+UseCases ..> Engine
+UseCases ..> Shared
+Engine --> Board
+Shared --> Engine
+Variants --> Shared
+
+@enduml

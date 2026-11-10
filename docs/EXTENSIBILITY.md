@@ -2,9 +2,9 @@
 
 This guide says how to add a fifth variant, which files it creates, which files it must never touch, and where a small rule change goes. Every class named here exists in [`packages/domain`](../packages/domain/lib), unless it is marked **planned**.
 
-![The generic engine at the center, the variants around it and the extension points highlighted](extensibility-diagram.svg)
+![The generic engine at the center, the variants around it and the extension points highlighted](diagrams/extensibility-diagram.png)
 
-Editable source: [extensibility-diagram.mmd](extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built.
+Editable source: [diagrams/extensibility-diagram.puml](diagrams/extensibility-diagram.puml). Solid boxes are the three built variants; dashed boxes are variants that are not built.
 
 ## What a variant is
 
