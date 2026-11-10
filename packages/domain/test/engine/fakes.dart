@@ -2,22 +2,26 @@ import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/i_command.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/match_state_changed.dart';
+import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/states/i_match_state.dart';
-import 'package:domain/engine/states/match_action.dart';
-import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/engine/states/transition.dart';
+import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/states/action_result.dart';
 import 'package:domain/engine/turn_result.dart';
 
 import 'fake_game.dart';
 
 /// A match context for testing one state on its own: a fake game state, the
 /// fake rules, an optional [history], a recording [timer] and a counter set
-/// by hand. It keeps no snapshots: [capture] and [restore] are not
-/// supported, so a test that needs them (a move run by `ResolvingState`)
-/// uses a real engine as the context.
+/// by hand. It records the [current] state each [transitionTo] sets and
+/// every event announced, in [events]; it drives no clock. It keeps no
+/// snapshots: [capture] and [restore] are not supported, so a test that
+/// needs them (a move run by `ResolvingState`) uses a real engine as the
+/// context.
 final class FakeMatchContext
     implements IMatchContext<FakeCell, int, FakeState> {
   FakeMatchContext({
@@ -25,7 +29,8 @@ final class FakeMatchContext
     IGameRules<FakeCell, int, FakeState>? rules,
     this.history = const NoHistory(),
   }) : state = state ?? FakeState(),
-       rules = rules ?? FakeRules();
+       rules = rules ?? FakeRules(),
+       current = const MenuState();
 
   @override
   FakeState state;
@@ -50,10 +55,33 @@ final class FakeMatchContext
   void restore(StateMemento<FakeState> memento) =>
       throw UnsupportedError('FakeMatchContext keeps no snapshots.');
 
+  /// The state the last [transitionTo] made current, or the one the test
+  /// started from.
+  IMatchState<FakeCell, int, FakeState> current;
+
+  /// Every event announced, in order.
+  final List<IDomainEvent> events = [];
+
   @override
   void commit(TurnResult<FakeState> result) {
     state = result.state;
     moveCounter.moves++;
+  }
+
+  @override
+  ActionResult transitionTo(
+    IMatchState<FakeCell, int, FakeState> next, {
+    List<IDomainEvent> events = const [],
+  }) {
+    current = next;
+    this.events.addAll([MatchStateChanged(next.phase), ...events]);
+    return const ActionResult.accepted();
+  }
+
+  @override
+  ActionResult reject(String reason) {
+    events.add(MoveRejected(reason));
+    return ActionResult.rejected(reason);
   }
 }
 
@@ -104,33 +132,4 @@ final class FakeCommandHistory implements ICommandHistory {
     calls.add('redo');
     return canRedo;
   }
-}
-
-/// A state the engine does not know, standing for [phase]. It records each
-/// action it receives and, when given a [next] state, hands the action over
-/// to it; otherwise it accepts the action and stays. It allows nothing.
-final class FakeHandOverState implements IMatchState<FakeCell, int, FakeState> {
-  FakeHandOverState(this.phase, {this.next});
-
-  @override
-  final MatchPhase phase;
-
-  final IMatchState<FakeCell, int, FakeState>? next;
-  final List<MatchAction<int>> requests = [];
-
-  @override
-  Transition<FakeCell, int, FakeState> handle(
-    IMatchContext<FakeCell, int, FakeState> ctx,
-    MatchAction<int> action,
-  ) {
-    requests.add(action);
-    final target = next;
-    return target == null ? const Transition() : Transition.handOver(target);
-  }
-
-  @override
-  bool allows(
-    IMatchContext<FakeCell, int, FakeState> ctx,
-    MatchAction<int> action,
-  ) => false;
 }

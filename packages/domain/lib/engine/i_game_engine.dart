@@ -4,7 +4,7 @@ import '../contracts/i_clonable.dart';
 import 'events/i_domain_event_publisher.dart';
 import 'i_game_state.dart';
 import 'states/action_result.dart';
-import 'states/match_action.dart';
+import 'states/i_match_action.dart';
 import 'states/match_phase.dart';
 
 /// The engine's face for the outer layers: send actions, read the match.
@@ -24,12 +24,14 @@ abstract interface class IGameEngine<
     implements IDomainEventPublisher, IMoveCounted, ITimed {
   /// Hands [action] to the match and gives back its [ActionResult]: whether
   /// it was accepted and, if not, the reason.
-  ActionResult dispatch(MatchAction<TMove> action);
+  ActionResult dispatch(IMatchAction<TMove> action);
 
-  /// Whether an undo would be accepted now.
+  /// Whether the history has a move to take back. The UI combines it with
+  /// [phase] to enable its undo button: only playing accepts an undo.
   bool get canUndo;
 
-  /// Whether a redo would be accepted now.
+  /// Whether the history has a taken-back move to put back. The UI combines
+  /// it with [phase] to enable its redo button: only playing accepts a redo.
   bool get canRedo;
 
   /// The phase the match is in.

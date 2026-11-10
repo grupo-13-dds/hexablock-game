@@ -83,7 +83,7 @@ Editable source: [docs/diagrams/engine.puml](docs/diagrams/engine.puml).
 
 Editable source: [docs/diagrams/variants.puml](docs/diagrams/variants.puml).
 
-**States.** `IMatchState`, the six states, the `Transition` each state returns and the phase changes it causes.
+**States.** `IMatchState`, the six states, the `transitionTo` and `reject` they call on `IMatchContext`, and the phase changes they cause.
 
 ![States diagram: the six match states and the transitions between them](docs/diagrams/states.png)
 
@@ -95,9 +95,9 @@ Editable source: [docs/diagrams/states.puml](docs/diagrams/states.puml).
 
 Editable source: [docs/diagrams/rules.puml](docs/diagrams/rules.puml).
 
-**Moves.** The actions a match accepts (`MatchAction<TMove>` and its six subclasses), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
+**Moves.** The actions a match accepts (`IMatchAction<TMove>` and the six classes implementing it), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
 
-![Moves diagram: MatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
+![Moves diagram: IMatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
 
 Editable source: [docs/diagrams/moves.puml](docs/diagrams/moves.puml).
 
@@ -246,7 +246,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) | A bonus or a time penalty is added to any scoring policy without editing it |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
-| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and returns a `Transition`; only the engine applies it, so the engine has no `if` chains and names no phase |
+| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so the engine has no `if` chains on the phase to decide what an action does |
 | Null Object | Behavioral | [`NoHistory`](packages/domain/lib/engine/commands/no_history.dart), made by [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | Lines has no undo, yet every factory produces a history: the empty one keeps the engine free of null and type checks |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IHexIterator`](packages/domain/lib/board/i_hex_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`HexBoard`](packages/domain/lib/board/hex_board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
@@ -443,54 +443,59 @@ final class NoHistory implements ICommandHistory {
   bool undo() => false;
 ```
 
-[`no_history.dart`](packages/domain/lib/engine/commands/no_history.dart), trimmed (`canRedo` and `redo` answer the same). It answers exactly what an empty `CommandHistory` answers, so `GameEngine` takes a required history and the match states use it with no null check, no type check and no optional parameter: Playing hands an undo over only when `history.canUndo`. No Lines class implements `IUndoable` (§3.2), and the factory decides what every game's history is, as it decides its rules and scoring.
+[`no_history.dart`](packages/domain/lib/engine/commands/no_history.dart), trimmed (`canRedo` and `redo` answer the same). It answers exactly what an empty `CommandHistory` answers, so `GameEngine` takes a required history and the match states use it with no null check, no type check and no optional parameter: Playing passes an undo on to Resolving only when `history.canUndo`. No Lines class implements `IUndoable` (§3.2), and the factory decides what every game's history is, as it decides its rules and scoring.
 
 The team rejected four alternatives: a capability interface the composition root checks with `is` (a type check on the variant); a separate history argument beside the factory (a second place deciding what the factory should decide); a Builder with the factory as Director (a builder that loses compile-time safety); and a Visitor. Earlier, a nullable `createHistory()` left Lines with a method it couldn't honour. The trade-off: Lines' engine holds a history that never records, and an undo in Lines is refused as "nothing to undo" rather than as an action the game lacks.
 
 ### State
 
-The match lifecycle is a set of states, and `GameEngine` is their context. Every request is a [`MatchAction`](packages/domain/lib/engine/states/match_action.dart) (start, play a move, pause, resume, undo, redo) that the engine's `dispatch` passes to the current [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart). The state never changes the phase itself: its `handle` returns a [`Transition`](packages/domain/lib/engine/states/transition.dart) (the next state, the events to announce, the result), and only the engine applies it. A state that can't take an action returns `Transition.refused`, with a `MoveRejected` event.
+The match lifecycle is a set of states, and `GameEngine` is their context. Every request is an [`IMatchAction`](packages/domain/lib/engine/states/i_match_action.dart) (start, play a move, pause, resume, undo, redo) that the engine's `dispatch` passes to the current [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart), together with the engine as its [`IMatchContext`](packages/domain/lib/engine/i_match_context.dart). This is the classic GoF State: an `IMatchState` has only `phase` and `handle`, and `handle` changes the context directly. `ctx.transitionTo(next, events: ...)` makes another state current and announces `MatchStateChanged` before the events. `ctx.reject(reason)` announces `MoveRejected` and returns a rejected result. States are const and have no fields.
 
-`ResolvingState` is the one place where the board changes. `PlayingState` hands it a valid move, an undo or a redo with `Transition.handOver`, and the engine gives it the same action:
+Each `handle` switches on the actions its state accepts and refuses the rest in one default branch, so which actions a state accepts is written in one place. `PlayingState` hands a move, an undo or a redo to [`ResolvingState`](packages/domain/lib/engine/states/resolving_state.dart), the one place where the board changes:
 
 ```dart
-case PlayMove(:final move):
-  // Only a valid move is handed over: an invalid one is refused here,
-  // with the rules' reason, before any snapshot is taken.
-  final reason = ctx.rules.validate(ctx.state, move).reason;
-  if (reason != null) {
-    return Transition(
-      events: [MoveRejected(reason)],
-      result: ActionResult.rejected(reason),
-    );
-  }
-  return Transition.handOver(ResolvingState<TCell, TMove, TState>());
+) => switch (action) {
+  PlayMove<TMove>(:final move) =>
+    ResolvingState<TCell, TMove, TState>().resolvePlay(ctx, move),
+  UndoMove() when ctx.history.canUndo =>
+    ResolvingState<TCell, TMove, TState>().resolveUndo(ctx),
+  UndoMove() => ctx.reject('there is nothing to undo'),
+  RedoMove() when ctx.history.canRedo =>
+    ResolvingState<TCell, TMove, TState>().resolveRedo(ctx),
+  RedoMove() => ctx.reject('there is nothing to redo'),
+  PauseMatch() => ctx.transitionTo(
+    PausedState<TCell, TMove, TState>(),
+    events: const [MatchPaused()],
+  ),
+  _ => ctx.reject('${phase.name}: $action not allowed'),
+};
 ```
 
-[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), inside `handle`. [`ResolvingState`](packages/domain/lib/engine/states/resolving_state.dart) runs the move, or undoes or redoes it, then ends in one shared step: the rules evaluate the changed state, which picks Playing, Victory or GameOver, and the timer stops when the match ends. An action is handed over at most once; a second hand-over in a row is a programming error and throws.
+[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), the end of `handle`. `resolvePlay` enters Resolving and runs the move as a `MoveCommand` through the history, so the rules take the turn exactly once (validate, apply, resolve, evaluate). If the rules reject the move, the command has already restored the state; the match goes back to Playing and is refused with the rules' reason. Otherwise `_leaveResolving` enters Playing, Victory or GameOver from the turn's outcome, with the turn's events, plus `MatchWon` or `MatchLost` when the match ends. `resolveUndo` and `resolveRedo` walk the history and ask the rules to evaluate the restored state. While the match is in Resolving, every action is refused. If the rules throw, the match goes back to Playing and the error reaches the caller.
 
 | State | StartMatch | PlayMove | UndoMove | RedoMove | PauseMatch | ResumeMatch |
 |---|---|---|---|---|---|---|
 | Menu | → Playing | refused | refused | refused | refused | refused |
-| Playing | refused | handed over if valid | handed over if possible | handed over if possible | → Paused | refused |
+| Playing | refused | → Resolving (resolvePlay) | → Resolving if canUndo, else refused | → Resolving if canRedo, else refused | → Paused | refused |
 | Paused | refused | refused | refused | refused | refused | → Playing |
-| Resolving | refused | runs it | runs it | runs it | refused | refused |
+| Resolving | refused | refused | refused | refused | refused | refused |
 | Victory | refused | refused | refused | refused | refused | refused |
 | GameOver | refused | refused | refused | refused | refused | refused |
 
-A parametrised test in [`match_states_test.dart`](packages/domain/test/engine/match_states_test.dart) checks every cell.
+A parametrised test in [`match_states_test.dart`](packages/domain/test/engine/match_states_test.dart) dispatches every known action in every state and checks every cell. It fails when a `MatchPhase` has no state or no row, or when an action it lists has no column.
 
 Decisions and the alternatives the team rejected:
 
 - **The engine is the State context**, with no separate session class. A session object would hold the current state and forward every action to it, and the engine would still own the match's state and events. That is one more owner and a reference cycle between the session and the engine. The trade-off: `GameEngine` holds more (the state, the listeners, the counter, the timer and the history) in exchange for having no extra owner and no circular reference.
-- **A state hands the action over to `ResolvingState`**, which resolves it in its own `handle`. An entry action on every state (`enter`) or a separate entry interface was rejected: every state would gain a method that only one of them uses, and the engine would have to call it on each change. With the hand-over, `Transition.handOver` is the only extra, and the engine allows it once in a row.
+- **States change the context directly**, through `transitionTo` and `reject` on `IMatchContext`. An earlier design had states return `Transition` values that the engine applied, with a hand-over loop that passed an action on to Resolving. It was a second mechanism for one job: Playing had to validate the move beforehand (so the move was validated twice), and one move was spread across Playing, the engine's loop and Resolving. The trade-off: states and the engine share the phase change, but only through the context's two methods, which outer layers never see.
+- **One `handle`, no `allows`.** A separate `allows` listed each state's accepted actions a second time, and the two lists could drift apart. `IGameEngine.canUndo` and `canRedo` return the history's answer. The UI combines them with `phase`, which it already shows, to enable its buttons; only Playing accepts an undo or a redo.
+- **The clock follows the phase.** `transitionTo` starts the timer on the way from Menu to Playing, resumes it on entering Playing, and pauses it on entering Paused, Victory or GameOver. No state touches the clock, so every transition drives it the same way.
 - **The phase is the [`MatchPhase`](packages/domain/lib/engine/states/match_phase.dart) enum**, not a string. Comparing text let a renamed state compile and still break the checks; the enum is checked by the compiler. The domain holds no display text for a phase.
 - **Undo and redo go through `ResolvingState`**, like a move, so it stays the single place where the board changes and the next phase is chosen. A shared helper function and an `IHistoryNavigator` class were rejected: both would duplicate what `ResolvingState` already does.
-- **States return a transition** instead of calling a `changeState` method on the engine, so nothing but the engine changes the phase and the engine needs no private object to hand out.
 - **Victory and GameOver are final.** Ending a game can't be undone (MRG-10); a new game, a retry or the next level creates a new engine, so there is no restart action.
-- **Two kinds of refusal.** An action the phase doesn't allow gets a technical reason built from the phase's name, such as `'gameOver: PlayMove not allowed'`; the domain holds no display text, and the presentation layer will map each [`MatchPhase`](packages/domain/lib/engine/states/match_phase.dart) to translated words. Tests compare phases, never this text. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
-- **Open and closed on purpose.** Variants are open: a new game brings its own `TMove`, rules, scoring and factory and never changes the engine. The lifecycle's actions are deliberately closed: `MatchAction` is sealed, so if an action is ever added, the compiler lists every state that must handle it. Actions that carry their own behaviour behind `IBoardChange` or `IHistoryChange` interfaces were rejected, since no planned feature needs them.
-- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged(MatchPhase.resolving)` to the next one.
+- **Two kinds of refusal.** An action the phase doesn't accept gets a technical reason built from the phase's name and the action's `toString()`, such as `'gameOver: PlayMove not allowed'`. The domain holds no display text, and the presentation layer will map each `MatchPhase` to translated words. Tests compare phases, never this text. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
+- **Open actions.** Variants and actions are both open. A new game brings its own `TMove`, rules, scoring and factory, and never changes the engine. A new action is a new class implementing `IMatchAction`, plus edits only to the states that accept it; every other state already refuses it in its default branch. `MatchAction` used to be sealed, which forced every action into the engine's own library. Its only benefit, exhaustive switches, went away once every state had a default refusal, so the table test is now the safety net. Actions that carry their own behaviour behind `IBoardChange` or `IHistoryChange` interfaces were rejected, since no planned feature needs them.
+- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged(MatchPhase.resolving)` to the next one. A move the rules reject is heard as `MatchStateChanged(resolving)`, `MatchStateChanged(playing)`, then `MoveRejected`.
 
 ### Template Method
 

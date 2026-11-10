@@ -11,11 +11,11 @@ enum MatchPhase {
   /// The match is running and waits for the next move.
   playing,
 
-  /// A play, an undo or a redo is being resolved.
-  resolving,
-
   /// The match is paused and its clock stopped.
   paused,
+
+  /// A play, an undo or a redo is being resolved.
+  resolving,
 
   /// The match was won; this is final.
   victory,

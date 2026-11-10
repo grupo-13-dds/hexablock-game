@@ -1,13 +1,13 @@
 import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
+import 'action_result.dart';
+import 'i_match_action.dart';
 import 'i_match_state.dart';
-import 'match_action.dart';
 import 'match_phase.dart';
-import 'transition.dart';
 
-/// The match was won. This is final: every action is refused, undo and
-/// redo included, and nothing is allowed.
+/// The match was won. This is final: every action is refused, undo and redo
+/// included.
 ///
 /// State pattern: a concrete state, the last one of the match. A new game,
 /// a retry or the next level is a new engine.
@@ -24,14 +24,8 @@ final class VictoryState<
   MatchPhase get phase => MatchPhase.victory;
 
   @override
-  Transition<TCell, TMove, TState> handle(
+  ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
-  ) => Transition.refused(phase, action);
-
-  @override
-  bool allows(
-    IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
-  ) => false;
+    IMatchAction<TMove> action,
+  ) => ctx.reject('${phase.name}: $action not allowed');
 }

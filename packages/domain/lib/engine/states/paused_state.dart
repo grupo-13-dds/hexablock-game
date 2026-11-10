@@ -2,16 +2,18 @@ import '../../contracts/i_clonable.dart';
 import '../events/match_resumed.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
+import 'action_result.dart';
+import 'i_match_action.dart';
 import 'i_match_state.dart';
-import 'match_action.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
-import 'transition.dart';
+import 'resume_match.dart';
 
 /// The match is paused and its clock stopped; it can only be resumed.
 ///
-/// State pattern: a concrete state. A resume restarts the clock and moves
-/// back to [PlayingState]; every other action is refused.
+/// State pattern: a concrete state. A resume moves back to [PlayingState]
+/// (the engine restarts the clock as it enters playing); every other action
+/// is refused.
 final class PausedState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -25,29 +27,14 @@ final class PausedState<
   MatchPhase get phase => MatchPhase.paused;
 
   @override
-  Transition<TCell, TMove, TState> handle(
+  ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
-  ) {
-    switch (action) {
-      case ResumeMatch():
-        ctx.timer.resume();
-        return Transition(
-          next: PlayingState<TCell, TMove, TState>(),
-          events: const [MatchResumed()],
-        );
-      case StartMatch() ||
-          PauseMatch() ||
-          PlayMove() ||
-          UndoMove() ||
-          RedoMove():
-        return Transition.refused(phase, action);
-    }
-  }
-
-  @override
-  bool allows(
-    IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
-  ) => action is ResumeMatch;
+    IMatchAction<TMove> action,
+  ) => switch (action) {
+    ResumeMatch() => ctx.transitionTo(
+      PlayingState<TCell, TMove, TState>(),
+      events: const [MatchResumed()],
+    ),
+    _ => ctx.reject('${phase.name}: $action not allowed'),
+  };
 }

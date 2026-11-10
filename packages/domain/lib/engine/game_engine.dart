@@ -5,6 +5,7 @@ import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
 import 'events/match_state_changed.dart';
+import 'events/move_rejected.dart';
 import 'i_game_rules.dart';
 import 'i_game_engine.dart';
 import 'i_game_state.dart';
@@ -14,9 +15,8 @@ import 'move_counter.dart';
 import 'states/i_match_state.dart';
 import 'states/menu_state.dart';
 import 'states/action_result.dart';
-import 'states/match_action.dart';
+import 'states/i_match_action.dart';
 import 'states/match_phase.dart';
-import 'states/transition.dart';
 import 'turn_result.dart';
 
 part 'commands/state_memento.dart';
@@ -28,14 +28,10 @@ part 'commands/state_memento.dart';
 ///
 /// State pattern: the context. [dispatch] hands every action (start, play,
 /// pause, resume, undo, redo) to the current [IMatchState] together with the
-/// engine itself as the [IMatchContext]. The state returns a [Transition];
-/// the engine applies it, and is the only one that ever changes the current
-/// state. A transition may hand the same action over to the next state once
-/// (a play, an undo or a redo goes from playing to resolving); a second
-/// hand-over in a row is a [StateError]. If the handed-over step throws, the
-/// engine goes back to the state it was in before the hand-over and the
-/// error reaches the caller, so it is never left resolving. The engine never
-/// decides which phase comes next and names none.
+/// engine itself as the [IMatchContext]. The state changes the match
+/// directly: [transitionTo] makes another state current, and [reject]
+/// refuses the action. The engine never decides which phase comes next; it
+/// only drives the clock from the phase a transition enters.
 ///
 /// Command pattern: the receiver of each `MoveCommand`, through
 /// [IMatchContext]. Memento pattern: the originator; [capture] and [restore]
@@ -43,7 +39,7 @@ part 'commands/state_memento.dart';
 /// It owns the move counter: only [commit] adds to it. Observer pattern: the
 /// concrete subject, with its own listener list;
 /// it announces `MatchStateChanged` for each new phase, before that
-/// transition's own events. The engine depends only on [IGameRules], so it
+/// transition's own events, and `MoveRejected` for each refusal. The engine depends only on [IGameRules], so it
 /// knows no variant.
 ///
 /// While the engine announces events, any action a listener asks for is
@@ -149,24 +145,22 @@ final class GameEngine<
     _moveCounter.increment();
   }
 
-  /// Whether an undo would be accepted now; the current phase decides.
+  /// Whether the history has a move to take back.
   @override
-  bool get canUndo => _matchState.allows(this, const UndoMove());
+  bool get canUndo => _history.canUndo;
 
-  /// Whether a redo would be accepted now; the current phase decides.
+  /// Whether the history has a taken-back move to put back.
   @override
-  bool get canRedo => _matchState.allows(this, const RedoMove());
+  bool get canRedo => _history.canRedo;
 
-  /// Hands [action] to the current state and applies the transition it
-  /// returns; gives back the result of the last transition applied, so a
-  /// move refused while resolving comes back refused.
+  /// Hands [action] to the current state and gives back what it decided.
   @override
-  ActionResult dispatch(MatchAction<TMove> action) {
+  ActionResult dispatch(IMatchAction<TMove> action) {
     if (_publishing > 0) {
       return const ActionResult.rejected('the match is announcing events');
     }
     try {
-      final result = _apply(_matchState.handle(this, action), action);
+      final result = _matchState.handle(this, action);
       _throwFailure();
       return result;
     } finally {
@@ -184,39 +178,32 @@ final class GameEngine<
     _listeners.remove(listener);
   }
 
-  /// Applies [transition]: switches to its next state, if it names another
-  /// one, and announces `MatchStateChanged` before its events. A hand-over
-  /// lets the new state handle [action] once more and applies what it
-  /// returns; a second hand-over in a row is a [StateError]. If that step
-  /// throws, the engine goes back to the state it was in before the
-  /// hand-over, announces it, and rethrows.
-  ActionResult _apply(
-    Transition<TCell, TMove, TState> transition,
-    MatchAction<TMove> action,
-  ) {
-    final before = _matchState;
-    final next = transition.next;
-    if (next == null || identical(next, _matchState)) {
-      _notify(transition.events);
-    } else {
-      _matchState = next;
-      _notify([MatchStateChanged(next.phase), ...transition.events]);
+  /// Drives the clock from the phase [next] stands for, makes it the
+  /// current state and announces it before [events].
+  @override
+  ActionResult transitionTo(
+    IMatchState<TCell, TMove, TState> next, {
+    List<IDomainEvent> events = const [],
+  }) {
+    switch (next.phase) {
+      case MatchPhase.playing when _matchState.phase == MatchPhase.menu:
+        _timer.start();
+      case MatchPhase.playing:
+        _timer.resume();
+      case MatchPhase.paused || MatchPhase.victory || MatchPhase.gameOver:
+        _timer.pause();
+      case MatchPhase.menu || MatchPhase.resolving:
+        break;
     }
-    if (!transition.handOver) return transition.result;
-    final Transition<TCell, TMove, TState> handed;
-    try {
-      handed = _matchState.handle(this, action);
-      if (handed.handOver) {
-        throw StateError('An action may be handed over only once in a row.');
-      }
-    } catch (_) {
-      if (!identical(_matchState, before)) {
-        _matchState = before;
-        _notify([MatchStateChanged(before.phase)]);
-      }
-      rethrow;
-    }
-    return _apply(handed, action);
+    _matchState = next;
+    _notify([MatchStateChanged(next.phase), ...events]);
+    return const ActionResult.accepted();
+  }
+
+  @override
+  ActionResult reject(String reason) {
+    _notify([MoveRejected(reason)]);
+    return ActionResult.rejected(reason);
   }
 
   /// Announces [events] in order to every listener, iterating over a copy

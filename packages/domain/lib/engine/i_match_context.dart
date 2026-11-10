@@ -1,10 +1,13 @@
 import '../capabilities/i_move_counted.dart';
 import '../contracts/i_clonable.dart';
 import 'commands/i_command_history.dart';
+import 'events/i_domain_event.dart';
 import 'game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'i_match_timer.dart';
+import 'states/action_result.dart';
+import 'states/i_match_state.dart';
 import 'turn_result.dart';
 
 /// Everything a match state or a command is allowed to see of the match.
@@ -16,8 +19,8 @@ import 'turn_result.dart';
 /// never see the engine's public face. Outer layers hold `IGameEngine`
 /// instead, which has none of these members; the concrete `GameEngine` has
 /// both faces, so only the composition root, which builds it, should hold
-/// that type. It has no way to change the phase: a state
-/// returns its next phase instead.
+/// that type. States change the phase directly, with [transitionTo], and
+/// refuse an action with [reject].
 abstract interface class IMatchContext<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -50,4 +53,17 @@ abstract interface class IMatchContext<
   /// Makes the accepted turn [result] part of the match: its state becomes
   /// the game state and the move counter adds 1.
   void commit(TurnResult<TState> result);
+
+  /// Makes [next] the current state, announces `MatchStateChanged` for its
+  /// phase and then [events], and gives back an accepted result. The clock
+  /// follows the phase entered: it starts or resumes in playing and stops in
+  /// paused, victory and game over.
+  ActionResult transitionTo(
+    IMatchState<TCell, TMove, TState> next, {
+    List<IDomainEvent> events = const [],
+  });
+
+  /// Refuses the action being handled: announces `MoveRejected` with
+  /// [reason] and gives back a rejected result with it.
+  ActionResult reject(String reason);
 }

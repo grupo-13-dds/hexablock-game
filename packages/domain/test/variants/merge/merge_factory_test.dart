@@ -8,7 +8,10 @@ import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/play_move.dart';
+import 'package:domain/engine/states/redo_move.dart';
+import 'package:domain/engine/states/start_match.dart';
+import 'package:domain/engine/states/undo_move.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -481,7 +484,8 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(engine.canUndo, isFalse);
+      // The history still has the slide; game over is what refuses it.
+      expect(engine.canUndo, isTrue);
       expect(engine.phase, MatchPhase.gameOver);
       expect(numbersOn(engine.state.board), lost);
     });

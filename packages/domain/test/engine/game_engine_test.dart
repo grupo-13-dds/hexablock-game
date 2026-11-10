@@ -14,7 +14,12 @@ import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/pause_match.dart';
+import 'package:domain/engine/states/play_move.dart';
+import 'package:domain/engine/states/redo_move.dart';
+import 'package:domain/engine/states/resume_match.dart';
+import 'package:domain/engine/states/start_match.dart';
+import 'package:domain/engine/states/undo_move.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
 import 'package:domain/engine/states/match_phase.dart';
@@ -491,7 +496,13 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(nested, [false]);
-      expect(listener.names, ['MoveRejected']);
+      // The rules check the move once, in resolving; the match goes back.
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'MoveRejected',
+      ]);
+      expect(engine.phase, MatchPhase.playing);
     });
   });
 
@@ -530,7 +541,13 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(engine.state.counter, 2);
-      expect(listener.names, ['MoveRejected']);
+      // The rules check the move once, in resolving; the match goes back.
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'MoveRejected',
+      ]);
+      expect(engine.phase, MatchPhase.playing);
       expect(
         listener.events.whereType<MoveRejected>().single.reason,
         'zero is not a move',
@@ -756,7 +773,8 @@ void main() {
       expect(result.accepted, isFalse);
       expect(engine.phase, MatchPhase.gameOver);
       expect(engine.state.counter, -5);
-      expect(engine.canUndo, isFalse);
+      // The history still has the move; the phase is what refuses it.
+      expect(engine.canUndo, isTrue);
     });
 
     test('should_refuse_undo_when_the_match_is_won', () {
@@ -774,7 +792,8 @@ void main() {
       expect(result.accepted, isFalse);
       expect(engine.phase, MatchPhase.victory);
       expect(engine.state.counter, 10);
-      expect(engine.canUndo, isFalse);
+      // The history still has the move; the phase is what refuses it.
+      expect(engine.canUndo, isTrue);
     });
 
     test('should_reject_undo_when_the_match_is_paused', () {

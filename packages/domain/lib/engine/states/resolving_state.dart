@@ -3,7 +3,6 @@ import '../commands/move_command.dart';
 import '../events/i_domain_event.dart';
 import '../events/match_lost.dart';
 import '../events/match_won.dart';
-import '../events/move_rejected.dart';
 import '../events/points_scored.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
@@ -11,30 +10,22 @@ import '../i_match_context.dart';
 import '../outcome.dart';
 import 'action_result.dart';
 import 'game_over_state.dart';
+import 'i_match_action.dart';
 import 'i_match_state.dart';
-import 'match_action.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
-import 'transition.dart';
 import 'victory_state.dart';
 
 /// A play, an undo or a redo is being resolved: the one place where the
 /// board changes.
 ///
-/// State pattern: a concrete state. [PlayingState] hands those three actions
-/// over to it, and that is the only way they reach it: the engine refuses any
-/// request made while it announces events. [handle] first changes the board
-/// in a switch on the action: it runs the move as a [MoveCommand] through
-/// the history (which keeps it, or not, for a `NoHistory`), or takes a move
-/// back or puts it back
-/// through the history and announces `StateRestored`. Then one shared ending
-/// evaluates the state with the rules and picks playing, victory or game
-/// over, with the clock running in playing and stopped at a win or a loss.
-/// A move the rules refuse here goes back to playing, rejected: [PlayingState]
-/// validates first, but the rules' turn may still refuse a move that passed
-/// validation, and its outcome is then not evaluated. If the rules throw, the
-/// engine puts the match back in the phase it came from. Every other action
-/// is refused, and [allows] is always false.
+/// State pattern: a concrete state. [PlayingState] calls [resolvePlay],
+/// [resolveUndo] or [resolveRedo]; each one enters this phase, changes the
+/// board and leaves for playing, victory or game over with the turn's
+/// events. While the match is here, [handle] refuses every action, so a
+/// listener that acts on the phase change cannot start another turn. If the
+/// rules throw, the match goes back to playing and the error reaches the
+/// caller.
 final class ResolvingState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -48,77 +39,90 @@ final class ResolvingState<
   MatchPhase get phase => MatchPhase.resolving;
 
   @override
-  Transition<TCell, TMove, TState> handle(
+  ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
+    IMatchAction<TMove> action,
+  ) => ctx.reject('${phase.name}: $action not allowed');
+
+  /// Plays [move]: runs it as a [MoveCommand] through the history, so the
+  /// rules take the turn once (validate, apply, resolve, evaluate). A move
+  /// the rules reject has already been taken back by the command; the match
+  /// goes back to playing and refuses it with the rules' reason.
+  ActionResult resolvePlay(
+    IMatchContext<TCell, TMove, TState> ctx,
+    TMove move,
   ) {
-    final List<IDomainEvent> events;
-    switch (action) {
-      case PlayMove(:final move):
-        final command = MoveCommand<TCell, TMove, TState>(ctx, move);
-        ctx.history.run(command);
-        final result = command.result!;
-        final rejection = result.rejection;
-        if (rejection != null) {
-          return Transition(
-            next: PlayingState<TCell, TMove, TState>(),
-            events: [MoveRejected(rejection)],
-            result: ActionResult.rejected(rejection),
-          );
-        }
-        events = [
-          ...result.events,
-          if (result.points != 0)
-            PointsScored(result.points, result.state.score),
-        ];
-      case UndoMove():
-        if (!ctx.history.undo()) {
-          return Transition(
-            next: PlayingState<TCell, TMove, TState>(),
-            events: const [MoveRejected('there is nothing to undo')],
-            result: const ActionResult.rejected('there is nothing to undo'),
-          );
-        }
-        events = const [StateRestored(wasUndo: true)];
-      case RedoMove():
-        if (!ctx.history.redo()) {
-          return Transition(
-            next: PlayingState<TCell, TMove, TState>(),
-            events: const [MoveRejected('there is nothing to redo')],
-            result: const ActionResult.rejected('there is nothing to redo'),
-          );
-        }
-        events = const [StateRestored(wasUndo: false)];
-      case StartMatch() || PauseMatch() || ResumeMatch():
-        return Transition.refused(phase, action);
+    ctx.transitionTo(this);
+    try {
+      final command = MoveCommand<TCell, TMove, TState>(ctx, move);
+      ctx.history.run(command);
+      final result = command.result!;
+      final rejection = result.rejection;
+      if (rejection != null) {
+        ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+        return ctx.reject(rejection);
+      }
+      return _leaveResolving(ctx, result.outcome, [
+        ...result.events,
+        if (result.points != 0) PointsScored(result.points, result.state.score),
+      ]);
+    } catch (_) {
+      ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+      rethrow;
     }
-    // The shared ending: the rules evaluate the changed state, which picks
-    // the next phase. The clock runs in playing and stops at the end; both
-    // calls do nothing when the clock already is so.
-    final outcome = ctx.rules.evaluate(ctx.state);
-    final score = ctx.state.score;
-    if (outcome == Outcome.playing) {
-      ctx.timer.resume();
-    } else {
-      ctx.timer.pause();
-    }
-    return Transition(
-      next: switch (outcome) {
-        Outcome.playing => PlayingState<TCell, TMove, TState>(),
-        Outcome.won => VictoryState<TCell, TMove, TState>(),
-        Outcome.lost => GameOverState<TCell, TMove, TState>(),
-      },
-      events: [
-        ...events,
-        if (outcome == Outcome.won) MatchWon(score),
-        if (outcome == Outcome.lost) MatchLost(score),
-      ],
-    );
   }
 
-  @override
-  bool allows(
+  /// Takes the last move back through the history; [PlayingState] calls it
+  /// only when the history can.
+  ActionResult resolveUndo(IMatchContext<TCell, TMove, TState> ctx) {
+    ctx.transitionTo(this);
+    try {
+      ctx.history.undo();
+      return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
+        StateRestored(wasUndo: true),
+      ]);
+    } catch (_) {
+      ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+      rethrow;
+    }
+  }
+
+  /// Puts the last taken-back move back through the history; [PlayingState]
+  /// calls it only when the history can.
+  ActionResult resolveRedo(IMatchContext<TCell, TMove, TState> ctx) {
+    ctx.transitionTo(this);
+    try {
+      ctx.history.redo();
+      return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
+        StateRestored(wasUndo: false),
+      ]);
+    } catch (_) {
+      ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+      rethrow;
+    }
+  }
+
+  /// Leaves this phase for the one [outcome] names, announcing [events] and,
+  /// when the match ends, `MatchWon` or `MatchLost` with the score.
+  ActionResult _leaveResolving(
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchAction<TMove> action,
-  ) => false;
+    Outcome outcome,
+    List<IDomainEvent> events,
+  ) {
+    final score = ctx.state.score;
+    return switch (outcome) {
+      Outcome.playing => ctx.transitionTo(
+        PlayingState<TCell, TMove, TState>(),
+        events: events,
+      ),
+      Outcome.won => ctx.transitionTo(
+        VictoryState<TCell, TMove, TState>(),
+        events: [...events, MatchWon(score)],
+      ),
+      Outcome.lost => ctx.transitionTo(
+        GameOverState<TCell, TMove, TState>(),
+        events: [...events, MatchLost(score)],
+      ),
+    };
+  }
 }
