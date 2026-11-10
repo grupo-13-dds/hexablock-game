@@ -1,20 +1,26 @@
-' Shared style of every HexaBlock diagram. Each diagram includes it with
-' !include style.iuml. One colour per Clean Architecture layer, the same in
-' every diagram, with the legend below.
+' docs/diagrams/style.iuml — included by every diagram
+' sharp PNGs (2x)
 skinparam dpi 192
+skinparam backgroundColor white
 skinparam shadowing false
+skinparam roundCorner 8
 skinparam defaultFontName Arial
-skinparam defaultFontSize 13
-skinparam wrapWidth 400
-skinparam classAttributeIconSize 0
-skinparam packageStyle rectangle
-skinparam ArrowColor #444444
-skinparam ArrowFontSize 11
-skinparam NoteBackgroundColor #FFFFFF
-skinparam NoteBorderColor #999999
-hide empty members
+skinparam defaultFontSize 15
+skinparam titleFontSize 22
+skinparam titleFontStyle bold
+skinparam padding 4
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam linetype polyline
 
-' Layer colours.
+hide empty members
+' removes the (C)/(I)/(E) circles
+hide circle
+' +/-/# as text instead of coloured icons
+skinparam classAttributeIconSize 0
+
+' Colour variables some diagrams use for their boxes (the extensibility
+' diagram's legend note refers to them).
 !$DOMAIN = "#FFF2B3"
 !$APPLICATION = "#F8C6C6"
 !$ADAPTERS = "#C9EBC9"
@@ -22,22 +28,41 @@ hide empty members
 !$EXTENSION = "#FFD27F"
 
 skinparam class {
-  BackgroundColor $DOMAIN
-  BorderColor #8A7A2A
-  FontColor #222222
+  BackgroundColor #FFF2B3
+  BorderColor #9C8A3B
+  BorderThickness 1.2
+  ArrowColor #555555
+  ArrowThickness 1.2
+  FontStyle bold
+  AttributeFontColor #222222
+  StereotypeFontColor #6B5E22
+  StereotypeFontSize 12
+}
+skinparam note {
+  BackgroundColor #FFFBEA
+  BorderColor #C9B870
+  FontSize 13
 }
 skinparam package {
-  BackgroundColor #FFFBE8
-  BorderColor #8A7A2A
-}
-skinparam rectangle {
-  BorderColor #8A7A2A
+  BackgroundColor #FFFBEA
+  BorderColor #9C8A3B
+  FontStyle bold
 }
 
-legend right
-  |= Colour |= Layer |
-  |<#FFF2B3>| Domain (entities and the generic engine) |
-  |<#F8C6C6>| Application (use cases and ports) |
-  |<#C9EBC9>| Interface adapters |
-  |<#C6DDF8>| Frameworks and main |
-endlegend
+' one colour per Clean Architecture layer: tag classes with <<domain>>, <<application>>, …
+skinparam class<<application>> {
+  BackgroundColor #DCEBFA
+  BorderColor #4A78A8
+}
+skinparam class<<infrastructure>> {
+  BackgroundColor #E3F2E1
+  BorderColor #5A8F55
+}
+skinparam class<<presentation>> {
+  BackgroundColor #F6E1EE
+  BorderColor #A0567F
+}
+hide <<domain>> stereotype
+hide <<application>> stereotype
+hide <<infrastructure>> stereotype
+hide <<presentation>> stereotype

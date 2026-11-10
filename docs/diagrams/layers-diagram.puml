@@ -51,4 +51,11 @@ Variants --> Shared
 Cli --> Variants
 Cli --> Engine
 Cli --> DomainPorts : StopwatchClock implements IClock
+legend right
+  |= Colour |= Layer |
+  |<#FFF2B3>| Domain (entities and the generic engine) |
+  |<#F8C6C6>| Application (use cases and ports) |
+  |<#C9EBC9>| Interface adapters |
+  |<#C6DDF8>| Frameworks and main |
+endlegend
 @enduml
