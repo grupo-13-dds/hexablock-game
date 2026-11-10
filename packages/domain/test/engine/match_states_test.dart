@@ -4,6 +4,7 @@ import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -35,6 +36,8 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
     FakeState(),
     initial: state,
     random: SeededRandom(1),
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
     history: history,
   );
   final listener = FakeRecordingListener();
@@ -203,6 +206,8 @@ void main() {
         FakeState(),
         initial: PlayingState<FakeCell, int, FakeState>(),
         random: SeededRandom(1),
+        moveCounter: MoveCounter(),
+        timer: MatchTimer(FakeClock()),
       );
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
@@ -359,6 +364,8 @@ void main() {
           FakeState(),
           initial: phase,
           random: SeededRandom(1),
+          moveCounter: MoveCounter(),
+          timer: MatchTimer(FakeClock()),
           history: history,
         );
         history
@@ -399,6 +406,8 @@ void main() {
             FakeState(),
             initial: phase,
             random: SeededRandom(1),
+            moveCounter: MoveCounter(),
+            timer: MatchTimer(FakeClock()),
             history: history,
           );
           history
@@ -513,41 +522,38 @@ final class _FakeHandOverPhase implements _State {
   @override
   bool start(
     IStateTransition<FakeCell, int, FakeState> transition,
-    MatchTimer? timer,
+    IMatchContext<FakeCell, int, FakeState> ctx,
   ) => _handle('start', transition);
 
   @override
   bool play(
     IStateTransition<FakeCell, int, FakeState> transition,
     MoveCommand<FakeCell, int, FakeState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<FakeCell, int, FakeState> ctx,
   ) => _handle('play', transition);
 
   @override
   bool pause(
     IStateTransition<FakeCell, int, FakeState> transition,
-    MatchTimer? timer,
+    IMatchContext<FakeCell, int, FakeState> ctx,
   ) => _handle('pause', transition);
 
   @override
   bool resume(
     IStateTransition<FakeCell, int, FakeState> transition,
-    MatchTimer? timer,
+    IMatchContext<FakeCell, int, FakeState> ctx,
   ) => _handle('resume', transition);
 
   @override
   bool undo(
     IStateTransition<FakeCell, int, FakeState> transition,
     IMatchContext<FakeCell, int, FakeState> ctx,
-    MatchTimer? timer,
   ) => _handle('undo', transition);
 
   @override
   bool redo(
     IStateTransition<FakeCell, int, FakeState> transition,
     IMatchContext<FakeCell, int, FakeState> ctx,
-    MatchTimer? timer,
   ) => _handle('redo', transition);
 
   @override

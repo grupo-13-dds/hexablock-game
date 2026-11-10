@@ -4,6 +4,7 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
+import '../../engine/commands/i_command_history.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
@@ -75,11 +76,8 @@ final class MergeFactory
   }
 
   /// One move of undo, with its redo (MRG-10).
-  ///
-  /// The return type is the concrete history until the engine owns a move
-  /// counter, so callers can pass it as the `IMoveCounted`.
   @override
-  CommandHistory createHistory() => CommandHistory(maxDepth: 1);
+  ICommandHistory? createHistory() => CommandHistory(maxDepth: 1);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

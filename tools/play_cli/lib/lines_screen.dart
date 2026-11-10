@@ -1,6 +1,6 @@
-import 'package:domain/capabilities/i_move_counted.dart';
-import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -12,6 +12,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
 ///
@@ -29,21 +30,25 @@ void playLines(
   GameEngine<Color, PlacePiece, LinesState>? engine,
 }) {
   const factory = LinesFactory();
-  const moves = _NoMoves();
-  const time = _NoTime();
-  final random = SeededRandom(seed);
-  engine ??= GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(
-      factory.createScoringPolicy(moves, time),
-      moves,
-      time,
-      random,
-    ),
-    factory.createInitialState(random),
-    initial: MenuState<Color, PlacePiece, LinesState>(),
-    random: random,
-    history: factory.createHistory(),
-  );
+  if (engine == null) {
+    final moves = MoveCounter();
+    final timer = MatchTimer(StopwatchClock());
+    final random = SeededRandom(seed);
+    engine = GameEngine<Color, PlacePiece, LinesState>(
+      factory.createRules(
+        factory.createScoringPolicy(moves, timer),
+        moves,
+        timer,
+        random,
+      ),
+      factory.createInitialState(random),
+      initial: MenuState<Color, PlacePiece, LinesState>(),
+      random: random,
+      moveCounter: moves,
+      timer: timer,
+      history: factory.createHistory(),
+    );
+  }
   final log = TurnLog();
   engine
     ..subscribe(log)
@@ -147,20 +152,4 @@ void _draw(LinesState state, StringSink out) {
     }
   }
   out.writeln('Score: ${state.score}  Streak: ${state.streak}');
-}
-
-// Temporary until the engine owns the counter (section C).
-final class _NoMoves implements IMoveCounted {
-  const _NoMoves();
-
-  @override
-  int get moves => 0;
-}
-
-// Temporary until the engine owns the timer (section A).
-final class _NoTime implements ITimed {
-  const _NoTime();
-
-  @override
-  Duration get elapsed => Duration.zero;
 }

@@ -1,3 +1,4 @@
+import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -5,6 +6,7 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
@@ -54,6 +56,8 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
     stateOf(tiles, radius: 1),
     initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
     history: const MergeFactory().createHistory(),
   )..start();
 }
@@ -68,16 +72,19 @@ _Engine _engineWith(
   tiles.forEach((coord, value) => state.board.place(coord, MergeTile(value)));
   final history = factory.createHistory();
   final time = FakeTimed();
+  final moves = MoveCounter();
   return _Engine(
     factory.createRules(
-      factory.createScoringPolicy(history, time),
-      history,
+      factory.createScoringPolicy(moves, time),
+      moves,
       time,
       random,
     ),
     state,
     initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     random: random,
+    moveCounter: moves,
+    timer: MatchTimer(FakeClock()),
     history: history,
   )..start();
 }
@@ -146,16 +153,18 @@ void main() {
       final history = factory.createHistory();
       final timer = MatchTimer(FakeClock());
       final random = SeededRandom(7);
+      final moves = MoveCounter();
       final engine = _Engine(
         factory.createRules(
-          factory.createScoringPolicy(history, timer),
-          history,
+          factory.createScoringPolicy(moves, timer),
+          moves,
           timer,
           random,
         ),
         stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
         initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
         random: random,
+        moveCounter: moves,
         history: history,
         timer: timer,
       )..start();
@@ -185,7 +194,10 @@ void main() {
       final history = factory.createHistory();
 
       // Assert
-      expect(history.maxDepth, 1);
+      expect(
+        history,
+        isA<CommandHistory>().having((h) => h.maxDepth, 'maxDepth', 1),
+      );
     });
   });
 
@@ -398,16 +410,19 @@ void main() {
       final history = factory.createHistory();
       final time = FakeTimed();
       final state = factory.createInitialState(random);
+      final moves = MoveCounter();
       final engine = _Engine(
         factory.createRules(
-          factory.createScoringPolicy(history, time),
-          history,
+          factory.createScoringPolicy(moves, time),
+          moves,
           time,
           random,
         ),
         state,
         initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
         random: random,
+        moveCounter: moves,
+        timer: MatchTimer(FakeClock()),
         history: history,
       )..start();
       engine.play(_right);

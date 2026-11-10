@@ -6,7 +6,6 @@ import '../events/move_rejected.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import '../match_timer.dart';
 import '../outcome.dart';
 import 'game_over_state.dart';
 import 'i_match_state.dart';
@@ -34,27 +33,26 @@ final class VictoryState<
   @override
   bool start(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   @override
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   @override
   bool pause(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   @override
   bool resume(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   /// Takes the winning move back and moves to the phase the restored state is
@@ -63,13 +61,12 @@ final class VictoryState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) {
     if (!(ctx.history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
     }
     final outcome = ctx.rules.evaluate(ctx.state);
-    if (outcome == Outcome.playing) timer?.resume();
+    if (outcome == Outcome.playing) ctx.timer.resume();
     final score = ctx.state.score;
     transition.changeState(
       switch (outcome) {
@@ -91,13 +88,12 @@ final class VictoryState<
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) {
     if (!(ctx.history?.redo() ?? false)) {
       return _refuse(transition, 'there is nothing to redo');
     }
     final outcome = ctx.rules.evaluate(ctx.state);
-    if (outcome == Outcome.playing) timer?.resume();
+    if (outcome == Outcome.playing) ctx.timer.resume();
     final score = ctx.state.score;
     transition.changeState(
       switch (outcome) {

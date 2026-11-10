@@ -1,6 +1,7 @@
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/paused_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
@@ -35,20 +36,21 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   final level = levels[choice - 1];
   final timer = MatchTimer(clock ?? StopwatchClock());
   final factory = FitFactory(level);
-  final history = factory.createHistory();
+  final moves = MoveCounter();
   // Fit draws nothing, so any seed deals the same level.
   final random = SeededRandom(0);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
     factory.createRules(
-      factory.createScoringPolicy(history, timer),
-      history,
+      factory.createScoringPolicy(moves, timer),
+      moves,
       timer,
       random,
     ),
     factory.createInitialState(random),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
     random: random,
-    history: history,
+    moveCounter: moves,
+    history: factory.createHistory(),
     timer: timer,
   );
   final log = TurnLog();
@@ -71,13 +73,13 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     final elapsed = timer.elapsed;
     _draw(state, turns, out);
     out.writeln(
-      'Moves: ${history.moves} (minimum ${level.minimumMoves})  '
+      'Moves: ${moves.moves} (minimum ${level.minimumMoves})  '
       'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
     if (engine.matchState is VictoryState<PieceId, FitPlacement, FitState>) {
       out.writeln(
         'Solved! ${'*' * state.score} (${state.score} of 3 stars) '
-        'in ${history.moves} moves and ${_seconds(elapsed)}.',
+        'in ${moves.moves} moves and ${_seconds(elapsed)}.',
       );
       return;
     }

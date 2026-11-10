@@ -12,7 +12,7 @@ import 'piece_id.dart';
 /// Prototype pattern: [clone] deep-copies the board, the tray and the piece
 /// source, so undo puts the next piece back along with the board. The move
 /// count and the time are not here on purpose: undo must not lower them
-/// (FIT-10, FIT-11), so the history and the match timer keep them.
+/// (FIT-10, FIT-11), so the engine's move counter and timer keep them.
 final class FitState implements IGameState<PieceId, FitState> {
   /// Creates a state; [tray] is copied, a null slot meaning an empty slot.
   FitState({

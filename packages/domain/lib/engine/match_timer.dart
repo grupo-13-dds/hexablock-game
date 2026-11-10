@@ -1,8 +1,11 @@
-import '../capabilities/i_timed.dart';
 import '../contracts/i_clock.dart';
+import 'i_match_timer.dart';
 
 /// Measures the playing time of a match, leaving out the time spent paused.
-final class MatchTimer implements ITimed {
+///
+/// [pause] and [resume] can be called twice in a row: the second call
+/// changes nothing, so the clock moves only when the phase does.
+final class MatchTimer implements IMatchTimer {
   /// Creates a stopped timer that reads time from [clock].
   MatchTimer(this._clock);
 
@@ -10,13 +13,13 @@ final class MatchTimer implements ITimed {
   Duration _accumulated = Duration.zero;
   Duration? _runningSince;
 
-  /// Starts counting from zero.
+  @override
   void start() {
     _accumulated = Duration.zero;
     _runningSince = _clock.now();
   }
 
-  /// Stops counting; the time so far is kept.
+  @override
   void pause() {
     final since = _runningSince;
     if (since == null) return;
@@ -24,7 +27,7 @@ final class MatchTimer implements ITimed {
     _runningSince = null;
   }
 
-  /// Continues counting after a pause.
+  @override
   void resume() {
     _runningSince ??= _clock.now();
   }

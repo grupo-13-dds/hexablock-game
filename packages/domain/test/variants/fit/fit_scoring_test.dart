@@ -21,11 +21,14 @@ import 'fit_test_support.dart';
   return (state, rules.takeTurn(state, solution.last).state);
 }
 
+/// The stars for a level won in [moves] moves, the winning one included.
+/// The counter holds only the moves committed before it: scoring runs before
+/// the engine commits the winning move.
 int _starsFor(int moves) {
   final (before, after) = _winningTurn();
   return FitScoring(
     smallLevel(),
-    FakeMoveCounter(moves),
+    FakeMoveCounter(moves - 1),
   ).pointsFor(before, after, const []);
 }
 

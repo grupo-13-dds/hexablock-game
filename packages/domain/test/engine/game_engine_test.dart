@@ -8,6 +8,7 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/turn_template.dart';
@@ -22,13 +23,15 @@ GameEngine<FakeCell, int, FakeState> _engine({
   CommandHistory? history,
   MatchTimer? timer,
   FakeState? state,
+  MoveCounter? moveCounter,
 }) => GameEngine<FakeCell, int, FakeState>(
   FakeRules(),
   state ?? FakeState(),
   initial: const MenuState<FakeCell, int, FakeState>(),
   random: SeededRandom(1),
+  moveCounter: moveCounter ?? MoveCounter(),
+  timer: timer ?? MatchTimer(FakeClock()),
   history: history,
-  timer: timer,
 );
 
 /// Test-only rules that refuse every move once [_clock] passes [_limit], and
@@ -333,6 +336,7 @@ void main() {
           FakeState(),
           initial: const MenuState<FakeCell, int, FakeState>(),
           random: SeededRandom(1),
+          moveCounter: MoveCounter(),
           history: history,
           timer: timer,
         )..start();
@@ -368,6 +372,7 @@ void main() {
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
         random: SeededRandom(1),
+        moveCounter: MoveCounter(),
         timer: timer,
       )..start();
       final listener = FakeRecordingListener();
@@ -782,6 +787,8 @@ void main() {
               FakeState(),
               initial: const MenuState<FakeCell, int, FakeState>(),
               random: SeededRandom(1),
+              moveCounter: MoveCounter(),
+              timer: MatchTimer(FakeClock()),
               history: CommandHistory(),
             )
             ..start()
@@ -807,6 +814,8 @@ void main() {
               FakeState(),
               initial: const MenuState<FakeCell, int, FakeState>(),
               random: random,
+              moveCounter: MoveCounter(),
+              timer: MatchTimer(FakeClock()),
               history: CommandHistory(),
             )
             ..start()
@@ -833,6 +842,8 @@ void main() {
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
         random: random,
+        moveCounter: MoveCounter(),
+        timer: MatchTimer(FakeClock()),
       )..start();
       final nextDraw = random.clone().nextUint32();
 
@@ -879,6 +890,8 @@ void main() {
           FakeState(),
           initial: const MenuState<FakeCell, int, FakeState>(),
           random: SeededRandom(1),
+          moveCounter: MoveCounter(),
+          timer: MatchTimer(FakeClock()),
         )..start();
 
         // Act
@@ -904,6 +917,8 @@ void main() {
         FakeState(score: 10),
         initial: const MenuState<FakeCell, int, FakeState>(),
         random: SeededRandom(1),
+        moveCounter: MoveCounter(),
+        timer: MatchTimer(FakeClock()),
       )..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
@@ -925,6 +940,8 @@ void main() {
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
         random: SeededRandom(1),
+        moveCounter: MoveCounter(),
+        timer: MatchTimer(FakeClock()),
       )..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
@@ -978,6 +995,8 @@ void main() {
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
         random: random,
+        moveCounter: MoveCounter(),
+        timer: MatchTimer(FakeClock()),
       );
       final memento = engine.capture();
       final first = random.nextUint32();
@@ -1057,24 +1076,92 @@ void main() {
       // Assert
       expect(timer.elapsed, const Duration(seconds: 5));
     });
+  });
 
-    test('should_run_the_time_again_when_a_loss_is_undone', () {
+  group('GameEngine move counter', () {
+    test('should_count_one_move_when_a_move_is_accepted', () {
+      // Rule: FIT-10.
+      // Arrange
+      final moves = MoveCounter();
+      final engine = _engine(moveCounter: moves)..start();
+
+      // Act
+      engine.play(3);
+
+      // Assert
+      expect(moves.moves, 1);
+    });
+
+    test('should_not_count_a_move_when_it_is_rejected', () {
+      // Rule: FIT-10.
+      // Arrange
+      final moves = MoveCounter();
+      final engine = _engine(moveCounter: moves)..start();
+
+      // Act
+      engine.play(0);
+
+      // Assert
+      expect(moves.moves, 0);
+    });
+
+    test('should_keep_the_count_when_moves_are_undone_and_redone', () {
+      // Rule: FIT-10.
+      // Arrange
+      final moves = MoveCounter();
+      final engine = _engine(moveCounter: moves, history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..play(2);
+
+      // Act
+      engine
+        ..undo()
+        ..undo();
+      final afterUndo = moves.moves;
+      engine.redo();
+
+      // Assert
+      expect(afterUndo, 2);
+      expect(moves.moves, 2);
+    });
+
+    test('should_add_one_when_a_move_is_played_after_an_undo', () {
+      // Rule: FIT-10.
+      // Arrange
+      final moves = MoveCounter();
+      final engine = _engine(moveCounter: moves, history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..undo();
+
+      // Act
+      engine.play(2);
+
+      // Assert
+      expect(moves.moves, 2);
+    });
+  });
+
+  group('GameEngine time and undo', () {
+    test('should_keep_the_time_running_when_a_move_is_undone_and_redone', () {
       // Rule: FIT-11.
       // Arrange
       final clock = FakeClock();
       final timer = MatchTimer(clock);
       final engine = _engine(timer: timer, history: CommandHistory())..start();
       clock.time = const Duration(seconds: 5);
-      engine.play(-5);
-      clock.time = const Duration(seconds: 40);
+      engine.play(3);
+      clock.time = const Duration(seconds: 8);
 
       // Act
-      final undone = engine.undo();
-      clock.time = const Duration(seconds: 43);
+      engine
+        ..undo()
+        ..redo();
+      clock.time = const Duration(seconds: 10);
 
       // Assert
-      expect(undone, isTrue);
-      expect(timer.elapsed, const Duration(seconds: 8));
+      expect(timer.elapsed, const Duration(seconds: 10));
     });
   });
 

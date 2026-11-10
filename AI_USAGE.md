@@ -753,6 +753,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - A constructor parameter for the generator, and concrete history return types in the Fit and Merge factories, are temporary until sections C and A.
   - The writer named several test helpers and private fields without asking (listed for the member).
 
+### 57. The engine counts the moves and controls the timer (2026-11-09, César Sánchez)
+
+- **Task:** Section C of the refactor (entry 50): a move counter that only an accepted move raises, and a timer interface the match states drive.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** Section C of the spec: "`MoveCounter` implements `IMoveCounted`. [...] It has no way to decrease. Only `commit` calls `increment`." "Add `IMatchTimer`, which extends `ITimed` [...] States control the timer only through `ctx.timer`." Answer Q4: "yes, `moves.moves + 1` (the move being scored). [...] Document why."
+- **Result:**
+  - `MoveCounter` and `IMatchTimer`; `MatchTimer` implements the latter. The context exposes `timer` and `moveCounter`; `commit` is the only place that counts.
+  - `CommandHistory` no longer counts moves.
+  - `FitScoring` adds the move being scored, because scoring runs before `commit`; three Fit tests failed first and pass now, and the stars are unchanged.
+  - The CLI's temporary stand-ins are gone.
+  - 338 domain tests and 13 CLI tests pass.
+- **Team changes:** While section C was being written, the member decided that Victory and GameOver are final ("so the match is in VictoryState. This is final."), and that only Playing accepts undo and redo. The four timer tests that undid out of Victory or GameOver were dropped, one of them older than the refactor; section B reverses the section E code that still accepts undo there.
+- **Lessons or limitations:** (draft) Until the engine is built from the factory (section A), its caller creates the counter and the timer, because the scoring policy and the rules need them first.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -811,6 +825,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 55 | New tests inserted inside the last existing test's body | The full suite ("Can't call test() once tests have begun running") | Moved out before the commit |
 | 50, 56 | A shortcut extension on `IGameEngine` (`MatchShortcuts`) and the `refuse` helper, kept from the spec, then a question proposing a third shared helper for undo and redo (`restoreMove`, `restore` or `undoOrRedo`), so three states would call it | The member ("No helper and no new class. Playing, Victory and GameOver hand UndoMove and RedoMove over to ResolvingState, exactly like PlayMove.") | Undo and redo go through `ResolvingState`; `Transition.refused` replaces `refuse`; the extension is removed and callers use `dispatch` (section B) |
 | 51 | `docs/DECISIONS.md`, a new file created because the change spec named it, without checking it against the project's documentation (the `hexa-design-docs` skill puts trade-offs in the README's pattern and SOLID sections, and records in this file and the commit history) | The member ("DECISIONS.md is an artifcat recommended by another agent that does not know currently te correct docs format") | Its content moved to the README's Architecture section, and the file was removed |
+| 50 | A spec and plan that let Victory and GameOver accept undo ("undoing out of `VictoryState` goes back to `PlayingState`"), carried into section E and into an explanation that undo after a win passes through Resolving, without questioning whether a won match should be final | The member ("so the match is in VictoryState. This is final. Your case makes no sense") | Only Playing accepts undo and redo; Victory and GameOver refuse every action (section B) |
 
 ### Engine redesign (entry 50)
 

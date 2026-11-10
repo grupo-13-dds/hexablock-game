@@ -4,6 +4,7 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
+import '../../engine/commands/i_command_history.dart';
 import '../../engine/decorators/timed_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/fixed_piece_source.dart';
@@ -111,13 +112,8 @@ final class FitFactory
   }
 
   /// A new history for one play, with no limit (FIT-09).
-  ///
-  /// Until the engine owns the move counter, the caller must pass this same
-  /// history to [createScoringPolicy] as its `IMoveCounted`, so the stars
-  /// count the moves the engine records (FIT-10); that is why the return
-  /// type is the concrete history for now.
   @override
-  CommandHistory createHistory() => CommandHistory();
+  ICommandHistory? createHistory() => CommandHistory();
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();

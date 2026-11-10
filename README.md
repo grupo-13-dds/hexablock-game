@@ -53,7 +53,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | Moves | only placements by hand count; undo never lowers the count and redo never raises it |
 | Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
 
-Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, which the history implements, because only the history tells a new move from a redo. The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which lowers the winning turn's stars by the playing time. Time is counted there only, never in `FitScoring`.
+Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, implemented by the engine's `MoveCounter`, which only an accepted move raises: undo and redo never change it. The winning move is scored before the engine counts it, so `FitScoring` adds that move itself (`moves + 1`). The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which lowers the winning turn's stars by the playing time. Time is counted there only, never in `FitScoring`.
 
 ## Demo / Screenshots
 

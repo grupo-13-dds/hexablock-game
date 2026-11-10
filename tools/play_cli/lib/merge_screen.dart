@@ -1,5 +1,6 @@
-import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
@@ -12,6 +13,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'stopwatch_clock.dart';
 
 /// One key per direction, in the order of `HexCoord.directions`.
 const _keys = ['d', 'e', 'w', 'a', 'z', 'x'];
@@ -39,20 +41,22 @@ void playMerge(
 }) {
   const factory = MergeFactory();
   if (engine == null) {
-    final history = factory.createHistory();
-    const time = _NoTime();
+    final moves = MoveCounter();
+    final timer = MatchTimer(StopwatchClock());
     final random = SeededRandom(seed);
     engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
       factory.createRules(
-        factory.createScoringPolicy(history, time),
-        history,
-        time,
+        factory.createScoringPolicy(moves, timer),
+        moves,
+        timer,
         random,
       ),
       factory.createInitialState(random),
       initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
       random: random,
-      history: history,
+      moveCounter: moves,
+      timer: timer,
+      history: factory.createHistory(),
     );
   }
   final log = TurnLog();
@@ -108,12 +112,4 @@ void playMerge(
       out.writeln('  - $line');
     }
   }
-}
-
-// Temporary until the engine owns the timer (section A).
-final class _NoTime implements ITimed {
-  const _NoTime();
-
-  @override
-  Duration get elapsed => Duration.zero;
 }

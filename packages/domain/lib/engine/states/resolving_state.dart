@@ -7,7 +7,6 @@ import '../events/move_rejected.dart';
 import '../events/points_scored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import '../match_timer.dart';
 import '../outcome.dart';
 import '../turn_result.dart';
 import 'game_over_state.dart';
@@ -39,15 +38,16 @@ final class ResolvingState<
   @override
   String get name => 'resolving';
 
-  /// Runs [command], recording it in [history] if any, and lands the turn;
-  /// [timer] is stopped if the turn ends the match. If the rules throw, the
-  /// match goes back to playing and the error reaches the caller.
+  /// Runs [command], recording it in the history of [ctx] if any, and lands
+  /// the turn; the timer is stopped if the turn ends the match. If the rules
+  /// throw, the match goes back to playing and the error reaches the
+  /// caller.
   bool resolve(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) {
+    final history = ctx.history;
     try {
       if (history != null) {
         history.run(command);
@@ -59,47 +59,44 @@ final class ResolvingState<
       rethrow;
     }
     final result = command.result!;
-    return _land(transition, result, result.outcome, timer);
+    return _land(transition, result, result.outcome, ctx);
   }
 
   @override
   bool start(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool pause(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool resume(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
@@ -115,7 +112,7 @@ final class ResolvingState<
     IStateTransition<TCell, TMove, TState> transition,
     TurnResult<TState> result,
     Outcome outcome,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) {
     final rejection = result.rejection;
     final score = result.state.score;
@@ -126,7 +123,7 @@ final class ResolvingState<
         PointsScored(result.points, score),
     ]);
     // The match ends on a win or a loss: its time stops there.
-    if (outcome != Outcome.playing) timer?.pause();
+    if (outcome != Outcome.playing) ctx.timer.pause();
     transition.changeState(
       switch (outcome) {
         Outcome.playing => PlayingState<TCell, TMove, TState>(),

@@ -5,7 +5,6 @@ import '../events/match_resumed.dart';
 import '../events/move_rejected.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import '../match_timer.dart';
 import 'i_match_state.dart';
 import 'i_state_transition.dart';
 import 'playing_state.dart';
@@ -30,30 +29,29 @@ final class PausedState<
   @override
   bool start(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   @override
   bool pause(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition);
 
   /// Restarts the clock and moves back to playing.
   @override
   bool resume(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) {
-    timer?.resume();
+    ctx.timer.resume();
     transition.changeState(PlayingState<TCell, TMove, TState>(), const [
       MatchResumed(),
     ]);
@@ -64,14 +62,12 @@ final class PausedState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) => _refuse(transition);
 
   @override

@@ -3,6 +3,7 @@ import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
@@ -27,16 +28,18 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   final factory = FitFactory(smallLevel());
   final history = factory.createHistory();
   final random = SeededRandom(1);
+  final moves = MoveCounter();
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
     factory.createRules(
-      factory.createScoringPolicy(history, timer),
-      history,
+      factory.createScoringPolicy(moves, timer),
+      moves,
       timer,
       random,
     ),
     factory.createInitialState(random),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
     random: random,
+    moveCounter: moves,
     history: history,
     timer: timer,
   );
@@ -206,9 +209,10 @@ void main() {
 
     test('should_give_the_same_stars_when_the_moves_and_time_are_the_same', () {
       // Rule: FIT-12, FIT-13.
-      // Arrange: one star lost to moves (5 > 4), one to time (31 s > 30 s).
+      // Arrange: one star lost to moves (4 committed plus the winning one:
+      // 5 > 4), one to time (31 s > 30 s).
       final (rules, beforeWin) = _scoredBy(
-        FakeMoveCounter(5),
+        FakeMoveCounter(4),
         FakeTimed(const Duration(seconds: 31)),
       );
 
@@ -223,9 +227,10 @@ void main() {
 
     test('should_take_one_star_for_time_when_only_the_time_limit_passes', () {
       // Rule: FIT-11, FIT-13.
-      // Arrange: minimum moves, 31 s; time must be counted once, not twice.
+      // Arrange: minimum moves (3 committed plus the winning one), 31 s; time
+      // must be counted once, not twice.
       final (rules, beforeWin) = _scoredBy(
-        FakeMoveCounter(4),
+        FakeMoveCounter(3),
         FakeTimed(const Duration(seconds: 31)),
       );
 

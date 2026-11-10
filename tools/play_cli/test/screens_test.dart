@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:domain/board/standard_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
@@ -48,6 +50,8 @@ GameEngine<Color, PlacePiece, LinesState> _linesEngine(
     ),
     initial: MenuState<Color, PlacePiece, LinesState>(),
     random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(_FakeClock()),
   );
 }
 
@@ -68,6 +72,8 @@ GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
     MergeState<MergeTile>(board: board),
     initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
     random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(_FakeClock()),
   );
 }
 

@@ -8,7 +8,6 @@ import '../events/move_rejected.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import '../match_timer.dart';
 import '../outcome.dart';
 import 'game_over_state.dart';
 import 'i_match_state.dart';
@@ -41,7 +40,7 @@ final class PlayingState<
   @override
   bool start(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   /// Moves to resolving, which runs the turn.
@@ -49,21 +48,20 @@ final class PlayingState<
   bool play(
     IStateTransition<TCell, TMove, TState> transition,
     MoveCommand<TCell, TMove, TState> command,
-    ICommandHistory? history,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) {
     final resolving = ResolvingState<TCell, TMove, TState>();
     transition.changeState(resolving);
-    return resolving.resolve(transition, command, history, timer);
+    return resolving.resolve(transition, command, ctx);
   }
 
   /// Stops the clock and moves to paused.
   @override
   bool pause(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) {
-    timer?.pause();
+    ctx.timer.pause();
     transition.changeState(PausedState<TCell, TMove, TState>(), const [
       MatchPaused(),
     ]);
@@ -73,7 +71,7 @@ final class PlayingState<
   @override
   bool resume(
     IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
+    IMatchContext<TCell, TMove, TState> ctx,
   ) => _refuse(transition, _reason);
 
   /// Takes the last move back and moves to the phase the restored state is
@@ -82,13 +80,12 @@ final class PlayingState<
   bool undo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) {
     if (!(ctx.history?.undo() ?? false)) {
       return _refuse(transition, 'there is nothing to undo');
     }
     final outcome = ctx.rules.evaluate(ctx.state);
-    if (outcome != Outcome.playing) timer?.pause();
+    if (outcome != Outcome.playing) ctx.timer.pause();
     final score = ctx.state.score;
     transition.changeState(
       switch (outcome) {
@@ -111,13 +108,12 @@ final class PlayingState<
   bool redo(
     IStateTransition<TCell, TMove, TState> transition,
     IMatchContext<TCell, TMove, TState> ctx,
-    MatchTimer? timer,
   ) {
     if (!(ctx.history?.redo() ?? false)) {
       return _refuse(transition, 'there is nothing to redo');
     }
     final outcome = ctx.rules.evaluate(ctx.state);
-    if (outcome != Outcome.playing) timer?.pause();
+    if (outcome != Outcome.playing) ctx.timer.pause();
     final score = ctx.state.score;
     transition.changeState(
       switch (outcome) {

@@ -3,6 +3,8 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/board/hex_board.dart';
@@ -66,6 +68,8 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
     initial,
     initial: const MenuState<Color, PlacePiece, LinesState>(),
     random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
   )..subscribe(recorder);
   engine.start();
   return engine;
@@ -257,6 +261,8 @@ void main() {
           history: factory.createHistory(),
           initial: const MenuState<Color, PlacePiece, LinesState>(),
           random: random,
+          moveCounter: MoveCounter(),
+          timer: MatchTimer(FakeClock()),
         )..subscribe(recorder);
         engine.start();
         engine.play(const PlacePiece(0, HexCoord(0, 0)));
