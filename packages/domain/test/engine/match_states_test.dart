@@ -10,6 +10,7 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/outcome.dart';
@@ -46,6 +47,17 @@ GameEngine<FakeCell, int, FakeState> _engineIn(
   history: history,
   initial: state,
 )..subscribe(listener);
+
+/// An engine in the menu whose clock is [timer].
+GameEngine<FakeCell, int, FakeState> _engineTimedBy(IMatchTimer timer) =>
+    GameEngine<FakeCell, int, FakeState>(
+      FakeRules(),
+      FakeState(),
+      random: SeededRandom(1),
+      moveCounter: MoveCounter(),
+      timer: timer,
+      history: const NoHistory(),
+    );
 
 /// The reasons of the `MoveRejected` events in [events].
 List<String> _reasons(List<IDomainEvent> events) => [
@@ -513,33 +525,105 @@ void main() {
       ]);
     });
 
-    test(
-      'should_drive_the_clock_from_the_phase_entered_when_the_match_moves',
-      () {
-        // Rule: FIT-11, PAT-12.
-        // Arrange
-        final timer = FakeMatchTimer();
-        final engine = GameEngine<FakeCell, int, FakeState>(
-          FakeRules(),
-          FakeState(),
-          random: SeededRandom(1),
-          moveCounter: MoveCounter(),
-          timer: timer,
-          history: const NoHistory(),
-        );
+    test('should_start_the_clock_when_the_match_goes_from_menu_to_playing', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange
+      final clock = FakeClock();
+      final engine = _engineTimedBy(MatchTimer(clock));
 
-        // Act: start, pause, resume, then a winning move.
-        engine
-          ..dispatch(const StartMatch())
-          ..dispatch(const PauseMatch())
-          ..dispatch(const ResumeMatch())
-          ..dispatch(const PlayMove(10));
+      // Act
+      engine.dispatch(const StartMatch());
+      clock.time = const Duration(seconds: 7);
 
-        // Assert: resolving leaves the clock alone; victory stops it.
-        expect(timer.calls, ['start', 'pause', 'resume', 'pause']);
-        expect(engine.phase, MatchPhase.victory);
-      },
-    );
+      // Assert
+      expect(engine.elapsed, const Duration(seconds: 7));
+    });
+
+    test('should_never_pause_the_clock_when_a_move_goes_through_resolving', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange
+      final timer = FakeMatchTimer();
+      final engine = _engineTimedBy(timer)..dispatch(const StartMatch());
+
+      // Act: Playing -> Resolving -> Playing.
+      engine.dispatch(const PlayMove(1));
+
+      // Assert
+      expect(engine.phase, MatchPhase.playing);
+      expect(timer.calls, isNot(contains('pause')));
+    });
+
+    test('should_stop_the_clock_when_the_match_is_paused', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange
+      final clock = FakeClock();
+      final engine = _engineTimedBy(MatchTimer(clock))
+        ..dispatch(const StartMatch());
+      clock.time = const Duration(seconds: 2);
+
+      // Act
+      engine.dispatch(const PauseMatch());
+      clock.time = const Duration(seconds: 50);
+
+      // Assert
+      expect(engine.elapsed, const Duration(seconds: 2));
+    });
+
+    test('should_stop_the_clock_when_the_match_is_won', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange
+      final clock = FakeClock();
+      final engine = _engineTimedBy(MatchTimer(clock))
+        ..dispatch(const StartMatch());
+      clock.time = const Duration(seconds: 3);
+
+      // Act
+      engine.dispatch(const PlayMove(10));
+      clock.time = const Duration(seconds: 40);
+
+      // Assert
+      expect(engine.phase, MatchPhase.victory);
+      expect(engine.elapsed, const Duration(seconds: 3));
+    });
+
+    test('should_stop_the_clock_when_the_match_is_lost', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange
+      final clock = FakeClock();
+      final engine = _engineTimedBy(MatchTimer(clock))
+        ..dispatch(const StartMatch());
+      clock.time = const Duration(seconds: 4);
+
+      // Act
+      engine.dispatch(const PlayMove(-5));
+      clock.time = const Duration(seconds: 40);
+
+      // Assert
+      expect(engine.phase, MatchPhase.gameOver);
+      expect(engine.elapsed, const Duration(seconds: 4));
+    });
+
+    test('should_run_the_clock_only_in_playing_and_resolving', () {
+      // Rule: PAT-12.
+      // Arrange
+      final states = <_State>[
+        const MenuState(),
+        const PlayingState(),
+        const PausedState(),
+        const ResolvingState(),
+        const VictoryState(),
+        const GameOverState(),
+      ];
+
+      // Act
+      final running = [
+        for (final state in states)
+          if (state.clockRuns) state.phase,
+      ];
+
+      // Assert
+      expect(running, [MatchPhase.playing, MatchPhase.resolving]);
+    });
 
     test('should_refuse_without_events_when_asked_while_announcing', () {
       // Rule: PAT-10.

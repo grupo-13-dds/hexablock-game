@@ -24,6 +24,9 @@ final class VictoryState<
   MatchPhase get phase => MatchPhase.victory;
 
   @override
+  bool get clockRuns => false;
+
+  @override
   ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
     IMatchAction<TMove> action,

@@ -39,6 +39,9 @@ final class ResolvingState<
   MatchPhase get phase => MatchPhase.resolving;
 
   @override
+  bool get clockRuns => true;
+
+  @override
   ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
     IMatchAction<TMove> action,

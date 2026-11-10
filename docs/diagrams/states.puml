@@ -4,6 +4,7 @@ title States: the match's phases and how an action moves between them - updated 
 
 interface "IMatchState<TCell, TMove, TState>" as IMatchState {
   +phase MatchPhase
+  +clockRuns bool
   +handle(IMatchContext ctx, IMatchAction<TMove> action) ActionResult
 }
 
@@ -72,8 +73,9 @@ note top of IMatchState
 end note
 note right of IMatchContext
   State: the context's face for its states. transitionTo announces
-  MatchStateChanged, then the events, and drives the clock from the
-  phase entered; reject announces MoveRejected.
+  MatchStateChanged, then the events; before the switch it resumes
+  the clock if next.clockRuns and pauses it otherwise (true only in
+  playing and resolving). reject announces MoveRejected.
 end note
 note bottom of ResolvingState
   Enters resolving, then runs the move as a MoveCommand through

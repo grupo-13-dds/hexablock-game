@@ -55,9 +55,9 @@ abstract interface class IMatchContext<
   void commit(TurnResult<TState> result);
 
   /// Makes [next] the current state, announces `MatchStateChanged` for its
-  /// phase and then [events], and gives back an accepted result. The clock
-  /// follows the phase entered: it starts or resumes in playing and stops in
-  /// paused, victory and game over.
+  /// phase and then [events], and gives back an accepted result. Before the
+  /// switch, the clock is resumed if it runs in [next] (`clockRuns`) and
+  /// paused otherwise.
   ActionResult transitionTo(
     IMatchState<TCell, TMove, TState> next, {
     List<IDomainEvent> events = const [],

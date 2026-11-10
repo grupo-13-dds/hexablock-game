@@ -24,6 +24,11 @@ abstract interface class IMatchState<
   /// The phase this state stands for.
   MatchPhase get phase;
 
+  /// Whether the match clock runs in this phase. The engine resumes the
+  /// clock on entering a state where it runs and pauses it otherwise, so it
+  /// never decides by phase.
+  bool get clockRuns;
+
   /// Decides what [action] does in this phase, and gives back whether it was
   /// accepted.
   ActionResult handle(

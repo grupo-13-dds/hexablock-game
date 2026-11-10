@@ -900,6 +900,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
 *Note (2026-11-10):* the member then had the seven action types put in one file, `match_actions.dart` (one class per action, no enum), and asked why the factories import the actions: no factory or rules code does; only the three factory tests do, to play a match. The states, moves, engine, class and layer diagrams were redrawn for the new lifecycle.
 
+### 67. Each match state says whether the clock runs (2026-11-10, César Sánchez)
+
+- **Task:** Take the phase switch out of the engine's `transitionTo`.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Remove the switch on next.phase from transitionTo: the engine must not decide by phase (a new state would require editing it). Add `bool get clockRuns` to IMatchState [...] transitionTo calls `next.clockRuns ? _timer.resume() : _timer.pause();` before switching state. Make the match timer's resume() start it if it has never started, and make resume() and pause() idempotent [...]"
+- **Result:**
+  - `IMatchState.clockRuns`: true for Playing and Resolving, false for the other four. `transitionTo` resumes or pauses the clock from it and names no phase.
+  - `MatchTimer` already started on a first `resume()` and ignored a repeated `resume()` or `pause()`; its contract now says so, and tests pin it.
+  - New tests: Menu to Playing starts the clock; a move through Resolving never pauses it; Paused, Victory and GameOver stop it; `resume()` and `pause()` twice change nothing; only Playing and Resolving run the clock. 386 domain tests and 13 CLI tests pass.
+- **Team changes:** The member caught that Claude Code's `transitionTo` (entry 66) switched on the entered phase, which the engine must not do.
+- **Lessons or limitations:** (draft) `IMatchTimer.start()` is no longer called by the engine; only the timer's own tests use it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1015,6 +1027,7 @@ Each result was found by one of these:
 | 38 | Introducing Transition values and a hand-over loop (states return what should happen; the engine applies it and passes actions on to Resolving). States already act on the context, so it was a second mechanism for one job; it forced Playing to pre-validate (double validation) and spread one move across Playing, the engine's loop and Resolving | External review, relayed by the team | Classic GoF State, request-object form: states call ctx.transitionTo / ctx.reject; Playing calls ResolvingState.resolvePlay/Undo/Redo; handle guards with allows, so each condition is written once. |
 | 39 | Keeping MatchAction sealed after switching the states to default refusal. sealed forces every action into the engine's own library, so new actions could not be added as extensions; its only benefit (exhaustive switches) was no longer used | Team ("now match actions should not be sealed") | `abstract interface class IMatchAction<TMove>`; each action is a class implementing it; the table test is the safety net. |
 | 40 | Keeping allows() on IMatchState after the states got a handle() switch with default refusal. allows repeated each state's list of accepted actions in a second place that could drift from handle; its only outside use (canUndo/canRedo) is answered by the history | Team ("why is this added still?") | IMatchState has only phase and handle; canUndo/canRedo come from ICommandHistory; the UI already knows the phase. |
+| 41 | In `GameEngine.transitionTo`, a switch on the entered phase that started, resumed or paused the clock: the engine deciding by phase, so a new state would mean editing it | Member ("the engine must not decide by phase") | `IMatchState.clockRuns`; `transitionTo` calls `next.clockRuns ? _timer.resume() : _timer.pause();`, and the timer's `resume()` and `pause()` are idempotent |
 | D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |

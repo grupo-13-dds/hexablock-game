@@ -26,6 +26,9 @@ final class PausedState<
   MatchPhase get phase => MatchPhase.paused;
 
   @override
+  bool get clockRuns => false;
+
+  @override
   ActionResult handle(
     IMatchContext<TCell, TMove, TState> ctx,
     IMatchAction<TMove> action,

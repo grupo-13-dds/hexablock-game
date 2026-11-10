@@ -171,6 +171,7 @@ package engine {
 package engine.states {
   interface "IMatchState<TCell, TMove, TState>" as IMatchState {
     +phase MatchPhase
+    +clockRuns bool
     +handle(IMatchContext ctx, IMatchAction<TMove> action) ActionResult
   }
   class "MenuState<TCell, TMove, TState>" as MenuState

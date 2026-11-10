@@ -31,7 +31,7 @@ part 'commands/state_memento.dart';
 /// engine itself as the [IMatchContext]. The state changes the match
 /// directly: [transitionTo] makes another state current, and [reject]
 /// refuses the action. The engine never decides which phase comes next; it
-/// only drives the clock from the phase a transition enters.
+/// only resumes or pauses the clock as the entered state's `clockRuns` says.
 ///
 /// Command pattern: the receiver of each `MoveCommand`, through
 /// [IMatchContext]. Memento pattern: the originator; [capture] and [restore]
@@ -178,23 +178,14 @@ final class GameEngine<
     _listeners.remove(listener);
   }
 
-  /// Drives the clock from the phase [next] stands for, makes it the
-  /// current state and announces it before [events].
+  /// Resumes the clock if it runs in [next] and pauses it otherwise, makes
+  /// [next] the current state and announces it before [events].
   @override
   ActionResult transitionTo(
     IMatchState<TCell, TMove, TState> next, {
     List<IDomainEvent> events = const [],
   }) {
-    switch (next.phase) {
-      case MatchPhase.playing when _matchState.phase == MatchPhase.menu:
-        _timer.start();
-      case MatchPhase.playing:
-        _timer.resume();
-      case MatchPhase.paused || MatchPhase.victory || MatchPhase.gameOver:
-        _timer.pause();
-      case MatchPhase.menu || MatchPhase.resolving:
-        break;
-    }
+    next.clockRuns ? _timer.resume() : _timer.pause();
     _matchState = next;
     _notify([MatchStateChanged(next.phase), ...events]);
     return const ActionResult.accepted();
