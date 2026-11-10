@@ -23,7 +23,7 @@ MergeRules<MergeTile> rulesWithTarget([int target = 2048, int seed = 1]) =>
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       SeededRandom(seed),
-      target: MergeTile(target),
+      target: target,
     );
 
 /// The numbers on the board, by coordinate.

@@ -41,23 +41,19 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   }) : _isTarget = isTarget,
        super(scoring);
 
-  /// The rules of the assignment's game: the target is the 2048 tile unless
-  /// [target] says otherwise. A tile is the target when its number is the
-  /// target's.
+  /// The rules of the assignment's game: the match is won when a tile's
+  /// number reaches [target], 2048 unless a caller asks for another number.
   static MergeRules<MergeTile> standard(
     IPieceSource<MergeTile> pieces,
     IScoringPolicy<MergeState<MergeTile>> scoring,
     IRandomSource random, {
-    MergeTile? target,
-  }) {
-    final value = target?.value ?? 2048;
-    return MergeRules<MergeTile>(
-      pieces,
-      scoring,
-      random,
-      isTarget: (tile) => tile.value == value,
-    );
-  }
+    int target = 2048,
+  }) => MergeRules<MergeTile>(
+    pieces,
+    scoring,
+    random,
+    isTarget: (tile) => tile.value == target,
+  );
 
   final TilePredicate<TTile> _isTarget;
   final IPieceSource<TTile> _pieces;
@@ -143,30 +139,30 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     final lines = state.board.axisLines([axis]);
     while (lines.moveNext()) {
       final line = towardEnd ? lines.current.reversed.toList() : lines.current;
-      // Each kept tile remembers the index it came from, so the line changed
-      // exactly when a merge happened or a tile ends at another index.
-      final tiles = <(int, TTile)>[];
+      // The tiles packed toward the leading edge, in order. The line changed
+      // when a merge happens or when a tile is written to an index other
+      // than the one it was read from; tiles are never compared with ==.
+      final kept = <TTile>[];
       final mergedAt = <int>{};
-      for (var i = 0; i < line.length; i++) {
-        final tile = line[i].$2;
+      for (var read = 0; read < line.length; read++) {
+        final (_, tile) = line[read];
         if (tile == null) continue;
-        final last = tiles.isEmpty ? null : tiles.last;
-        if (last != null &&
-            !mergedAt.contains(tiles.length - 1) &&
-            last.$2.canMergeWith(tile)) {
-          tiles[tiles.length - 1] = (last.$1, last.$2.mergeWith(tile));
-          mergedAt.add(tiles.length - 1);
+        final last = kept.length - 1;
+        if (last >= 0 &&
+            !mergedAt.contains(last) &&
+            kept[last].canMergeWith(tile)) {
+          kept[last] = kept[last].mergeWith(tile);
+          mergedAt.add(last);
+          changed = true;
         } else {
-          tiles.add((i, tile));
+          kept.add(tile);
+          if (kept.length - 1 != read) changed = true;
         }
       }
-      if (mergedAt.isNotEmpty) changed = true;
       for (var i = 0; i < line.length; i++) {
         final (coord, _) = line[i];
-        final kept = i < tiles.length ? tiles[i] : null;
-        if (kept != null && kept.$1 != i) changed = true;
-        cells.add((coord, kept?.$2));
-        if (mergedAt.contains(i)) produced.add((coord, tiles[i].$2));
+        cells.add((coord, i < kept.length ? kept[i] : null));
+        if (mergedAt.contains(i)) produced.add((coord, kept[i]));
       }
     }
     return _Slide<TTile>(cells, produced, changed);

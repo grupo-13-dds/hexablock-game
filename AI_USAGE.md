@@ -842,6 +842,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected Claude Code's suggestions (a narrowed override, named record fields, a doc line on a whole-object parameter) and the design assistant's alternatives (a capability check, a separate argument, a Builder, a Visitor) in favour of Null Object (corrections #35 and #36, and three rows in the main table).
 - **Lessons or limitations:** (draft) With a Null Object, "no history" and "empty history" are the same case, so Lines' undo is refused as "nothing to undo"; the README states this trade-off.
 
+*Note (2026-11-10):* the member's two Merge decisions followed in the next commit: "Compute the change check inline during the slide: keep a single `changed` flag, set when a merge happens or a tile is written to an index different from the one it was read from", and "MergeRules.standard({int target = 2048})". The slide keeps no `(int, TTile)` records, tiles are still never compared with `==` (the fake-tile tests for MRG-03, MRG-08 and MRG-09 pass), and the factory relies on the default. 379 domain tests and 13 CLI tests pass.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

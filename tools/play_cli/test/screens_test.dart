@@ -66,7 +66,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
     WeightedPieceSource([(MergeTile(2), 1)]),
     MergeScoring<MergeTile>((t) => t.value),
     random,
-    target: MergeTile(4),
+    target: 4,
   ),
   state: (_) {
     final board = StandardBoardBuilder<MergeTile>(radius: 1).build();

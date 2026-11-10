@@ -49,7 +49,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       random,
-      target: MergeTile(target),
+      target: target,
     ),
     stateOf(tiles, radius: 1),
     random: random,
