@@ -16,7 +16,8 @@ import 'tiles_merged.dart';
 /// The rules of Hexa Merge: slide, merge equal tiles once per move, spawn a
 /// tile, win on the target and lose when no slide changes the board.
 ///
-/// Template Method pattern: a concrete step set for `TurnTemplate`. Strategy
+/// Template Method pattern: a concrete step set for `TurnTemplate`, which
+/// scores with the injected policy, so no points logic lives here. Strategy
 /// pattern: a concrete `IGameRules`. The merge is written only against
 /// `IMergeable<TTile>`, the bounded generic justified in the README's
 /// Generic Engine section.
@@ -26,9 +27,13 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   static const int startingTiles = 2;
 
   /// Creates the rules that end in victory when a [target] tile appears,
-  /// spawning from [_pieces] and scoring with [_scoring].
-  MergeRules(this._pieces, this._scoring, {required TTile target})
-    : _target = target;
+  /// spawning from [_pieces] and scoring with [scoring].
+  MergeRules(
+    this._pieces,
+    IScoringPolicy<MergeState<TTile>> scoring, {
+    required TTile target,
+  }) : _target = target,
+       super(scoring);
 
   /// The rules of the assignment's game: the target is the 2048 tile unless
   /// [target] says otherwise.
@@ -41,7 +46,6 @@ final class MergeRules<TTile extends IMergeable<TTile>>
 
   final TTile _target;
   final IPieceSource<TTile> _pieces;
-  final IScoringPolicy<MergeState<TTile>> _scoring;
 
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
@@ -84,13 +88,6 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     state.board.place(at, tile);
     events.add(TileSpawned<TTile>(at, tile));
   }
-
-  @override
-  int score(
-    MergeState<TTile> before,
-    MergeState<TTile> after,
-    List<IDomainEvent> events,
-  ) => _scoring.pointsFor(before, after, events);
 
   @override
   Outcome evaluate(MergeState<TTile> state) {

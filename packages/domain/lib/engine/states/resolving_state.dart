@@ -93,7 +93,7 @@ final class ResolvingState<
     return _land(
       transition,
       result,
-      command.outcome!,
+      result.outcome,
       timer,
       restored: isRedo && result.accepted,
     );

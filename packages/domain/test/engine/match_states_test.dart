@@ -1,11 +1,12 @@
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
-import 'package:domain/engine/decorators/game_rules_decorator.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/i_state_transition.dart';
@@ -15,6 +16,7 @@ import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
+import 'package:domain/engine/validation.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -466,13 +468,16 @@ void main() {
 }
 
 /// Rules that fail on every move, to drive the engine through a crash.
-final class _FakeThrowingRules
-    extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _FakeThrowingRules() : super(FakeRules());
+final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
+  @override
+  Validation validate(FakeState state, int move) => const Validation.accepted();
 
   @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) =>
       throw StateError('the rules failed');
+
+  @override
+  Outcome evaluate(FakeState state) => Outcome.playing;
 }
 
 /// Records the phases a state asks to move to, without any engine.

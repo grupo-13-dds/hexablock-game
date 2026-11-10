@@ -3,12 +3,15 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
@@ -19,6 +22,7 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
+import '../../engine/fake_game.dart';
 import 'merge_test_support.dart';
 
 // Whole games played through GameEngine, built from MergeFactory (S17). The
@@ -59,11 +63,18 @@ _Engine _engineWith(
 }) {
   final state = factory.createInitialState(seed);
   tiles.forEach((coord, value) => state.board.place(coord, MergeTile(value)));
+  final history = factory.createHistory()!;
+  final time = FakeTimed();
   return _Engine(
-    factory.createRules(),
+    factory.createRules(
+      factory.createScoringPolicy(history, time),
+      history,
+      time,
+      SeededRandom(seed),
+    ),
     state,
     initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
-    history: factory.createHistory(),
+    history: history,
   )..start();
 }
 
@@ -121,6 +132,42 @@ void main() {
 
       // Assert: the merge of the other board, not a slide from the earlier one
       expect(numbersOn(other.board), {const HexCoord(2, 0): 4});
+    });
+
+    test('should_score_the_same_points_when_a_move_is_undone_and_replayed', () {
+      // Rule: MRG-07, MRG-10.
+      // Arrange: a fixed clock, so only the move can decide the points. The two
+      // 2s on row r=0 merge into a 4 when sliding right (+4).
+      const factory = MergeFactory();
+      final history = factory.createHistory()!;
+      final timer = MatchTimer(FakeClock());
+      final engine = _Engine(
+        factory.createRules(
+          factory.createScoringPolicy(history, timer),
+          history,
+          timer,
+          SeededRandom(7),
+        ),
+        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}, seed: 7),
+        initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+        history: history,
+        timer: timer,
+      )..start();
+      final recorder = _FakeRecorder();
+      engine
+        ..subscribe(recorder)
+        ..play(_right)
+        ..undo();
+
+      // Act
+      engine.play(_right);
+
+      // Assert: the policy keeps nothing between turns.
+      final points = recorder.events.whereType<PointsScored>().map(
+        (event) => event.points,
+      );
+      expect(points, [4, 4]);
+      expect(engine.state.score, 4);
     });
 
     test('should_allow_one_undo_only_when_creating_the_history', () {

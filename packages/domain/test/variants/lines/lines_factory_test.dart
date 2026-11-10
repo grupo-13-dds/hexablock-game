@@ -6,20 +6,19 @@ import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/board/hex_board.dart';
-import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
-import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
+import '../../engine/fake_game.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
@@ -31,10 +30,9 @@ final class _FakeRecorder implements IDomainEventListener {
 }
 
 IGameRules<Color, PlacePiece, LinesState> _rulesOver(Piece<Color> piece) =>
-    BonusMultiplierDecorator<Color, PlacePiece, LinesState>(
-      LinesRules(WeightedPieceSource([(piece, 1)]), const LinesScoring()),
-      factor: LinesRules.streakFactor,
-      when: (result) => result.state.streak >= LinesRules.streakThreshold,
+    LinesRules(
+      WeightedPieceSource([(piece, 1)]),
+      const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
     );
 
 /// A start state on a hexagon of [radius] dealing only [piece].
@@ -222,8 +220,15 @@ void main() {
         // path every variant takes; Lines' factory produces no history.
         const factory = LinesFactory();
         final recorder = _FakeRecorder();
+        final moves = FakeMoveCounter();
+        final time = FakeTimed();
         final engine = GameEngine<Color, PlacePiece, LinesState>(
-          factory.createRules(),
+          factory.createRules(
+            factory.createScoringPolicy(moves, time),
+            moves,
+            time,
+            SeededRandom(7),
+          ),
           factory.createInitialState(7),
           history: factory.createHistory(),
           initial: const MenuState<Color, PlacePiece, LinesState>(),

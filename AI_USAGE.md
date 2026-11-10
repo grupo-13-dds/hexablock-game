@@ -681,6 +681,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** The full class diagram made PlantUML's Graphviz layout crash on its notes (the PNG showed a stack trace instead of a diagram); the ELK layout renders it. The diagrams are redrawn and split by area later in the refactor.
 
+### 52. Scoring decorators instead of rules decorators (2026-11-09, César Sánchez)
+
+- **Task:** Section F of the refactor (entry 50). Compute points only through the scoring policy, and move the bonus and time decorators from the rules to the policy.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer of the section; Claude Code checked its diff and re-ran the tests before committing.
+- **Prompt:** "Plan approved: all sections (A–I and your section M), with the answers and corrections below." Section F of the spec: "Move the point decorators from the rules to the scoring policy [...] The decorators return points, so they never rebuild a `TurnResult`." Correction 2: "Scoring policies are stateless [...] Only `TurnTemplate` calls the policy."
+- **Result:**
+  - `TurnTemplate` receives the `IScoringPolicy`, adds the turn's points to the score once, and evaluates the outcome into the new `TurnResult.outcome`; the rules classes hold no points logic.
+  - `ScoringPolicyDecorator`, `BonusMultiplierScoring` (Lines' streak) and `TimedScoring` (Fit's time stars) replace `GameRulesDecorator`, `BonusMultiplierDecorator` and `TimedRulesDecorator`.
+  - The factories take `createScoringPolicy(moves, time)` and `createRules(scoring, moves, time, random)`; `FitFactory` keeps only its level.
+  - New tests: the template adds the points once and sets the outcome, the decorators, the same points for the same move in Lines and Merge, and deterministic stars in Fit for given moves and time, with time counted once. 322 domain tests and 13 CLI tests pass; the CLI is updated.
+  - The README, `docs/EXTENSIBILITY.md`, the specs' Code columns and PAT-06 describe the decorators on the scoring policy, as the teacher allowed.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

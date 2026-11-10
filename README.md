@@ -27,7 +27,7 @@ The assignment leaves each game's scoring to the team (§5.1.6). These are the t
 | Pieces | six, equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle |
 | End | when no piece in the tray fits anywhere |
 
-The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Decorator: `LinesFactory` wraps the rules in `BonusMultiplierDecorator`. That way the same decorator can give any game a bonus, and the scoring policy stays a plain formula.
+The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Decorator: `LinesFactory` wraps the scoring policy in `BonusMultiplierScoring`. That way the same decorator can give any game a bonus, and `LinesScoring` stays a plain formula.
 
 **Hexa Merge** (endless): the game 2048, on a hexagon of radius 2 (19 cells) with six slide directions instead of four.
 
@@ -53,7 +53,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | Moves | only placements by hand count; undo never lowers the count and redo never raises it |
 | Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
 
-Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, which the history implements, because only the history tells a new move from a redo. The time is a Decorator: `FitFactory` wraps the rules in `TimedRulesDecorator`, which lowers the winning turn's stars by the playing time.
+Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, which the history implements, because only the history tells a new move from a redo. The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which lowers the winning turn's stars by the playing time. Time is counted there only, never in `FitScoring`.
 
 ## Demo / Screenshots
 
@@ -169,8 +169,8 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TMove` | `PlacePiece` | `SlideMove` | `FitPlacement` | not built |
 | `TPiece` | `Piece<Color>` | `MergeTile` | `Piece<PieceId>` | not built |
 | `TState` | [`LinesState`](packages/domain/lib/variants/lines/lines_state.dart) | [`MergeState<MergeTile>`](packages/domain/lib/variants/merge/merge_state.dart) | [`FitState`](packages/domain/lib/variants/fit/fit_state.dart) | not built |
-| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`), wrapped in `BonusMultiplierDecorator` | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`), wrapped in `TimedRulesDecorator` | not built |
-| Scoring | `LinesScoring` | `MergeScoring` | `FitScoring` (stars) | not built |
+| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`) | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`) | not built |
+| Scoring | `LinesScoring`, wrapped in `BonusMultiplierScoring` | `MergeScoring` | `FitScoring` (stars), wrapped in `TimedScoring` | not built |
 | Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | not built |
 | Board builder | `StandardBoardBuilder`, radius 4 | `StandardBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
 | Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | not built |
@@ -199,7 +199,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`StandardBoardBuilder`](packages/domain/lib/board/standard_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`HexBoard`](packages/domain/lib/board/hex_board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart), [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart), [`HexShapeComposite`](packages/domain/lib/geometry/hex_shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
-| Decorator | Structural | [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart), [`BonusMultiplierDecorator`](packages/domain/lib/engine/decorators/bonus_multiplier_decorator.dart), [`TimedRulesDecorator`](packages/domain/lib/engine/decorators/timed_rules_decorator.dart) | A bonus or a time penalty is added to any rules without editing them |
+| Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) | A bonus or a time penalty is added to any scoring policy without editing it |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase handles every request itself and sets the next phase on the engine, so the engine has no `if` chains and names no phase |
@@ -231,7 +231,14 @@ abstract interface class IScoringPolicy<TState> {
 
 ```dart
   @override
-  IScoringPolicy<LinesState> createScoringPolicy() => const LinesScoring();
+  IScoringPolicy<LinesState> createScoringPolicy(
+    IMoveCounted moves,
+    ITimed time,
+  ) => BonusMultiplierScoring<LinesState>(
+    const LinesScoring(),
+    factor: LinesRules.streakFactor,
+    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+  );
 ```
 
 [`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart)
@@ -249,8 +256,13 @@ abstract interface class IGameVariantFactory<
 > {
   IBoardBuilder<TCell> createBoardBuilder();
   IPieceSource<TPiece> createPieceSource();
-  IScoringPolicy<TState> createScoringPolicy();
-  IGameRules<TCell, TMove, TState> createRules();
+  IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
+  IGameRules<TCell, TMove, TState> createRules(
+    IScoringPolicy<TState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  );
   TState createInitialState(int seed);
   CommandHistory<MoveCommand<TCell, TMove, TState>>? createHistory();
   IProgressModel createProgressModel();
@@ -300,19 +312,24 @@ final class HexShapeComposite implements IHexShape {
 
 ### Decorator
 
-`GameRulesDecorator` is itself an `IGameRules` and holds another one, so decorators stack on any variant. Lines' streak bonus is one:
+`ScoringPolicyDecorator` is itself an `IScoringPolicy` and holds another one, so decorators stack on any variant's policy:
 
 ```dart
+abstract base class ScoringPolicyDecorator<TState>
+    implements IScoringPolicy<TState> {
+  ScoringPolicyDecorator(this.inner);
+
+  final IScoringPolicy<TState> inner;
+
   @override
-  IGameRules<Color, PlacePiece, LinesState> createRules() =>
-      BonusMultiplierDecorator<Color, PlacePiece, LinesState>(
-        LinesRules(createPieceSource(), createScoringPolicy()),
-        factor: LinesRules.streakFactor,
-        when: (result) => result.state.streak >= LinesRules.streakThreshold,
-      );
+  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
+      inner.pointsFor(before, after, events);
+}
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Fit's [`TimedRulesDecorator`](packages/domain/lib/engine/decorators/timed_rules_decorator.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
+[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
+
+The assignment places these decorators on the rules (PAT-06). They wrap the scoring policy instead, as the teacher allowed on 2026-11-09: a decorator only returns points, so it never rebuilds a `TurnResult`, and the rules stay free of points logic.
 
 ### Observer
 
@@ -371,10 +388,17 @@ The order of a turn is written once and variants cannot change it.
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    return TurnResult(state: next, events: events, points: score(state, next, events));
+    final points = _scoring.pointsFor(state, next, events);
+    next.score += points;
+    return TurnResult<TState>(
+      state: next,
+      events: events,
+      points: points,
+      outcome: evaluate(next),
+    );
 ```
 
-[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve` and `score`.
+[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve`. The points come only from the scoring policy the template receives, so no rules class holds points logic.
 
 The template returns the points without adding them to the score, because a decorator may still change them (Lines' streak doubles them). `MoveCommand`, where a turn becomes part of the game, adds the final points to the score once and only then asks the rules for the outcome, so the outcome always sees the final score. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change what they return.
 
@@ -421,24 +445,19 @@ final class GameEngine<
 
 ### Liskov Substitution (LSP)
 
-Any `IGameRules` works in `GameEngine`, including a decorator, because every implementation keeps the contract (`takeTurn` never changes the state it receives and always returns a `TurnResult`). The engine has no conditional on the variant (no `is LinesState`, no `gameId` check), which a search of `engine/`, `board/` and `geometry/` confirms. `BonusMultiplierDecorator` can stand in for `LinesRules`:
+Any `IGameRules` works in `GameEngine`, because every implementation keeps the contract (`takeTurn` never changes the state it receives and always returns a `TurnResult`). The engine has no conditional on the variant (no `is LinesState`, no `gameId` check), which a search of `engine/`, `board/` and `geometry/` confirms. In the same way, any `IScoringPolicy` works in `TurnTemplate`, so `BonusMultiplierScoring` can stand in for `LinesScoring`:
 
 ```dart
-abstract base class GameRulesDecorator<
-  TCell extends IClonable<TCell>,
-  TMove extends Object,
-  TState extends IGameState<TCell, TState>
->
-    implements IGameRules<TCell, TMove, TState> {
-  /// Wraps [inner].
-  GameRulesDecorator(this.inner);
+abstract base class ScoringPolicyDecorator<TState>
+    implements IScoringPolicy<TState> {
+  ScoringPolicyDecorator(this.inner);
 ```
 
-[`game_rules_decorator.dart`](packages/domain/lib/engine/decorators/game_rules_decorator.dart)
+[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart)
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedRulesDecorator`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
 
 ```dart
   @override
@@ -476,7 +495,7 @@ The names of the decorators are not decided yet.
 
 ### What exists today
 
-The domain already uses the same technique, for game rules instead of use cases: [`GameRulesDecorator`](packages/domain/lib/engine/decorators/game_rules_decorator.dart) wraps any `IGameRules` (see the Decorator pattern above). `BonusMultiplierDecorator` and `TimedRulesDecorator` add behavior without editing the rules they wrap. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
+The domain already uses the same technique, for scoring policies instead of use cases: [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart) wraps any `IScoringPolicy` (see the Decorator pattern above). `BonusMultiplierScoring` and `TimedScoring` add behavior without editing the policies they wrap. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
 
 ## Getting Started
 

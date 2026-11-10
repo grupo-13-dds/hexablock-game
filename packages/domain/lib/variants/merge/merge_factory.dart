@@ -1,5 +1,8 @@
 import '../../board/i_board_builder.dart';
 import '../../board/standard_board_builder.dart';
+import '../../capabilities/i_move_counted.dart';
+import '../../capabilities/i_timed.dart';
+import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/commands/move_command.dart';
 import '../../engine/i_game_rules.dart';
@@ -45,13 +48,23 @@ final class MergeFactory
   @override
   IPieceSource<MergeTile> createPieceSource() => MergeTileSource();
 
+  /// [MergeScoring], with no decorators. Merge needs neither [moves] nor
+  /// [time].
   @override
-  IScoringPolicy<MergeState<MergeTile>> createScoringPolicy() =>
-      MergeScoring<MergeTile>((tile) => tile.value);
+  IScoringPolicy<MergeState<MergeTile>> createScoringPolicy(
+    IMoveCounted moves,
+    ITimed time,
+  ) => MergeScoring<MergeTile>((tile) => tile.value);
 
+  /// The rules, scoring with [scoring]. Merge ignores [moves] and [time], and
+  /// does not draw from [random] yet: its generator still lives in the state.
   @override
-  IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules() =>
-      MergeRules.standard(createPieceSource(), createScoringPolicy());
+  IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
+    IScoringPolicy<MergeState<MergeTile>> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  ) => MergeRules.standard(createPieceSource(), scoring);
 
   @override
   MergeState<MergeTile> createInitialState(int seed) {

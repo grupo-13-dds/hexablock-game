@@ -1,7 +1,10 @@
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
@@ -26,8 +29,15 @@ void playLines(
   GameEngine<Color, PlacePiece, LinesState>? engine,
 }) {
   const factory = LinesFactory();
+  const moves = _NoMoves();
+  const time = _NoTime();
   engine ??= GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(),
+    factory.createRules(
+      factory.createScoringPolicy(moves, time),
+      moves,
+      time,
+      SeededRandom(seed),
+    ),
     factory.createInitialState(seed),
     initial: MenuState<Color, PlacePiece, LinesState>(),
     history: factory.createHistory(),
@@ -135,4 +145,20 @@ void _draw(LinesState state, StringSink out) {
     }
   }
   out.writeln('Score: ${state.score}  Streak: ${state.streak}');
+}
+
+// Temporary until the engine owns the counter (section C).
+final class _NoMoves implements IMoveCounted {
+  const _NoMoves();
+
+  @override
+  int get moves => 0;
+}
+
+// Temporary until the engine owns the counter (section C).
+final class _NoTime implements ITimed {
+  const _NoTime();
+
+  @override
+  Duration get elapsed => Duration.zero;
 }

@@ -1,8 +1,10 @@
+import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
@@ -36,12 +38,21 @@ void playMerge(
   GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>? engine,
 }) {
   const factory = MergeFactory();
-  engine ??= GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
-    factory.createRules(),
-    factory.createInitialState(seed),
-    initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
-    history: factory.createHistory(),
-  );
+  if (engine == null) {
+    final history = factory.createHistory()!;
+    const time = _NoTime();
+    engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
+      factory.createRules(
+        factory.createScoringPolicy(history, time),
+        history,
+        time,
+        SeededRandom(seed),
+      ),
+      factory.createInitialState(seed),
+      initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+      history: history,
+    );
+  }
   final log = TurnLog();
   engine
     ..subscribe(log)
@@ -70,7 +81,8 @@ void playMerge(
       out.writeln('You won! Final score: ${state.score}');
       return;
     }
-    final over = match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>;
+    final over =
+        match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>;
     if (over) {
       out.writeln(
         'Game over: no slide changes the board. "u" undoes, "q" quits.',
@@ -94,4 +106,12 @@ void playMerge(
       out.writeln('  - $line');
     }
   }
+}
+
+// Temporary until the engine owns the counter (section C).
+final class _NoTime implements ITimed {
+  const _NoTime();
+
+  @override
+  Duration get elapsed => Duration.zero;
 }

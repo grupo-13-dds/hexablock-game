@@ -9,7 +9,9 @@ import 'fit_state.dart';
 /// Strategy pattern: a concrete [IScoringPolicy]. A turn earns nothing until
 /// the winning turn, which earns [maxStars] minus the stars lost to moves
 /// (FIT-13), never below 1 (FIT-12). The stars lost to time are taken by
-/// `TimedRulesDecorator`, which the factory wraps around the rules.
+/// `TimedScoring`, which the factory wraps around this policy, so time is
+/// counted once, never here. It keeps nothing between turns: it reads the
+/// moves from the read-only counter it was given.
 final class FitScoring implements IScoringPolicy<FitState> {
   /// Creates the policy for [_level], reading the moves made from [_moves].
   const FitScoring(this._level, this._moves);

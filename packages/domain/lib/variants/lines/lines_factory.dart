@@ -1,8 +1,11 @@
 import '../../board/i_board_builder.dart';
 import '../../board/standard_board_builder.dart';
+import '../../capabilities/i_move_counted.dart';
+import '../../capabilities/i_timed.dart';
+import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/commands/move_command.dart';
-import '../../engine/decorators/bonus_multiplier_decorator.dart';
+import '../../engine/decorators/bonus_multiplier_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
@@ -23,7 +26,7 @@ import 'place_piece.dart';
 /// scoring policy, rules, initial state and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Lines family.
-/// Decorator pattern: wraps the rules in the streak multiplier.
+/// Decorator pattern: wraps the scoring policy in the streak multiplier.
 final class LinesFactory
     implements
         IGameVariantFactory<Color, PlacePiece, Piece<Color>, LinesState> {
@@ -43,16 +46,28 @@ final class LinesFactory
   @override
   IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource();
 
+  /// [LinesScoring], doubled from the second clearing turn in a row
+  /// (LIN-08). The streak lives in the state, so the policy keeps nothing
+  /// between turns. Lines needs neither [moves] nor [time].
   @override
-  IScoringPolicy<LinesState> createScoringPolicy() => const LinesScoring();
+  IScoringPolicy<LinesState> createScoringPolicy(
+    IMoveCounted moves,
+    ITimed time,
+  ) => BonusMultiplierScoring<LinesState>(
+    const LinesScoring(),
+    factor: LinesRules.streakFactor,
+    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+  );
 
+  /// The rules, scoring with [scoring]. Lines ignores [moves] and [time], and
+  /// does not draw from [random] yet: its generator still lives in the state.
   @override
-  IGameRules<Color, PlacePiece, LinesState> createRules() =>
-      BonusMultiplierDecorator<Color, PlacePiece, LinesState>(
-        LinesRules(createPieceSource(), createScoringPolicy()),
-        factor: LinesRules.streakFactor,
-        when: (result) => result.state.streak >= LinesRules.streakThreshold,
-      );
+  IGameRules<Color, PlacePiece, LinesState> createRules(
+    IScoringPolicy<LinesState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  ) => LinesRules(createPieceSource(), scoring);
 
   @override
   LinesState createInitialState(int seed) => LinesState.initial(

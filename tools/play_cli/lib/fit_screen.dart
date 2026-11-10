@@ -5,6 +5,7 @@ import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/paused_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -33,10 +34,15 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   }
   final level = levels[choice - 1];
   final timer = MatchTimer(clock ?? StopwatchClock());
-  final factory = FitFactory(level, timer);
+  final factory = FitFactory(level);
   final history = factory.createHistory()!;
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(),
+    factory.createRules(
+      factory.createScoringPolicy(history, timer),
+      history,
+      timer,
+      SeededRandom(0),
+    ),
     factory.createInitialState(0),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
     history: history,

@@ -17,8 +17,9 @@ import 'tray_refilled.dart';
 /// the three axes, deal a new tray when it empties, lose when nothing fits.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
-/// apply, resolve, score and evaluate. Strategy pattern: a concrete
-/// `IGameRules`, with the piece source and the scoring policy injected.
+/// apply, resolve and evaluate; the template scores with the injected policy,
+/// so no points logic lives here. Strategy pattern: a concrete `IGameRules`,
+/// with the piece source and the scoring policy injected.
 final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// How many pieces the tray offers at once; the assignment fixes it at 3.
   static const int traySize = 3;
@@ -30,11 +31,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   static const int streakThreshold = 2;
 
   /// Creates the rules, dealing new trays from [_pieces] and scoring with
-  /// [_scoring].
-  LinesRules(this._pieces, this._scoring);
+  /// [scoring].
+  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring) : super(scoring);
 
   final IPieceSource<Piece<Color>> _pieces;
-  final IScoringPolicy<LinesState> _scoring;
 
   @override
   Validation validate(LinesState state, PlacePiece move) {
@@ -93,10 +93,6 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     state.streak++;
     events.add(LinesCleared(lineCount, cleared.toList()));
   }
-
-  @override
-  int score(LinesState before, LinesState after, List<IDomainEvent> events) =>
-      _scoring.pointsFor(before, after, events);
 
   @override
   Outcome evaluate(LinesState state) {

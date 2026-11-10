@@ -35,7 +35,7 @@ Snake_case file names are Dart's convention, not a compiler rule. Effective Dart
 ## Classes
 
 - **Interfaces** are `abstract interface class`, so they can be implemented but not extended. This is the team rule of composition over inheritance.
-- **Concrete classes** are `final class` unless the design asks for extension. The only classes meant to be extended are `TurnTemplate`, the Template Method of §3.3, and `GameRulesDecorator`, the Decorator base. Both are `abstract base class`.
+- **Concrete classes** are `final class` unless the design asks for extension. The only classes meant to be extended are `TurnTemplate`, the Template Method of §3.3, and `ScoringPolicyDecorator`, the Decorator base. Both are `abstract base class`.
 - **Boards, stacks and game states are mutable and implement `IClonable<T>`;** code that keeps a copy (undo, previews, iterators) clones first. This is how the code does Prototype and undo. **Coordinates, shapes, pieces and small values stay immutable:** `final` fields, and operations such as `rotated` return a new object.
 - **Value objects** (`HexCoord`, the IDs) override `==` and `hashCode`, or are extension types, so they can be map keys.
 - **Constructors take abstractions.** A class receives its ports and strategies; only `main` names concrete classes.

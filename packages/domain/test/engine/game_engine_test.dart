@@ -1,7 +1,8 @@
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
-import 'package:domain/engine/decorators/bonus_multiplier_decorator.dart';
-import 'package:domain/engine/decorators/game_rules_decorator.dart';
+import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -10,6 +11,9 @@ import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/turn_template.dart';
+import 'package:domain/engine/validation.dart';
+import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -26,55 +30,67 @@ GameEngine<FakeCell, int, FakeState> _engine({
   timer: timer,
 );
 
-/// A test-only rules wrapper that refuses every move once [_clock] passes
-/// [_limit], and reports the match as lost. It drives the engine through a
-/// refused turn that ends the match, a path no current variant takes.
-final class _FakeExpiringRules
-    extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _FakeExpiringRules(super.inner, this._clock, this._limit);
+/// Test-only rules that refuse every move once [_clock] passes [_limit], and
+/// report the match as lost; until then they play as [_inner]. They drive the
+/// engine through a refused turn that ends the match, a path no current
+/// variant takes.
+final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
+  _FakeExpiringRules(this._inner, this._clock, this._limit);
 
+  final IGameRules<FakeCell, int, FakeState> _inner;
   final FakeClock _clock;
   final Duration _limit;
 
   bool get _expired => _clock.now() >= _limit;
 
   @override
+  Validation validate(FakeState state, int move) =>
+      _inner.validate(state, move);
+
+  @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) => _expired
-      ? TurnResult<FakeState>(state: state, rejection: 'expired')
-      : super.takeTurn(state, move);
+      ? TurnResult<FakeState>(
+          state: state,
+          rejection: 'expired',
+          outcome: Outcome.lost,
+        )
+      : _inner.takeTurn(state, move);
 
   @override
   Outcome evaluate(FakeState state) =>
-      _expired ? Outcome.lost : super.evaluate(state);
+      _expired ? Outcome.lost : _inner.evaluate(state);
 }
 
-/// A test-only rules wrapper that wins once the score reaches [_target].
+/// Test-only rules that add each move to the counter and win once the score
+/// reaches [_target], scoring with the policy they are given.
 final class _FakeScoreTargetRules
-    extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _FakeScoreTargetRules(super.inner, this._target);
+    extends TurnTemplate<FakeCell, int, FakeState> {
+  _FakeScoreTargetRules(super.scoring, this._target);
 
   final int _target;
 
   @override
-  Outcome evaluate(FakeState state) =>
-      state.score >= _target ? Outcome.won : super.evaluate(state);
-}
-
-/// A test-only rules wrapper that accepts moves as usual but scores nothing.
-final class _FakeNoPointsRules
-    extends GameRulesDecorator<FakeCell, int, FakeState> {
-  _FakeNoPointsRules(super.inner);
+  Validation validate(FakeState state, int move) => const Validation.accepted();
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) {
-    final result = super.takeTurn(state, move);
-    return TurnResult<FakeState>(
-      state: result.state,
-      events: result.events,
-      points: 0,
-      rejection: result.rejection,
-    );
+  void apply(FakeState state, int move, List<IDomainEvent> events) {
+    state.counter += move;
   }
+
+  @override
+  Outcome evaluate(FakeState state) =>
+      state.score >= _target ? Outcome.won : Outcome.playing;
+}
+
+/// Earns a fixed number of points on every turn.
+final class _FakeFixedScoring implements IScoringPolicy<FakeState> {
+  const _FakeFixedScoring(this._points);
+
+  final int _points;
+
+  @override
+  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) =>
+      _points;
 }
 
 void main() {
@@ -769,10 +785,10 @@ void main() {
         // Arrange: 3 points doubled to 6 by the bonus; the match is won at 6.
         final engine = GameEngine<FakeCell, int, FakeState>(
           _FakeScoreTargetRules(
-            BonusMultiplierDecorator<FakeCell, int, FakeState>(
-              FakeRules(),
+            BonusMultiplierScoring<FakeState>(
+              const _FakeFixedScoring(3),
               factor: 2,
-              when: (_) => true,
+              when: (before, after, events) => true,
             ),
             6,
           ),
@@ -792,10 +808,13 @@ void main() {
     test('should_announce_the_points_after_the_bonus_when_a_move_scores', () {
       // Arrange: 3 points doubled to 6, on a score of 10.
       final engine = GameEngine<FakeCell, int, FakeState>(
-        BonusMultiplierDecorator<FakeCell, int, FakeState>(
-          FakeRules(),
-          factor: 2,
-          when: (_) => true,
+        FakeRules(
+          null,
+          BonusMultiplierScoring<FakeState>(
+            const _FakeFixedScoring(3),
+            factor: 2,
+            when: (before, after, events) => true,
+          ),
         ),
         FakeState(score: 10),
         initial: const MenuState<FakeCell, int, FakeState>(),
@@ -816,7 +835,7 @@ void main() {
     test('should_not_announce_points_when_an_accepted_move_scores_none', () {
       // Arrange
       final engine = GameEngine<FakeCell, int, FakeState>(
-        _FakeNoPointsRules(FakeRules()),
+        FakeRules(null, const _FakeFixedScoring(0)),
         FakeState(),
         initial: const MenuState<FakeCell, int, FakeState>(),
       )..start();

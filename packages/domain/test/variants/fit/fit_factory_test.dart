@@ -1,9 +1,13 @@
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -20,16 +24,42 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   FakeRecordingListener? listener,
 }) {
   final timer = MatchTimer(clock);
-  final factory = FitFactory(smallLevel(), timer);
+  final factory = FitFactory(smallLevel());
+  final history = factory.createHistory()!;
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(),
+    factory.createRules(
+      factory.createScoringPolicy(history, timer),
+      history,
+      timer,
+      SeededRandom(1),
+    ),
     factory.createInitialState(1),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
-    history: factory.createHistory(),
+    history: history,
     timer: timer,
   );
   if (listener != null) engine.subscribe(listener);
   return engine..start();
+}
+
+/// The factory's rules for [smallLevel], scored with the factory's policy
+/// over [moves] and [time], and the state just before the winning placement.
+(IGameRules<PieceId, FitPlacement, FitState>, FitState) _scoredBy(
+  IMoveCounted moves,
+  ITimed time,
+) {
+  final factory = FitFactory(smallLevel());
+  final rules = factory.createRules(
+    factory.createScoringPolicy(moves, time),
+    moves,
+    time,
+    SeededRandom(1),
+  );
+  var state = factory.createInitialState(1);
+  for (final move in solution.sublist(0, 3)) {
+    state = rules.takeTurn(state, move).state;
+  }
+  return (rules, state);
 }
 
 void _playAll(
@@ -151,10 +181,7 @@ void main() {
     test('should_refuse_a_level_when_its_pieces_do_not_cover_the_figure', () {
       // Rule: FIT-02, FIT-07.
       // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. . . . . . . .'),
-        MatchTimer(FakeClock()),
-      );
+      final factory = FitFactory(smallLevel(layout: '. . . . . . . .'));
 
       // Act
       FitState create() => factory.createInitialState(1);
@@ -166,16 +193,45 @@ void main() {
     test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
       // Rule: FIT-01.
       // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. x .'),
-        MatchTimer(FakeClock()),
-      );
+      final factory = FitFactory(smallLevel(layout: '. x .'));
 
       // Act
       FitState create() => factory.createInitialState(1);
 
       // Assert
       expect(create, throwsFormatException);
+    });
+
+    test('should_give_the_same_stars_when_the_moves_and_time_are_the_same', () {
+      // Rule: FIT-12, FIT-13.
+      // Arrange: one star lost to moves (5 > 4), one to time (31 s > 30 s).
+      final (rules, beforeWin) = _scoredBy(
+        FakeMoveCounter(5),
+        FakeTimed(const Duration(seconds: 31)),
+      );
+
+      // Act
+      final once = rules.takeTurn(beforeWin, solution.last);
+      final again = rules.takeTurn(beforeWin, solution.last);
+
+      // Assert
+      expect(once.points, 1);
+      expect(again.points, once.points);
+    });
+
+    test('should_take_one_star_for_time_when_only_the_time_limit_passes', () {
+      // Rule: FIT-11, FIT-13.
+      // Arrange: minimum moves, 31 s; time must be counted once, not twice.
+      final (rules, beforeWin) = _scoredBy(
+        FakeMoveCounter(4),
+        FakeTimed(const Duration(seconds: 31)),
+      );
+
+      // Act
+      final result = rules.takeTurn(beforeWin, solution.last);
+
+      // Assert
+      expect(result.points, 2);
     });
 
     test('should_place_on_the_same_cells_when_the_anchor_is_the_same', () {

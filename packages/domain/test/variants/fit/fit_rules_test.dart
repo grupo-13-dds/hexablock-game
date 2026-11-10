@@ -1,5 +1,3 @@
-import 'package:domain/capabilities/i_move_counted.dart';
-import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
@@ -14,17 +12,10 @@ import 'package:test/test.dart';
 import '../../engine/fake_game.dart';
 import 'fit_test_support.dart';
 
-/// Stub of the move count, so the rules are tested without a history.
-final class _FakeMoveCount implements IMoveCounted {
-  @override
-  int moves = 0;
-}
-
-FitRules _rules() => FitRules(FitScoring(smallLevel(), _FakeMoveCount()));
+FitRules _rules() => FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() =>
-    FitFactory(smallLevel(), MatchTimer(FakeClock())).createInitialState(1);
+FitState _start() => FitFactory(smallLevel()).createInitialState(1);
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {

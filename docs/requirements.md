@@ -32,7 +32,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
 | PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
 | PAT-05 | Composite: Pieces as compositions of cells; level figures as compositions of regions | Done (domain code and tests) |
-| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done (`GameRulesDecorator` base; `BonusMultiplierDecorator`, used by Lines for its streak; `TimedRulesDecorator`, used by Fit to take the stars lost to time, never refusing a move) |
+| PAT-06 | Decorator: Add behavior to rules at runtime (`TimedRulesDecorator`, `BonusMultiplierDecorator`) | Done, on the scoring policy instead of the rules, as the teacher allowed on 2026-11-09 (`ScoringPolicyDecorator` base; `BonusMultiplierScoring`, used by Lines for its streak; `TimedScoring`, used by Fit to take the stars lost to time, never refusing a move) |
 | PAT-07 | Adapter: Wrap external database, analytics and network libraries | Designed (outline) |
 | PAT-08 | Facade: Simplified interface to audio, persistence or network | Designed (outline) |
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
@@ -91,7 +91,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
-| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedRulesDecorator` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
+| APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedScoring` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
