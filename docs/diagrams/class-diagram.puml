@@ -134,7 +134,7 @@ package engine {
     lost
   }
   interface "IGameEngine<TCell, TMove, TState>" as IGameEngine {
-    +dispatch(MatchAction<TMove> action) ActionResult
+    +dispatch(IMatchAction<TMove> action) ActionResult
     +phase MatchPhase
     +canUndo bool
     +canRedo bool
@@ -149,6 +149,8 @@ package engine {
     +capture() StateMemento<TState>
     +restore(StateMemento<TState> memento) void
     +commit(TurnResult<TState> result) void
+    +transitionTo(IMatchState next, {List<IDomainEvent> events}) ActionResult
+    +reject(String reason) ActionResult
   }
   class "GameEngine<TCell, TMove, TState>" as GameEngine {
     +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
@@ -169,23 +171,18 @@ package engine {
 package engine.states {
   interface "IMatchState<TCell, TMove, TState>" as IMatchState {
     +phase MatchPhase
-    +handle(IMatchContext ctx, MatchAction<TMove> action) Transition
-    +allows(IMatchContext ctx, MatchAction<TMove> action) bool
+    +handle(IMatchContext ctx, IMatchAction<TMove> action) ActionResult
   }
   class "MenuState<TCell, TMove, TState>" as MenuState
   class "PlayingState<TCell, TMove, TState>" as PlayingState
-  class "ResolvingState<TCell, TMove, TState>" as ResolvingState
+  class "ResolvingState<TCell, TMove, TState>" as ResolvingState {
+    +resolvePlay(IMatchContext ctx, TMove move) ActionResult
+    +resolveUndo(IMatchContext ctx) ActionResult
+    +resolveRedo(IMatchContext ctx) ActionResult
+  }
   class "PausedState<TCell, TMove, TState>" as PausedState
   class "VictoryState<TCell, TMove, TState>" as VictoryState
   class "GameOverState<TCell, TMove, TState>" as GameOverState
-  class "Transition<TCell, TMove, TState>" as Transition {
-    +next IMatchState?
-    +events List<IDomainEvent>
-    +result ActionResult
-    +handOver bool
-    +Transition.handOver(IMatchState next)
-    +Transition.refused(MatchPhase phase, MatchAction action)
-  }
   class ActionResult {
     +accepted bool
     +reason String?
@@ -193,12 +190,12 @@ package engine.states {
   enum MatchPhase {
     menu
     playing
-    resolving
     paused
+    resolving
     victory
     gameOver
   }
-  abstract class "MatchAction<TMove>" as MatchAction
+  interface "IMatchAction<TMove>" as IMatchAction
   class StartMatch
   class PauseMatch
   class ResumeMatch
@@ -479,16 +476,15 @@ IMatchState <|.. PausedState
 IMatchState <|.. VictoryState
 IMatchState <|.. GameOverState
 IMatchState ..> IMatchContext : works through
-IMatchState ..> Transition : returns
+IMatchState ..> ActionResult : returns
 IMatchState ..> MatchPhase : phase
-Transition *-- ActionResult : result
-MatchAction <|-- StartMatch : <Never>
-MatchAction <|-- PauseMatch : <Never>
-MatchAction <|-- ResumeMatch : <Never>
-MatchAction <|-- PlayMove : <TMove>
-MatchAction <|-- UndoMove : <Never>
-MatchAction <|-- RedoMove : <Never>
-PlayingState ..> ResolvingState : hands over
+IMatchAction <|.. StartMatch : <Never>
+IMatchAction <|.. PauseMatch : <Never>
+IMatchAction <|.. ResumeMatch : <Never>
+IMatchAction <|.. PlayMove : <TMove>
+IMatchAction <|.. UndoMove : <Never>
+IMatchAction <|.. RedoMove : <Never>
+PlayingState ..> ResolvingState : resolvePlay, resolveUndo, resolveRedo
 ResolvingState ..> MoveCommand : creates
 
 ' engine: Command, Memento, Null Object

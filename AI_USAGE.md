@@ -898,6 +898,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member designed the lifecycle and relayed an external review (corrections #38 to #40); Claude Code asked how a rejected move leaves Resolving, what happens when the rules throw, and what the shared exit of Resolving is called, and the member decided each.
 - **Lessons or limitations:** (draft) A test can check only the actions it lists: Dart can't list an interface's implementations without reflection, so a new action class nobody adds to the table test goes unchecked. With an open interface, the compiler no longer lists the states to update.
 
+*Note (2026-11-10):* the member then had the seven action types put in one file, `match_actions.dart` (one class per action, no enum), and asked why the factories import the actions: no factory or rules code does; only the three factory tests do, to play a match. The states, moves, engine, class and layer diagrams were redrawn for the new lifecycle.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -2,7 +2,7 @@
 !include style.iuml
 title Moves: the actions, the move command and its history - updated 2026-11-10
 
-abstract class "MatchAction<TMove>" as MatchAction
+interface "IMatchAction<TMove>" as IMatchAction
 class StartMatch
 class PauseMatch
 class ResumeMatch
@@ -57,15 +57,15 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext
 class "ResolvingState<TCell, TMove, TState>" as ResolvingState
 
 ' The actions: one generic, five that carry no move.
-MatchAction <|-- StartMatch : <Never>
-MatchAction <|-- PauseMatch : <Never>
-MatchAction <|-- ResumeMatch : <Never>
-MatchAction <|-- PlayMove : <TMove>
-MatchAction <|-- UndoMove : <Never>
-MatchAction <|-- RedoMove : <Never>
+IMatchAction <|.. StartMatch : <Never>
+IMatchAction <|.. PauseMatch : <Never>
+IMatchAction <|.. ResumeMatch : <Never>
+IMatchAction <|.. PlayMove : <TMove>
+IMatchAction <|.. UndoMove : <Never>
+IMatchAction <|.. RedoMove : <Never>
 
-' A PlayMove becomes a MoveCommand in Resolving.
-ResolvingState ..> PlayMove : reads the move
+' A PlayMove's move becomes a MoveCommand in Resolving.
+ResolvingState ..> PlayMove : resolvePlay(move)
 ResolvingState ..> MoveCommand : creates
 ResolvingState ..> ICommandHistory : run, undo, redo
 
@@ -80,9 +80,10 @@ ICommandHistory <|.. NoHistory
 CommandHistory o-- "0..*" ICommand : done, undone
 NoHistory ..> ICommand : executes, keeps none
 
-note top of MatchAction
+note top of IMatchAction
   State: the requests the context hands to its current state.
-  Sealed, so every state's switch covers all six.
+  Open: a new action is a new class, and only the states that
+  accept it change. All seven types are in match_actions.dart.
 end note
 note right of MoveCommand
   Command: the concrete command, shared by every variant;

@@ -3,7 +3,7 @@
 title Engine: GameEngine and the parts it runs a match with - updated 2026-11-10
 
 interface "IGameEngine<TCell, TMove, TState>" as IGameEngine {
-  +dispatch(MatchAction<TMove> action) ActionResult
+  +dispatch(IMatchAction<TMove> action) ActionResult
   +phase MatchPhase
   +canUndo bool
   +canRedo bool
@@ -19,11 +19,13 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
   +capture() StateMemento<TState>
   +restore(StateMemento<TState> memento) void
   +commit(TurnResult<TState> result) void
+  +transitionTo(IMatchState next, {List<IDomainEvent> events}) ActionResult
+  +reject(String reason) ActionResult
 }
 
 class "GameEngine<TCell, TMove, TState>" as GameEngine {
   +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
-  +dispatch(MatchAction<TMove> action) ActionResult
+  +dispatch(IMatchAction<TMove> action) ActionResult
   +subscribe(IDomainEventListener listener) void
   +unsubscribe(IDomainEventListener listener) void
 }
