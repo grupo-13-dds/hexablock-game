@@ -1,5 +1,9 @@
 # AI Usage
 
+**Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
+**Course:** Desarrollo de Software, UCAB, NRC 15671
+**Last updated:** 2026-11-10
+
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
 ## Tools
@@ -12,9 +16,24 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
 
+## How we work with AI
+
+| Role | Who | What it does |
+|---|---|---|
+| Orchestrator | The member who runs the session | Decides the design, writes the requests, reviews every result and approves every push and pull request |
+| Writer | The main Claude Code or claude.ai session | Writes code, tests and documentation from the member's request |
+| Reviewers | The `verifier` and `extensibility-reviewer` subagents (`.claude/agents/`), gentle-ai's review agents, or a second session without the writer's context | Review a change against the assignment, `AGENTS.md` and the variant's spec before it is committed |
+
+Rules (the full list is in [AGENTS.md](AGENTS.md)):
+
+1. Architecture, generics, patterns and principles are decided by the team; the AI proposes and implements (§7.3).
+2. Every change reaches `main` through a pull request that a member reviews.
+3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
+4. No credentials, keys or personal data in prompts or in this file.
+
 ## Usage log
 
-Entries are numbered in order and never renumbered. Corrections are added as dated notes under the entry.
+Entries are numbered in order and never renumbered. Corrections are added as dated notes under the entry. From entry 47 on, each entry also names its **branch or pull request** and has a **Verification** field with the checks that were run and their result.
 
 Before development started, the design was ideated with Claude Code (`claude-opus-5-5`) between 2026-10-29 and 2026-11-02, which produced `docs/design-baseline.md`; those ideation sessions are not logged entry by entry.
 
@@ -615,6 +634,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README and class diagram updated. 317 domain tests and 13 CLI tests pass.
 - **Team changes:** The member made both decisions.
 - **Lessons or limitations:** None.
+
+### 47. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
+
+- **Task:** Compare the README and AI-usage reports of two other groups' public repositories, which the professor had praised, with ours, and adopt what our documents lack in form (not content: the other groups built a different game).
+- **Branch / PR:** `docs/ai-usage-report-format`
+- **Tool:** Claude, claude.ai project with Claude Code (Sonnet 5.5, then Opus 5.5).
+- **Prompt:** "Te estoy pasando los links a repositorios que el profesor le gustó el README y el reporte del uso de la IA, para poder imitarlo y modificar las reglas y esas cosas sobre lo que estamos haciendo en el proyecto." (English: "I'm sending you links to repositories whose README and AI-usage report the professor liked, so we can imitate them and adjust our rules to what we are doing in the project.")
+- **Result:** A comparison table (theirs / ours / what to change). Then: this file's header, the "How we work with AI" section and two new entry fields (branch or pull request, Verification); in the README, a Contents list, a Documentation table, the backend link, the branch rule in Contributing, a Team section, and the AI Usage section corrected to say only César Sánchez uses Engram and gentle-ai; the `hexa-ai-usage-log` and `hexa-readme-structure` skills updated to match. The backend repository received the same format in its own pull request.
+- **Verification:** Documentation only; no code changed, so no tests were run. README headings checked against §6.1 and the skill's skeleton; every new link checked against the files in the tree.
+- **Team changes:** The member decided the backend gets the skeleton directly and this repository a pull request proposing the format, and asked not to copy the other groups' skills or harness, only how they report AI use.
+- **Lessons or limitations:** PENDING (to be written by the member).
 
 ## Critical evaluation
 
