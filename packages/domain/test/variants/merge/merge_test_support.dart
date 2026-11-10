@@ -23,7 +23,7 @@ MergeState<MergeTile> stateOf(
 /// The rules of the assignment's game, except for the [target], with every
 /// spawned tile being a 2.
 MergeRules<MergeTile> rulesWithTarget([int target = 2048]) =>
-    MergeRules<MergeTile>(
+    MergeRules.standard(
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       target: MergeTile(target),

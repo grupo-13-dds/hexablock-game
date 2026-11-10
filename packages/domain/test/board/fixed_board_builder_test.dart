@@ -58,14 +58,79 @@ void main() {
       expect(builder.build, throwsStateError);
     });
 
-    test('should_throw_argument_error_when_placed_cell_is_outside_layout', () {
+    test(
+      'should_throw_argument_error_at_once_when_placed_cell_is_outside_layout',
+      () {
+        // Rule: PAT-02.
+        // Arrange
+        final builder = FixedBoardBuilder<FakeTagCell>(
+          FakeTagCell.new,
+        ).fromLayout('. .');
+
+        // Act / Assert
+        expect(
+          () => builder.place(const HexCoord(9, 9), const FakeTagCell('1')),
+          throwsArgumentError,
+        );
+      },
+    );
+
+    test(
+      'should_throw_state_error_when_a_cell_is_placed_before_any_layout',
+      () {
+        // Rule: PAT-02.
+        // Arrange
+        final builder = FixedBoardBuilder<FakeTagCell>(FakeTagCell.new);
+
+        // Act / Assert
+        expect(
+          () => builder.place(const HexCoord(0, 0), const FakeTagCell('1')),
+          throwsStateError,
+        );
+      },
+    );
+
+    test('should_give_each_board_its_own_cells_when_built_twice', () {
+      // Rule: PAT-04.
+      // Arrange
+      const placed = FakeTagCell('7');
+      final builder = FixedBoardBuilder<FakeTagCell>(
+        FakeTagCell.new,
+      ).fromLayout('1 .').place(const HexCoord(1, 0), placed);
+
+      // Act
+      final first = builder.build();
+      final second = builder.build();
+
+      // Assert
+      expect(identical(first[const HexCoord(1, 0)], placed), isFalse);
+      expect(
+        identical(first[const HexCoord(1, 0)], second[const HexCoord(1, 0)]),
+        isFalse,
+      );
+      expect(
+        identical(first[const HexCoord(0, 0)], second[const HexCoord(0, 0)]),
+        isFalse,
+      );
+    });
+
+    test('should_keep_the_next_build_unchanged_when_a_built_board_changes', () {
+      // Rule: PAT-04.
       // Arrange
       final builder = FixedBoardBuilder<FakeTagCell>(
         FakeTagCell.new,
-      ).fromLayout('. .').place(const HexCoord(9, 9), const FakeTagCell('1'));
+      ).fromLayout('1 .');
+      final first = builder.build()
+        ..place(const HexCoord(0, 0), const FakeTagCell('9'))
+        ..place(const HexCoord(1, 0), const FakeTagCell('8'));
 
-      // Act / Assert
-      expect(builder.build, throwsArgumentError);
+      // Act
+      final second = builder.build();
+
+      // Assert
+      expect(first[const HexCoord(0, 0)], const FakeTagCell('9'));
+      expect(second[const HexCoord(0, 0)], const FakeTagCell('1'));
+      expect(second.isEmpty(const HexCoord(1, 0)), isTrue);
     });
 
     test('should_replace_earlier_cells_when_from_layout_is_called_twice', () {

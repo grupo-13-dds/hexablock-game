@@ -709,6 +709,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) The CLI's event log also has a method called `take()`, unrelated to piece sources, so a text search for `take()` alone can't prove the piece method is gone.
 
+### 54. Merge without tile equality, and a copying level builder (2026-11-09, César Sánchez)
+
+- **Task:** Section H of the refactor (entry 50): issue I6, option (c), and issue I7.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer, running in parallel with section G; Claude Code checked the diff and re-ran the tests.
+- **Prompt:** Section H of the spec: "Add `typedef TilePredicate<T> = bool Function(T tile);` `MergeRules` takes `TilePredicate<TTile> isTarget` instead of a target tile. [...] The change check remembers each kept tile's original position. [...] a fake tile that overrides neither `==` nor `hashCode` still wins at the target and still has a slide that moves nothing refused (MRG-03, MRG-08, MRG-09)." "I7, approved: the level builder copies cells (`IClonable`) and checks them the same way as the standard builder."
+- **Result:**
+  - `TilePredicate` and `MergeRules(isTarget: ...)`. `MergeRules.standard` keeps its signature and builds the 2048 test itself.
+  - A slide changed when a merge happened or a tile ended at another index; no tile is compared with `==`.
+  - A test tile with Dart's default identity `==` now wins at the target. On the old code that test failed (`Expected: Outcome.won, Actual: Outcome.playing`), which proved I6 was a real silent defect.
+  - `FixedBoardBuilder.place` checks the coordinate at once (`ArgumentError` outside the figure, `StateError` before a layout), and `build` gives each board its own copies.
+  - The README's bounded-generics paragraph is updated. 329 domain tests and 13 CLI tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The old change check only worked because the board's iterator handed back the same clone objects for tiles that didn't move; the new check doesn't depend on that.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

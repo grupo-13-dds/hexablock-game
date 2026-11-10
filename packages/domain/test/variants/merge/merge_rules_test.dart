@@ -1,11 +1,19 @@
+import 'package:domain/board/hex_board.dart';
+import 'package:domain/contracts/i_mergeable.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/shared/weighted_piece_source.dart';
+import 'package:domain/variants/merge/merge_rules.dart';
+import 'package:domain/variants/merge/merge_scoring.dart';
+import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:domain/variants/merge/tile_spawned.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/tiles_merged.dart';
 import 'package:test/test.dart';
 
+import '../../support/test_shapes.dart';
 import 'merge_test_support.dart';
 
 // Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
@@ -386,6 +394,138 @@ void main() {
       expect(result.points, 0);
     });
   });
+
+  group('MergeRules with tiles that have no value equality', () {
+    test(
+      'should_win_when_a_tile_without_value_equality_reaches_the_target',
+      () {
+        // Rule: MRG-08.
+        // Arrange: 4 + 4 makes the target 8
+        final rules = MergeRules<_FakeIdentityTile>(
+          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          isTarget: (tile) => tile.value == 8,
+        );
+        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
+          ..place(const HexCoord(-1, 0), _FakeIdentityTile(4))
+          ..place(const HexCoord(0, 0), _FakeIdentityTile(4));
+        final state = MergeState<_FakeIdentityTile>(
+          board: board,
+          random: SeededRandom(1),
+        );
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(rules.evaluate(result.state), Outcome.won);
+      },
+    );
+
+    test(
+      'should_reject_the_slide_when_no_tile_without_value_equality_moves',
+      () {
+        // Rule: MRG-03.
+        // Arrange: a lone tile already at the right edge
+        final rules = MergeRules<_FakeIdentityTile>(
+          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          isTarget: (tile) => tile.value == 8,
+        );
+        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
+          ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
+        final state = MergeState<_FakeIdentityTile>(
+          board: board,
+          random: SeededRandom(1),
+        );
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.accepted, isFalse);
+        expect(result.state.board.cellCount, 1);
+      },
+    );
+
+    test(
+      'should_accept_the_slide_when_tiles_without_value_equality_only_merge',
+      () {
+        // Rule: MRG-03.
+        // Arrange: two 2s side by side at the right edge, so nothing slides
+        final rules = MergeRules<_FakeIdentityTile>(
+          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          isTarget: (tile) => tile.value == 8,
+        );
+        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
+          ..place(const HexCoord(1, 0), _FakeIdentityTile(2))
+          ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
+        final state = MergeState<_FakeIdentityTile>(
+          board: board,
+          random: SeededRandom(1),
+        );
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+      },
+    );
+
+    test(
+      'should_accept_the_slide_when_a_tile_without_value_equality_only_moves',
+      () {
+        // Rule: MRG-03.
+        // Arrange: a lone tile one step from the right edge
+        final rules = MergeRules<_FakeIdentityTile>(
+          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          isTarget: (tile) => tile.value == 8,
+        );
+        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
+          ..place(const HexCoord(1, 0), _FakeIdentityTile(2));
+        final state = MergeState<_FakeIdentityTile>(
+          board: board,
+          random: SeededRandom(1),
+        );
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(result.state.board[const HexCoord(2, 0)]?.value, 2);
+      },
+    );
+
+    test('should_lose_when_no_slide_moves_a_tile_without_value_equality', () {
+      // Rule: MRG-09.
+      // Arrange: the blocked radius-1 board, built from identity tiles
+      final rules = MergeRules<_FakeIdentityTile>(
+        WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+        MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+        isTarget: (tile) => tile.value == 2048,
+      );
+      final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(1));
+      _blockedRadiusOne.forEach(
+        (coord, value) => board.place(coord, _FakeIdentityTile(value)),
+      );
+      final state = MergeState<_FakeIdentityTile>(
+        board: board,
+        random: SeededRandom(1),
+      );
+
+      // Act
+      final outcome = rules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.lost);
+    });
+  });
 }
 
 // A full radius-1 board where no neighbours are equal: the ring alternates
@@ -399,3 +539,21 @@ final _blockedRadiusOne = {
   HexCoord(-1, 1): 4,
   HexCoord(0, 1): 2,
 };
+
+/// A tile that overrides neither `==` nor `hashCode`, so two tiles are equal
+/// only when they are the same object. The rules must still work with it.
+final class _FakeIdentityTile implements IMergeable<_FakeIdentityTile> {
+  _FakeIdentityTile(this.value);
+
+  final int value;
+
+  @override
+  _FakeIdentityTile clone() => _FakeIdentityTile(value);
+
+  @override
+  bool canMergeWith(_FakeIdentityTile other) => value == other.value;
+
+  @override
+  _FakeIdentityTile mergeWith(_FakeIdentityTile other) =>
+      _FakeIdentityTile(value + other.value);
+}

@@ -28,7 +28,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | PAT-01 | Abstract Factory: One factory per variant: rules, piece source, scoring, board shape | Done (domain code and tests) |
-| PAT-02 | Builder: Fit and Sort levels from JSON/YAML | Partial (`IBoardBuilder` with `StandardBoardBuilder` and `FixedBoardBuilder`; level builders for Fit and Sort pending) |
+| PAT-02 | Builder: Fit and Sort levels from JSON/YAML | Partial (`IBoardBuilder` with `StandardBoardBuilder` and `FixedBoardBuilder`, both checking each placed cell at once and giving every board its own copies; level builders for Fit and Sort pending) |
 | PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
 | PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
 | PAT-05 | Composite: Pieces as compositions of cells; level figures as compositions of regions | Done (domain code and tests) |

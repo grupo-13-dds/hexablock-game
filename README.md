@@ -141,7 +141,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
 | `TState` (engine, rules, decorators, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states and reads their board and score; the second `TState` makes `clone()` return the concrete type without a cast. |
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
-| `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` merges tiles only through `canMergeWith` and `mergeWith`. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
+| `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` uses only what the bound promises: it merges tiles through `canMergeWith` and `mergeWith`, and never compares two tiles with `==`. The win is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) (`isTarget`), and a slide counts as a change when a merge happens or a tile ends at another position, so a tile type that keeps Dart's default identity `==` still plays correctly. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TCommand` in `CommandHistory` | `extends ICommand` | The history can only run and undo commands, and it hands back the command it redid already typed (the engine keeps `MoveCommand`s), so the match state that replays it needs no type check or cast. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
@@ -400,7 +400,7 @@ The order of a turn is written once and variants cannot change it.
 
 [`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve`. The points come only from the scoring policy the template receives, so no rules class holds points logic.
 
-The template returns the points without adding them to the score, because a decorator may still change them (Lines' streak doubles them). `MoveCommand`, where a turn becomes part of the game, adds the final points to the score once and only then asks the rules for the outcome, so the outcome always sees the final score. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change what they return.
+The decorators wrap the scoring policy (Lines' streak doubles the points), so the points the template gets are already final. The template adds them to the score once and only then evaluates the outcome, so the outcome always sees the final score, and returns both in the `TurnResult`. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change the points they return.
 
 ### Iterator
 

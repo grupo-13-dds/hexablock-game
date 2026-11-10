@@ -43,7 +43,7 @@ const _down = SlideMove(HexCoord(0, 1)); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
-  final rules = MergeRules<MergeTile>(
+  final rules = MergeRules.standard(
     WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
     MergeScoring<MergeTile>((tile) => tile.value),
     target: MergeTile(target),
