@@ -28,8 +28,9 @@ import 'victory_state.dart';
 /// through the history and announces `StateRestored`. Then one shared ending
 /// evaluates the state with the rules and picks playing, victory or game
 /// over, with the clock running in playing and stopped at a win or a loss.
-/// A move the rules refuse here (a safety net, since [PlayingState]
-/// validates first) goes back to playing, rejected. If the rules throw, the
+/// A move the rules refuse here goes back to playing, rejected: [PlayingState]
+/// validates first, but the rules' turn may still refuse a move that passed
+/// validation, and its outcome is then not evaluated. If the rules throw, the
 /// engine puts the match back in the phase it came from. Every other action
 /// is refused, and [allows] is always false.
 final class ResolvingState<

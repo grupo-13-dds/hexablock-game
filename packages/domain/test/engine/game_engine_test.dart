@@ -214,7 +214,7 @@ void main() {
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(PlayMove(-1)).accepted;
+      engine.dispatch(PlayMove(-1));
 
       // Assert
       expect(engine.phase, 'game over');
@@ -351,7 +351,7 @@ void main() {
         engine.subscribe(listener);
 
         // Act
-        engine.dispatch(PlayMove(1)).accepted;
+        engine.dispatch(PlayMove(1));
 
         // Assert
         expect(nested, List.filled(8, false));
@@ -456,7 +456,7 @@ void main() {
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
       try {
-        engine.dispatch(PlayMove(2)).accepted;
+        engine.dispatch(PlayMove(2));
       } on StateError {
         // The failing listener makes this first play throw.
       }
@@ -555,7 +555,7 @@ void main() {
         final engine = _engine(state: initial)..dispatch(const StartMatch());
 
         // Act
-        engine.dispatch(PlayMove(4)).accepted;
+        engine.dispatch(PlayMove(4));
 
         // Assert
         expect(initial.counter, 0);
@@ -602,7 +602,7 @@ void main() {
 
       // Act
       engine.unsubscribe(listener);
-      engine.dispatch(PlayMove(1)).accepted;
+      engine.dispatch(PlayMove(1));
 
       // Assert
       expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
@@ -628,12 +628,14 @@ void main() {
     test('should_refuse_undo_when_there_is_no_history', () {
       // Rule: LIN-10.
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()
+        ..dispatch(const StartMatch())
+        ..dispatch(const PlayMove(1));
 
       // Act
       final result = engine.dispatch(const UndoMove());
 
-      // Assert
+      // Assert: a move was played, but there is no history to undo it
       expect(engine.canUndo, isFalse);
       expect(result.reason, 'playing: UndoMove not allowed');
     });
@@ -783,7 +785,7 @@ void main() {
       expect(undone, isFalse);
       expect(engine.state.counter, 1);
     });
-    test('should_announce_the_undo_when_it_comes_through_the_undoable', () {
+    test('should_announce_the_undo_when_it_is_dispatched', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
         ..dispatch(const StartMatch())
@@ -911,7 +913,7 @@ void main() {
         )..dispatch(const StartMatch());
 
         // Act
-        engine.dispatch(PlayMove(3)).accepted;
+        engine.dispatch(PlayMove(3));
 
         // Assert
         expect(engine.state.score, 6);
@@ -936,7 +938,7 @@ void main() {
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(PlayMove(3)).accepted;
+      engine.dispatch(PlayMove(3));
 
       // Assert
       final scored = listener.events.whereType<PointsScored>().single;
@@ -1054,7 +1056,7 @@ void main() {
       clock.time = const Duration(seconds: 5);
 
       // Act
-      engine.dispatch(PlayMove(10)).accepted;
+      engine.dispatch(PlayMove(10));
       clock.time = const Duration(seconds: 40);
 
       // Assert
@@ -1069,7 +1071,7 @@ void main() {
       clock.time = const Duration(seconds: 5);
 
       // Act
-      engine.dispatch(PlayMove(-5)).accepted;
+      engine.dispatch(PlayMove(-5));
       clock.time = const Duration(seconds: 40);
 
       // Assert
@@ -1084,7 +1086,7 @@ void main() {
       final engine = _engine()..dispatch(const StartMatch());
 
       // Act
-      engine.dispatch(PlayMove(3)).accepted;
+      engine.dispatch(PlayMove(3));
 
       // Assert
       expect(engine.moves, 1);
@@ -1096,7 +1098,7 @@ void main() {
       final engine = _engine()..dispatch(const StartMatch());
 
       // Act
-      engine.dispatch(PlayMove(0)).accepted;
+      engine.dispatch(PlayMove(0));
 
       // Assert
       expect(engine.moves, 0);
@@ -1115,7 +1117,9 @@ void main() {
         ..dispatch(const UndoMove())
         ..dispatch(const UndoMove());
       final afterUndo = engine.moves;
-      engine.dispatch(const RedoMove());
+      engine
+        ..dispatch(const RedoMove())
+        ..dispatch(const RedoMove());
 
       // Assert
       expect(afterUndo, 2);
@@ -1131,7 +1135,7 @@ void main() {
         ..dispatch(const UndoMove());
 
       // Act
-      engine.dispatch(PlayMove(2)).accepted;
+      engine.dispatch(PlayMove(2));
 
       // Assert
       expect(engine.moves, 2);
@@ -1146,7 +1150,7 @@ void main() {
       final engine = _engine(clock: clock, history: CommandHistory())
         ..dispatch(const StartMatch());
       clock.time = const Duration(seconds: 5);
-      engine.dispatch(PlayMove(3)).accepted;
+      engine.dispatch(PlayMove(3));
       clock.time = const Duration(seconds: 8);
 
       // Act

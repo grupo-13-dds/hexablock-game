@@ -13,8 +13,10 @@ import 'turn_result.dart';
 /// pattern: the receiver that `MoveCommand` acts on. Memento pattern: the
 /// originator's operations, [capture] and [restore]. The engine implements it
 /// itself and passes itself, typed as this interface, so states and commands
-/// never see the engine's public face, and outer layers, which hold another
-/// interface, never see this one. It has no way to change the phase: a state
+/// never see the engine's public face. Outer layers hold `IGameEngine`
+/// instead, which has none of these members; the concrete `GameEngine` has
+/// both faces, so only the composition root, which builds it, should hold
+/// that type. It has no way to change the phase: a state
 /// returns its next phase instead.
 abstract interface class IMatchContext<
   TCell extends IClonable<TCell>,

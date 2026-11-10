@@ -697,7 +697,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
 
-*Note (2026-11-09):* gentle-ai's review of commit 94dd599 (readability and reliability lenses), granted by the member, approved it. A first request that also covered the PlantUML commit stopped because it exceeded the reviewers' context budget. The review left seven non-blocking findings. Three were fixed in the next commits: the README paragraph that still said `MoveCommand` adds the points, a CLI comment that named the wrong section, and a missing warning that Fit's caller must pass the same history as its move count. Four suggestions were left as they are: `createRules`' unused parameters are temporary, the streak constants stay on `LinesRules`, and the shape of `FakeRules`' parameters stays.
+*Note (2026-11-09):* gentle-ai's review of commit 94dd599 (readability and reliability lenses), granted by the member, approved it. A first request that also covered the PlantUML commit stopped because it exceeded the reviewers' context budget. The review left seven non-blocking findings. Four were fixed in the next commits: the README paragraph that still said `MoveCommand` adds the points (found by both lenses), a CLI comment that named the wrong section, and a missing warning that Fit's caller must pass the same history as its move count. Three suggestions were left as they are: `createRules`' unused parameters are temporary, the streak constants stay on `LinesRules`, and the shape of `FakeRules`' parameters stays.
 
 ### 53. Fit's pieces through `next` and `isExhausted` (2026-11-09, César Sánchez)
 
@@ -826,6 +826,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 376 domain tests and 13 CLI tests pass.
 - **Team changes:** The member caught that the design assistant's answer to Q10 mixed creation with orchestration in the engine (correction #34).
 - **Lessons or limitations:** (draft) The assembly is now written once per CLI screen and in the factory tests, until the use case exists.
+
+*Note (2026-11-10):* the member granted one gentle-ai review per section (G+H, D+E, C, B, and A with this revision), after a review of the whole branch exceeded the reviewers' context budget. All five were approved with non-blocking findings. Claude Code checked each against the current code: the findings about undo out of Victory and GameOver, the copied undo and redo steps and the separately wired generator and counter no longer applied after sections B and A. It fixed the ones that needed no new name or interface in the commit `test(engine): apply the section reviews' advisory fixes` (two weak tests, a stale test name, three doc comments and the finding count in entry 52's note), and left the rest to the member.
 
 ## Critical evaluation
 

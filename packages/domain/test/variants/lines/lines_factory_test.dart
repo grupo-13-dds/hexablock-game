@@ -175,7 +175,7 @@ void main() {
       // Arrange
       final recorder = _FakeRecorder();
       final engine = _engineFor(single, recorder);
-      engine.dispatch(PlayMove(const PlacePiece(0, HexCoord(0, 0)))).accepted;
+      engine.dispatch(PlayMove(const PlacePiece(0, HexCoord(0, 0))));
       final scoreBefore = engine.state.score;
 
       // Act

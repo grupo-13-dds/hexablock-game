@@ -235,7 +235,7 @@ void main() {
         const PlayingState<FakeCell, int, FakeState>(),
         history: CommandHistory(),
       );
-      engine.dispatch(PlayMove(3)).accepted;
+      engine.dispatch(PlayMove(3));
 
       // Act
       final transition = const ResolvingState<FakeCell, int, FakeState>()
@@ -487,7 +487,7 @@ void main() {
       final (engine, listener) = _engineIn(
         const PlayingState<FakeCell, int, FakeState>(),
       );
-      engine.dispatch(PlayMove(8)).accepted;
+      engine.dispatch(PlayMove(8));
       listener.events.clear();
       final heard = <String>[];
       listener.onEachEvent = (_) => heard.add(engine.phase);

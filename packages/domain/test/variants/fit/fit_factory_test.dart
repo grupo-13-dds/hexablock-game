@@ -65,7 +65,7 @@ void _playAll(
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {
-    engine.dispatch(PlayMove(move)).accepted;
+    engine.dispatch(PlayMove(move));
   }
 }
 
@@ -114,7 +114,7 @@ void main() {
       // Arrange
       final engine = _engine(FakeClock());
       _playAll(engine, [solution.first]);
-      engine.dispatch(const UndoMove()).accepted;
+      engine.dispatch(const UndoMove());
 
       // Act: 5 placements by hand, one over the minimum of 4.
       _playAll(engine, solution);
@@ -131,7 +131,7 @@ void main() {
         final clock = FakeClock();
         final engine = _engine(clock);
         _playAll(engine, [solution.first]);
-        engine.dispatch(const UndoMove()).accepted;
+        engine.dispatch(const UndoMove());
         clock.time = const Duration(seconds: 31);
 
         // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
@@ -149,7 +149,7 @@ void main() {
       final engine = _engine(clock);
       for (var i = 0; i < 3; i++) {
         _playAll(engine, [solution.first]);
-        engine.dispatch(const UndoMove()).accepted;
+        engine.dispatch(const UndoMove());
       }
       clock.time = const Duration(seconds: 61);
 
@@ -241,7 +241,7 @@ void main() {
       final engine = _engine(FakeClock());
 
       // Act
-      engine.dispatch(PlayMove(const FitPlacement(1, HexCoord(1, 0)))).accepted;
+      engine.dispatch(PlayMove(const FitPlacement(1, HexCoord(1, 0))));
 
       // Assert
       expect(engine.state.board[const HexCoord(2, 0)], const PieceId(1));

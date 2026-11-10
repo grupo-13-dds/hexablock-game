@@ -21,7 +21,8 @@ abstract interface class IGameEngine<
   TState extends IGameState<TCell, TState>
 >
     implements IDomainEventPublisher, IMoveCounted, ITimed {
-  /// Hands [action] to the match and gives back whether it was accepted.
+  /// Hands [action] to the match and gives back its [ActionResult]: whether
+  /// it was accepted and, if not, the reason.
   ActionResult dispatch(MatchAction<TMove> action);
 
   /// Whether an undo would be accepted now.
