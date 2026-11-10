@@ -3,15 +3,11 @@ import '../events/match_paused.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'action_result.dart';
-import 'i_match_action.dart';
+import 'match_actions.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
-import 'pause_match.dart';
 import 'paused_state.dart';
-import 'play_move.dart';
-import 'redo_move.dart';
 import 'resolving_state.dart';
-import 'undo_move.dart';
 
 /// The match is running and waits for the next move.
 ///

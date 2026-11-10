@@ -890,7 +890,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Tool:** Claude Code, `claude-opus-5-5`.
 - **Prompt:** "Match lifecycle update. It replaces every earlier answer about Transition, hand-over, allows, the sealed MatchAction and the String phase [...]", with the follow-ups "update the one that exists if needed, else leave as is", "rethrow", the `resolvePlay` flow ("calls transitionTo(Resolving); runs history.run(MoveCommand), which calls takeTurn once [...]") and `_leaveResolving` ("It does not touch the clock: pausing/resuming the timer belongs in the engine's transitionTo, driven by the phase it enters").
 - **Result:**
-  - `IMatchAction<TMove>` is an open interface; each of the six actions is a class in its own file whose `toString()` is its name.
+  - `IMatchAction<TMove>` is an open interface; each of the six actions is its own class (the request-object form, with no enum), all in `match_actions.dart`, and its `toString()` is its name.
   - `IMatchState` has only `phase` and `handle`; `IMatchContext` gains `transitionTo` and `reject`. `Transition`, the hand-over loop and its guard, and `allows` are gone; `canUndo` and `canRedo` return the history's answer.
   - `ResolvingState` has `resolvePlay`, `resolveUndo` and `resolveRedo`; the rules check a move once, inside the turn. If the rules throw, the match goes back to Playing and rethrows. The engine's `transitionTo` drives the clock from the phase entered.
   - The state × action table in the README and its test follow the member's table; the test also fails when a phase has no state or row, or a listed action has no column.

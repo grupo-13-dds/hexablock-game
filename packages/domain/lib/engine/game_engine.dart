@@ -15,7 +15,7 @@ import 'move_counter.dart';
 import 'states/i_match_state.dart';
 import 'states/menu_state.dart';
 import 'states/action_result.dart';
-import 'states/i_match_action.dart';
+import 'states/match_actions.dart';
 import 'states/match_phase.dart';
 import 'turn_result.dart';
 

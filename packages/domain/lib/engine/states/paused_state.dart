@@ -3,11 +3,10 @@ import '../events/match_resumed.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'action_result.dart';
-import 'i_match_action.dart';
+import 'match_actions.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
-import 'resume_match.dart';
 
 /// The match is paused and its clock stopped; it can only be resumed.
 ///

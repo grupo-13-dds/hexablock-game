@@ -10,7 +10,7 @@ import '../i_match_context.dart';
 import '../outcome.dart';
 import 'action_result.dart';
 import 'game_over_state.dart';
-import 'i_match_action.dart';
+import 'match_actions.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';

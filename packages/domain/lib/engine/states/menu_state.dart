@@ -3,11 +3,10 @@ import '../events/match_started.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'action_result.dart';
-import 'i_match_action.dart';
+import 'match_actions.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
-import 'start_match.dart';
 
 /// The match has not started; it can only be started.
 ///

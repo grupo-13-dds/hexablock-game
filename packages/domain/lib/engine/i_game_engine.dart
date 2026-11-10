@@ -4,7 +4,7 @@ import '../contracts/i_clonable.dart';
 import 'events/i_domain_event_publisher.dart';
 import 'i_game_state.dart';
 import 'states/action_result.dart';
-import 'states/i_match_action.dart';
+import 'states/match_actions.dart';
 import 'states/match_phase.dart';
 
 /// The engine's face for the outer layers: send actions, read the match.
