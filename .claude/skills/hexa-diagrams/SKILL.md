@@ -5,7 +5,7 @@ description: Produces HexaBlock Suite's required diagrams (assignment §4) as Pl
 
 # hexa-diagrams
 
-§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). On 2026-11-09 the team replaced D-21 (Mermaid and SVG) with PlantUML sources and PNG images (see `docs/DECISIONS.md`). This skill writes the sources, renders them and checks them; the owners of the README sections embed them.
+§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). On 2026-11-09 the team replaced D-21 (Mermaid and SVG) with PlantUML sources and PNG images; the README's Architecture section gives the reasons, and `AI_USAGE.md` entry 51 records the change. This skill writes the sources, renders them and checks them; the owners of the README sections embed them.
 
 Everything lives in `docs/diagrams/`: each `<name>.puml` has its `<name>.png` beside it, and every source includes `style.iuml`.
 

@@ -78,6 +78,8 @@ The class diagram draws the domain's classes, with the generics and how each var
 
 Editable source: [docs/diagrams/class-diagram.puml](docs/diagrams/class-diagram.puml). Every diagram is PlantUML, in [docs/diagrams/](docs/diagrams/), and shares the style in [style.iuml](docs/diagrams/style.iuml); `bash tools/render-diagrams` renders them all.
 
+The team moved the diagrams from Mermaid to PlantUML on 2026-11-09. PlantUML draws generics in UML template notation (`HexBoard<TCell>`), as §4.1 asks, where Mermaid could only write `HexBoard~TCell~` in the class name; one tool draws the class, layer and extensibility diagrams; and the sources stay text, reviewed in pull requests like code. Mermaid renders on GitHub without a tool, but its layout of the full class diagram had to be read zoomed in; draw.io was not chosen because its files can't be reviewed as text. The cost: rendering needs Java and a pinned PlantUML jar (the `hexa-diagrams` skill says where to get it), and each PNG is committed beside its source.
+
 ### The layers
 
 | Layer | Holds | Repository | Status |

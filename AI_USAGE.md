@@ -681,6 +681,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** The full class diagram made PlantUML's Graphviz layout crash on its notes (the PNG showed a stack trace instead of a diagram); the ELK layout renders it. The diagrams are redrawn and split by area later in the refactor.
 
+*Note (2026-11-09):* the member had `docs/DECISIONS.md` removed: the file came from a design assistant's spec and is not part of the project's documentation. Its only entry, the switch to PlantUML, now lives in the README's Architecture section (reasons, alternatives and cost); this entry and commit `e1de824` keep the record. Design trade-offs go in the README's Design Patterns and SOLID sections, as the `hexa-design-docs` skill says.
+
 ### 52. Scoring decorators instead of rules decorators (2026-11-09, César Sánchez)
 
 - **Task:** Section F of the refactor (entry 50). Compute points only through the scoring policy, and move the bonus and time decorators from the rules to the policy.
@@ -802,6 +804,13 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
 | 42, 43 | A move count that stayed raised when a move threw, levels allowed a minimum below their piece count, untested limit edges, and a CLI that forgot a turned piece on a refused undo; also a `git checkout` used to undo a test mutation that reverted Claude's own uncommitted CLI fixes | Two independent reviewer agents; Claude noticed the reverted fixes at once | Fixed with tests (entry 43); the CLI fixes re-applied and the mutation then undone from a copy of the file |
 | 43 | A filled-in Code column in `docs/specs/fit.md` with a doubled separator on every row, which broke the table | Claude, when editing the spec in entry 44 | Separators repaired (entry 44) |
+| 50 | A plan that said `ICommandHistory` "extends" `IUndoable`, though Dart doesn't let a class from another library extend an `interface class` | The writer, when the code didn't compile | `ICommandHistory` implements `IUndoable` (entry 56) |
+| 52, 56 | Writer subagents named private test helpers, test parameters and two temporary CLI classes without asking, although their instructions repeated the naming rule | Claude Code, reading the writers' reports | Listed for the member to confirm; later instructions ask the writer to stop instead |
+| 52 | A comment on the CLI's temporary timer stand-in that named the wrong section | gentle-ai's review of `94dd599` | Fixed in `682be4a` |
+| 52 | A first review request that covered the PlantUML commit and section F together, which exceeded the reviewers' context budget, and a second that was refused while another section's new file was still untracked | gentle-ai (`lens_context_budget_exceeded`, then `invalid_request`) | Section F reviewed alone; the new file marked intent-to-add before the review |
+| 55 | New tests inserted inside the last existing test's body | The full suite ("Can't call test() once tests have begun running") | Moved out before the commit |
+| 50, 56 | A shortcut extension on `IGameEngine` (`MatchShortcuts`) and the `refuse` helper, kept from the spec, then a question proposing a third shared helper for undo and redo (`restoreMove`, `restore` or `undoOrRedo`), so three states would call it | The member ("No helper and no new class. Playing, Victory and GameOver hand UndoMove and RedoMove over to ResolvingState, exactly like PlayMove.") | Undo and redo go through `ResolvingState`; `Transition.refused` replaces `refuse`; the extension is removed and callers use `dispatch` (section B) |
+| 51 | `docs/DECISIONS.md`, a new file created because the change spec named it, without checking it against the project's documentation (the `hexa-design-docs` skill puts trade-offs in the README's pattern and SOLID sections, and records in this file and the commit history) | The member ("DECISIONS.md is an artifcat recommended by another agent that does not know currently te correct docs format") | Its content moved to the README's Architecture section, and the file was removed |
 
 ### Engine redesign (entry 50)
 
