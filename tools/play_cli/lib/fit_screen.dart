@@ -5,6 +5,7 @@ import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -62,7 +63,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   final turns = <int>[0, 0, 0];
   while (true) {
     final state = engine.copyState();
-    final paused = engine.phase == 'paused';
+    final paused = engine.phase == MatchPhase.paused;
     // Read the time once per screen, so every line shows the same value.
     final elapsed = engine.elapsed;
     _draw(state, turns, out);
@@ -70,7 +71,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
       'Moves: ${engine.moves} (minimum ${level.minimumMoves})  '
       'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
-    if (engine.phase == 'victory') {
+    if (engine.phase == MatchPhase.victory) {
       out.writeln(
         'Solved! ${'*' * state.score} (${state.score} of 3 stars) '
         'in ${engine.moves} moves and ${_seconds(elapsed)}.',

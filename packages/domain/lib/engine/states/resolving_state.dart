@@ -13,6 +13,7 @@ import 'action_result.dart';
 import 'game_over_state.dart';
 import 'i_match_state.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 import 'playing_state.dart';
 import 'transition.dart';
 import 'victory_state.dart';
@@ -23,8 +24,9 @@ import 'victory_state.dart';
 /// State pattern: a concrete state. [PlayingState] hands those three actions
 /// over to it, and that is the only way they reach it: the engine refuses any
 /// request made while it announces events. [handle] first changes the board
-/// in a switch on the action: it runs the move as a [MoveCommand] (through
-/// the history when there is one), or takes a move back or puts it back
+/// in a switch on the action: it runs the move as a [MoveCommand] through
+/// the history (which keeps it, or not, for a `NoHistory`), or takes a move
+/// back or puts it back
 /// through the history and announces `StateRestored`. Then one shared ending
 /// evaluates the state with the rules and picks playing, victory or game
 /// over, with the clock running in playing and stopped at a win or a loss.
@@ -43,7 +45,7 @@ final class ResolvingState<
   const ResolvingState();
 
   @override
-  String get name => 'resolving';
+  MatchPhase get phase => MatchPhase.resolving;
 
   @override
   Transition<TCell, TMove, TState> handle(
@@ -54,12 +56,7 @@ final class ResolvingState<
     switch (action) {
       case PlayMove(:final move):
         final command = MoveCommand<TCell, TMove, TState>(ctx, move);
-        final history = ctx.history;
-        if (history != null) {
-          history.run(command);
-        } else {
-          command.execute();
-        }
+        ctx.history.run(command);
         final result = command.result!;
         final rejection = result.rejection;
         if (rejection != null) {
@@ -75,7 +72,7 @@ final class ResolvingState<
             PointsScored(result.points, result.state.score),
         ];
       case UndoMove():
-        if (!(ctx.history?.undo() ?? false)) {
+        if (!ctx.history.undo()) {
           return Transition(
             next: PlayingState<TCell, TMove, TState>(),
             events: const [MoveRejected('there is nothing to undo')],
@@ -84,7 +81,7 @@ final class ResolvingState<
         }
         events = const [StateRestored(wasUndo: true)];
       case RedoMove():
-        if (!(ctx.history?.redo() ?? false)) {
+        if (!ctx.history.redo()) {
           return Transition(
             next: PlayingState<TCell, TMove, TState>(),
             events: const [MoveRejected('there is nothing to redo')],
@@ -93,7 +90,7 @@ final class ResolvingState<
         }
         events = const [StateRestored(wasUndo: false)];
       case StartMatch() || PauseMatch() || ResumeMatch():
-        return Transition.refused(name, action);
+        return Transition.refused(phase, action);
     }
     // The shared ending: the rules evaluate the changed state, which picks
     // the next phase. The clock runs in playing and stops at the end; both

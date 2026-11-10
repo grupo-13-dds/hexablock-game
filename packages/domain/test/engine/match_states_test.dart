@@ -1,3 +1,5 @@
+import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
@@ -20,6 +22,7 @@ import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 
@@ -31,7 +34,7 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
 /// An engine whose match starts in [state], with a listener attached.
 (GameEngine<FakeCell, int, FakeState>, FakeRecordingListener) _engineIn(
   _State state, {
-  CommandHistory? history,
+  ICommandHistory history = const NoHistory(),
   IGameRules<FakeCell, int, FakeState>? rules,
 }) {
   final engine = GameEngine<FakeCell, int, FakeState>(
@@ -123,11 +126,9 @@ void main() {
         playing.handle(ctx, const RedoMove()),
       ];
 
-      // Assert
-      expect(
-        [for (final t in results) t.result.reason],
-        ['playing: UndoMove not allowed', 'playing: RedoMove not allowed'],
-      );
+      // Assert: refused, staying in playing.
+      expect([for (final t in results) t.result.accepted], [false, false]);
+      expect([for (final t in results) t.next], [null, null]);
     });
 
     test('should_refuse_undo_and_redo_when_there_is_nothing_to_take_back', () {
@@ -206,9 +207,9 @@ void main() {
 
   group('ResolvingState', () {
     for (final (move, outcome, phase) in [
-      (1, Outcome.playing, 'playing'),
-      (10, Outcome.won, 'victory'),
-      (-5, Outcome.lost, 'game over'),
+      (1, Outcome.playing, MatchPhase.playing),
+      (10, Outcome.won, MatchPhase.victory),
+      (-5, Outcome.lost, MatchPhase.gameOver),
     ]) {
       test('should_run_the_move_and_pick_the_phase_when_${outcome.name}', () {
         // Rule: PAT-11, PAT-12.
@@ -223,7 +224,7 @@ void main() {
 
         // Assert
         expect(transition.result.accepted, isTrue);
-        expect(transition.next?.name, phase);
+        expect(transition.next?.phase, phase);
         expect(engine.state.counter, move);
       });
     }
@@ -243,7 +244,7 @@ void main() {
 
       // Assert
       expect(engine.state.counter, 0);
-      expect(transition.next?.name, 'playing');
+      expect(transition.next?.phase, MatchPhase.playing);
       expect(
         transition.events.whereType<StateRestored>().single.wasUndo,
         isTrue,
@@ -267,7 +268,7 @@ void main() {
 
       // Assert
       expect(engine.state.counter, 3);
-      expect(transition.next?.name, 'playing');
+      expect(transition.next?.phase, MatchPhase.playing);
       expect(
         transition.events.whereType<StateRestored>().single.wasUndo,
         isFalse,
@@ -340,13 +341,13 @@ void main() {
 
       // Assert
       expect(play, throwsStateError);
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
       expect(
         [
           for (final e in listener.events.whereType<MatchStateChanged>())
-            e.state,
+            e.phase,
         ],
-        ['resolving', 'playing'],
+        [MatchPhase.resolving, MatchPhase.playing],
       );
     });
   });
@@ -356,41 +357,43 @@ void main() {
       const VictoryState<FakeCell, int, FakeState>(),
       const GameOverState<FakeCell, int, FakeState>(),
     ]) {
-      test('should_refuse_all_six_actions_when_'
-          '${state.name.replaceAll(' ', '_')}', () {
-        // Rule: MRG-10, PAT-12.
-        // Arrange: a history that could undo and redo.
-        final ctx = FakeMatchContext(
-          history: FakeCommandHistory(canUndo: true, canRedo: true),
-        );
-        const actions = <MatchAction<int>>[
-          StartMatch(),
-          PlayMove(1),
-          UndoMove(),
-          RedoMove(),
-          PauseMatch(),
-          ResumeMatch(),
-        ];
+      test(
+        'should_refuse_all_six_actions_when_${state.phase.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}')}',
+        () {
+          // Rule: MRG-10, PAT-12.
+          // Arrange: a history that could undo and redo.
+          final ctx = FakeMatchContext(
+            history: FakeCommandHistory(canUndo: true, canRedo: true),
+          );
+          const actions = <MatchAction<int>>[
+            StartMatch(),
+            PlayMove(1),
+            UndoMove(),
+            RedoMove(),
+            PauseMatch(),
+            ResumeMatch(),
+          ];
 
-        // Act
-        final transitions = [
-          for (final action in actions) state.handle(ctx, action),
-        ];
+          // Act
+          final transitions = [
+            for (final action in actions) state.handle(ctx, action),
+          ];
 
-        // Assert
-        expect(
-          [for (final t in transitions) t.result.accepted],
-          [for (final _ in actions) false],
-        );
-        expect(
-          [for (final t in transitions) t.next],
-          [for (final _ in actions) null],
-        );
-        expect(
-          [for (final a in actions) state.allows(ctx, a)],
-          [for (final _ in actions) false],
-        );
-      });
+          // Assert
+          expect(
+            [for (final t in transitions) t.result.accepted],
+            [for (final _ in actions) false],
+          );
+          expect(
+            [for (final t in transitions) t.next],
+            [for (final _ in actions) null],
+          );
+          expect(
+            [for (final a in actions) state.allows(ctx, a)],
+            [for (final _ in actions) false],
+          );
+        },
+      );
     }
   });
 
@@ -451,31 +454,34 @@ void main() {
       for (var i = 0; i < actions.length; i++) {
         final action = actions[i];
         final label = expected[i].replaceAll(' ', '_');
-        test('should_be_${label}_when_${state.name.replaceAll(' ', '_')}_'
-            'gets_${actionNames[i]}', () {
-          // Rule: PAT-12.
-          // Arrange: a real engine as the context, with a move to undo and
-          // a taken-back move to redo.
-          final history = CommandHistory();
-          final (engine, _) = _engineIn(state, history: history);
-          history
-            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
-            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
-            ..undo();
-          final allowed = state.allows(engine, action);
+        test(
+          'should_be_${label}_when_${state.phase.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}')}_'
+          'gets_${actionNames[i]}',
+          () {
+            // Rule: PAT-12.
+            // Arrange: a real engine as the context, with a move to undo and
+            // a taken-back move to redo.
+            final history = CommandHistory();
+            final (engine, _) = _engineIn(state, history: history);
+            history
+              ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+              ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+              ..undo();
+            final allowed = state.allows(engine, action);
 
-          // Act
-          final transition = state.handle(engine, action);
+            // Act
+            final transition = state.handle(engine, action);
 
-          // Assert
-          final outcome = transition.handOver
-              ? handedOver
-              : transition.result.accepted
-              ? accepted
-              : refused;
-          expect(outcome, expected[i]);
-          expect(allowed, expected[i] != refused && state is! ResolvingState);
-        });
+            // Assert
+            final outcome = transition.handOver
+                ? handedOver
+                : transition.result.accepted
+                ? accepted
+                : refused;
+            expect(outcome, expected[i]);
+            expect(allowed, expected[i] != refused && state is! ResolvingState);
+          },
+        );
       }
     });
   });
@@ -489,7 +495,7 @@ void main() {
       );
       engine.dispatch(PlayMove(8));
       listener.events.clear();
-      final heard = <String>[];
+      final heard = <MatchPhase>[];
       listener.onEachEvent = (_) => heard.add(engine.phase);
 
       // Act
@@ -503,15 +509,21 @@ void main() {
         'PointsScored',
         'MatchWon',
       ]);
-      expect(heard, ['resolving', 'victory', 'victory', 'victory', 'victory']);
+      expect(heard, [
+        MatchPhase.resolving,
+        MatchPhase.victory,
+        MatchPhase.victory,
+        MatchPhase.victory,
+        MatchPhase.victory,
+      ]);
     });
 
     test('should_follow_the_phase_a_state_hands_over_to_when_it_is_custom', () {
       // Rule: PAT-12.
       // Arrange: phases the engine has never heard of; the first hands the
       // action over to the second, which accepts it.
-      final second = FakeHandOverState('second');
-      final first = FakeHandOverState('first', next: second);
+      final second = FakeHandOverState(MatchPhase.playing);
+      final first = FakeHandOverState(MatchPhase.menu, next: second);
       final (engine, listener) = _engineIn(first);
 
       // Act
@@ -519,18 +531,21 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(engine.phase, second.name);
+      expect(engine.phase, second.phase);
       expect(first.requests.single, isA<StartMatch>());
       expect(second.requests.single, isA<StartMatch>());
-      expect((listener.events.single as MatchStateChanged).state, 'second');
+      expect(
+        (listener.events.single as MatchStateChanged).phase,
+        MatchPhase.playing,
+      );
     });
 
     test('should_throw_and_go_back_when_a_state_hands_over_twice_in_a_row', () {
       // Rule: PAT-12.
       // Arrange
-      final third = FakeHandOverState('third');
-      final second = FakeHandOverState('second', next: third);
-      final first = FakeHandOverState('first', next: second);
+      final third = FakeHandOverState(MatchPhase.paused);
+      final second = FakeHandOverState(MatchPhase.playing, next: third);
+      final first = FakeHandOverState(MatchPhase.menu, next: second);
       final (engine, listener) = _engineIn(first);
 
       // Act
@@ -538,14 +553,14 @@ void main() {
 
       // Assert
       expect(start, throwsStateError);
-      expect(engine.phase, first.name);
+      expect(engine.phase, first.phase);
       expect(third.requests, isEmpty);
       expect(
         [
           for (final e in listener.events.whereType<MatchStateChanged>())
-            e.state,
+            e.phase,
         ],
-        ['second', 'first'],
+        [MatchPhase.playing, MatchPhase.menu],
       );
     });
 

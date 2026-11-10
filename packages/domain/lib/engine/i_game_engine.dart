@@ -5,6 +5,7 @@ import 'events/i_domain_event_publisher.dart';
 import 'i_game_state.dart';
 import 'states/action_result.dart';
 import 'states/match_action.dart';
+import 'states/match_phase.dart';
 
 /// The engine's face for the outer layers: send actions, read the match.
 ///
@@ -31,9 +32,8 @@ abstract interface class IGameEngine<
   /// Whether a redo would be accepted now.
   bool get canRedo;
 
-  /// The name of the phase the match is in: menu, playing, resolving,
-  /// paused, victory or game over.
-  String get phase;
+  /// The phase the match is in.
+  MatchPhase get phase;
 
   /// A copy of the current game state: changing it changes nothing.
   TState copyState();

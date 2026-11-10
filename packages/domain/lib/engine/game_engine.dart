@@ -15,6 +15,7 @@ import 'states/i_match_state.dart';
 import 'states/menu_state.dart';
 import 'states/action_result.dart';
 import 'states/match_action.dart';
+import 'states/match_phase.dart';
 import 'states/transition.dart';
 import 'turn_result.dart';
 
@@ -69,15 +70,16 @@ final class GameEngine<
   /// its counter and clock: the same objects the rules, the scoring policy
   /// and the initial state were made with, so a snapshot can rewind the
   /// generator and the scoring reads the moves the engine commits. The states
-  /// start, pause and resume [timer] with the match. With a [history] the
-  /// match supports undo and redo.
+  /// start, pause and resume [timer] with the match. [history] keeps the
+  /// moves for undo and redo; a variant without undo passes a `NoHistory`
+  /// (the Null Object), so the engine never checks for one.
   GameEngine(
     this._rules,
     TState initialState, {
     required SeededRandom random,
     required MoveCounter moveCounter,
     required IMatchTimer timer,
-    ICommandHistory? history,
+    required ICommandHistory history,
     IMatchState<TCell, TMove, TState>? initial,
   }) : _state = initialState.clone(),
        _random = random,
@@ -90,7 +92,7 @@ final class GameEngine<
   final SeededRandom _random;
   final MoveCounter _moveCounter;
   final IMatchTimer _timer;
-  final ICommandHistory? _history;
+  final ICommandHistory _history;
   TState _state;
   final List<IDomainEventListener> _listeners = [];
   IMatchState<TCell, TMove, TState> _matchState;
@@ -105,7 +107,7 @@ final class GameEngine<
   TState copyState() => _state.clone();
 
   @override
-  String get phase => _matchState.name;
+  MatchPhase get phase => _matchState.phase;
 
   /// The moves made so far, from the engine's move counter.
   @override
@@ -119,7 +121,7 @@ final class GameEngine<
   IGameRules<TCell, TMove, TState> get rules => _rules;
 
   @override
-  ICommandHistory? get history => _history;
+  ICommandHistory get history => _history;
 
   @override
   IMatchTimer get timer => _timer;
@@ -198,7 +200,7 @@ final class GameEngine<
       _notify(transition.events);
     } else {
       _matchState = next;
-      _notify([MatchStateChanged(next.name), ...transition.events]);
+      _notify([MatchStateChanged(next.phase), ...transition.events]);
     }
     if (!transition.handOver) return transition.result;
     final Transition<TCell, TMove, TState> handed;
@@ -210,7 +212,7 @@ final class GameEngine<
     } catch (_) {
       if (!identical(_matchState, before)) {
         _matchState = before;
-        _notify([MatchStateChanged(before.name)]);
+        _notify([MatchStateChanged(before.phase)]);
       }
       rethrow;
     }

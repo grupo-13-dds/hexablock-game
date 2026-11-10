@@ -4,6 +4,7 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/i_command_history.dart';
+import '../../engine/commands/no_history.dart';
 import '../../engine/decorators/bonus_multiplier_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
@@ -76,9 +77,10 @@ final class LinesFactory
     traySize: LinesRules.traySize,
   );
 
-  /// No history: Lines has no undo (LIN-10).
+  /// The Null Object history: Lines has no undo (LIN-10), so its moves run
+  /// and none is kept.
   @override
-  ICommandHistory? createHistory() => null;
+  ICommandHistory createHistory() => const NoHistory();
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

@@ -6,6 +6,7 @@ import '../i_match_context.dart';
 import 'action_result.dart';
 import 'i_match_state.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 import 'paused_state.dart';
 import 'resolving_state.dart';
 import 'transition.dart';
@@ -15,8 +16,9 @@ import 'transition.dart';
 /// State pattern: a concrete state. A valid play, and an undo or a redo the
 /// history can do, are handed over to [ResolvingState], which changes the
 /// board and picks the next phase. A play the rules refuse is refused here,
-/// with their reason, and changes nothing; so is an undo or a redo with no
-/// history or nothing to take back or put back. A pause stops the clock and
+/// with their reason, and changes nothing; so is an undo or a redo when the
+/// history has nothing to take back or put back (always, for a
+/// `NoHistory`). A pause stops the clock and
 /// moves to [PausedState].
 final class PlayingState<
   TCell extends IClonable<TCell>,
@@ -28,14 +30,13 @@ final class PlayingState<
   const PlayingState();
 
   @override
-  String get name => 'playing';
+  MatchPhase get phase => MatchPhase.playing;
 
   @override
   Transition<TCell, TMove, TState> handle(
     IMatchContext<TCell, TMove, TState> ctx,
     MatchAction<TMove> action,
   ) {
-    final history = ctx.history;
     switch (action) {
       case PlayMove(:final move):
         // Only a valid move is handed over: an invalid one is refused here,
@@ -54,24 +55,24 @@ final class PlayingState<
           next: PausedState<TCell, TMove, TState>(),
           events: const [MatchPaused()],
         );
-      case UndoMove() when history != null:
-        if (!history.canUndo) {
+      case UndoMove():
+        if (!ctx.history.canUndo) {
           return const Transition(
             events: [MoveRejected('there is nothing to undo')],
             result: ActionResult.rejected('there is nothing to undo'),
           );
         }
         return Transition.handOver(ResolvingState<TCell, TMove, TState>());
-      case RedoMove() when history != null:
-        if (!history.canRedo) {
+      case RedoMove():
+        if (!ctx.history.canRedo) {
           return const Transition(
             events: [MoveRejected('there is nothing to redo')],
             result: ActionResult.rejected('there is nothing to redo'),
           );
         }
         return Transition.handOver(ResolvingState<TCell, TMove, TState>());
-      case StartMatch() || ResumeMatch() || UndoMove() || RedoMove():
-        return Transition.refused(name, action);
+      case StartMatch() || ResumeMatch():
+        return Transition.refused(phase, action);
     }
   }
 
@@ -83,8 +84,8 @@ final class PlayingState<
     MatchAction<TMove> action,
   ) => switch (action) {
     PlayMove() || PauseMatch() => true,
-    UndoMove() => ctx.history?.canUndo ?? false,
-    RedoMove() => ctx.history?.canRedo ?? false,
+    UndoMove() => ctx.history.canUndo,
+    RedoMove() => ctx.history.canRedo,
     StartMatch() || ResumeMatch() => false,
   };
 }

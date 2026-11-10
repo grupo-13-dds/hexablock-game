@@ -113,7 +113,7 @@ final class FitFactory
 
   /// A new history for one play, with no limit (FIT-09).
   @override
-  ICommandHistory? createHistory() => CommandHistory();
+  ICommandHistory createHistory() => CommandHistory();
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();

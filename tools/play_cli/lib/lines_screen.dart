@@ -5,6 +5,7 @@ import 'package:domain/engine/move_counter.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -58,7 +59,7 @@ void playLines(
   while (true) {
     final state = engine.copyState();
     _draw(state, out);
-    if (engine.phase == 'game over') {
+    if (engine.phase == MatchPhase.gameOver) {
       out.writeln('Final score: ${state.score}');
       return;
     }

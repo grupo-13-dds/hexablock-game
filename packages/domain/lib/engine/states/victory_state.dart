@@ -3,6 +3,7 @@ import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'i_match_state.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 import 'transition.dart';
 
 /// The match was won. This is final: every action is refused, undo and
@@ -20,13 +21,13 @@ final class VictoryState<
   const VictoryState();
 
   @override
-  String get name => 'victory';
+  MatchPhase get phase => MatchPhase.victory;
 
   @override
   Transition<TCell, TMove, TState> handle(
     IMatchContext<TCell, TMove, TState> ctx,
     MatchAction<TMove> action,
-  ) => Transition.refused(name, action);
+  ) => Transition.refused(phase, action);
 
   @override
   bool allows(

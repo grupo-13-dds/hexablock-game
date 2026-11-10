@@ -29,8 +29,8 @@ abstract interface class IMatchContext<
   /// The rules of the variant being played.
   IGameRules<TCell, TMove, TState> get rules;
 
-  /// The undo history, or null when the variant has no undo.
-  ICommandHistory? get history;
+  /// The undo history; a variant without undo has a `NoHistory`.
+  ICommandHistory get history;
 
   /// The match clock; states start, pause and resume it with the phase.
   IMatchTimer get timer;

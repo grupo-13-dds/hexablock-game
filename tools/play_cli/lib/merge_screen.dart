@@ -5,6 +5,7 @@ import 'package:domain/engine/move_counter.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -76,12 +77,21 @@ void playMerge(
           minLabelWidth: 4,
         ),
       )
-      ..writeln('Score: ${state.score}  Match: ${engine.phase}');
-    if (engine.phase == 'victory') {
+      ..writeln(
+        'Score: ${state.score}  Match: ${switch (engine.phase) {
+          MatchPhase.menu => 'menu',
+          MatchPhase.playing => 'playing',
+          MatchPhase.resolving => 'resolving',
+          MatchPhase.paused => 'paused',
+          MatchPhase.victory => 'victory',
+          MatchPhase.gameOver => 'game over',
+        }}',
+      );
+    if (engine.phase == MatchPhase.victory) {
       out.writeln('You won! Final score: ${state.score}');
       return;
     }
-    if (engine.phase == 'game over') {
+    if (engine.phase == MatchPhase.gameOver) {
       out.writeln(
         'Game over: no slide changes the board. Final score: ${state.score}',
       );

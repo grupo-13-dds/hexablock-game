@@ -6,6 +6,7 @@ import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
@@ -81,7 +82,7 @@ void main() {
       _playAll(engine, solution);
 
       // Assert
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(engine.state.score, 3);
       expect(listener.events.whereType<MatchWon>().single.score, 3);
     });

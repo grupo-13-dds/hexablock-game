@@ -9,6 +9,7 @@ import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
@@ -269,7 +270,7 @@ void main() {
       expect(afterFifth.board[const HexCoord(1, 0)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 1)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 0)], MergeTile(2));
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.last, isA<MatchWon>());
     });
 
@@ -309,7 +310,7 @@ void main() {
       expect(numbersOn(engine.state.board), {const HexCoord(1, 0): 2});
       expect(engine.state.score, 0);
       expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_restore_the_exact_board_and_score_when_undoing_one_move', () {
@@ -429,7 +430,7 @@ void main() {
       // Assert: the 8 sits at the edge (1,0) and scores 8
       expect(engine.state.board[const HexCoord(1, 0)], MergeTile(8));
       expect(engine.state.score, 8);
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.whereType<MatchWon>().single.score, 8);
     });
 
@@ -457,7 +458,7 @@ void main() {
       expect(engine.state.board.cellCount, 7);
       expect(engine.state.board[const HexCoord(-1, 0)], MergeTile(2));
       expect(engine.state.board[HexCoord.origin], MergeTile(8));
-      expect(engine.phase, 'game over');
+      expect(engine.phase, MatchPhase.gameOver);
       expect(recorder.events.last, isA<MatchLost>());
     });
 
@@ -481,7 +482,7 @@ void main() {
       // Assert
       expect(result.accepted, isFalse);
       expect(engine.canUndo, isFalse);
-      expect(engine.phase, 'game over');
+      expect(engine.phase, MatchPhase.gameOver);
       expect(numbersOn(engine.state.board), lost);
     });
   });

@@ -6,6 +6,7 @@ import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_state.dart';
@@ -75,9 +76,9 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
 );
 
 /// A variant factory whose rules and start state a test chooses, so a
-/// screen can play a scripted position. A private copy of the domain
-/// tests' `FakeVariantFactory`, which this package cannot import. [rules]
-/// receive the engine's scoring, counter, timer and generator; without
+/// screen can play a scripted position. [rules] receive the engine's
+/// scoring, counter, timer and generator; [history] is the history it hands
+/// out (`NoHistory` by default); without
 /// [scoring] the factory hands itself over as a policy that must not be
 /// asked for points. The parts the engine never uses throw
 /// [UnsupportedError].
@@ -92,7 +93,7 @@ final class _FakeVariantFactory<
   _FakeVariantFactory({
     required this.rules,
     required this.state,
-    this.history,
+    this.history = const NoHistory(),
     this.scoring,
   });
 
@@ -104,7 +105,7 @@ final class _FakeVariantFactory<
   )
   rules;
   final TState Function(IRandomSource random) state;
-  final ICommandHistory? Function()? history;
+  final ICommandHistory history;
   final IScoringPolicy<TState> Function(IMoveCounted moves, ITimed time)?
   scoring;
 
@@ -124,7 +125,7 @@ final class _FakeVariantFactory<
   TState createInitialState(IRandomSource random) => state(random);
 
   @override
-  ICommandHistory? createHistory() => history?.call();
+  ICommandHistory createHistory() => history;
 
   @override
   int pointsFor(TState before, TState after, List<IDomainEvent> events) =>

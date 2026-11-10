@@ -1,3 +1,4 @@
+import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/i_command.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -6,6 +7,7 @@ import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/match_action.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/transition.dart';
 import 'package:domain/engine/turn_result.dart';
 
@@ -21,7 +23,7 @@ final class FakeMatchContext
   FakeMatchContext({
     FakeState? state,
     IGameRules<FakeCell, int, FakeState>? rules,
-    this.history,
+    this.history = const NoHistory(),
   }) : state = state ?? FakeState(),
        rules = rules ?? FakeRules();
 
@@ -32,7 +34,7 @@ final class FakeMatchContext
   final IGameRules<FakeCell, int, FakeState> rules;
 
   @override
-  final ICommandHistory? history;
+  final ICommandHistory history;
 
   @override
   final FakeMatchTimer timer = FakeMatchTimer();
@@ -104,14 +106,14 @@ final class FakeCommandHistory implements ICommandHistory {
   }
 }
 
-/// A phase the engine does not know. It records each action it receives
-/// and, when given a [next] phase, hands the action over to it; otherwise it
-/// accepts the action and stays. It allows nothing.
+/// A state the engine does not know, standing for [phase]. It records each
+/// action it receives and, when given a [next] state, hands the action over
+/// to it; otherwise it accepts the action and stays. It allows nothing.
 final class FakeHandOverState implements IMatchState<FakeCell, int, FakeState> {
-  FakeHandOverState(this.name, {this.next});
+  FakeHandOverState(this.phase, {this.next});
 
   @override
-  final String name;
+  final MatchPhase phase;
 
   final IMatchState<FakeCell, int, FakeState>? next;
   final List<MatchAction<int>> requests = [];

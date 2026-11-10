@@ -2,6 +2,7 @@ import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 import 'transition.dart';
 
 /// One phase of a match, deciding what every action means in it.
@@ -22,8 +23,8 @@ abstract interface class IMatchState<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 > {
-  /// The name of the phase.
-  String get name;
+  /// The phase this state stands for.
+  MatchPhase get phase;
 
   /// Decides what [action] does in this phase.
   Transition<TCell, TMove, TState> handle(

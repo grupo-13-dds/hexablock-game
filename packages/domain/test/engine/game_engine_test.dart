@@ -1,3 +1,5 @@
+import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
@@ -15,6 +17,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
@@ -23,10 +26,10 @@ import 'fake_game.dart';
 
 /// An engine for the fake game, assembled from its parts: [rules] make the
 /// rules from the engine's generator (plain [FakeRules] by default), [state]
-/// is the start state, [history] the history if any, and [clock] times the
-/// match.
+/// is the start state, [history] the history ([NoHistory] by default), and
+/// [clock] times the match.
 GameEngine<FakeCell, int, FakeState> _engine({
-  CommandHistory? history,
+  ICommandHistory history = const NoHistory(),
   FakeState? state,
   FakeClock? clock,
   IGameRules<FakeCell, int, FakeState> Function(IRandomSource random)? rules,
@@ -127,7 +130,7 @@ void main() {
 
       // Assert
       expect([for (final r in results) r.accepted], [true, true]);
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(engine.moves, 2);
       expect(engine.copyState().score, 10);
       expect(engine.copyState().board[HexCoord.origin], isA<FakeCell>());
@@ -138,7 +141,7 @@ void main() {
       final engine = _engine();
 
       // Assert
-      expect(engine.phase, 'menu');
+      expect(engine.phase, MatchPhase.menu);
     });
 
     test('should_move_to_playing_and_announce_when_started', () {
@@ -151,7 +154,7 @@ void main() {
       engine.dispatch(const StartMatch());
 
       // Assert
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
       expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
     });
 
@@ -181,7 +184,7 @@ void main() {
 
       // Assert
       expect(listener.names, ['MoveRejected']);
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_move_to_victory_and_announce_when_outcome_is_won', () {
@@ -196,7 +199,7 @@ void main() {
 
       // Assert
       expect(played, isTrue);
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(listener.names, [
         'MatchStateChanged',
         'MatchStateChanged',
@@ -217,7 +220,7 @@ void main() {
       engine.dispatch(PlayMove(-1));
 
       // Assert
-      expect(engine.phase, 'game over');
+      expect(engine.phase, MatchPhase.gameOver);
       expect(listener.names, [
         'MatchStateChanged',
         'MatchStateChanged',
@@ -239,8 +242,8 @@ void main() {
       engine.dispatch(const ResumeMatch());
 
       // Assert
-      expect(pausedName, 'paused');
-      expect(engine.phase, 'playing');
+      expect(pausedName, MatchPhase.paused);
+      expect(engine.phase, MatchPhase.playing);
       expect(listener.names, [
         'MatchStateChanged',
         'MatchPaused',
@@ -268,7 +271,7 @@ void main() {
         // Arrange
         final engine = _engine()..dispatch(const StartMatch());
         final listener = FakeRecordingListener();
-        final seenStates = <String>[];
+        final seenStates = <MatchPhase>[];
         bool? nestedResult;
         var replayed = false;
         listener.onEachEvent = (event) {
@@ -284,11 +287,11 @@ void main() {
         final played = engine.dispatch(PlayMove(1)).accepted;
 
         // Assert
-        expect(seenStates, ['playing']);
+        expect(seenStates, [MatchPhase.playing]);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
-        expect(engine.phase, 'playing');
+        expect(engine.phase, MatchPhase.playing);
         expect(listener.names, [
           'MatchStateChanged',
           'MatchStateChanged',
@@ -399,7 +402,7 @@ void main() {
           'StateRestored',
           'MatchLost',
         ]);
-        expect(engine.phase, 'game over');
+        expect(engine.phase, MatchPhase.gameOver);
         expect(history.canRedo, isFalse);
         expect(engine.state.counter, 3);
       },
@@ -430,7 +433,7 @@ void main() {
         'MatchStateChanged',
         'MoveRejected',
       ]);
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
@@ -445,7 +448,7 @@ void main() {
       // Act / Assert
       expect(() => engine.dispatch(PlayMove(1)).accepted, throwsStateError);
       expect(engine.state.counter, 10);
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
       expect(history.canUndo, isTrue);
     });
 
@@ -532,7 +535,7 @@ void main() {
         listener.events.whereType<MoveRejected>().single.reason,
         'zero is not a move',
       );
-      expect(engine.phase, 'playing');
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_return_a_copy_when_the_state_is_copied', () {
@@ -637,7 +640,8 @@ void main() {
 
       // Assert: a move was played, but there is no history to undo it
       expect(engine.canUndo, isFalse);
-      expect(result.reason, 'playing: UndoMove not allowed');
+      expect(result.accepted, isFalse);
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_restore_exact_state_and_publish_when_undone', () {
@@ -747,8 +751,8 @@ void main() {
       final result = engine.dispatch(const UndoMove());
 
       // Assert
-      expect(result.reason, 'game over: UndoMove not allowed');
-      expect(engine.phase, 'game over');
+      expect(result.accepted, isFalse);
+      expect(engine.phase, MatchPhase.gameOver);
       expect(engine.state.counter, -5);
       expect(engine.canUndo, isFalse);
     });
@@ -765,8 +769,8 @@ void main() {
       final result = engine.dispatch(const UndoMove());
 
       // Assert
-      expect(result.reason, 'victory: UndoMove not allowed');
-      expect(engine.phase, 'victory');
+      expect(result.accepted, isFalse);
+      expect(engine.phase, MatchPhase.victory);
       expect(engine.state.counter, 10);
       expect(engine.canUndo, isFalse);
     });
@@ -917,7 +921,7 @@ void main() {
 
         // Assert
         expect(engine.state.score, 6);
-        expect(engine.phase, 'victory');
+        expect(engine.phase, MatchPhase.victory);
       },
     );
 
@@ -1189,7 +1193,7 @@ void main() {
         'MatchWon',
       ]);
       expect(recorder.names, failing.names);
-      expect(engine.phase, 'victory');
+      expect(engine.phase, MatchPhase.victory);
     });
   });
 }

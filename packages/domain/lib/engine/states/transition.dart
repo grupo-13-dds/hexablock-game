@@ -5,6 +5,7 @@ import '../i_game_state.dart';
 import 'action_result.dart';
 import 'i_match_state.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 
 /// What a match state decided about one action: the phase to move to, the
 /// events to announce and the result to give back.
@@ -32,12 +33,14 @@ final class Transition<
       result = const ActionResult.accepted(),
       handOver = true;
 
-  /// Refuses [action] in the phase named [state]: no next phase, a
-  /// `MoveRejected` event and the rejected result, both with the reason
-  /// `'<state>: <action> not allowed'`.
-  factory Transition.refused(String state, MatchAction<Object?> action) {
+  /// Refuses [action] in [phase]: no next phase, a `MoveRejected` event and
+  /// the rejected result, both with the technical reason
+  /// `'<phase>: <action> not allowed'` (for example
+  /// `'gameOver: UndoMove not allowed'`). It is not display text: the
+  /// presentation layer maps a [MatchPhase] to the words a player reads.
+  factory Transition.refused(MatchPhase phase, MatchAction<Object?> action) {
     final reason =
-        '$state: ${switch (action) {
+        '${phase.name}: ${switch (action) {
           StartMatch() => 'StartMatch',
           PauseMatch() => 'PauseMatch',
           ResumeMatch() => 'ResumeMatch',

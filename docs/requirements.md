@@ -93,7 +93,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedScoring` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
-| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines and Sort: no history, Lines' refusal tested; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
+| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines: `NoHistory`, the Null Object, whose refusal is tested; Sort: not built; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |

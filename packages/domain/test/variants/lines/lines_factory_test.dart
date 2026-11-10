@@ -1,4 +1,5 @@
 import 'package:domain/contracts/i_random_source.dart';
+import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -9,6 +10,7 @@ import 'package:domain/board/hex_board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -70,6 +72,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
     random: random,
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
+    history: const LinesFactory().createHistory(),
   )..subscribe(recorder);
   engine.dispatch(const StartMatch());
   return engine;
@@ -88,7 +91,7 @@ void main() {
       expect(id.value, 'lines');
     });
 
-    test('should_offer_no_history_when_asked_to_create_one', () {
+    test('should_offer_the_null_object_history_when_asked_to_create_one', () {
       // Rule: LIN-10.
       // Arrange
       final factory = LinesFactory();
@@ -97,7 +100,8 @@ void main() {
       final history = factory.createHistory();
 
       // Assert
-      expect(history, isNull);
+      expect(history, isA<NoHistory>());
+      expect(history.canUndo, isFalse);
     });
 
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
@@ -227,7 +231,7 @@ void main() {
 
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
-      expect(engine.phase, 'game over');
+      expect(engine.phase, MatchPhase.gameOver);
       expect(recorder.events.whereType<MatchLost>().single.score, 2);
       expect(afterwards, isFalse);
       expect(engine.state.score, 2);

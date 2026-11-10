@@ -58,8 +58,10 @@ abstract interface class IGameVariantFactory<
   /// with no randomness draws nothing.
   TState createInitialState(IRandomSource random);
 
-  /// A new history for undo and redo, or null when the variant has no undo.
-  ICommandHistory? createHistory();
+  /// A new history for undo and redo, never null: a variant without undo
+  /// returns a `NoHistory`, the Null Object, so whoever assembles a match
+  /// passes it on without checking which variant it is.
+  ICommandHistory createHistory();
 
   /// The progress model of this variant.
   IProgressModel createProgressModel();

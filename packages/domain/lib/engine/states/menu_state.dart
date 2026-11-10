@@ -4,6 +4,7 @@ import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'i_match_state.dart';
 import 'match_action.dart';
+import 'match_phase.dart';
 import 'playing_state.dart';
 import 'transition.dart';
 
@@ -21,7 +22,7 @@ final class MenuState<
   const MenuState();
 
   @override
-  String get name => 'menu';
+  MatchPhase get phase => MatchPhase.menu;
 
   @override
   Transition<TCell, TMove, TState> handle(
@@ -40,7 +41,7 @@ final class MenuState<
           PlayMove() ||
           UndoMove() ||
           RedoMove():
-        return Transition.refused(name, action);
+        return Transition.refused(phase, action);
     }
   }
 
