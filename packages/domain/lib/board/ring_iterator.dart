@@ -21,20 +21,17 @@ final class RingIterator<TCell extends IClonable<TCell>>
   ) : _items = _collect(outline, _cloneAll(cells), center, distance);
 
   final List<(HexCoord, TCell?)> _items;
-  int _index = -1;
+  int _index = 0;
 
   @override
-  (HexCoord, TCell?) get current {
-    if (_index < 0 || _index >= _items.length) {
-      throw StateError('The iterator is not on a cell.');
+  bool hasNext() => _index < _items.length;
+
+  @override
+  (HexCoord, TCell?) next() {
+    if (!hasNext()) {
+      throw StateError('The iterator has no cell left.');
     }
-    return _items[_index];
-  }
-
-  @override
-  bool moveNext() {
-    if (_index < _items.length) _index++;
-    return _index < _items.length;
+    return _items[_index++];
   }
 
   static Map<HexCoord, TCell> _cloneAll<TCell extends IClonable<TCell>>(

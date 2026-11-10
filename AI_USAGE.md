@@ -844,6 +844,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
 *Note (2026-11-10):* the member's two Merge decisions followed in the next commit: "Compute the change check inline during the slide: keep a single `changed` flag, set when a merge happens or a tile is written to an index different from the one it was read from", and "MergeRules.standard({int target = 2048})". The slide keeps no `(int, TTile)` records, tiles are still never compared with `==` (the fake-tile tests for MRG-03, MRG-08 and MRG-09 pass), and the factory relies on the default. 379 domain tests and 13 CLI tests pass.
 
+### 63. A hand-written GoF iterator (2026-11-10, César Sánchez)
+
+- **Task:** The iterator part of section I (entry 50), as the member redecided it.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a section-I writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** "No language shortcuts, this breaks it" (about Iterables over dart:core's `Iterator`), then "Own GoF interface" with `hasNext()` / `next()`: "1. Option, only if needed, more can be added".
+- **Result:**
+  - `IHexIterator<T>` declares only `bool hasNext()` and `T next()`; it no longer implements dart:core's `Iterator`. `AxisLineIterator` and `RingIterator` implement it, `next()` throws `StateError` past the end, and `LinesRules` and `MergeRules` loop with `while`.
+  - Five new iterator tests (PAT-14). The last review's advisories on two tests were applied.
+  - 383 domain tests and 13 CLI tests pass.
+- **Team changes:** The member rejected the spec's Iterables and dart:core's iterator protocol as language shortcuts (correction #37) and chose the methods. A first version with Iterables was stopped and reverted before any commit.
+- **Lessons or limitations:** (draft) Without `for-in`, every walk is a `while` loop over `hasNext()` and `next()`.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -906,6 +918,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 62 | Proposed narrowing `createHistory()` to a non-null return in Fit's and Merge's overrides (a language feature) and keeping the nullable method on every factory, so Lines kept a method it can't honour | The member ("remove createHistory() from IGameVariantFactory, so no factory implements a method it can't honour (ISP)"; then "Undo goes through the Abstract Factory with the Null Object pattern") | Every factory returns a history; Lines returns the Null Object `NoHistory`; the engine's history is required |
 | 62 | Recommended named record fields `({int from, TTile tile})` for Merge's change check, another language construct for a design question | The member ("no record and no extra class. Compute the change check inline during the slide"; "No language shortcuts, ONLY SOLID design") | One `changed` flag computed during the slide; the rule became hard rule 7 in `AGENTS.md` |
 | 62 | Recommended keeping `MergeRules.standard(MergeTile? target)` with a doc line, a whole object passed to read one field and a nullable parameter standing in for a default | The member ("a parameter should ask only for what the method uses") | `MergeRules.standard({int target = 2048})`; the rule became hard rule 8 |
+| 63 | Briefed a writer to build the spec's `Iterable` wrappers over dart:core's `Iterator` the same day the member had made "No language shortcuts" a hard rule, without checking the brief against it | The member ("No language shortcuts, this breaks it") | The unit was stopped and reverted before any commit; the iterator is now a hand-written GoF interface |
 
 ### Engine redesign (entry 50)
 
@@ -954,6 +967,7 @@ Each result was found by one of these:
 | 34 | Approved the engine building itself from the factory (Q10): `GameEngine(factory, seed, clock)` created its generator, timer and counter and asked the factory for the rest, which mixed creation with orchestration | Member | Constructor injection: the engine receives ready-made parts, and the match is assembled outside it (the CLI screens now, `StartGameUseCase` later) |
 | 35 | For optional undo: a capability interface checked with `is`, then a separate `MatchSetup` class, then factories that construct the engine, then a Builder with the factory as Director. Each added a mechanism or coupling (a type check, a second place deciding what the factory should decide, games depending on the concrete engine, a builder that loses compile-time safety) | Member ("need to use Abstract Factory"; "the factory must still create rules, piece source, scoring and board"; "I still feel like it is a bad option") | Decided by the team: Null Object. Every factory produces a history; Lines produces `NoHistory`, which runs moves and records nothing. No type checks, and the engine's history is required |
 | 36 | Dismissing Null Object as a "partial implementation", then recommending it without checking it against the team's earlier objection to an empty history. `NoHistory` honours its whole contract (an always-empty history), so it is not partial; but it is the empty history the team had questioned, which should have been stated up front | Member ("does it fix everything I told you?") | Trade-offs stated openly; the team chose Null Object and documents them in the README |
+| 37 | Iterators that implement dart:core's `Iterator<T>`, wrapped in small `Iterable` classes so `for-in` works: the language's iteration protocol standing in for the GoF Iterator | Member ("No language shortcuts, this breaks it") | `IHexIterator<T>` is its own interface with `hasNext()` and `next()`, implemented by hand; callers loop with `while` |
 | D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |

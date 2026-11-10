@@ -518,10 +518,10 @@ void main() {
       ]);
     });
 
-    test('should_follow_the_phase_a_state_hands_over_to_when_it_is_custom', () {
+    test('should_end_in_the_receiving_state_when_a_fake_state_hands_over', () {
       // Rule: PAT-12.
-      // Arrange: phases the engine has never heard of; the first hands the
-      // action over to the second, which accepts it.
+      // Arrange: two fake states on the menu and playing phases; the first
+      // hands the action over to the second, which accepts it.
       final second = FakeHandOverState(MatchPhase.playing);
       final first = FakeHandOverState(MatchPhase.menu, next: second);
       final (engine, listener) = _engineIn(first);

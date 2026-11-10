@@ -84,8 +84,8 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     var lineCount = 0;
     final cleared = <HexCoord>{};
     final lines = state.board.axisLines();
-    while (lines.moveNext()) {
-      final line = lines.current;
+    while (lines.hasNext()) {
+      final line = lines.next();
       if (line.every((entry) => entry.$2 != null)) {
         lineCount++;
         cleared.addAll(line.map((entry) => entry.$1));

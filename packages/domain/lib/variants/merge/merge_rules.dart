@@ -137,8 +137,9 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     final produced = <(HexCoord, TTile)>[];
     var changed = false;
     final lines = state.board.axisLines([axis]);
-    while (lines.moveNext()) {
-      final line = towardEnd ? lines.current.reversed.toList() : lines.current;
+    while (lines.hasNext()) {
+      final walked = lines.next();
+      final line = towardEnd ? walked.reversed.toList() : walked;
       // The tiles packed toward the leading edge, in order. The line changed
       // when a merge happens or when a tile is written to an index other
       // than the one it was read from; tiles are never compared with ==.

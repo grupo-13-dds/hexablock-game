@@ -638,10 +638,12 @@ void main() {
       // Act
       final result = engine.dispatch(const UndoMove());
 
-      // Assert: a move was played, but there is no history to undo it
+      // Assert: a move was played, but the default NoHistory keeps nothing,
+      // so the undo is refused as "nothing to undo" and the move stays
       expect(engine.canUndo, isFalse);
       expect(result.accepted, isFalse);
       expect(engine.phase, MatchPhase.playing);
+      expect(engine.state.counter, 1);
     });
 
     test('should_restore_exact_state_and_publish_when_undone', () {

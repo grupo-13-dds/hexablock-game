@@ -25,20 +25,17 @@ final class AxisLineIterator<TCell extends IClonable<TCell>>
   ]) : _lines = _collect(outline, _cloneAll(cells), axes);
 
   final List<List<(HexCoord, TCell?)>> _lines;
-  int _index = -1;
+  int _index = 0;
 
   @override
-  List<(HexCoord, TCell?)> get current {
-    if (_index < 0 || _index >= _lines.length) {
-      throw StateError('The iterator is not on a line.');
+  bool hasNext() => _index < _lines.length;
+
+  @override
+  List<(HexCoord, TCell?)> next() {
+    if (!hasNext()) {
+      throw StateError('The iterator has no line left.');
     }
-    return _lines[_index];
-  }
-
-  @override
-  bool moveNext() {
-    if (_index < _lines.length) _index++;
-    return _index < _lines.length;
+    return _lines[_index++];
   }
 
   static Map<HexCoord, TCell> _cloneAll<TCell extends IClonable<TCell>>(

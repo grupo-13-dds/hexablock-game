@@ -1,6 +1,18 @@
 /// An iterator over the cells of a board, created by the board itself.
 ///
-/// Iterator pattern: the iterator. It extends Dart core [Iterator], so it works
-/// with `while (it.moveNext())`. It walks a copy of the board cells and its
-/// outline, never the board, so changing the board while iterating is safe.
-abstract interface class IHexIterator<T> implements Iterator<T> {}
+/// Iterator pattern: the iterator, the GoF one written by hand. It uses no
+/// language iterator protocol (no `dart:core` `Iterator` or `Iterable`, no
+/// `for-in`, no generators); callers walk it with
+/// `while (it.hasNext()) { final x = it.next(); }`. It walks a copy of the
+/// board cells and its outline, never the board, so changing the board while
+/// iterating is safe.
+abstract interface class IHexIterator<T> {
+  /// Whether [next] has an element left to return.
+  bool hasNext();
+
+  /// Returns the next element and advances past it.
+  ///
+  /// Throws [StateError] when nothing is left, that is when [hasNext] is
+  /// false.
+  T next();
+}
