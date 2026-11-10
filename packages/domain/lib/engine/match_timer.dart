@@ -14,12 +14,6 @@ final class MatchTimer implements IMatchTimer {
   Duration? _runningSince;
 
   @override
-  void start() {
-    _accumulated = Duration.zero;
-    _runningSince = _clock.now();
-  }
-
-  @override
   void pause() {
     final since = _runningSince;
     if (since == null) return;

@@ -42,7 +42,6 @@ interface ITimed {
   +elapsed Duration
 }
 interface IMatchTimer {
-  +start() void
   +pause() void
   +resume() void
 }

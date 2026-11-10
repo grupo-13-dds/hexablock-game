@@ -6,9 +6,6 @@ import '../capabilities/i_timed.dart';
 /// Interface Segregation: the match context exposes these controls; everyone else reads only the [ITimed] it extends. Undo and redo
 /// never rewind it (FIT-11).
 abstract interface class IMatchTimer implements ITimed {
-  /// Starts counting from zero.
-  void start();
-
   /// Stops counting; the time so far is kept. No effect when the clock is
   /// already stopped.
   void pause();

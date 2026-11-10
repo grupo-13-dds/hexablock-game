@@ -156,7 +156,6 @@ package engine {
     +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
   }
   interface IMatchTimer {
-    +start() void
     +pause() void
     +resume() void
   }

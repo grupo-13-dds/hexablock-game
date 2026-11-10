@@ -75,12 +75,16 @@ final class ResolvingState<
     }
   }
 
-  /// Takes the last move back through the history; [PlayingState] calls it
-  /// only when the history can.
+  /// Takes the last move back through the history. If the history has
+  /// nothing to take back, the match goes back to playing and refuses it,
+  /// with no `StateRestored`.
   ActionResult resolveUndo(IMatchContext<TCell, TMove, TState> ctx) {
     ctx.transitionTo(this);
     try {
-      ctx.history.undo();
+      if (!ctx.history.undo()) {
+        ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+        return ctx.reject('there is nothing to undo');
+      }
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: true),
       ]);
@@ -90,12 +94,16 @@ final class ResolvingState<
     }
   }
 
-  /// Puts the last taken-back move back through the history; [PlayingState]
-  /// calls it only when the history can.
+  /// Puts the last taken-back move back through the history. If the history
+  /// has nothing to put back, the match goes back to playing and refuses it,
+  /// with no `StateRestored`.
   ActionResult resolveRedo(IMatchContext<TCell, TMove, TState> ctx) {
     ctx.transitionTo(this);
     try {
-      ctx.history.redo();
+      if (!ctx.history.redo()) {
+        ctx.transitionTo(PlayingState<TCell, TMove, TState>());
+        return ctx.reject('there is nothing to redo');
+      }
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: false),
       ]);

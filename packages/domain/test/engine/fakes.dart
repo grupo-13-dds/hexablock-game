@@ -93,9 +93,6 @@ final class FakeMatchTimer implements IMatchTimer {
   Duration get elapsed => Duration.zero;
 
   @override
-  void start() => calls.add('start');
-
-  @override
   void pause() => calls.add('pause');
 
   @override

@@ -341,6 +341,86 @@ void main() {
       expect(ctx.events.last, isA<MatchWon>());
     });
 
+    test(
+      'should_go_back_to_playing_and_refuse_when_there_is_nothing_to_undo',
+      () {
+        // Rule: APP-08, PAT-12.
+        // Arrange: a history whose undo() answers false.
+        final ctx = FakeMatchContext(history: FakeCommandHistory());
+
+        // Act
+        final result = const ResolvingState<FakeCell, int, FakeState>()
+            .resolveUndo(ctx);
+
+        // Assert
+        expect(result.accepted, isFalse);
+        expect(result.reason, 'there is nothing to undo');
+        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
+        expect(ctx.events.whereType<StateRestored>(), isEmpty);
+      },
+    );
+
+    test(
+      'should_go_back_to_playing_and_refuse_when_there_is_nothing_to_redo',
+      () {
+        // Rule: APP-08, PAT-12.
+        // Arrange: a history whose redo() answers false.
+        final ctx = FakeMatchContext(history: FakeCommandHistory());
+
+        // Act
+        final result = const ResolvingState<FakeCell, int, FakeState>()
+            .resolveRedo(ctx);
+
+        // Assert
+        expect(result.accepted, isFalse);
+        expect(result.reason, 'there is nothing to redo');
+        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
+        expect(ctx.events.whereType<StateRestored>(), isEmpty);
+      },
+    );
+
+    test(
+      'should_go_back_to_playing_and_rethrow_when_the_rules_throw_on_undo',
+      () {
+        // Rule: PAT-12.
+        // Arrange: the history can undo; the rules' evaluate throws.
+        final ctx = FakeMatchContext(
+          rules: const _FakeThrowingRules(),
+          history: FakeCommandHistory(canUndo: true),
+        );
+
+        // Act
+        void undo() =>
+            const ResolvingState<FakeCell, int, FakeState>().resolveUndo(ctx);
+
+        // Assert
+        expect(undo, throwsStateError);
+        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
+        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
+      },
+    );
+
+    test(
+      'should_go_back_to_playing_and_rethrow_when_the_rules_throw_on_redo',
+      () {
+        // Rule: PAT-12.
+        // Arrange: the history can redo; the rules' evaluate throws.
+        final ctx = FakeMatchContext(
+          rules: const _FakeThrowingRules(),
+          history: FakeCommandHistory(canRedo: true),
+        );
+
+        // Act
+        void redo() =>
+            const ResolvingState<FakeCell, int, FakeState>().resolveRedo(ctx);
+
+        // Assert
+        expect(redo, throwsStateError);
+        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
+        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
+      },
+    );
+
     test('should_go_back_to_playing_and_rethrow_when_the_rules_throw', () {
       // Rule: PAT-12.
       // Arrange
@@ -553,6 +633,45 @@ void main() {
       expect(timer.calls, isNot(contains('pause')));
     });
 
+    test('should_count_on_from_the_paused_total_when_the_match_resumes', () {
+      // Rule: FIT-11, PAT-12.
+      // Arrange: 3 s playing, then paused until 10 s.
+      final clock = FakeClock();
+      final engine = _engineTimedBy(MatchTimer(clock))
+        ..dispatch(const StartMatch());
+      clock.time = const Duration(seconds: 3);
+      engine.dispatch(const PauseMatch());
+      clock.time = const Duration(seconds: 10);
+
+      // Act: resume, then 4 s more of playing.
+      engine.dispatch(const ResumeMatch());
+      clock.time = const Duration(seconds: 14);
+
+      // Assert: only the playing time, 3 + 4.
+      expect(engine.elapsed, const Duration(seconds: 7));
+    });
+
+    test(
+      'should_keep_the_clock_growing_when_a_move_goes_through_resolving',
+      () {
+        // Rule: FIT-11, PAT-12.
+        // Arrange
+        final clock = FakeClock();
+        final engine = _engineTimedBy(MatchTimer(clock))
+          ..dispatch(const StartMatch());
+        clock.time = const Duration(seconds: 5);
+
+        // Act: Playing -> Resolving -> Playing, then 3 s more.
+        engine.dispatch(const PlayMove(1));
+        final afterMove = engine.elapsed;
+        clock.time = const Duration(seconds: 8);
+
+        // Assert: no reset and no pause across the move.
+        expect(afterMove, const Duration(seconds: 5));
+        expect(engine.elapsed, const Duration(seconds: 8));
+      },
+    );
+
     test('should_stop_the_clock_when_the_match_is_paused', () {
       // Rule: FIT-11, PAT-12.
       // Arrange
@@ -649,7 +768,8 @@ void main() {
   });
 }
 
-/// Rules that fail on every move, to drive the engine through a crash.
+/// Rules that fail on every move and every evaluation, to drive the match
+/// through a crash.
 final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
   const _FakeThrowingRules();
 
@@ -661,5 +781,5 @@ final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
       throw StateError('the rules failed');
 
   @override
-  Outcome evaluate(FakeState state) => Outcome.playing;
+  Outcome evaluate(FakeState state) => throw StateError('the rules failed');
 }

@@ -16,10 +16,10 @@ void main() {
       expect(elapsed, Duration.zero);
     });
 
-    test('should_count_time_since_start_when_running', () {
+    test('should_count_time_since_the_first_resume_when_running', () {
       // Arrange
       final clock = FakeClock()..time = const Duration(seconds: 10);
-      final timer = MatchTimer(clock)..start();
+      final timer = MatchTimer(clock)..resume();
 
       // Act
       clock.time = const Duration(seconds: 14);
@@ -31,7 +31,7 @@ void main() {
     test('should_exclude_paused_time_when_resumed', () {
       // Arrange
       final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
+      final timer = MatchTimer(clock)..resume();
       clock.time = const Duration(seconds: 3);
       timer.pause();
       clock.time = const Duration(seconds: 100);
@@ -47,7 +47,7 @@ void main() {
     test('should_hold_the_value_when_paused', () {
       // Arrange
       final clock = FakeClock();
-      final timer = MatchTimer(clock)..start();
+      final timer = MatchTimer(clock)..resume();
       clock.time = const Duration(seconds: 3);
       timer.pause();
 
