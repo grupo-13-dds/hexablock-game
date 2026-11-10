@@ -1,11 +1,9 @@
-import '../capabilities/i_move_counted.dart';
 import '../contracts/i_clonable.dart';
 import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
 import 'game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
-import 'i_match_timer.dart';
 import 'states/action_result.dart';
 import 'states/i_match_state.dart';
 import 'turn_result.dart';
@@ -35,12 +33,6 @@ abstract interface class IMatchContext<
   /// The undo history; a variant without undo has a `NoHistory`.
   ICommandHistory get history;
 
-  /// The match clock; states start, pause and resume it with the phase.
-  IMatchTimer get timer;
-
-  /// The moves made so far, read-only: only [commit] adds one.
-  IMoveCounted get moveCounter;
-
   /// Saves the game state and the random generator as they are now.
   StateMemento<TState> capture();
 
@@ -51,7 +43,9 @@ abstract interface class IMatchContext<
   void restore(StateMemento<TState> memento);
 
   /// Makes the accepted turn [result] part of the match: its state becomes
-  /// the game state and the move counter adds 1.
+  /// the game state and the move counter adds 1. It is the only way a move
+  /// is counted; the match's clock and counter are the engine's own and are
+  /// not reachable from here.
   void commit(TurnResult<TState> result);
 
   /// Makes [next] the current state, announces `MatchStateChanged` for its

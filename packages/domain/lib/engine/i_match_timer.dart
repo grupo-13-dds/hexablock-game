@@ -3,8 +3,9 @@ import '../capabilities/i_timed.dart';
 /// The match clock: the engine resumes it on entering a state where it runs
 /// and pauses it on entering any other (`IMatchState.clockRuns`).
 ///
-/// Interface Segregation: the match context exposes these controls; everyone else reads only the [ITimed] it extends. Undo and redo
-/// never rewind it (FIT-11).
+/// Interface Segregation: only the engine holds these controls; everyone
+/// else (scoring, the outer layers) reads only the [ITimed] it extends. Undo
+/// and redo never rewind it (FIT-11).
 abstract interface class IMatchTimer implements ITimed {
   /// Stops counting; the time so far is kept. No effect when the clock is
   /// already stopped.

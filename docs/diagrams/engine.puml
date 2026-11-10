@@ -14,8 +14,6 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
   +state TState
   +rules IGameRules<TCell, TMove, TState>
   +history ICommandHistory
-  +timer IMatchTimer
-  +moveCounter IMoveCounted
   +capture() StateMemento<TState>
   +restore(StateMemento<TState> memento) void
   +commit(TurnResult<TState> result) void

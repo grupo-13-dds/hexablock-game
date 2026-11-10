@@ -1,4 +1,3 @@
-import '../capabilities/i_move_counted.dart';
 import '../contracts/i_clonable.dart';
 import '../shared/seeded_random.dart';
 import 'commands/i_command_history.dart';
@@ -65,8 +64,10 @@ final class GameEngine<
   /// [random] is the match's only generator, and [moveCounter] and [timer]
   /// its counter and clock: the same objects the rules, the scoring policy
   /// and the initial state were made with, so a snapshot can rewind the
-  /// generator and the scoring reads the moves the engine commits. The states
-  /// start, pause and resume [timer] with the match. [history] keeps the
+  /// generator and the scoring reads the moves the engine commits. Only the
+  /// engine controls them: [commit] adds each accepted move, and
+  /// [transitionTo] resumes or pauses [timer] as the entered state's
+  /// `clockRuns` says. [history] keeps the
   /// moves for undo and redo; a variant without undo passes a `NoHistory`
   /// (the Null Object), so the engine never checks for one.
   GameEngine(
@@ -118,12 +119,6 @@ final class GameEngine<
 
   @override
   ICommandHistory get history => _history;
-
-  @override
-  IMatchTimer get timer => _timer;
-
-  @override
-  IMoveCounted get moveCounter => _moveCounter;
 
   /// Saves a clone of the game state and a copy of the generator.
   @override

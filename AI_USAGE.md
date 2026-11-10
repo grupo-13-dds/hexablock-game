@@ -937,6 +937,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member supplied the style and chose each fix after Claude Code showed the rendered diagrams.
 - **Lessons or limitations:** (draft) The layer colours by stereotype apply to no class yet: no diagram tags its classes with `<<application>>` and the others.
 
+### 70. The match context no longer exposes the clock or the counter (2026-11-10, César Sánchez)
+
+- **Task:** Decide who is responsible for the match's time and move count, and remove what no one used.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is IMatchTimer unused now? what was it for? is the an abstraction for the move counter?", "Who shouuld be responsible for each?", then "Approved".
+- **Result:**
+  - `IMatchContext.timer` and `IMatchContext.moveCounter` are removed: since `clockRuns`, no state or command read them. A state or command now reaches time and moves only through `transitionTo` and `commit`.
+  - `IMatchTimer` stays as the engine's view of the clock's controls; `MoveCounter` keeps no control interface, since only the engine calls `increment()`, inside `commit`.
+  - The engine and class diagrams drop the two members. 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member approved the split of responsibilities Claude Code proposed.
+- **Lessons or limitations:** (draft) None yet.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
