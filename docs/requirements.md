@@ -14,14 +14,14 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
 | GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
-| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` written against the domain code; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
+| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` aligned with the domain code on 2026-11-10, with an acceptance checklist that a fifth variant changes no engine file; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
 | GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | Designed (board size is a builder parameter; scoring and piece sources are swappable Strategies) |
 
 ## SOLID (§3.2)
 
 | ID | Requirement | Status |
 |---|---|---|
-| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples; DIP for use cases and ports pending until the application layer exists) |
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP; DIP for use cases and ports pending until the application layer exists) |
 
 ## Design patterns (§3.3)
 
@@ -40,8 +40,8 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
 | PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (each state's `handle` returns a `Transition` that only the engine applies; undo and redo are handed over to Resolving like a move; Victory and GameOver are final; a parametrised test covers the state × action table) |
 | PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests) |
-| PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (domain code and tests) |
-| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the 11 patterns in the code are documented with snippets; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
+| PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (a hand-written `IHexIterator` with `hasNext` and `next`, no language iteration protocol; domain code and tests) |
+| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the patterns in the code, Null Object included, are documented with snippets, the alternatives rejected and the trade-off accepted; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
 
 ## Clean Architecture (§3.4)
 

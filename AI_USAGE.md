@@ -856,6 +856,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the spec's Iterables and dart:core's iterator protocol as language shortcuts (correction #37) and chose the methods. A first version with Iterables was stopped and reverted before any commit.
 - **Lessons or limitations:** (draft) Without `for-in`, every walk is a `while` loop over `hasNext()` and `next()`.
 
+### 64. The patterns' alternatives and trade-offs, and the fifth-variant check (2026-11-10, César Sánchez)
+
+- **Task:** The documentation part of section I (entry 50): for every pattern the refactor added, changed or kept, why it is used, the alternatives rejected and the trade-off accepted; the SOLID sections; `docs/EXTENSIBILITY.md`; a check that a fifth variant changes no engine file.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a section-I writer subagent (`claude-opus-5-5`); Claude Code checked the result before committing.
+- **Prompt:** Section I of the spec: "For every pattern added, changed or kept by this refactor, write: Why it is used here. Alternatives considered and why they lost. [...] The trade-off accepted." The writer was told to describe the design as the member later decided it (Log L8 to L29), not the original spec.
+- **Result:**
+  - The README's Abstract Factory, Decorator, Observer, Command and Memento, State and Iterator sections now give the rejected alternatives and the trade-off; the SOLID sections add the separate `IMoveCounted` and `ITimed`, protection by interface, the predicate instead of `==`, and the concrete engine's public `IMatchContext` members (only the composition root should hold `GameEngine`).
+  - Stale claims fixed: the `TCommand` bound (gone with `CommandHistory`'s type parameter), the old DIP snippet, the rules decorator in `IGameRules`' doc comment, and EXTENSIBILITY's steps on the generator, the scoring and `NoHistory`.
+  - `docs/EXTENSIBILITY.md` gains an acceptance checklist: a fifth variant adds files only under `variants/<name>/` and its tests, and `packages/domain/lib/engine/**` stays untouched. No fifth variant was built to prove it.
+- **Team changes:** none beyond the decisions already logged in entries 60 to 63.
+- **Lessons or limitations:** (draft) The fifth-variant check is a checklist backed by a `git diff`, not a test; it has not been tried on a throwaway variant (GEN-07 stays partial).
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
