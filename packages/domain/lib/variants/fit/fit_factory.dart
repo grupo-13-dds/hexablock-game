@@ -4,7 +4,6 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/commands/move_command.dart';
 import '../../engine/decorators/timed_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/fixed_piece_source.dart';
@@ -15,7 +14,6 @@ import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/level_stars_progress.dart';
 import '../../shared/piece.dart';
-import '../../shared/seeded_random.dart';
 import 'fit_level.dart';
 import 'fit_placement.dart';
 import 'fit_rules.dart';
@@ -86,13 +84,13 @@ final class FitFactory
     IRandomSource random,
   ) => FitRules(scoring, random);
 
-  /// The figure, empty, with the first pieces offered. Fit has no randomness,
-  /// so [seed] changes nothing: the fixed source ignores the generator.
+  /// The figure, empty, with the first pieces offered. Fit has no randomness:
+  /// the fixed source draws nothing from [random].
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
   @override
-  FitState createInitialState(int seed) {
+  FitState createInitialState(IRandomSource random) {
     final board = createBoardBuilder().build();
     var area = 0;
     for (final piece in level.pieces) {
@@ -108,9 +106,7 @@ final class FitFactory
       board: board,
       pieces: _pieceSource(),
       traySize: FitRules.traySize,
-      // Fit draws nothing, so any generator deals the same pieces. Section E
-      // replaces this with the engine's generator, passed as a parameter.
-      random: SeededRandom(seed),
+      random: random,
     );
   }
 
@@ -118,10 +114,10 @@ final class FitFactory
   ///
   /// Until the engine owns the move counter, the caller must pass this same
   /// history to [createScoringPolicy] as its `IMoveCounted`, so the stars
-  /// count the moves the engine records (FIT-10).
+  /// count the moves the engine records (FIT-10); that is why the return
+  /// type is the concrete history for now.
   @override
-  CommandHistory<MoveCommand<PieceId, FitPlacement, FitState>>?
-  createHistory() => CommandHistory();
+  CommandHistory createHistory() => CommandHistory();
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();

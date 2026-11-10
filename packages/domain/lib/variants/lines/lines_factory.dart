@@ -3,8 +3,7 @@ import '../../board/standard_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
-import '../../engine/commands/command_history.dart';
-import '../../engine/commands/move_command.dart';
+import '../../engine/commands/i_command_history.dart';
 import '../../engine/decorators/bonus_multiplier_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
@@ -14,7 +13,6 @@ import '../../shared/i_piece_source.dart';
 import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
-import '../../shared/seeded_random.dart';
 import 'color.dart';
 import 'lines_piece_source.dart';
 import 'lines_rules.dart';
@@ -59,27 +57,28 @@ final class LinesFactory
     when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
   );
 
-  /// The rules, scoring with [scoring]. Lines ignores [moves] and [time], and
-  /// does not draw from [random] yet: its generator still lives in the state.
+  /// The rules, scoring with [scoring] and dealing new trays with [random].
+  /// Lines ignores [moves] and [time].
   @override
   IGameRules<Color, PlacePiece, LinesState> createRules(
     IScoringPolicy<LinesState> scoring,
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => LinesRules(createPieceSource(), scoring);
+  ) => LinesRules(createPieceSource(), scoring, random);
 
+  /// The empty board and a first tray dealt with [random].
   @override
-  LinesState createInitialState(int seed) => LinesState.initial(
+  LinesState createInitialState(IRandomSource random) => LinesState.initial(
     board: createBoardBuilder().build(),
     pieces: createPieceSource(),
-    random: SeededRandom(seed),
+    random: random,
     traySize: LinesRules.traySize,
   );
 
+  /// No history: Lines has no undo (LIN-10).
   @override
-  CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>? createHistory() =>
-      null;
+  ICommandHistory? createHistory() => null;
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

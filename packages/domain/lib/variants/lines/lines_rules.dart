@@ -1,3 +1,4 @@
+import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
@@ -30,11 +31,16 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// The streak length from which the streak multiplier applies.
   static const int streakThreshold = 2;
 
-  /// Creates the rules, dealing new trays from [_pieces] and scoring with
-  /// [scoring].
-  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring) : super(scoring);
+  /// Creates the rules, dealing new trays from [_pieces] with [_random] and
+  /// scoring with [scoring].
+  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring, this._random)
+    : super(scoring);
 
   final IPieceSource<Piece<Color>> _pieces;
+
+  /// The engine's generator: the engine restores it in place on undo and
+  /// redo, so this reference stays valid.
+  final IRandomSource _random;
 
   @override
   Validation validate(LinesState state, PlacePiece move) {
@@ -67,7 +73,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     events.add(PiecePlaced(move.slot, cells));
     if (state.tray.every((slot) => slot == null)) {
       for (var i = 0; i < state.tray.length; i++) {
-        state.tray[i] = _pieces.next(state.random);
+        state.tray[i] = _pieces.next(_random);
       }
       events.add(const TrayRefilled());
     }

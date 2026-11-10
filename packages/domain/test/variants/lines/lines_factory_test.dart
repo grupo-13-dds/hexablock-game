@@ -29,30 +29,43 @@ final class _FakeRecorder implements IDomainEventListener {
   void onEvent(IDomainEvent event) => events.add(event);
 }
 
-IGameRules<Color, PlacePiece, LinesState> _rulesOver(Piece<Color> piece) =>
-    LinesRules(
-      WeightedPieceSource([(piece, 1)]),
-      const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
-    );
+/// The factory's scoring over a source that deals only [piece], drawing
+/// from [random].
+IGameRules<Color, PlacePiece, LinesState> _rulesOver(
+  Piece<Color> piece,
+  SeededRandom random,
+) => LinesRules(
+  WeightedPieceSource([(piece, 1)]),
+  const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
+  random,
+);
 
 /// A start state on a hexagon of [radius] dealing only [piece].
-LinesState _startOver(Piece<Color> piece, {int radius = 2, int traySize = 3}) =>
-    LinesState.initial(
-      board: HexBoard<Color>(TestShapes.hexagon(radius)),
-      pieces: WeightedPieceSource([(piece, 1)]),
-      random: SeededRandom(42),
-      traySize: traySize,
-    );
+LinesState _startOver(
+  Piece<Color> piece,
+  SeededRandom random, {
+  int radius = 2,
+  int traySize = 3,
+}) => LinesState.initial(
+  board: HexBoard<Color>(TestShapes.hexagon(radius)),
+  pieces: WeightedPieceSource([(piece, 1)]),
+  random: random,
+  traySize: traySize,
+);
 
+/// A started engine; [random] is the generator [rules] and [initial] were
+/// made with.
 GameEngine<Color, PlacePiece, LinesState> _engineFor(
   IGameRules<Color, PlacePiece, LinesState> rules,
   LinesState initial,
   _FakeRecorder recorder,
+  SeededRandom random,
 ) {
   final engine = GameEngine<Color, PlacePiece, LinesState>(
     rules,
     initial,
     initial: const MenuState<Color, PlacePiece, LinesState>(),
+    random: random,
   )..subscribe(recorder);
   engine.start();
   return engine;
@@ -89,7 +102,7 @@ void main() {
       final factory = LinesFactory();
 
       // Act
-      final state = factory.createInitialState(7);
+      final state = factory.createInitialState(SeededRandom(7));
 
       // Assert (assignment: radius 4 = 61 cells, 3 pieces)
       expect(state.board.outline.size, 61);
@@ -104,8 +117,8 @@ void main() {
       final factory = LinesFactory();
 
       // Act
-      final a = factory.createInitialState(99);
-      final b = factory.createInitialState(99);
+      final a = factory.createInitialState(SeededRandom(99));
+      final b = factory.createInitialState(SeededRandom(99));
 
       // Assert
       expect(
@@ -119,11 +132,13 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
+      final random = SeededRandom(42);
       final recorder = _FakeRecorder();
       final engine = _engineFor(
-        _rulesOver(single),
-        _startOver(single),
+        _rulesOver(single, random),
+        _startOver(single, random),
         recorder,
+        random,
       );
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
@@ -158,11 +173,13 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
+      final random = SeededRandom(42);
       final recorder = _FakeRecorder();
       final engine = _engineFor(
-        _rulesOver(single),
-        _startOver(single),
+        _rulesOver(single, random),
+        _startOver(single, random),
         recorder,
+        random,
       );
       engine.play(const PlacePiece(0, HexCoord(0, 0)));
       final scoreBefore = engine.state.score;
@@ -189,11 +206,17 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final initial = _startOver(twoInLine, radius: 1, traySize: 1)
+      final random = SeededRandom(42);
+      final initial = _startOver(twoInLine, random, radius: 1, traySize: 1)
         ..board.place(const HexCoord(1, -1), Color.green)
         ..board.place(const HexCoord(0, 1), Color.green);
       final recorder = _FakeRecorder();
-      final engine = _engineFor(_rulesOver(twoInLine), initial, recorder);
+      final engine = _engineFor(
+        _rulesOver(twoInLine, random),
+        initial,
+        recorder,
+        random,
+      );
 
       // Act
       final losing = engine.play(const PlacePiece(0, HexCoord(-1, 0)));
@@ -222,20 +245,22 @@ void main() {
         final recorder = _FakeRecorder();
         final moves = FakeMoveCounter();
         final time = FakeTimed();
+        final random = SeededRandom(7);
         final engine = GameEngine<Color, PlacePiece, LinesState>(
           factory.createRules(
             factory.createScoringPolicy(moves, time),
             moves,
             time,
-            SeededRandom(7),
+            random,
           ),
-          factory.createInitialState(7),
+          factory.createInitialState(random),
           history: factory.createHistory(),
           initial: const MenuState<Color, PlacePiece, LinesState>(),
+          random: random,
         )..subscribe(recorder);
         engine.start();
         engine.play(const PlacePiece(0, HexCoord(0, 0)));
-        final before = engine.state;
+        final before = engine.copyState();
         recorder.events.clear();
 
         // Act

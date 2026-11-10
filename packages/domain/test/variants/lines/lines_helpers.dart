@@ -4,7 +4,6 @@ import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../../support/test_shapes.dart';
 import 'package:domain/shared/piece.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
@@ -30,9 +29,5 @@ LinesState stateWith({
   for (final coord in filled) {
     board.place(coord, Color.green);
   }
-  return LinesState(
-    board: board,
-    tray: tray ?? [single, single, single],
-    random: SeededRandom(1),
-  );
+  return LinesState(board: board, tray: tray ?? [single, single, single]);
 }

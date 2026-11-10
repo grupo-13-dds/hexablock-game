@@ -9,7 +9,6 @@ import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
-import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
@@ -43,16 +42,19 @@ const _down = SlideMove(HexCoord(0, 1)); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
+  final random = SeededRandom(7);
   final rules = MergeRules.standard(
     WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
     MergeScoring<MergeTile>((tile) => tile.value),
+    random,
     target: MergeTile(target),
   );
   return _Engine(
     rules,
-    stateOf(tiles, radius: 1, seed: 7),
+    stateOf(tiles, radius: 1),
     initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
-    history: CommandHistory(maxDepth: 1),
+    random: random,
+    history: const MergeFactory().createHistory(),
   )..start();
 }
 
@@ -61,19 +63,21 @@ _Engine _engineWith(
   Map<HexCoord, int> tiles, {
   int seed = 7,
 }) {
-  final state = factory.createInitialState(seed);
+  final random = SeededRandom(seed);
+  final state = factory.createInitialState(random);
   tiles.forEach((coord, value) => state.board.place(coord, MergeTile(value)));
-  final history = factory.createHistory()!;
+  final history = factory.createHistory();
   final time = FakeTimed();
   return _Engine(
     factory.createRules(
       factory.createScoringPolicy(history, time),
       history,
       time,
-      SeededRandom(seed),
+      random,
     ),
     state,
     initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+    random: random,
     history: history,
   )..start();
 }
@@ -97,7 +101,7 @@ void main() {
       const factory = MergeFactory();
 
       // Act
-      final state = factory.createInitialState(3);
+      final state = factory.createInitialState(SeededRandom(3));
 
       // Assert: radius 2 has 19 cells, two tiles of 2 or 4 to begin with
       expect(state.board.outline.size, 19);
@@ -112,8 +116,8 @@ void main() {
       const factory = MergeFactory();
 
       // Act
-      final first = factory.createInitialState(11);
-      final second = factory.createInitialState(11);
+      final first = factory.createInitialState(SeededRandom(11));
+      final second = factory.createInitialState(SeededRandom(11));
 
       // Assert
       expect(numbersOn(first.board), numbersOn(second.board));
@@ -139,17 +143,19 @@ void main() {
       // Arrange: a fixed clock, so only the move can decide the points. The two
       // 2s on row r=0 merge into a 4 when sliding right (+4).
       const factory = MergeFactory();
-      final history = factory.createHistory()!;
+      final history = factory.createHistory();
       final timer = MatchTimer(FakeClock());
+      final random = SeededRandom(7);
       final engine = _Engine(
         factory.createRules(
           factory.createScoringPolicy(history, timer),
           history,
           timer,
-          SeededRandom(7),
+          random,
         ),
-        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}, seed: 7),
+        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
         initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+        random: random,
         history: history,
         timer: timer,
       )..start();
@@ -179,7 +185,7 @@ void main() {
       final history = factory.createHistory();
 
       // Assert
-      expect(history?.maxDepth, 1);
+      expect(history.maxDepth, 1);
     });
   });
 
@@ -365,6 +371,56 @@ void main() {
       // Assert
       expect(redone, isTrue);
       expect(numbersOn(engine.state.board), played);
+    });
+
+    test('should_spawn_the_same_tile_when_an_undone_slide_is_played_again', () {
+      // Rule: MRG-10.
+      // Arrange: radius 2, so the spawn really is random.
+      final engine = _engineWith(const MergeFactory(), {
+        HexCoord.origin: 2,
+      }, seed: 9);
+      engine.play(_right);
+      final first = numbersOn(engine.state.board);
+      engine.undo();
+
+      // Act
+      engine.play(_right);
+
+      // Assert
+      expect(numbersOn(engine.state.board), first);
+    });
+
+    test('should_draw_the_same_next_number_when_an_undo_is_redone', () {
+      // Rule: MRG-10, MRG-11.
+      // Arrange: the engine's generator is the one the rules draw from.
+      const factory = MergeFactory();
+      final random = SeededRandom(9);
+      final history = factory.createHistory();
+      final time = FakeTimed();
+      final state = factory.createInitialState(random);
+      final engine = _Engine(
+        factory.createRules(
+          factory.createScoringPolicy(history, time),
+          history,
+          time,
+          random,
+        ),
+        state,
+        initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+        random: random,
+        history: history,
+      )..start();
+      engine.play(_right);
+      final played = numbersOn(engine.state.board);
+      final nextDraw = random.clone().nextUint32();
+      engine.undo();
+
+      // Act
+      engine.redo();
+
+      // Assert
+      expect(numbersOn(engine.state.board), played);
+      expect(random.nextUint32(), nextDraw);
     });
 
     test('should_end_in_victory_when_the_target_tile_appears', () {

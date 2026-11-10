@@ -732,6 +732,25 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) Claude's first edit put the new tests inside the last existing test's body; the full suite caught it ("Can't call test() once tests have begun running") before the commit.
 
+### 56. Undo and redo with snapshots, and one generator (2026-11-09, César Sánchez)
+
+- **Task:** Section E of the refactor (entry 50): pair Command with Memento so redo restores a snapshot instead of replaying the rules, and move the random generator from the game states to the engine.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer of the engine core (sections E, C, B and A, one at a time); an API usage limit interrupted it once, and it resumed from its saved work. Claude Code re-ran the checks before committing.
+- **Prompt:** Section E of the spec: "`redo()`: `ctx.restore(after)`. **The rules never run again.**" and the teacher's answer "Restoring a snapshot brings back the game state **and the random generator**. In Merge, undoing and repeating the same slide must spawn the same tile." Correction 6: "If `takeTurn` rejects a move, `MoveCommand.execute()` restores `before` [...] `CommandHistory.run` clears the redo list only when the command is accepted."
+- **Result:**
+  - `IMatchContext`, implemented by `GameEngine`.
+  - `StateMemento` is a part of the engine's library, holding a clone of the state and a copy of the generator.
+  - `MoveCommand(ctx, move)` keeps the snapshots from before and after the move; `ICommand.redo()`; `ICommandHistory`; `CommandHistory` without a type parameter.
+  - `LinesState` and `MergeState` lose their generator; the rules draw from the engine's, and `createInitialState` receives it.
+  - Undo and redo are accepted in Playing, Victory and GameOver, and the outcome is re-evaluated. `ResolvingState.replay` is gone.
+  - New tests: redo runs no turn step; undo then redo gives the same state and the same next draw; a rejected move rewinds the generator and keeps redo; capture is a clone.
+  - 340 domain tests and 13 CLI tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:**
+  - (draft) Two existing tests now expect the opposite of before, as the spec asks: undo after a win returns to playing, and a late redo restores and ends the match.
+  - A constructor parameter for the generator, and concrete history return types in the Fit and Merge factories, are temporary until sections C and A.
+  - The writer named several test helpers and private fields without asking (listed for the member).
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

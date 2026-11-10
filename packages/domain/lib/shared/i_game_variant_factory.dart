@@ -3,8 +3,7 @@ import '../capabilities/i_move_counted.dart';
 import '../capabilities/i_timed.dart';
 import '../contracts/i_random_source.dart';
 import '../contracts/i_clonable.dart';
-import '../engine/commands/command_history.dart';
-import '../engine/commands/move_command.dart';
+import '../engine/commands/i_command_history.dart';
 import '../engine/i_game_rules.dart';
 import '../engine/i_game_state.dart';
 import 'game_id.dart';
@@ -44,9 +43,9 @@ abstract interface class IGameVariantFactory<
   /// The rules of this variant, scoring every turn with [scoring] (the policy
   /// [createScoringPolicy] made). [moves], [time] and [random] are the
   /// engine's counter, timer and single random generator; a variant that
-  /// needs none of them ignores them, the same trade-off as above. No variant
-  /// draws from [random] yet: Lines and Merge will once their generator
-  /// leaves the game state.
+  /// needs none of them ignores them, the same trade-off as above. Rules that
+  /// draw keep [random] and draw from it: the engine restores it in place on
+  /// undo and redo, so the same draws come back.
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
@@ -54,12 +53,13 @@ abstract interface class IGameVariantFactory<
     IRandomSource random,
   );
 
-  /// The state a new match starts from, with randomness seeded by [seed]. A
-  /// variant with no randomness ignores [seed].
-  TState createInitialState(int seed);
+  /// The state a new match starts from, drawing what it needs from [random],
+  /// the engine's generator (the same one [createRules] receives). A variant
+  /// with no randomness draws nothing.
+  TState createInitialState(IRandomSource random);
 
-  /// A history for undo, or null when the variant has no undo.
-  CommandHistory<MoveCommand<TCell, TMove, TState>>? createHistory();
+  /// A new history for undo and redo, or null when the variant has no undo.
+  ICommandHistory? createHistory();
 
   /// The progress model of this variant.
   IProgressModel createProgressModel();

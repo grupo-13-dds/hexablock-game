@@ -17,7 +17,8 @@ FitRules _rules() =>
     FitRules(FitScoring(smallLevel(), FakeMoveCounter()), SeededRandom(1));
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() => FitFactory(smallLevel()).createInitialState(1);
+FitState _start() =>
+    FitFactory(smallLevel()).createInitialState(SeededRandom(1));
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {

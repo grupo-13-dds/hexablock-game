@@ -40,7 +40,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | End | victory when a 2048 tile appears; defeat when no slide changes the board |
 | Undo | one move |
 
-**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each game state holds a `SeededRandom`, a mulberry32 generator started from a seed. The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. The generator is part of the state and is cloned with it. Undoing and replaying a move therefore spawns the same tile on the same cell; undo cannot be used to reroll a spawn.
+**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So the engine holds one `SeededRandom`, a mulberry32 generator started from a seed, and gives it to the rules, which draw every spawn from it. The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. Every snapshot of a move keeps a copy of the generator, and undo puts it back in place (`SeededRandom.restoreFrom`). Undoing and replaying a move therefore spawns the same tile on the same cell; undo cannot be used to reroll a spawn.
 
 **Hexa Fit** (levels): fill a level's figure exactly with the level's pieces. Its score is its stars.
 
@@ -349,10 +349,11 @@ abstract interface class IDomainEventListener {
 abstract interface class ICommand {
   bool execute();
   void undo();
+  void redo();
 }
 ```
 
-[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `MoveCommand` wraps a move and keeps a `StateMemento`, the state before the move, so `CommandHistory` can undo and redo it. Merge has a history of depth 1, Fit's is unbounded, and Lines has none.
+[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `MoveCommand` wraps a move and keeps two `StateMemento`s, snapshots of the state and the generator before and after the move. Undo restores the first and redo the second, so a redo never runs the rules again. A rejected move restores the first snapshot, so it draws nothing. Merge has a history of depth 1, Fit's is unbounded, and Lines has none.
 
 ### State
 
@@ -461,8 +462,7 @@ Capabilities are small, separate interfaces, so a type implements only what it c
 
 ```dart
   @override
-  CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>? createHistory() =>
-      null;
+  ICommandHistory? createHistory() => null;
 ```
 
 [`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`, so its engine's `undoable` is the engine itself. Its undo goes through the match states, so it is refused while paused and always announced.

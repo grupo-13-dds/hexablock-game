@@ -281,18 +281,13 @@ void main() {
 
     test('should_spawn_the_same_tile_when_the_seed_is_the_same', () {
       // Rule: MRG-05, MRG-11.
-      // Arrange
-      final rules = rulesWithTarget();
+      // Arrange: two rules, each with its own generator seeded by 5.
+      final firstRules = rulesWithTarget(2048, 5);
+      final secondRules = rulesWithTarget(2048, 5);
 
       // Act
-      final first = rules.takeTurn(
-        stateOf({HexCoord.origin: 2}, seed: 5),
-        _left,
-      );
-      final second = rules.takeTurn(
-        stateOf({HexCoord.origin: 2}, seed: 5),
-        _left,
-      );
+      final first = firstRules.takeTurn(stateOf({HexCoord.origin: 2}), _left);
+      final second = secondRules.takeTurn(stateOf({HexCoord.origin: 2}), _left);
 
       // Assert
       expect(numbersOn(first.state.board), numbersOn(second.state.board));
@@ -404,15 +399,13 @@ void main() {
         final rules = MergeRules<_FakeIdentityTile>(
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
         final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
           ..place(const HexCoord(-1, 0), _FakeIdentityTile(4))
           ..place(const HexCoord(0, 0), _FakeIdentityTile(4));
-        final state = MergeState<_FakeIdentityTile>(
-          board: board,
-          random: SeededRandom(1),
-        );
+        final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
         final result = rules.takeTurn(state, _right);
@@ -431,14 +424,12 @@ void main() {
         final rules = MergeRules<_FakeIdentityTile>(
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
         final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
           ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(
-          board: board,
-          random: SeededRandom(1),
-        );
+        final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
         final result = rules.takeTurn(state, _right);
@@ -457,15 +448,13 @@ void main() {
         final rules = MergeRules<_FakeIdentityTile>(
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
         final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
           ..place(const HexCoord(1, 0), _FakeIdentityTile(2))
           ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(
-          board: board,
-          random: SeededRandom(1),
-        );
+        final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
         final result = rules.takeTurn(state, _right);
@@ -484,14 +473,12 @@ void main() {
         final rules = MergeRules<_FakeIdentityTile>(
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+          SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
         final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
           ..place(const HexCoord(1, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(
-          board: board,
-          random: SeededRandom(1),
-        );
+        final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
         final result = rules.takeTurn(state, _right);
@@ -508,16 +495,14 @@ void main() {
       final rules = MergeRules<_FakeIdentityTile>(
         WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
         MergeScoring<_FakeIdentityTile>((tile) => tile.value),
+        SeededRandom(1),
         isTarget: (tile) => tile.value == 2048,
       );
       final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(1));
       _blockedRadiusOne.forEach(
         (coord, value) => board.place(coord, _FakeIdentityTile(value)),
       );
-      final state = MergeState<_FakeIdentityTile>(
-        board: board,
-        random: SeededRandom(1),
-      );
+      final state = MergeState<_FakeIdentityTile>(board: board);
 
       // Act
       final outcome = rules.evaluate(state);

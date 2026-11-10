@@ -36,6 +36,7 @@ void main() {
   final rules = LinesRules(
     WeightedPieceSource([(single, 1)]),
     const LinesScoring(),
+    SeededRandom(1),
   );
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.

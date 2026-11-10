@@ -1,4 +1,5 @@
 import '../../contracts/i_mergeable.dart';
+import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
@@ -30,10 +31,12 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   static const int startingTiles = 2;
 
   /// Creates the rules that end in victory when a tile satisfying [isTarget]
-  /// appears, spawning from [_pieces] and scoring with [scoring].
+  /// appears, spawning from [_pieces] with [_random] and scoring with
+  /// [scoring].
   MergeRules(
     this._pieces,
-    IScoringPolicy<MergeState<TTile>> scoring, {
+    IScoringPolicy<MergeState<TTile>> scoring,
+    this._random, {
     required TilePredicate<TTile> isTarget,
   }) : _isTarget = isTarget,
        super(scoring);
@@ -43,19 +46,25 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   /// target's.
   static MergeRules<MergeTile> standard(
     IPieceSource<MergeTile> pieces,
-    IScoringPolicy<MergeState<MergeTile>> scoring, {
+    IScoringPolicy<MergeState<MergeTile>> scoring,
+    IRandomSource random, {
     MergeTile? target,
   }) {
     final value = target?.value ?? 2048;
     return MergeRules<MergeTile>(
       pieces,
       scoring,
+      random,
       isTarget: (tile) => tile.value == value,
     );
   }
 
   final TilePredicate<TTile> _isTarget;
   final IPieceSource<TTile> _pieces;
+
+  /// The engine's generator: the engine restores it in place on undo and
+  /// redo, so this reference stays valid.
+  final IRandomSource _random;
 
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
@@ -93,8 +102,8 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   void resolve(MergeState<TTile> state, List<IDomainEvent> events) {
     final empty = state.board.emptyCoords;
     if (empty.isEmpty) return;
-    final tile = _pieces.next(state.random);
-    final at = empty[state.random.nextInt(empty.length)];
+    final tile = _pieces.next(_random);
+    final at = empty[_random.nextInt(empty.length)];
     state.board.place(at, tile);
     events.add(TileSpawned<TTile>(at, tile));
   }

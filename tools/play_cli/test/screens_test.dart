@@ -34,15 +34,22 @@ final _five = Piece<Color>(
 /// A radius-1 Lines match whose tray is [tray]; a five-cell piece never fits.
 GameEngine<Color, PlacePiece, LinesState> _linesEngine(
   List<Piece<Color>?> tray,
-) => GameEngine<Color, PlacePiece, LinesState>(
-  LinesRules(WeightedPieceSource([(_single, 1)]), const LinesScoring()),
-  LinesState(
-    board: StandardBoardBuilder<Color>(radius: 1).build(),
-    tray: tray,
-    random: SeededRandom(1),
-  ),
-  initial: MenuState<Color, PlacePiece, LinesState>(),
-);
+) {
+  final random = SeededRandom(1);
+  return GameEngine<Color, PlacePiece, LinesState>(
+    LinesRules(
+      WeightedPieceSource([(_single, 1)]),
+      const LinesScoring(),
+      random,
+    ),
+    LinesState(
+      board: StandardBoardBuilder<Color>(radius: 1).build(),
+      tray: tray,
+    ),
+    initial: MenuState<Color, PlacePiece, LinesState>(),
+    random: random,
+  );
+}
 
 /// A radius-1 Merge match on [tiles], won on a 4, spawning only 2s.
 GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
@@ -50,14 +57,17 @@ GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
 ) {
   final board = StandardBoardBuilder<MergeTile>(radius: 1).build();
   tiles.forEach((c, v) => board.place(c, MergeTile(v)));
+  final random = SeededRandom(1);
   return GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
     MergeRules.standard(
       WeightedPieceSource([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((t) => t.value),
+      random,
       target: MergeTile(4),
     ),
-    MergeState<MergeTile>(board: board, random: SeededRandom(1)),
+    MergeState<MergeTile>(board: board),
     initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+    random: random,
   );
 }
 

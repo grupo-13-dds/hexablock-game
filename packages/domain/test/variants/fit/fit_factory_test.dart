@@ -25,16 +25,18 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
 }) {
   final timer = MatchTimer(clock);
   final factory = FitFactory(smallLevel());
-  final history = factory.createHistory()!;
+  final history = factory.createHistory();
+  final random = SeededRandom(1);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
     factory.createRules(
       factory.createScoringPolicy(history, timer),
       history,
       timer,
-      SeededRandom(1),
+      random,
     ),
-    factory.createInitialState(1),
+    factory.createInitialState(random),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
+    random: random,
     history: history,
     timer: timer,
   );
@@ -55,7 +57,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
     time,
     SeededRandom(1),
   );
-  var state = factory.createInitialState(1);
+  var state = factory.createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
@@ -184,7 +186,7 @@ void main() {
       final factory = FitFactory(smallLevel(layout: '. . . . . . . .'));
 
       // Act
-      FitState create() => factory.createInitialState(1);
+      FitState create() => factory.createInitialState(SeededRandom(1));
 
       // Assert
       expect(create, throwsArgumentError);
@@ -196,7 +198,7 @@ void main() {
       final factory = FitFactory(smallLevel(layout: '. x .'));
 
       // Act
-      FitState create() => factory.createInitialState(1);
+      FitState create() => factory.createInitialState(SeededRandom(1));
 
       // Assert
       expect(create, throwsFormatException);

@@ -1,15 +1,20 @@
-import '../../contracts/i_clonable.dart';
+part of '../game_engine.dart';
 
-/// A saved copy of a game state.
+/// A saved point of a match: a copy of the game state and of the random
+/// generator.
 ///
-/// Memento pattern: the memento. It holds a clone made when it was created, so
-/// later changes to the live state never reach it.
+/// Memento pattern: the memento. The engine is the originator: only it can
+/// read the private fields, because this file is part of its library.
+/// `MoveCommand` keeps two of them (before and after its move) and the
+/// command history keeps the commands: they are the caretakers, and they
+/// never look inside. The move count and the time are not here on purpose:
+/// undo and redo never change them.
 final class StateMemento<TState extends IClonable<TState>> {
-  /// Saves a clone of [state].
-  StateMemento(TState state) : _saved = state.clone();
+  StateMemento._(this._state, this._random);
 
-  final TState _saved;
+  /// A clone of the game state, so later moves can't alter it.
+  final TState _state;
 
-  /// Returns a fresh copy of the saved state, so the memento can be used again.
-  TState restore() => _saved.clone();
+  /// A copy of the engine's generator at that point.
+  final SeededRandom _random;
 }

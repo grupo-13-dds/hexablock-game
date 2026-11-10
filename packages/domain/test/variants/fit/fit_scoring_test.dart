@@ -14,7 +14,7 @@ import 'fit_test_support.dart';
     FitScoring(smallLevel(), FakeMoveCounter()),
     SeededRandom(1),
   );
-  var state = FitFactory(smallLevel()).createInitialState(1);
+  var state = FitFactory(smallLevel()).createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }

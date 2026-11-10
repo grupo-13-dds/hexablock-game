@@ -1,10 +1,11 @@
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
@@ -17,6 +18,7 @@ import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/validation.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -26,12 +28,13 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
 /// An engine whose match starts in [state], with a listener attached.
 (GameEngine<FakeCell, int, FakeState>, FakeRecordingListener) _engineIn(
   _State state, {
-  CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+  CommandHistory? history,
 }) {
   final engine = GameEngine<FakeCell, int, FakeState>(
     FakeRules(),
     FakeState(),
     initial: state,
+    random: SeededRandom(1),
     history: history,
   );
   final listener = FakeRecordingListener();
@@ -199,6 +202,7 @@ void main() {
         _FakeThrowingRules(),
         FakeState(),
         initial: PlayingState<FakeCell, int, FakeState>(),
+        random: SeededRandom(1),
       );
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
@@ -210,22 +214,6 @@ void main() {
       expect(play, throwsStateError);
       expect(engine.matchState.name, 'playing');
       expect(listener.names, ['MatchStateChanged', 'MatchStateChanged']);
-    });
-    test('should_go_back_to_playing_when_there_is_nothing_to_replay', () {
-      // Arrange
-      final transition = _FakeRecordingTransition();
-      final empty = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
-
-      // Act
-      void replay() => ResolvingState<FakeCell, int, FakeState>().replay(
-        transition,
-        empty,
-        null,
-      );
-
-      // Assert
-      expect(replay, throwsStateError);
-      expect(transition.phases, ['playing']);
     });
   });
 
@@ -266,7 +254,8 @@ void main() {
   });
 
   group('VictoryState', () {
-    test('should_refuse_everything_when_the_match_is_won', () {
+    test('should_refuse_everything_when_won_with_nothing_to_undo_or_redo', () {
+      // Rule: PAT-12.
       // Arrange
       final (engine, listener) = _engineIn(
         VictoryState<FakeCell, int, FakeState>(),
@@ -277,8 +266,31 @@ void main() {
       _requestEverything(engine);
 
       // Assert
-      expect(_reasons(listener), List.filled(6, 'the match is over'));
+      expect(_reasons(listener), [
+        ...List.filled(4, 'the match is over'),
+        'there is nothing to undo',
+        'there is nothing to redo',
+      ]);
       expect(engine.matchState.name, 'victory');
+    });
+
+    test('should_play_again_when_the_winning_move_is_undone', () {
+      // Rule: APP-08, PAT-12.
+      // Arrange
+      final (engine, listener) = _engineIn(
+        PlayingState<FakeCell, int, FakeState>(),
+        history: CommandHistory(),
+      );
+      engine.play(10);
+      listener.events.clear();
+
+      // Act
+      final undone = engine.undo();
+
+      // Assert
+      expect(undone, isTrue);
+      expect(engine.matchState.name, 'playing');
+      expect(listener.names, ['MatchStateChanged', 'StateRestored']);
     });
   });
 
@@ -317,13 +329,17 @@ void main() {
         ..redo();
 
       // Assert
-      expect(_reasons(listener), List.filled(5, 'the match is over'));
+      expect(_reasons(listener), [
+        ...List.filled(4, 'the match is over'),
+        'there is nothing to redo',
+      ]);
       expect(engine.matchState.name, 'game over');
     });
   });
 
   group('Undo availability', () {
     test('should_offer_undo_only_when_the_phase_would_allow_it', () {
+      // Rule: APP-08, PAT-12.
       // Arrange: a played move and a taken-back one in every phase.
       final offered = <String, (bool, bool)>{};
       final phases = <_State>[
@@ -337,23 +353,18 @@ void main() {
 
       // Act
       for (final phase in phases) {
-        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
-        final setup =
-            GameEngine<FakeCell, int, FakeState>(
-                FakeRules(),
-                FakeState(),
-                initial: PlayingState<FakeCell, int, FakeState>(),
-                history: history,
-              )
-              ..play(1)
-              ..play(1)
-              ..undo();
+        final history = CommandHistory();
         final engine = GameEngine<FakeCell, int, FakeState>(
           FakeRules(),
-          setup.state,
+          FakeState(),
           initial: phase,
+          random: SeededRandom(1),
           history: history,
         );
+        history
+          ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+          ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+          ..undo();
         offered[phase.name] = (engine.canUndo, engine.canRedo);
       }
 
@@ -363,8 +374,8 @@ void main() {
         'playing': (true, true),
         'resolving': (false, false),
         'paused': (false, false),
-        'victory': (false, false),
-        'game over': (true, false),
+        'victory': (true, true),
+        'game over': (true, true),
       });
     });
   });
@@ -379,25 +390,24 @@ void main() {
       GameOverState<FakeCell, int, FakeState>(),
     ]) {
       test('should_undo_and_redo_exactly_as_offered_when_${phase.name}', () {
+        // Rule: APP-08, PAT-12.
         // Arrange: a played move and a taken-back one, then the phase.
-        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
-        final setup =
-            GameEngine<FakeCell, int, FakeState>(
-                FakeRules(),
-                FakeState(),
-                initial: PlayingState<FakeCell, int, FakeState>(),
-                history: history,
-              )
-              ..play(1)
-              ..play(1)
-              ..undo();
-        GameEngine<FakeCell, int, FakeState> engineIn() =>
-            GameEngine<FakeCell, int, FakeState>(
-              FakeRules(),
-              setup.state,
-              initial: phase,
-              history: history,
-            );
+        GameEngine<FakeCell, int, FakeState> engineIn() {
+          final history = CommandHistory();
+          final engine = GameEngine<FakeCell, int, FakeState>(
+            FakeRules(),
+            FakeState(),
+            initial: phase,
+            random: SeededRandom(1),
+            history: history,
+          );
+          history
+            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+            ..undo();
+          return engine;
+        }
+
         final forUndo = engineIn();
         final offeredUndo = forUndo.canUndo;
         final forRedo = engineIn();
@@ -405,7 +415,6 @@ void main() {
 
         // Act
         final undone = forUndo.undo();
-        if (undone) history.redo();
         final redone = forRedo.redo();
 
         // Assert
@@ -480,18 +489,6 @@ final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
   Outcome evaluate(FakeState state) => Outcome.playing;
 }
 
-/// Records the phases a state asks to move to, without any engine.
-final class _FakeRecordingTransition
-    implements IStateTransition<FakeCell, int, FakeState> {
-  final List<String> phases = [];
-
-  @override
-  void changeState(
-    IMatchState<FakeCell, int, FakeState> next, [
-    List<IDomainEvent> events = const [],
-  ]) => phases.add(next.name);
-}
-
 /// A phase the engine does not know: it records each request it receives and,
 /// when given a [next] phase, asks the transition to move the match there.
 final class _FakeHandOverPhase implements _State {
@@ -523,7 +520,7 @@ final class _FakeHandOverPhase implements _State {
   bool play(
     IStateTransition<FakeCell, int, FakeState> transition,
     MoveCommand<FakeCell, int, FakeState> command,
-    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    ICommandHistory? history,
     MatchTimer? timer,
   ) => _handle('play', transition);
 
@@ -542,24 +539,20 @@ final class _FakeHandOverPhase implements _State {
   @override
   bool undo(
     IStateTransition<FakeCell, int, FakeState> transition,
-    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    IMatchContext<FakeCell, int, FakeState> ctx,
     MatchTimer? timer,
   ) => _handle('undo', transition);
 
   @override
   bool redo(
     IStateTransition<FakeCell, int, FakeState> transition,
-    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
+    IMatchContext<FakeCell, int, FakeState> ctx,
     MatchTimer? timer,
   ) => _handle('redo', transition);
 
   @override
-  bool canUndo(
-    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
-  ) => false;
+  bool canUndo(ICommandHistory? history) => false;
 
   @override
-  bool canRedo(
-    CommandHistory<MoveCommand<FakeCell, int, FakeState>>? history,
-  ) => false;
+  bool canRedo(ICommandHistory? history) => false;
 }

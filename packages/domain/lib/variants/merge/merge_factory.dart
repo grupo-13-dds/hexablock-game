@@ -4,7 +4,6 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/commands/move_command.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
@@ -12,7 +11,6 @@ import '../../shared/i_game_variant_factory.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
-import '../../shared/seeded_random.dart';
 import 'merge_rules.dart';
 import 'merge_scoring.dart';
 import 'merge_state.dart';
@@ -56,29 +54,32 @@ final class MergeFactory
     ITimed time,
   ) => MergeScoring<MergeTile>((tile) => tile.value);
 
-  /// The rules, scoring with [scoring]. Merge ignores [moves] and [time], and
-  /// does not draw from [random] yet: its generator still lives in the state.
+  /// The rules, scoring with [scoring] and spawning with [random]. Merge
+  /// ignores [moves] and [time].
   @override
   IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
     IScoringPolicy<MergeState<MergeTile>> scoring,
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => MergeRules.standard(createPieceSource(), scoring);
+  ) => MergeRules.standard(createPieceSource(), scoring, random);
 
+  /// The board with its starting tiles, drawn and placed with [random].
   @override
-  MergeState<MergeTile> createInitialState(int seed) {
-    final random = SeededRandom(seed);
+  MergeState<MergeTile> createInitialState(IRandomSource random) {
     final source = createPieceSource();
     final board = _boardBuilder()
         .scatter(MergeRules.startingTiles, () => source.next(random), random)
         .build();
-    return MergeState<MergeTile>(board: board, random: random);
+    return MergeState<MergeTile>(board: board);
   }
 
+  /// One move of undo, with its redo (MRG-10).
+  ///
+  /// The return type is the concrete history until the engine owns a move
+  /// counter, so callers can pass it as the `IMoveCounted`.
   @override
-  CommandHistory<MoveCommand<MergeTile, SlideMove, MergeState<MergeTile>>>?
-  createHistory() => CommandHistory(maxDepth: 1);
+  CommandHistory createHistory() => CommandHistory(maxDepth: 1);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

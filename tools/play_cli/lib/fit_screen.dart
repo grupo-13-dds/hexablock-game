@@ -35,16 +35,19 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   final level = levels[choice - 1];
   final timer = MatchTimer(clock ?? StopwatchClock());
   final factory = FitFactory(level);
-  final history = factory.createHistory()!;
+  final history = factory.createHistory();
+  // Fit draws nothing, so any seed deals the same level.
+  final random = SeededRandom(0);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
     factory.createRules(
       factory.createScoringPolicy(history, timer),
       history,
       timer,
-      SeededRandom(0),
+      random,
     ),
-    factory.createInitialState(0),
+    factory.createInitialState(random),
     initial: MenuState<PieceId, FitPlacement, FitState>(),
+    random: random,
     history: history,
     timer: timer,
   );
@@ -61,7 +64,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   );
   final turns = <int>[0, 0, 0];
   while (true) {
-    final state = engine.state;
+    final state = engine.copyState();
     final paused =
         engine.matchState is PausedState<PieceId, FitPlacement, FitState>;
     // Read the time once per screen, so every line shows the same value.

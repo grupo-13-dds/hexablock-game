@@ -39,17 +39,19 @@ void playMerge(
 }) {
   const factory = MergeFactory();
   if (engine == null) {
-    final history = factory.createHistory()!;
+    final history = factory.createHistory();
     const time = _NoTime();
+    final random = SeededRandom(seed);
     engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
       factory.createRules(
         factory.createScoringPolicy(history, time),
         history,
         time,
-        SeededRandom(seed),
+        random,
       ),
-      factory.createInitialState(seed),
+      factory.createInitialState(random),
       initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+      random: random,
       history: history,
     );
   }
@@ -65,7 +67,7 @@ void playMerge(
     ..writeln('   a    d     a = west         d = east')
     ..writeln('    z  x      z = south-west   x = south-east');
   while (true) {
-    final state = engine.state;
+    final state = engine.copyState();
     out
       ..writeln()
       ..writeln(

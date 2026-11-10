@@ -8,7 +8,8 @@ import '../contracts/i_random_source.dart';
 /// Prototype pattern: it remembers which piece comes next, so a game that uses
 /// it keeps it inside its state and clones it with the state. Undo then
 /// restores the position along with the board. A weighted source needs no
-/// such care, because its position lives in the state's random source.
+/// such care, because its position lives in the engine's random generator,
+/// which the engine's snapshots copy.
 ///
 /// `TPiece extends IClonable<TPiece>`: each piece is dealt as a copy, so a
 /// piece the game changes (a stack of chips, for example) never changes the

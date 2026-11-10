@@ -1,6 +1,7 @@
-import '../contracts/i_clonable.dart';
 import '../capabilities/i_undoable.dart';
-import 'commands/command_history.dart';
+import '../contracts/i_clonable.dart';
+import '../shared/seeded_random.dart';
+import 'commands/i_command_history.dart';
 import 'commands/move_command.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
@@ -8,21 +9,28 @@ import 'events/i_domain_event_publisher.dart';
 import 'events/match_state_changed.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
+import 'i_match_context.dart';
 import 'match_timer.dart';
 import 'states/i_match_state.dart';
 import 'states/i_state_transition.dart';
+import 'turn_result.dart';
+
+part 'commands/state_memento.dart';
 
 /// Runs one match of any variant.
 ///
 /// State pattern: the context. Every request (start, play, pause, resume,
 /// undo, redo) goes to the current [IMatchState] together with the parts it
 /// needs: an [IStateTransition], the timer, the move wrapped in a
-/// [MoveCommand] around the rules, or the history. The state does the work
-/// and sets the next phase through [IStateTransition.changeState]; the engine
-/// never decides which phase comes next and names none. It implements the
-/// transition in a private object it gives only to its states, so changing
-/// the phase is not part of its public API. Command pattern: the client,
-/// which wraps each move in a [MoveCommand]. Observer pattern: the subject
+/// [MoveCommand], or the engine itself as the [IMatchContext]. The state does
+/// the work and sets the next phase through [IStateTransition.changeState];
+/// the engine never decides which phase comes next and names none. It
+/// implements the transition in a private object it gives only to its
+/// states, so changing the phase is not part of its public API. Command
+/// pattern: the client, which wraps each move in a [MoveCommand] whose
+/// receiver is the engine, seen as an [IMatchContext]. Memento pattern: the
+/// originator; [capture] and [restore] save and put back the game state and
+/// the engine's only random generator. Observer pattern: the subject
 /// ([IDomainEventPublisher]); the transition is the only place that announces
 /// anything. The engine depends only on [IGameRules], so it knows no variant.
 ///
@@ -37,25 +45,33 @@ final class GameEngine<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements IDomainEventPublisher, IUndoable {
+    implements
+        IDomainEventPublisher,
+        IUndoable,
+        IMatchContext<TCell, TMove, TState> {
   /// Creates the engine for a match that starts from [initialState] (copied)
   /// in the match state [initial].
   ///
-  /// With a [history] the match supports undo and redo; with a [timer] the
-  /// match clock starts, pauses and resumes with the match.
+  /// [random] is the match's only generator: the same object the rules and
+  /// the initial state were made with, so a snapshot can rewind it. With a
+  /// [history] the match supports undo and redo; with a [timer] the match
+  /// clock starts, pauses and resumes with the match.
   GameEngine(
     this._rules,
     TState initialState, {
     required IMatchState<TCell, TMove, TState> initial,
-    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
+    required SeededRandom random,
+    ICommandHistory? history,
     MatchTimer? timer,
   }) : _state = initialState.clone(),
        _matchState = initial,
+       _random = random,
        _history = history,
        _timer = timer;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final CommandHistory<MoveCommand<TCell, TMove, TState>>? _history;
+  final SeededRandom _random;
+  final ICommandHistory? _history;
   final MatchTimer? _timer;
   final List<IDomainEventListener> _listeners = [];
   TState _state;
@@ -65,8 +81,36 @@ final class GameEngine<
   int _publishing = 0;
   (Object, StackTrace)? _failure;
 
-  /// The current state of the game, as a copy: changing it changes nothing.
-  TState get state => _state.clone();
+  /// The live state of the game, for the match states and the commands.
+  @override
+  TState get state => _state;
+
+  /// A copy of the current state of the game: changing it changes nothing.
+  TState copyState() => _state.clone();
+
+  @override
+  IGameRules<TCell, TMove, TState> get rules => _rules;
+
+  @override
+  ICommandHistory? get history => _history;
+
+  /// Saves a clone of the game state and a copy of the generator.
+  @override
+  StateMemento<TState> capture() =>
+      StateMemento<TState>._(_state.clone(), _random.clone());
+
+  /// Puts back a clone of the saved state, so [memento] can be used again,
+  /// and moves the generator in place. The timer is never touched.
+  @override
+  void restore(StateMemento<TState> memento) {
+    _state = memento._state.clone();
+    _random.restoreFrom(memento._random);
+  }
+
+  @override
+  void commit(TurnResult<TState> result) {
+    _state = result.state;
+  }
 
   /// The current phase of the match.
   IMatchState<TCell, TMove, TState> get matchState => _matchState;
@@ -89,12 +133,7 @@ final class GameEngine<
   bool play(TMove move) => _request(
     () => _matchState.play(
       _transition,
-      MoveCommand<TCell, TMove, TState>(
-        rules: _rules,
-        move: move,
-        readState: () => _state,
-        writeState: (state) => _state = state,
-      ),
+      MoveCommand<TCell, TMove, TState>(this, move),
       _history,
       _timer,
     ),
@@ -108,13 +147,11 @@ final class GameEngine<
 
   /// Takes the last move back; returns whether anything was undone.
   @override
-  bool undo() =>
-      _request(() => _matchState.undo(_transition, _history, _timer));
+  bool undo() => _request(() => _matchState.undo(_transition, this, _timer));
 
   /// Plays the last taken-back move again; returns whether it was played.
   @override
-  bool redo() =>
-      _request(() => _matchState.redo(_transition, _history, _timer));
+  bool redo() => _request(() => _matchState.redo(_transition, this, _timer));
 
   void _changeState(
     IMatchState<TCell, TMove, TState> next,

@@ -31,15 +31,17 @@ void playLines(
   const factory = LinesFactory();
   const moves = _NoMoves();
   const time = _NoTime();
+  final random = SeededRandom(seed);
   engine ??= GameEngine<Color, PlacePiece, LinesState>(
     factory.createRules(
       factory.createScoringPolicy(moves, time),
       moves,
       time,
-      SeededRandom(seed),
+      random,
     ),
-    factory.createInitialState(seed),
+    factory.createInitialState(random),
     initial: MenuState<Color, PlacePiece, LinesState>(),
+    random: random,
     history: factory.createHistory(),
   );
   final log = TurnLog();
@@ -54,7 +56,7 @@ void playLines(
     'from 1); "q" quits.',
   );
   while (true) {
-    final state = engine.state;
+    final state = engine.copyState();
     _draw(state, out);
     if (engine.matchState is GameOverState<Color, PlacePiece, LinesState>) {
       out.writeln('Final score: ${state.score}');

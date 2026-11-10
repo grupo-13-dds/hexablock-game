@@ -2,6 +2,7 @@ import 'package:domain/board/hex_board.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -50,19 +51,26 @@ final class FakeEvent implements IDomainEvent {
 
 /// Records the order of the template steps through the shared [log]. It
 /// scores with `scoring` when one is given, and otherwise with a policy that
-/// logs `score` and earns the distance the counter moved.
+/// logs `score` and earns the distance the counter moved. Given a [random],
+/// validate draws one number from it before deciding, so a test can see
+/// whether a turn's draws are rewound or kept.
 final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
-  FakeRules([List<String>? log, IScoringPolicy<FakeState>? scoring])
-    : this._(log ?? [], scoring);
+  FakeRules([
+    List<String>? log,
+    IScoringPolicy<FakeState>? scoring,
+    IRandomSource? random,
+  ]) : this._(log ?? [], scoring, random);
 
-  FakeRules._(this.log, IScoringPolicy<FakeState>? scoring)
+  FakeRules._(this.log, IScoringPolicy<FakeState>? scoring, this.random)
     : super(scoring ?? _FakeDistanceScoring(log));
 
   final List<String> log;
+  final IRandomSource? random;
 
   @override
   Validation validate(FakeState state, int move) {
     log.add('validate');
+    random?.nextInt(1000);
     return move == 0
         ? const Validation.rejected('zero is not a move')
         : const Validation.accepted();
