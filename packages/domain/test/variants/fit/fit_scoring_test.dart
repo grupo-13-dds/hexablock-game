@@ -1,3 +1,4 @@
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';
@@ -9,7 +10,10 @@ import 'fit_test_support.dart';
 
 /// The states before and after the winning placement of [smallLevel].
 (FitState, FitState) _winningTurn() {
-  final rules = FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
+  final rules = FitRules(
+    FitScoring(smallLevel(), FakeMoveCounter()),
+    SeededRandom(1),
+  );
   var state = FitFactory(smallLevel()).createInitialState(1);
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;

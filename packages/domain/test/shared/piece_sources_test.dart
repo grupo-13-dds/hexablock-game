@@ -110,7 +110,7 @@ void main() {
 
       // Assert
       expect(picks, [a, b]);
-      expect(source.remaining, 0);
+      expect(source.isExhausted, isTrue);
     });
 
     test('should_return_pieces_in_order_when_asked_repeatedly', () {
@@ -130,25 +130,46 @@ void main() {
       expect(random.asked, isEmpty);
     });
 
-    test('should_count_down_remaining_when_pieces_are_taken', () {
+    test('should_not_be_exhausted_when_a_piece_is_left', () {
+      // Rule: FIT-04.
       // Arrange
-      final source = FixedPieceSource<FakeTagCell>([a, b, c]);
+      final source = FixedPieceSource<FakeTagCell>([a, b]);
 
       // Act
       source.next(_FakeScriptedRandom([]));
 
       // Assert
-      expect(source.remaining, 2);
+      expect(source.isExhausted, isFalse);
     });
 
-    test('should_throw_state_error_when_exhausted', () {
+    test('should_be_exhausted_when_every_piece_is_dealt', () {
+      // Rule: FIT-04, FIT-07.
       // Arrange
-      final source = FixedPieceSource<FakeTagCell>([a]);
+      final source = FixedPieceSource<FakeTagCell>([a, b]);
       source.next(_FakeScriptedRandom([]));
 
-      // Act / Assert
-      expect(() => source.next(_FakeScriptedRandom([])), throwsStateError);
+      // Act
+      source.next(_FakeScriptedRandom([]));
+
+      // Assert
+      expect(source.isExhausted, isTrue);
     });
+
+    test(
+      'should_throw_state_error_when_next_is_called_on_an_exhausted_source',
+      () {
+        // Rule: GEN-04.
+        // Arrange
+        final source = FixedPieceSource<FakeTagCell>([a]);
+        source.next(_FakeScriptedRandom([]));
+
+        // Act
+        void nextAgain() => source.next(_FakeScriptedRandom([]));
+
+        // Assert
+        expect(nextAgain, throwsStateError);
+      },
+    );
 
     test('should_resume_from_the_same_piece_when_cloned_part_way', () {
       // Arrange: a state that holds the source clones it for undo.
@@ -163,7 +184,7 @@ void main() {
       // Assert
       expect(live, b);
       expect(replayed, b);
-      expect(saved.remaining, source.remaining);
+      expect(saved.isExhausted, source.isExhausted);
     });
 
     test('should_keep_its_pieces_when_the_caller_changes_them_later', () {
@@ -190,33 +211,6 @@ void main() {
       // Assert
       expect(dealt, piece);
       expect(identical(dealt, piece), isFalse);
-    });
-
-    test('should_deal_copies_in_order_when_taken_without_a_random_source', () {
-      // Arrange
-      final pieces = [FakeTagCell('a'), FakeTagCell('b')];
-      final source = FixedPieceSource<FakeTagCell>(pieces);
-
-      // Act
-      final dealt = [source.take(), source.take()];
-
-      // Assert
-      expect(dealt, pieces);
-      expect(identical(dealt.first, pieces.first), isFalse);
-      expect(identical(dealt.last, pieces.last), isFalse);
-      expect(source.remaining, 0);
-    });
-
-    test('should_throw_state_error_when_taken_after_it_is_exhausted', () {
-      // Arrange
-      final source = FixedPieceSource<FakeTagCell>([a]);
-      source.take();
-
-      // Act
-      void takeAgain() => source.take();
-
-      // Assert
-      expect(takeAgain, throwsStateError);
     });
   });
 }

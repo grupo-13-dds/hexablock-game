@@ -1,5 +1,6 @@
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_piece_placed.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -12,7 +13,8 @@ import 'package:test/test.dart';
 import '../../engine/fake_game.dart';
 import 'fit_test_support.dart';
 
-FitRules _rules() => FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
+FitRules _rules() =>
+    FitRules(FitScoring(smallLevel(), FakeMoveCounter()), SeededRandom(1));
 
 /// The starting state of [smallLevel], as the factory builds it.
 FitState _start() => FitFactory(smallLevel()).createInitialState(1);

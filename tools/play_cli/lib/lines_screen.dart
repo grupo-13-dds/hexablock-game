@@ -155,7 +155,7 @@ final class _NoMoves implements IMoveCounted {
   int get moves => 0;
 }
 
-// Temporary until the engine owns the counter (section C).
+// Temporary until the engine owns the timer (section A).
 final class _NoTime implements ITimed {
   const _NoTime();
 

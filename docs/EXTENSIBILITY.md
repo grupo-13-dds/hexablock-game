@@ -51,7 +51,7 @@ If adding a variant ever requires editing one of these files, that is a design p
 
 The list above says the engine's files stay closed. Adding Hexa Fit did not keep that promise: these files of the generic engine were edited, and two were added.
 
-- **Edited:** `IMatchState` and all six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `VictoryState`, `GameOverState`), `GameEngine` and `CommandHistory`, plus a small addition to `FixedPieceSource` in `shared/` (`take()`, for a game with no random source).
+- **Edited:** `IMatchState` and all six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `VictoryState`, `GameOverState`), `GameEngine` and `CommandHistory`, plus a small addition to `FixedPieceSource` in `shared/` (`take()`, for a game with no random source; replaced on 2026-11-09 by `next(random)`, which a fixed list ignores, and `isExhausted`).
 - **Added:** [`IMoveCounted`](../packages/domain/lib/capabilities/i_move_counted.dart) and `TimedRulesDecorator` (replaced on 2026-11-09 by [`TimedScoring`](../packages/domain/lib/engine/decorators/timed_scoring.dart), a decorator of the scoring policy).
 
 Why each was needed:

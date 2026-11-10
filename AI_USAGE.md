@@ -695,6 +695,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
 
+*Note (2026-11-09):* gentle-ai's review of commit 94dd599 (readability and reliability lenses), granted by the member, approved it. A first request that also covered the PlantUML commit stopped because it exceeded the reviewers' context budget. The review left seven non-blocking findings. Three were fixed in the next commits: the README paragraph that still said `MoveCommand` adds the points, a CLI comment that named the wrong section, and a missing warning that Fit's caller must pass the same history as its move count. Four suggestions were left as they are: `createRules`' unused parameters are temporary, the streak constants stay on `LinesRules`, and the shape of `FakeRules`' parameters stays.
+
+### 53. Fit's pieces through `next` and `isExhausted` (2026-11-09, César Sánchez)
+
+- **Task:** Section G of the refactor (entry 50). Give the fixed piece source a way to say it is empty, and deal Fit's pieces through the same `next(random)` as every other source.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer, running in parallel with section H on separate files; Claude Code checked the diff and re-ran the tests.
+- **Prompt:** Section G of the spec: "A fixed source (Fit's level pieces) gets a member named `isExhausted` for "no piece left". Every random source draws from the engine's shared generator. In the plan, say which of the report's options A1 or A2 this corresponds to." Answer Q12: "Remove `take()`; Fit calls `next(random)` and checks `isExhausted`. Calling `next` on an exhausted source throws `StateError`."
+- **Result:**
+  - `FixedPieceSource` gains `isExhausted` and loses `take()` and `remaining`. `next` deals a copy, ignores the generator and throws `StateError` when empty.
+  - `FitRules` and `FitState.initial` deal through `next` with a generator they are given. This is option A2 of the issues report, in a narrow form: `IPieceSource` keeps `next(IRandomSource)`, the fixed source keeps its position in the cloned state, and no source owns a generator (A1, with derived seeds, was rejected).
+  - New tests for `isExhausted` and the exhausted `next`. Fit's behavior is unchanged.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The CLI's event log also has a method called `take()`, unrelated to piece sources, so a text search for `take()` alone can't prove the piece method is gone.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

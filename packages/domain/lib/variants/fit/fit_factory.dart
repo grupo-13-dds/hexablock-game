@@ -15,6 +15,7 @@ import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/level_stars_progress.dart';
 import '../../shared/piece.dart';
+import '../../shared/seeded_random.dart';
 import 'fit_level.dart';
 import 'fit_placement.dart';
 import 'fit_rules.dart';
@@ -74,19 +75,19 @@ final class FitFactory
     },
   );
 
-  /// The rules, scoring with [scoring]. The rules need neither [moves],
-  /// [time] nor [random]: Fit has no randomness, and only its scoring reads
-  /// the moves and the time.
+  /// The rules, scoring with [scoring] and refilling the tray with [random].
+  /// The rules need neither [moves] nor [time]: only the scoring reads them.
+  /// Fit's fixed piece source draws nothing from [random].
   @override
   IGameRules<PieceId, FitPlacement, FitState> createRules(
     IScoringPolicy<FitState> scoring,
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => FitRules(scoring);
+  ) => FitRules(scoring, random);
 
   /// The figure, empty, with the first pieces offered. Fit has no randomness,
-  /// so [seed] is ignored.
+  /// so [seed] changes nothing: the fixed source ignores the generator.
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
@@ -107,10 +108,17 @@ final class FitFactory
       board: board,
       pieces: _pieceSource(),
       traySize: FitRules.traySize,
+      // Fit draws nothing, so any generator deals the same pieces. Section E
+      // replaces this with the engine's generator, passed as a parameter.
+      random: SeededRandom(seed),
     );
   }
 
   /// A new history for one play, with no limit (FIT-09).
+  ///
+  /// Until the engine owns the move counter, the caller must pass this same
+  /// history to [createScoringPolicy] as its `IMoveCounted`, so the stars
+  /// count the moves the engine records (FIT-10).
   @override
   CommandHistory<MoveCommand<PieceId, FitPlacement, FitState>>?
   createHistory() => CommandHistory();

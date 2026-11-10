@@ -25,19 +25,19 @@ final class FixedPieceSource<TPiece extends IClonable<TPiece>>
   final List<TPiece> _pieces;
   int _next;
 
-  /// How many pieces are left.
-  int get remaining => _pieces.length - _next;
+  /// Whether no piece is left to deal (FIT-04, FIT-07).
+  bool get isExhausted => _next >= _pieces.length;
 
-  /// Returns a copy of the next piece; throws [StateError] when none are left.
-  /// A fixed list ignores [random]; see [take].
+  /// Returns a copy of the next piece; throws [StateError] when the source
+  /// [isExhausted], so callers check it first.
+  ///
+  /// A fixed list draws nothing, so [random] is ignored. The parameter stays
+  /// so that every source shares one `IPieceSource` interface and the engine
+  /// hands its one generator to whichever source a variant uses; the cost is a
+  /// parameter this source never reads.
   @override
-  TPiece next(IRandomSource random) => take();
-
-  /// Returns a copy of the next piece, for callers with no random source
-  /// (a game with no randomness, such as Fit); throws [StateError] when none
-  /// are left.
-  TPiece take() {
-    if (_next >= _pieces.length) {
+  TPiece next(IRandomSource random) {
+    if (isExhausted) {
       throw StateError('The fixed piece source is exhausted.');
     }
     return _pieces[_next++].clone();
