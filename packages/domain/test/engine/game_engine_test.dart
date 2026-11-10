@@ -651,7 +651,7 @@ void main() {
       final result = engine.dispatch(const UndoMove());
 
       // Assert: a move was played, but the default NoHistory keeps nothing,
-      // so the undo is refused as "nothing to undo" and the move stays
+      // so the undo is refused as "no move to undo" and the move stays
       expect(engine.canUndo, isFalse);
       expect(result.accepted, isFalse);
       expect(engine.phase, MatchPhase.playing);

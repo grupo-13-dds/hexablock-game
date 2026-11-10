@@ -40,10 +40,10 @@ final class PlayingState<
       ResolvingState<TCell, TMove, TState>().resolvePlay(ctx, move),
     UndoMove() when ctx.history.canUndo =>
       ResolvingState<TCell, TMove, TState>().resolveUndo(ctx),
-    UndoMove() => ctx.reject('there is nothing to undo'),
+    UndoMove() => ctx.reject('no move to undo'),
     RedoMove() when ctx.history.canRedo =>
       ResolvingState<TCell, TMove, TState>().resolveRedo(ctx),
-    RedoMove() => ctx.reject('there is nothing to redo'),
+    RedoMove() => ctx.reject('no move to redo'),
     PauseMatch() => ctx.transitionTo(
       PausedState<TCell, TMove, TState>(),
       events: const [MatchPaused()],

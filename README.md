@@ -445,7 +445,7 @@ final class NoHistory implements ICommandHistory {
 
 [`no_history.dart`](packages/domain/lib/engine/commands/no_history.dart), trimmed (`canRedo` and `redo` answer the same). It answers exactly what an empty `CommandHistory` answers, so `GameEngine` takes a required history and the match states use it with no null check, no type check and no optional parameter: Playing passes an undo on to Resolving only when `history.canUndo`. No Lines class implements `IUndoable` (§3.2), and the factory decides what every game's history is, as it decides its rules and scoring.
 
-The team rejected four alternatives: a capability interface the composition root checks with `is` (a type check on the variant); a separate history argument beside the factory (a second place deciding what the factory should decide); a Builder with the factory as Director (a builder that loses compile-time safety); and a Visitor. Earlier, a nullable `createHistory()` left Lines with a method it couldn't honour. The trade-off: Lines' engine holds a history that never records, and an undo in Lines is refused as "nothing to undo" rather than as an action the game lacks.
+The team rejected four alternatives: a capability interface the composition root checks with `is` (a type check on the variant); a separate history argument beside the factory (a second place deciding what the factory should decide); a Builder with the factory as Director (a builder that loses compile-time safety); and a Visitor. Earlier, a nullable `createHistory()` left Lines with a method it couldn't honour. The trade-off: Lines' engine holds a history that never records, and an undo in Lines is refused as "no move to undo" rather than as an action the game lacks.
 
 ### State
 
@@ -459,10 +459,10 @@ Each `handle` switches on the actions its state accepts and refuses the rest in 
     ResolvingState<TCell, TMove, TState>().resolvePlay(ctx, move),
   UndoMove() when ctx.history.canUndo =>
     ResolvingState<TCell, TMove, TState>().resolveUndo(ctx),
-  UndoMove() => ctx.reject('there is nothing to undo'),
+  UndoMove() => ctx.reject('no move to undo'),
   RedoMove() when ctx.history.canRedo =>
     ResolvingState<TCell, TMove, TState>().resolveRedo(ctx),
-  RedoMove() => ctx.reject('there is nothing to redo'),
+  RedoMove() => ctx.reject('no move to redo'),
   PauseMatch() => ctx.transitionTo(
     PausedState<TCell, TMove, TState>(),
     events: const [MatchPaused()],

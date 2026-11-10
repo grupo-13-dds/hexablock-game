@@ -129,12 +129,9 @@ void main() {
       // Assert
       expect(
         [for (final r in results) r.reason],
-        ['there is nothing to undo', 'there is nothing to redo'],
+        ['no move to undo', 'no move to redo'],
       );
-      expect(_reasons(ctx.events), [
-        'there is nothing to undo',
-        'there is nothing to redo',
-      ]);
+      expect(_reasons(ctx.events), ['no move to undo', 'no move to redo']);
       expect(history.calls, isEmpty);
     });
 
@@ -354,7 +351,7 @@ void main() {
 
         // Assert
         expect(result.accepted, isFalse);
-        expect(result.reason, 'there is nothing to undo');
+        expect(result.reason, 'no move to undo');
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
         expect(ctx.events.whereType<StateRestored>(), isEmpty);
       },
@@ -373,7 +370,7 @@ void main() {
 
         // Assert
         expect(result.accepted, isFalse);
-        expect(result.reason, 'there is nothing to redo');
+        expect(result.reason, 'no move to redo');
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
         expect(ctx.events.whereType<StateRestored>(), isEmpty);
       },

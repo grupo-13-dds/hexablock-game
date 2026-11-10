@@ -83,7 +83,7 @@ final class ResolvingState<
     try {
       if (!ctx.history.undo()) {
         ctx.transitionTo(PlayingState<TCell, TMove, TState>());
-        return ctx.reject('there is nothing to undo');
+        return ctx.reject('no move to undo');
       }
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: true),
@@ -102,7 +102,7 @@ final class ResolvingState<
     try {
       if (!ctx.history.redo()) {
         ctx.transitionTo(PlayingState<TCell, TMove, TState>());
-        return ctx.reject('there is nothing to redo');
+        return ctx.reject('no move to redo');
       }
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: false),
