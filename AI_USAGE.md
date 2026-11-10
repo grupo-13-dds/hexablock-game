@@ -723,6 +723,15 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) The old change check only worked because the board's iterator handed back the same clone objects for tiles that didn't move; the new check doesn't depend on that.
 
+### 55. A generator that can be put back (2026-11-09, César Sánchez)
+
+- **Task:** Section D of the refactor (entry 50): let a saved copy of the random generator be restored in place, so undo and redo repeat the same draws.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Answer Q2 of the approval: "keep mulberry32. Section D adds only `restoreFrom()` (`clone()` already exists). Every seeded sequence and expected test value must stay the same."
+- **Result:** `SeededRandom.restoreFrom(other)` copies another generator's position into this one, without replacing the object, so every holder keeps drawing from the restored sequence. A copy from another seed is refused with `ArgumentError`. Three new tests (the next draws repeat after a restore, the saved copy stays unchanged, another seed is refused) failed first because the method didn't exist. The reference mulberry32 values are unchanged, and 332 domain tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) Claude's first edit put the new tests inside the last existing test's body; the full suite caught it ("Can't call test() once tests have begun running") before the commit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
