@@ -10,6 +10,7 @@ import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
@@ -52,13 +53,19 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) => _expired
-      ? TurnResult<FakeState>(
-          state: state,
-          rejection: 'expired',
-          outcome: Outcome.lost,
-        )
-      : _inner.takeTurn(state, move);
+  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+    // The turn is taken in full (drawing what it draws), then refused when
+    // the time is up, so a test can see that a refused turn's draws are
+    // rewound.
+    final result = _inner.takeTurn(state, move);
+    return _expired
+        ? TurnResult<FakeState>(
+            state: state,
+            rejection: 'expired',
+            outcome: Outcome.lost,
+          )
+        : result;
+  }
 
   @override
   Outcome evaluate(FakeState state) =>
@@ -164,9 +171,9 @@ void main() {
       expect(engine.matchState.name, 'victory');
       expect(listener.names, [
         'MatchStateChanged',
+        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
-        'MatchStateChanged',
         'MatchWon',
       ]);
     });
@@ -184,9 +191,9 @@ void main() {
       expect(engine.matchState.name, 'game over');
       expect(listener.names, [
         'MatchStateChanged',
+        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
-        'MatchStateChanged',
         'MatchLost',
       ]);
     });
@@ -248,16 +255,16 @@ void main() {
         final played = engine.play(1);
 
         // Assert
-        expect(seenStates, ['resolving']);
+        expect(seenStates, ['playing']);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
         expect(engine.matchState.name, 'playing');
         expect(listener.names, [
           'MatchStateChanged',
+          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
-          'MatchStateChanged',
         ]);
       },
     );
@@ -285,7 +292,11 @@ void main() {
       expect(redone, isTrue);
       expect(nested, isFalse);
       expect(engine.state.counter, 3);
-      expect(listener.names, ['StateRestored']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
       expect(engine.undoable!.canRedo, isFalse);
       expect(engine.undo(), isTrue);
       expect(engine.state.counter, 0);
@@ -315,9 +326,9 @@ void main() {
         expect(nested, List.filled(8, false));
         expect(listener.names, [
           'MatchStateChanged',
+          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
-          'MatchStateChanged',
         ]);
         expect(engine.state.counter, 6);
       },
@@ -354,6 +365,7 @@ void main() {
         expect(redone, isTrue);
         expect(listener.names, [
           'MatchStateChanged',
+          'MatchStateChanged',
           'StateRestored',
           'MatchLost',
         ]);
@@ -363,8 +375,10 @@ void main() {
       },
     );
 
-    test('should_end_the_match_when_a_rejected_play_evaluates_as_lost', () {
-      // Arrange
+    test('should_return_the_rejection_when_resolving_refuses_the_move', () {
+      // Rule: PAT-12.
+      // Arrange: the rules validate the move, then refuse the turn once the
+      // time is up, so the refusal happens inside resolving.
       final clock = FakeClock();
       final timer = MatchTimer(clock);
       final engine = GameEngine<FakeCell, int, FakeState>(
@@ -380,17 +394,17 @@ void main() {
       clock.time = const Duration(seconds: 11);
 
       // Act
-      final played = engine.play(1);
+      final result = engine.dispatch(const PlayMove(1));
 
-      // Assert
-      expect(played, isFalse);
+      // Assert: the result of the last transition, not of the hand-over.
+      expect(result.accepted, isFalse);
+      expect(result.reason, 'expired');
       expect(listener.names, [
         'MatchStateChanged',
-        'MoveRejected',
         'MatchStateChanged',
-        'MatchLost',
+        'MoveRejected',
       ]);
-      expect(engine.matchState.name, 'game over');
+      expect(engine.matchState.name, 'playing');
     });
 
     test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
@@ -446,11 +460,7 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(nested, [false]);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MoveRejected',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['MoveRejected']);
     });
   });
 
@@ -470,9 +480,9 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
+        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
-        'MatchStateChanged',
       ]);
     });
 
@@ -488,11 +498,7 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(engine.state.counter, 2);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MoveRejected',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['MoveRejected']);
       expect(
         listener.events.whereType<MoveRejected>().single.reason,
         'zero is not a move',
@@ -549,9 +555,9 @@ void main() {
         'MatchStateChanged',
         'MatchStarted',
         'MatchStateChanged',
+        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
-        'MatchStateChanged',
         'MatchStateChanged',
         'MatchPaused',
       ]);
@@ -618,8 +624,12 @@ void main() {
       expect(undone, isTrue);
       expect(engine.state.counter, 3);
       expect(engine.state.score, 3);
-      expect(listener.events.single, isA<StateRestored>());
-      expect((listener.events.single as StateRestored).wasUndo, isTrue);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
+      expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
 
     test('should_restore_the_move_and_publish_when_redone', () {
@@ -639,7 +649,11 @@ void main() {
       expect(redone, isTrue);
       expect(engine.state.counter, 3);
       expect(engine.state.score, 3);
-      expect(listener.names, ['StateRestored']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
     });
 
     test('should_forget_the_redo_when_a_new_move_is_played', () {
@@ -689,7 +703,8 @@ void main() {
       expect(canUndo, isFalse);
     });
 
-    test('should_return_to_playing_when_undo_follows_a_loss', () {
+    test('should_refuse_undo_when_the_match_is_lost', () {
+      // Rule: PAT-12.
       // Arrange
       final engine =
           _engine(history: CommandHistory(), state: FakeState(counter: -4))
@@ -697,16 +712,17 @@ void main() {
             ..play(-1);
 
       // Act
-      final undone = engine.undo();
+      final result = engine.dispatch(const UndoMove());
 
       // Assert
-      expect(undone, isTrue);
-      expect(engine.matchState.name, 'playing');
-      expect(engine.state.counter, -4);
+      expect(result.reason, 'game over: UndoMove not allowed');
+      expect(engine.matchState.name, 'game over');
+      expect(engine.state.counter, -5);
+      expect(engine.canUndo, isFalse);
     });
 
-    test('should_return_to_playing_when_undo_follows_a_win', () {
-      // Rule: APP-08, PAT-12.
+    test('should_refuse_undo_when_the_match_is_won', () {
+      // Rule: PAT-12.
       // Arrange
       final engine =
           _engine(history: CommandHistory(), state: FakeState(counter: 9))
@@ -714,36 +730,13 @@ void main() {
             ..play(1);
 
       // Act
-      final undone = engine.undo();
+      final result = engine.dispatch(const UndoMove());
 
       // Assert
-      expect(undone, isTrue);
-      expect(engine.matchState.name, 'playing');
-      expect(engine.state.counter, 9);
-    });
-
-    test('should_return_to_game_over_when_redo_restores_the_losing_move', () {
-      // Rule: APP-08, PAT-12.
-      // Arrange
-      final engine =
-          _engine(history: CommandHistory(), state: FakeState(counter: -4))
-            ..start()
-            ..play(-1)
-            ..undo();
-      final listener = FakeRecordingListener();
-      engine.subscribe(listener);
-
-      // Act
-      final redone = engine.redo();
-
-      // Assert
-      expect(redone, isTrue);
-      expect(engine.matchState.name, 'game over');
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchLost',
-      ]);
+      expect(result.reason, 'victory: UndoMove not allowed');
+      expect(engine.matchState.name, 'victory');
+      expect(engine.state.counter, 10);
+      expect(engine.canUndo, isFalse);
     });
 
     test('should_reject_undo_when_the_match_is_paused', () {
@@ -774,7 +767,11 @@ void main() {
       // Assert
       expect(undone, isTrue);
       expect(engine.state.counter, 0);
-      expect(listener.names, ['StateRestored']);
+      expect(listener.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'StateRestored',
+      ]);
     });
 
     test('should_not_run_the_rules_when_a_move_is_redone', () {
@@ -833,27 +830,37 @@ void main() {
       expect(random.nextUint32(), nextDraw);
     });
 
-    test('should_rewind_the_generator_when_a_move_is_rejected', () {
-      // Rule: PAT-11.
-      // Arrange: validate draws one number, then refuses the zero move.
-      final random = SeededRandom(5);
-      final engine = GameEngine<FakeCell, int, FakeState>(
-        FakeRules(null, null, random),
-        FakeState(),
-        initial: const MenuState<FakeCell, int, FakeState>(),
-        random: random,
-        moveCounter: MoveCounter(),
-        timer: MatchTimer(FakeClock()),
-      )..start();
-      final nextDraw = random.clone().nextUint32();
+    test(
+      'should_rewind_the_generator_when_take_turn_refuses_after_drawing',
+      () {
+        // Rule: PAT-11.
+        // Arrange: the move is valid, so playing hands it over; taking the turn
+        // draws one number, then the turn is refused because the time is up.
+        final random = SeededRandom(5);
+        final clock = FakeClock();
+        final engine = GameEngine<FakeCell, int, FakeState>(
+          _FakeExpiringRules(
+            FakeRules(null, null, random),
+            clock,
+            const Duration(seconds: 10),
+          ),
+          FakeState(),
+          initial: const MenuState<FakeCell, int, FakeState>(),
+          random: random,
+          moveCounter: MoveCounter(),
+          timer: MatchTimer(clock),
+        )..start();
+        clock.time = const Duration(seconds: 11);
+        final nextDraw = random.clone().nextUint32();
 
-      // Act
-      final played = engine.play(0);
+        // Act
+        final result = engine.dispatch(const PlayMove(1));
 
-      // Assert
-      expect(played, isFalse);
-      expect(random.nextUint32(), nextDraw);
-    });
+        // Assert
+        expect(result.accepted, isFalse);
+        expect(random.nextUint32(), nextDraw);
+      },
+    );
 
     test('should_redo_when_a_rejected_move_follows_an_undo', () {
       // Rule: APP-08.
@@ -1166,27 +1173,6 @@ void main() {
   });
 
   group('GameEngine delivery', () {
-    test(
-      'should_be_back_in_playing_when_listeners_hear_an_undo_from_a_loss',
-      () {
-        // Arrange: a loss at -5, then undo (Q-6).
-        final engine = _engine(history: CommandHistory())
-          ..start()
-          ..play(-5);
-        final heard = <String>[];
-        final listener = FakeRecordingListener()
-          ..onEachEvent = (_) => heard.add(engine.matchState.name);
-        engine.subscribe(listener);
-
-        // Act
-        engine.undo();
-
-        // Assert
-        expect(listener.names, ['MatchStateChanged', 'StateRestored']);
-        expect(heard, ['playing', 'playing']);
-      },
-    );
-
     test('should_deliver_every_event_when_a_listener_throws', () {
       // Arrange
       final engine = _engine(state: FakeState(counter: 8))..start();
@@ -1204,9 +1190,9 @@ void main() {
       expect(play, throwsStateError);
       expect(failing.names, [
         'MatchStateChanged',
+        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
-        'MatchStateChanged',
         'MatchWon',
       ]);
       expect(recorder.names, failing.names);

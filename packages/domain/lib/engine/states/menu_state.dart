@@ -1,17 +1,16 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
-import '../commands/move_command.dart';
 import '../events/match_started.dart';
-import '../events/move_rejected.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import 'i_match_state.dart';
-import 'i_state_transition.dart';
+import 'match_action.dart';
 import 'playing_state.dart';
+import 'transition.dart';
 
 /// The match has not started; it can only be started.
 ///
-/// State pattern: a concrete state.
+/// State pattern: a concrete state. A start starts the clock and moves to
+/// [PlayingState]; every other action is refused.
 final class MenuState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -21,63 +20,33 @@ final class MenuState<
   /// Creates the state.
   const MenuState();
 
-  static const String _reason = 'the match has not started';
-
   @override
   String get name => 'menu';
 
-  /// Starts the clock and moves to playing.
   @override
-  bool start(
-    IStateTransition<TCell, TMove, TState> transition,
+  Transition<TCell, TMove, TState> handle(
     IMatchContext<TCell, TMove, TState> ctx,
+    MatchAction<TMove> action,
   ) {
-    ctx.timer.start();
-    transition.changeState(PlayingState<TCell, TMove, TState>(), const [
-      MatchStarted(),
-    ]);
-    return true;
+    switch (action) {
+      case StartMatch():
+        ctx.timer.start();
+        return Transition(
+          next: PlayingState<TCell, TMove, TState>(),
+          events: const [MatchStarted()],
+        );
+      case PauseMatch() ||
+          ResumeMatch() ||
+          PlayMove() ||
+          UndoMove() ||
+          RedoMove():
+        return Transition.refused(name, action);
+    }
   }
 
   @override
-  bool play(
-    IStateTransition<TCell, TMove, TState> transition,
-    MoveCommand<TCell, TMove, TState> command,
+  bool allows(
     IMatchContext<TCell, TMove, TState> ctx,
-  ) => _refuse(transition);
-
-  @override
-  bool pause(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  ) => _refuse(transition);
-
-  @override
-  bool resume(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  ) => _refuse(transition);
-
-  @override
-  bool undo(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  ) => _refuse(transition);
-
-  @override
-  bool redo(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  ) => _refuse(transition);
-
-  @override
-  bool canUndo(ICommandHistory? history) => false;
-
-  @override
-  bool canRedo(ICommandHistory? history) => false;
-
-  bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
-    transition.changeState(this, const [MoveRejected(_reason)]);
-    return false;
-  }
+    MatchAction<TMove> action,
+  ) => action is StartMatch;
 }

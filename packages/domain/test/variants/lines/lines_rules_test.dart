@@ -407,5 +407,23 @@ void main() {
       // Assert
       expect(result.state.board[const HexCoord(0, 0)], Color.red);
     });
+
+    test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
+      // Rule: LIN-04, LIN-11.
+      // Arrange
+      final random = SeededRandom(7);
+      final rules = LinesRules(
+        WeightedPieceSource([(single, 1), (twoInLine, 1)]),
+        const LinesScoring(),
+        random,
+      );
+      final expected = random.clone().nextUint32();
+
+      // Act
+      rules.validate(stateWith(), const PlacePiece(0, HexCoord(0, 0)));
+
+      // Assert
+      expect(random.nextUint32(), expected);
+    });
   });
 }

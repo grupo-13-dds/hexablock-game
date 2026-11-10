@@ -28,8 +28,8 @@ const _names = [
 
 /// Plays one Hexa Merge match: reads moves, calls the engine, draws.
 ///
-/// A victory ends the match. A game over lets the player undo the last move
-/// (the domain allows undoing out of a loss) or quit. [read] returns the next
+/// A victory or a game over ends the match: both are final (MRG-10). While
+/// it runs, "u" undoes the last slide. [read] returns the next
 /// input line, or null when the input ended. Tests may pass a ready-built
 /// [engine] (not started); otherwise the match is assembled from
 /// [MergeFactory] with [seed].
@@ -87,12 +87,11 @@ void playMerge(
       out.writeln('You won! Final score: ${state.score}');
       return;
     }
-    final over =
-        match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>;
-    if (over) {
+    if (match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>) {
       out.writeln(
-        'Game over: no slide changes the board. "u" undoes, "q" quits.',
+        'Game over: no slide changes the board. Final score: ${state.score}',
       );
+      return;
     }
     out.write('merge> ');
     final input = read()?.trim().toLowerCase();
@@ -100,12 +99,12 @@ void playMerge(
     final key = _keys.indexOf(input);
     if (input == 'u') {
       engine.undo();
-    } else if (key >= 0 && !over) {
+    } else if (key >= 0) {
       if (engine.play(SlideMove(HexCoord.directions[key]))) {
         out.writeln('Slid ${_names[key]}.');
       }
     } else {
-      out.writeln(over ? 'Use u or q.' : 'Use ${_keys.join(', ')}, u or q.');
+      out.writeln('Use ${_keys.join(', ')}, u or q.');
       continue;
     }
     for (final line in log.take()) {

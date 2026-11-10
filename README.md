@@ -359,28 +359,45 @@ abstract interface class ICommand {
 
 ### State
 
-The match lifecycle is a set of states, and `GameEngine` is their context. The engine passes every request to the current state, together with the parts the request needs: an [`IStateTransition`](packages/domain/lib/engine/states/i_state_transition.dart), the timer, the move wrapped in a `MoveCommand` around the rules, or the history. The state does the work and sets the next phase with `transition.changeState(...)` at the moment the phase changes. The engine implements `IStateTransition` in a private object it gives only to its states, the role C++'s `friend` plays in the GoF example, so `GameEngine` has no public way to change the phase. A move therefore really passes through `ResolvingState`, and its events are announced while the match is still resolving. When a turn wins or loses the match, `ResolvingState` stops the timer, so the time a level was beaten in stays fixed; undoing out of a loss starts it again.
+The match lifecycle is a set of states, and `GameEngine` is their context. Every request is a [`MatchAction`](packages/domain/lib/engine/states/match_action.dart) (start, play a move, pause, resume, undo, redo) that the engine's `dispatch` passes to the current [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart). The state never changes the phase itself: its `handle` returns a [`Transition`](packages/domain/lib/engine/states/transition.dart) (the next state, the events to announce, the result), and only the engine applies it. A state that can't take an action returns `Transition.refused`, with a `MoveRejected` event.
+
+`ResolvingState` is the one place where the board changes. `PlayingState` hands it a valid move, an undo or a redo with `Transition.handOver`, and the engine gives it the same action:
 
 ```dart
-// GameEngine: only passes the request on.
-bool play(TMove move) => _request(
-  () => _matchState.play(
-    _transition,
-    MoveCommand<TCell, TMove, TState>(rules: _rules, move: move, ...),
-    _history,
-    _timer,
-  ),
-);
-
-// PlayingState: enters resolving, which runs the turn.
-bool play(transition, command, history, timer) {
-  final resolving = ResolvingState<TCell, TMove, TState>();
-  transition.changeState(resolving);
-  return resolving.resolve(transition, command, history, timer);
-}
+case PlayMove(:final move):
+  // Only a valid move is handed over: an invalid one is refused here,
+  // with the rules' reason, before any snapshot is taken.
+  final reason = ctx.rules.validate(ctx.state, move).reason;
+  if (reason != null) {
+    return Transition(
+      events: [MoveRejected(reason)],
+      result: ActionResult.rejected(reason),
+    );
+  }
+  return Transition.handOver(ResolvingState<TCell, TMove, TState>());
 ```
 
-[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart) and [`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), trimmed. `changeState` is the only place that announces events. `changeState(next, events)` always announces `events` in `next`: on a change it switches, announces `MatchStateChanged`, then the events (`MatchWon`); a state that passes itself stays and only announces (a turn's events, a refusal). A turn that wins is therefore two calls in `ResolvingState`: `changeState(this, turnEvents)`, then `changeState(VictoryState(), [MatchWon(...)])`. A UI can lock input from `MatchStateChanged('resolving')` until the next `MatchStateChanged`, and animate the turn's events in between.
+[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), inside `handle`. [`ResolvingState`](packages/domain/lib/engine/states/resolving_state.dart) runs the move, or undoes or redoes it, then ends in one shared step: the rules evaluate the changed state, which picks Playing, Victory or GameOver, and the timer stops when the match ends. An action is handed over at most once; a second hand-over in a row is a programming error and throws.
+
+| State | StartMatch | PlayMove | UndoMove | RedoMove | PauseMatch | ResumeMatch |
+|---|---|---|---|---|---|---|
+| Menu | → Playing | refused | refused | refused | refused | refused |
+| Playing | refused | handed over if valid | handed over if possible | handed over if possible | → Paused | refused |
+| Paused | refused | refused | refused | refused | refused | → Playing |
+| Resolving | refused | runs it | runs it | runs it | refused | refused |
+| Victory | refused | refused | refused | refused | refused | refused |
+| GameOver | refused | refused | refused | refused | refused | refused |
+
+A parametrised test in [`match_states_test.dart`](packages/domain/test/engine/match_states_test.dart) checks every cell.
+
+Decisions and the alternatives the team rejected:
+
+- **Undo and redo go through `ResolvingState`**, like a move, so it stays the single place where the board changes and the next phase is chosen. A shared helper function and an `IHistoryNavigator` class were rejected: both would duplicate what `ResolvingState` already does.
+- **States return a transition** instead of calling a `changeState` method on the engine, so nothing but the engine changes the phase and the engine needs no private object to hand out.
+- **Victory and GameOver are final.** Ending a game can't be undone (MRG-10); a new game, a retry or the next level creates a new engine, so there is no restart action.
+- **Two kinds of refusal.** An action the phase doesn't allow gets `'<phase>: <action> not allowed'`. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
+- **Open and closed on purpose.** Variants are open: a new game brings its own `TMove`, rules, scoring and factory and never changes the engine. The lifecycle's actions are deliberately closed: `MatchAction` is sealed, so if an action is ever added, the compiler lists every state that must handle it. Actions that carry their own behaviour behind `IBoardChange` or `IHistoryChange` interfaces were rejected, since no planned feature needs them.
+- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged('resolving')` to the next one.
 
 ### Template Method
 

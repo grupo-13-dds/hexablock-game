@@ -8,6 +8,7 @@ import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
@@ -490,6 +491,33 @@ void main() {
         isA<GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
       );
       expect(recorder.events.last, isA<MatchLost>());
+    });
+
+    test('should_refuse_undo_when_the_game_is_lost', () {
+      // Rule: MRG-10.
+      // Arrange: the blocked board of the game-over test, reached by a slide.
+      final engine = _smallEngine({
+        const HexCoord(1, 0): 4,
+        const HexCoord(1, -1): 2,
+        const HexCoord(0, -1): 4,
+        const HexCoord(-1, 0): 8,
+        const HexCoord(-1, 1): 4,
+        const HexCoord(0, 1): 2,
+      });
+      engine.play(_right);
+      final lost = numbersOn(engine.state.board);
+
+      // Act
+      final result = engine.dispatch(const UndoMove());
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(engine.canUndo, isFalse);
+      expect(
+        engine.matchState,
+        isA<GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
+      );
+      expect(numbersOn(engine.state.board), lost);
     });
   });
 }

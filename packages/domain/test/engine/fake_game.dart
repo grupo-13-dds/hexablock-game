@@ -52,8 +52,8 @@ final class FakeEvent implements IDomainEvent {
 /// Records the order of the template steps through the shared [log]. It
 /// scores with `scoring` when one is given, and otherwise with a policy that
 /// logs `score` and earns the distance the counter moved. Given a [random],
-/// validate draws one number from it before deciding, so a test can see
-/// whether a turn's draws are rewound or kept.
+/// apply draws one number from it, so a test can see whether a turn's draws
+/// are rewound or kept; validate never draws (it has no side effects).
 final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   FakeRules([
     List<String>? log,
@@ -70,7 +70,6 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   Validation validate(FakeState state, int move) {
     log.add('validate');
-    random?.nextInt(1000);
     return move == 0
         ? const Validation.rejected('zero is not a move')
         : const Validation.accepted();
@@ -79,6 +78,7 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   void apply(FakeState state, int move, List<IDomainEvent> events) {
     log.add('apply');
+    random?.nextInt(1000);
     state.counter += move;
     state.board.place(HexCoord.origin, const FakeCell());
     events.add(FakeEvent(move));

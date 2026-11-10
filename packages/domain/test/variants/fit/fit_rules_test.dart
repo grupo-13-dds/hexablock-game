@@ -209,5 +209,25 @@ void main() {
       expect(rules.evaluate(state), Outcome.won);
       expect(state.board.emptyCoords, isEmpty);
     });
+
+    test(
+      'should_leave_the_next_draw_unchanged_when_a_placement_is_validated',
+      () {
+        // Rule: FIT-05.
+        // Arrange
+        final random = SeededRandom(7);
+        final rules = FitRules(
+          FitScoring(smallLevel(), FakeMoveCounter()),
+          random,
+        );
+        final expected = random.clone().nextUint32();
+
+        // Act
+        rules.validate(_start(), solution.first);
+
+        // Assert
+        expect(random.nextUint32(), expected);
+      },
+    );
   });
 }

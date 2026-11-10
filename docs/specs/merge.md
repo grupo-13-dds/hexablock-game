@@ -13,5 +13,5 @@ The rules of Hexa Merge (assignment §1.4): the game 2048 on a hexagonal board w
 | MRG-07 | A move scores the sum of the tiles its merges produce. | `MergeScoring` |
 | MRG-08 | The game is won when a 2048 tile appears. | `MergeRules.standard`, `MergeRules.evaluate` |
 | MRG-09 | The game is lost when no slide would change the board. A full board where two neighbors can still merge is still in play. | `MergeRules.evaluate` |
-| MRG-10 | One move can be undone. Redoing it spawns the same tile on the same cell. | `MergeFactory.createHistory` |
+| MRG-10 | One move can be undone while the match is running. A won or lost game is final: it can't be undone. Redoing it spawns the same tile on the same cell. | `MergeFactory.createHistory` |
 | MRG-11 | The same seed gives the same game, spawns included, so a game can be replayed. | `SeededRandom`, owned by `GameEngine` and drawn by `MergeRules` |

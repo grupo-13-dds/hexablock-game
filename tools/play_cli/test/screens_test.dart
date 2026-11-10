@@ -187,29 +187,36 @@ void main() {
       expect(text, contains('REJECTED: nothing moves'));
     });
 
-    test('should_offer_undo_or_quit_when_no_slide_changes_the_board', () {
-      // Arrange: a full board where no two neighbours are equal and no tile
-      // is the target 4.
-      final engine = _mergeEngine({
-        HexCoord.origin: 16,
-        const HexCoord(1, 0): 2,
-        const HexCoord(1, -1): 8,
-        const HexCoord(0, -1): 2,
-        const HexCoord(-1, 0): 8,
-        const HexCoord(-1, 1): 2,
-        const HexCoord(0, 1): 8,
-      });
+    test(
+      'should_print_the_final_score_and_stop_when_no_slide_changes_the_board',
+      () {
+        // Rule: MRG-09, MRG-10.
+        // Arrange: a ring of 8s and 2s around an empty centre and a 16 west
+        // of it. Sliding east moves the 16 to the centre and a 2 spawns
+        // where it was: no two neighbours are equal and no tile is the
+        // target 4, so the match is lost.
+        final engine = _mergeEngine({
+          const HexCoord(1, 0): 8,
+          const HexCoord(1, -1): 2,
+          const HexCoord(0, -1): 8,
+          const HexCoord(-1, 0): 16,
+          const HexCoord(-1, 1): 8,
+          const HexCoord(0, 1): 2,
+        });
 
-      // Act
-      final text = _run(
-        (read, out) => playMerge(0, read, out, engine: engine),
-        ['d', 'a', 'q'],
-      );
+        // Act: no "q" is given; the screen must stop on its own.
+        final text = _run(
+          (read, out) => playMerge(0, read, out, engine: engine),
+          ['d'],
+        );
 
-      // Assert
-      expect(text, contains('Game over: no slide changes the board.'));
-      expect(text, contains('Use u or q.'));
-    });
+        // Assert: a lost game is final (MRG-10).
+        expect(
+          text.trimRight(),
+          endsWith('Game over: no slide changes the board. Final score: 0'),
+        );
+      },
+    );
   });
 
   group('Fit screen', () {

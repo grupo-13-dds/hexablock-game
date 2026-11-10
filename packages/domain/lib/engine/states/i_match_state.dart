@@ -1,26 +1,22 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
-import '../commands/move_command.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import 'i_state_transition.dart';
+import 'match_action.dart';
+import 'transition.dart';
 
-/// One phase of a match, handling every request the match receives in it.
+/// One phase of a match, deciding what every action means in it.
 ///
-/// State pattern: the state. The engine (the context) passes each request to
-/// its current state together with what the request needs: an
-/// [IStateTransition] to move the match to another phase, the
-/// [IMatchContext] (the timer, the history, the rules and the live state)
-/// and, for a play, the move wrapped as a command. The state does the work:
-/// it runs the command, drives the timer through `ctx.timer` or the history,
-/// and sets the next phase through [IStateTransition.changeState]
-/// at the moment the phase changes, so a turn really passes through
-/// `resolving`. A phase that refuses a request announces why with a
-/// `MoveRejected` and stays as it is.
+/// State pattern: the state. The engine (the context) passes each action to
+/// its current state together with itself as the [IMatchContext]. The state
+/// does the work it allows (drives the timer, runs a move, walks the history)
+/// and returns a [Transition] that says which phase comes next, what to
+/// announce and what to give back; it never changes the context's phase
+/// itself, and never announces `MatchStateChanged`. Each state switches on
+/// the action and handles only what it supports; everything else is refused
+/// with `Transition.refused`.
 ///
-/// Every method returns whether the request took effect. A state knows no
-/// variant and not even the engine: it sees only the transition, commands,
-/// the history and the [IMatchContext].
+/// A state knows no variant and not even the engine: it sees only the
+/// context.
 abstract interface class IMatchState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -29,47 +25,15 @@ abstract interface class IMatchState<
   /// The name of the phase.
   String get name;
 
-  /// Starts the match.
-  bool start(
-    IStateTransition<TCell, TMove, TState> transition,
+  /// Decides what [action] does in this phase.
+  Transition<TCell, TMove, TState> handle(
     IMatchContext<TCell, TMove, TState> ctx,
+    MatchAction<TMove> action,
   );
 
-  /// Plays the move that [command] wraps, recording it in the history of
-  /// [ctx] if any.
-  bool play(
-    IStateTransition<TCell, TMove, TState> transition,
-    MoveCommand<TCell, TMove, TState> command,
+  /// Whether a request for [action] would be accepted or handed over now.
+  bool allows(
     IMatchContext<TCell, TMove, TState> ctx,
+    MatchAction<TMove> action,
   );
-
-  /// Pauses the match.
-  bool pause(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  );
-
-  /// Continues a paused match.
-  bool resume(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  );
-
-  /// Takes the last move back, through the history of [ctx].
-  bool undo(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  );
-
-  /// Puts the last taken-back move back, through the history of [ctx].
-  bool redo(
-    IStateTransition<TCell, TMove, TState> transition,
-    IMatchContext<TCell, TMove, TState> ctx,
-  );
-
-  /// Whether [undo] would take a move back in this phase.
-  bool canUndo(ICommandHistory? history);
-
-  /// Whether [redo] would play a taken-back move again in this phase.
-  bool canRedo(ICommandHistory? history);
 }

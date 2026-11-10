@@ -15,6 +15,10 @@ abstract interface class IGameRules<
   TState extends IGameState<TCell, TState>
 > {
   /// Checks whether [move] is legal in [state].
+  ///
+  /// It has no side effects: it draws nothing from the random generator and
+  /// changes nothing, not even [state]. The playing state calls it before
+  /// any snapshot exists, so nothing it did could be rewound.
   Validation validate(TState state, TMove move);
 
   /// Plays [move] on a copy of [state] and returns the result; [state] itself

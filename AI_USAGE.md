@@ -767,6 +767,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** While section C was being written, the member decided that Victory and GameOver are final ("so the match is in VictoryState. This is final."), and that only Playing accepts undo and redo. The four timer tests that undid out of Victory or GameOver were dropped, one of them older than the refactor; section B reverses the section E code that still accepts undo there.
 - **Lessons or limitations:** (draft) Until the engine is built from the factory (section A), its caller creates the counter and the timer, because the scoring policy and the rules need them first.
 
+### 58. Match states that return transitions (2026-11-09, César Sánchez)
+
+- **Task:** Section B of the refactor (entry 50): one `handle` per state that returns a `Transition`, applied only by the engine, with undo and redo through `ResolvingState`.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** The member's answer to "B helper": "no helper and no new class. Undo and redo go through ResolvingState, like a move." Its sections set the rules: "Victory and GameOver are final.", "Only Playing hands over to ResolvingState", "Playing checks before handing over", "No `refuse` helper function. Use a named constructor, `Transition.refused(...)`", the 6 × 6 state × action table, and "rules.validate(state, move) must have no side effects."
+- **Result:**
+  - `MatchAction` (sealed), `ActionResult` and `Transition`, with `Transition.handOver` and `Transition.refused`. `IMatchState` has only `name`, `handle` and `allows`. `IStateTransition` and the engine's private transition object are gone.
+  - The engine's `dispatch` applies transitions: one hand-over at most, a `StateError` on a second, and the previous phase restored if a handed-over step throws.
+  - Playing validates a move before handing it over; Victory and GameOver refuse everything.
+  - `IGameRules.validate` is documented as side-effect free, with one test per game.
+  - MRG-10 now says a finished game is final, and the Merge CLI stops at game over.
+  - A parametrised test covers the whole table. 375 domain tests and 13 CLI tests pass.
+- **Team changes:** The member replaced the spec's `refuse` helper and shortcut extension, and the helper Claude proposed, with the hand-over to `ResolvingState`. The member also made Victory and GameOver final, and added the rule that `validate` has no side effects. The writer kept the rules' own reason for an invalid move instead of `Transition.refused`, and the member approved it ("Keep the rules' reason").
+- **Lessons or limitations:**
+  - (draft) Once Playing validates first, a refused move is never evaluated, so a game over can only come from an accepted move.
+  - The turn's events are now heard in the next phase, not while resolving.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -870,6 +887,7 @@ Each result was found by one of these:
 | 28 | "The README embeds only the small diagrams", though §4 requires the class diagram | Review | Full diagram collapsed in the README |
 | 29 | Spec lines left stale after the answers | Review | Listed as superseded in the approval |
 | 30 | State × action combinations left undefined | Review | A full state × action table, covered by tests |
+| 31 | For the shared undo and redo steps of Playing, Victory and GameOver: first a top-level helper function, then an `IHistoryNavigator` interface and class. That was over-design | Member ("Explain following SOLID design why these classes are necessary?") | Undo and redo are handed over to `ResolvingState`, like a move |
 | D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |

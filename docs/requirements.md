@@ -38,7 +38,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
 | PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests) |
 | PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
-| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (states handle each request and set the next one through `IStateTransition.changeState`, which the engine implements privately and which announces `MatchStateChanged`; tests) |
+| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (each state's `handle` returns a `Transition` that only the engine applies; undo and redo are handed over to Resolving like a move; Victory and GameOver are final; a parametrised test covers the state × action table) |
 | PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests) |
 | PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (domain code and tests) |
 | PAT-15 | README entry per pattern: justification + snippet: — | Partial (the 11 patterns in the code are documented with snippets; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |

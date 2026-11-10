@@ -510,6 +510,24 @@ void main() {
       // Assert
       expect(outcome, Outcome.lost);
     });
+
+    test('should_leave_the_next_draw_unchanged_when_a_slide_is_validated', () {
+      // Rule: MRG-03, MRG-11.
+      // Arrange
+      final random = SeededRandom(7);
+      final rules = MergeRules.standard(
+        WeightedPieceSource<MergeTile>([(MergeTile(2), 9), (MergeTile(4), 1)]),
+        MergeScoring<MergeTile>((tile) => tile.value),
+        random,
+      );
+      final expected = random.clone().nextUint32();
+
+      // Act
+      rules.validate(stateOf({const HexCoord(-1, 0): 2}), _right);
+
+      // Assert
+      expect(random.nextUint32(), expected);
+    });
   });
 }
 
