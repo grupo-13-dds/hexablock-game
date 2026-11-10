@@ -796,6 +796,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member added the three notes on the reason-text coupling, `StopwatchClock` and the composition root.
 - **Lessons or limitations:** (draft) The checker's first version compared Windows paths as strings and flagged every relative import; comparing normalized URIs fixed it before the commit.
 
+### 60. The engine built from a factory, behind IGameEngine (2026-11-10, César Sánchez)
+
+- **Task:** Section A of the refactor (entry 50): the engine's public face for the outer layers, and a constructor that takes only a factory, a seed and a clock.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** Section A of the spec (`IGameEngine` with `dispatch`, `canUndo`, `canRedo`, `phase` and `copyState()`, "no shortcuts and no extension"), the member's answer "The temporary GameEngine constructor parameters (random, moveCounter, timer) are removed in section A. Add an acceptance check that none remain.", and the approvals "FakeVariantFactory" and "Rename to factory:".
+- **Result:**
+  - `IGameEngine` extends `IDomainEventPublisher`, `IMoveCounted` and `ITimed`; `GameEngine` implements it and `IMatchContext`. The shortcut methods, `undoable`, `IUndoable` on the engine and `matchState` are gone; every caller uses `dispatch`.
+  - `GameEngine(factory, seed:, clock:, initial:)` creates the generator, timer and counter, then asks the factory for the scoring, rules, initial state and history. A search finds no `random:`, `moveCounter:` or `timer:` argument reaching the engine.
+  - A whole match plays to victory with `FakeCell` and no variant (TST-02 done).
+  - The CLI screens build their engine from a factory; their test-only parameter is `factory:`.
+  - 376 domain tests and 13 CLI tests pass.
+- **Team changes:** The member chose the test double's name, `FakeVariantFactory`, and the CLI parameter's name, `factory:`, and approved two additions the writer reported: the CLI test helpers renamed to `_linesFactory` and `_mergeFactory`, and the fake factory serving as its own placeholder scoring policy when a test passes none ("Keep it").
+- **Lessons or limitations:**
+  - (draft) The engine now imports the factory interface and `SeededRandom` from `shared/`, two more findings of the folder rule the import checker reports; the folder rule is reviewed with section I.
+  - The CLI compares phase names as text (`engine.phase == 'game over'`), which is acceptable only in the temporary CLI.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

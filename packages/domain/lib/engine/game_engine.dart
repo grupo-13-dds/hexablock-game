@@ -1,18 +1,21 @@
 import '../capabilities/i_move_counted.dart';
-import '../capabilities/i_undoable.dart';
+import '../contracts/i_clock.dart';
 import '../contracts/i_clonable.dart';
+import '../shared/i_game_variant_factory.dart';
 import '../shared/seeded_random.dart';
 import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
-import 'events/i_domain_event_publisher.dart';
 import 'events/match_state_changed.dart';
 import 'i_game_rules.dart';
+import 'i_game_engine.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'i_match_timer.dart';
+import 'match_timer.dart';
 import 'move_counter.dart';
 import 'states/i_match_state.dart';
+import 'states/menu_state.dart';
 import 'states/action_result.dart';
 import 'states/match_action.dart';
 import 'states/transition.dart';
@@ -21,6 +24,9 @@ import 'turn_result.dart';
 part 'commands/state_memento.dart';
 
 /// Runs one match of any variant.
+///
+/// It implements both of its faces: [IGameEngine] for the outer layers and
+/// [IMatchContext] for its states and commands. There is no session class.
 ///
 /// State pattern: the context. [dispatch] hands every action (start, play,
 /// pause, resume, undo, redo) to the current [IMatchState] together with the
@@ -37,7 +43,7 @@ part 'commands/state_memento.dart';
 /// [IMatchContext]. Memento pattern: the originator; [capture] and [restore]
 /// save and put back the game state and the engine's only random generator.
 /// It owns the move counter: only [commit] adds to it. Observer pattern: the
-/// concrete subject ([IDomainEventPublisher]), with its own listener list;
+/// concrete subject, with its own listener list;
 /// it announces `MatchStateChanged` for each new phase, before that
 /// transition's own events. The engine depends only on [IGameRules], so it
 /// knows no variant.
@@ -54,40 +60,40 @@ final class GameEngine<
   TState extends IGameState<TCell, TState>
 >
     implements
-        IDomainEventPublisher,
-        IUndoable,
+        IGameEngine<TCell, TMove, TState>,
         IMatchContext<TCell, TMove, TState> {
-  /// Creates the engine for a match that starts from [initialState] (copied)
-  /// in the match state [initial].
+  /// Creates the engine for one match of the variant [factory] makes, with
+  /// its randomness seeded by [seed] and its time read from [clock]. The
+  /// match starts in [initial], or in the menu when it is null.
   ///
-  /// [random] is the match's only generator, and [moveCounter] and [timer]
-  /// its counter and clock: the same objects the rules, the scoring policy
-  /// and the initial state were made with, so a snapshot can rewind the
-  /// generator and the stars read the moves the engine commits. The states
-  /// start, pause and resume [timer] with the match. With a [history] the
-  /// match supports undo and redo.
+  /// The engine creates its own generator, timer and move counter, then asks
+  /// [factory] for the scoring policy, the rules, the initial state and the
+  /// history, in that order, handing each the parts it needs. Tests control
+  /// it through the seed and a fake clock. The factory's piece type is
+  /// `Object` because the engine never uses pieces: only the rules and the
+  /// initial state do.
   GameEngine(
-    this._rules,
-    TState initialState, {
-    required IMatchState<TCell, TMove, TState> initial,
-    required SeededRandom random,
-    required MoveCounter moveCounter,
-    required IMatchTimer timer,
-    ICommandHistory? history,
-  }) : _state = initialState.clone(),
-       _matchState = initial,
-       _random = random,
-       _moveCounter = moveCounter,
-       _timer = timer,
-       _history = history;
+    IGameVariantFactory<TCell, TMove, Object, TState> factory, {
+    required int seed,
+    required IClock clock,
+    IMatchState<TCell, TMove, TState>? initial,
+  }) : _random = SeededRandom(seed),
+       _timer = MatchTimer(clock),
+       _moveCounter = MoveCounter(),
+       _matchState = initial ?? MenuState<TCell, TMove, TState>() {
+    final scoring = factory.createScoringPolicy(_moveCounter, _timer);
+    _rules = factory.createRules(scoring, _moveCounter, _timer, _random);
+    _state = factory.createInitialState(_random);
+    _history = factory.createHistory();
+  }
 
-  final IGameRules<TCell, TMove, TState> _rules;
   final SeededRandom _random;
+  final MatchTimer _timer;
   final MoveCounter _moveCounter;
-  final IMatchTimer _timer;
-  final ICommandHistory? _history;
+  late final IGameRules<TCell, TMove, TState> _rules;
+  late final ICommandHistory? _history;
+  late TState _state;
   final List<IDomainEventListener> _listeners = [];
-  TState _state;
   IMatchState<TCell, TMove, TState> _matchState;
   int _publishing = 0;
   (Object, StackTrace)? _failure;
@@ -96,8 +102,19 @@ final class GameEngine<
   @override
   TState get state => _state;
 
-  /// A copy of the current state of the game: changing it changes nothing.
+  @override
   TState copyState() => _state.clone();
+
+  @override
+  String get phase => _matchState.name;
+
+  /// The moves made so far, from the engine's move counter.
+  @override
+  int get moves => _moveCounter.moves;
+
+  /// The playing time so far, from the engine's timer.
+  @override
+  Duration get elapsed => _timer.elapsed;
 
   @override
   IGameRules<TCell, TMove, TState> get rules => _rules;
@@ -131,12 +148,6 @@ final class GameEngine<
     _moveCounter.increment();
   }
 
-  /// The current phase of the match.
-  IMatchState<TCell, TMove, TState> get matchState => _matchState;
-
-  /// The undo and redo capability, or null when the game has no history.
-  IUndoable? get undoable => _history == null ? null : this;
-
   /// Whether an undo would be accepted now; the current phase decides.
   @override
   bool get canUndo => _matchState.allows(this, const UndoMove());
@@ -148,6 +159,7 @@ final class GameEngine<
   /// Hands [action] to the current state and applies the transition it
   /// returns; gives back the result of the last transition applied, so a
   /// move refused while resolving comes back refused.
+  @override
   ActionResult dispatch(MatchAction<TMove> action) {
     if (_publishing > 0) {
       return const ActionResult.rejected('the match is announcing events');
@@ -160,26 +172,6 @@ final class GameEngine<
       _failure = null;
     }
   }
-
-  /// Starts the match.
-  void start() => dispatch(const StartMatch());
-
-  /// Plays [move]; returns whether it was played.
-  bool play(TMove move) => dispatch(PlayMove<TMove>(move)).accepted;
-
-  /// Pauses the match.
-  void pause() => dispatch(const PauseMatch());
-
-  /// Resumes a paused match.
-  void resume() => dispatch(const ResumeMatch());
-
-  /// Takes the last move back; returns whether anything was undone.
-  @override
-  bool undo() => dispatch(const UndoMove()).accepted;
-
-  /// Puts the last taken-back move back; returns whether it was.
-  @override
-  bool redo() => dispatch(const RedoMove()).accepted;
 
   @override
   void subscribe(IDomainEventListener listener) {

@@ -1,11 +1,8 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/states/game_over_state.dart';
-import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
+import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
@@ -21,40 +18,25 @@ import 'stopwatch_clock.dart';
 /// in that row, all counted from 1. This screen converts them to the domain's
 /// axial coordinates and back; every rule stays in the domain.
 ///
-/// [read] returns the next input line, or null when the input ended. Tests
-/// may pass a ready-built [engine] (not started) to script a known position;
-/// otherwise the match is assembled from [LinesFactory] with [seed].
+/// [read] returns the next input line, or null when the input ended. The
+/// screen builds the engine from [factory] (by default [LinesFactory]) with
+/// [seed]; tests pass a fake factory to script a known position.
 void playLines(
   int seed,
   String? Function() read,
   StringSink out, {
-  GameEngine<Color, PlacePiece, LinesState>? engine,
+  IGameVariantFactory<Color, PlacePiece, Object, LinesState>? factory,
 }) {
-  const factory = LinesFactory();
-  if (engine == null) {
-    // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
-    final moves = MoveCounter();
-    final timer = MatchTimer(StopwatchClock());
-    final random = SeededRandom(seed);
-    engine = GameEngine<Color, PlacePiece, LinesState>(
-      factory.createRules(
-        factory.createScoringPolicy(moves, timer),
-        moves,
-        timer,
-        random,
-      ),
-      factory.createInitialState(random),
-      initial: MenuState<Color, PlacePiece, LinesState>(),
-      random: random,
-      moveCounter: moves,
-      timer: timer,
-      history: factory.createHistory(),
-    );
-  }
+  // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
+  final engine = GameEngine<Color, PlacePiece, LinesState>(
+    factory ?? const LinesFactory(),
+    seed: seed,
+    clock: StopwatchClock(),
+  );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..start();
+    ..dispatch(const StartMatch());
   log.take();
   out.writeln(
     '\n== Hexa Lines ==\n'
@@ -65,7 +47,7 @@ void playLines(
   while (true) {
     final state = engine.copyState();
     _draw(state, out);
-    if (engine.matchState is GameOverState<Color, PlacePiece, LinesState>) {
+    if (engine.phase == 'game over') {
       out.writeln('Final score: ${state.score}');
       return;
     }
@@ -88,7 +70,7 @@ void playLines(
       out.writeln('Row $row has no position $position on this board.');
       continue;
     }
-    engine.play(PlacePiece(slot - 1, anchor));
+    engine.dispatch(PlayMove(PlacePiece(slot - 1, anchor)));
     final anchorText = 'row $row pos $position';
     for (final line in log.take()) {
       out.writeln('  - ${_explain(line, cells, anchorText)}');

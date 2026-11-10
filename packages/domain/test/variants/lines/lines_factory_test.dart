@@ -1,12 +1,10 @@
+import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/game_over_state.dart';
+import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/board/hex_board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -21,6 +19,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
+import '../../engine/fakes.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
@@ -35,7 +34,7 @@ final class _FakeRecorder implements IDomainEventListener {
 /// from [random].
 IGameRules<Color, PlacePiece, LinesState> _rulesOver(
   Piece<Color> piece,
-  SeededRandom random,
+  IRandomSource random,
 ) => LinesRules(
   WeightedPieceSource([(piece, 1)]),
   const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
@@ -45,7 +44,7 @@ IGameRules<Color, PlacePiece, LinesState> _rulesOver(
 /// A start state on a hexagon of [radius] dealing only [piece].
 LinesState _startOver(
   Piece<Color> piece,
-  SeededRandom random, {
+  IRandomSource random, {
   int radius = 2,
   int traySize = 3,
 }) => LinesState.initial(
@@ -55,23 +54,23 @@ LinesState _startOver(
   traySize: traySize,
 );
 
-/// A started engine; [random] is the generator [rules] and [initial] were
-/// made with.
+/// A started engine whose rules deal only [piece], from the start [state]
+/// (by default [_startOver] with [piece]), both drawing from the engine's
+/// generator.
 GameEngine<Color, PlacePiece, LinesState> _engineFor(
-  IGameRules<Color, PlacePiece, LinesState> rules,
-  LinesState initial,
-  _FakeRecorder recorder,
-  SeededRandom random,
-) {
+  Piece<Color> piece,
+  _FakeRecorder recorder, {
+  LinesState Function(IRandomSource random)? state,
+}) {
   final engine = GameEngine<Color, PlacePiece, LinesState>(
-    rules,
-    initial,
-    initial: const MenuState<Color, PlacePiece, LinesState>(),
-    random: random,
-    moveCounter: MoveCounter(),
-    timer: MatchTimer(FakeClock()),
+    FakeVariantFactory<Color, PlacePiece, LinesState>(
+      rules: (scoring, moves, time, random) => _rulesOver(piece, random),
+      state: (random) => state?.call(random) ?? _startOver(piece, random),
+    ),
+    seed: 42,
+    clock: FakeClock(),
   )..subscribe(recorder);
-  engine.start();
+  engine.dispatch(const StartMatch());
   return engine;
 }
 
@@ -136,14 +135,8 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
-      final random = SeededRandom(42);
       final recorder = _FakeRecorder();
-      final engine = _engineFor(
-        _rulesOver(single, random),
-        _startOver(single, random),
-        recorder,
-        random,
-      );
+      final engine = _engineFor(single, recorder);
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
         PlacePiece(1, HexCoord(1, -2)), // +1, score 2
@@ -160,7 +153,9 @@ void main() {
       ];
 
       // Act
-      final accepted = [for (final move in script) engine.play(move)];
+      final accepted = [
+        for (final move in script) engine.dispatch(PlayMove(move)).accepted,
+      ];
 
       // Assert
       final state = engine.state;
@@ -177,23 +172,25 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
-      final random = SeededRandom(42);
       final recorder = _FakeRecorder();
-      final engine = _engineFor(
-        _rulesOver(single, random),
-        _startOver(single, random),
-        recorder,
-        random,
-      );
-      engine.play(const PlacePiece(0, HexCoord(0, 0)));
+      final engine = _engineFor(single, recorder);
+      engine.dispatch(PlayMove(const PlacePiece(0, HexCoord(0, 0)))).accepted;
       final scoreBefore = engine.state.score;
 
       // Act
       final results = [
-        engine.play(const PlacePiece(1, HexCoord(3, 0))), // outside
-        engine.play(const PlacePiece(1, HexCoord(0, 0))), // filled
-        engine.play(const PlacePiece(0, HexCoord(1, 0))), // used slot
-        engine.play(const PlacePiece(5, HexCoord(1, 0))), // no such slot
+        engine
+            .dispatch(PlayMove(const PlacePiece(1, HexCoord(3, 0))))
+            .accepted, // outside
+        engine
+            .dispatch(PlayMove(const PlacePiece(1, HexCoord(0, 0))))
+            .accepted, // filled
+        engine
+            .dispatch(PlayMove(const PlacePiece(0, HexCoord(1, 0))))
+            .accepted, // used slot
+        engine
+            .dispatch(PlayMove(const PlacePiece(5, HexCoord(1, 0))))
+            .accepted, // no such slot
       ];
 
       // Assert
@@ -210,28 +207,26 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final random = SeededRandom(42);
-      final initial = _startOver(twoInLine, random, radius: 1, traySize: 1)
-        ..board.place(const HexCoord(1, -1), Color.green)
-        ..board.place(const HexCoord(0, 1), Color.green);
       final recorder = _FakeRecorder();
       final engine = _engineFor(
-        _rulesOver(twoInLine, random),
-        initial,
+        twoInLine,
         recorder,
-        random,
+        state: (random) => _startOver(twoInLine, random, radius: 1, traySize: 1)
+          ..board.place(const HexCoord(1, -1), Color.green)
+          ..board.place(const HexCoord(0, 1), Color.green),
       );
 
       // Act
-      final losing = engine.play(const PlacePiece(0, HexCoord(-1, 0)));
-      final afterwards = engine.play(const PlacePiece(0, HexCoord(0, -1)));
+      final losing = engine
+          .dispatch(PlayMove(const PlacePiece(0, HexCoord(-1, 0))))
+          .accepted;
+      final afterwards = engine
+          .dispatch(PlayMove(const PlacePiece(0, HexCoord(0, -1))))
+          .accepted;
 
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
-      expect(
-        engine.matchState,
-        isA<GameOverState<Color, PlacePiece, LinesState>>(),
-      );
+      expect(engine.phase, 'game over');
       expect(recorder.events.whereType<MatchLost>().single.score, 2);
       expect(afterwards, isFalse);
       expect(engine.state.score, 2);
@@ -245,35 +240,23 @@ void main() {
         // Rule: LIN-10.
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
-        const factory = LinesFactory();
         final recorder = _FakeRecorder();
-        final moves = FakeMoveCounter();
-        final time = FakeTimed();
-        final random = SeededRandom(7);
         final engine = GameEngine<Color, PlacePiece, LinesState>(
-          factory.createRules(
-            factory.createScoringPolicy(moves, time),
-            moves,
-            time,
-            random,
-          ),
-          factory.createInitialState(random),
-          history: factory.createHistory(),
-          initial: const MenuState<Color, PlacePiece, LinesState>(),
-          random: random,
-          moveCounter: MoveCounter(),
-          timer: MatchTimer(FakeClock()),
+          const LinesFactory(),
+          seed: 7,
+          clock: FakeClock(),
         )..subscribe(recorder);
-        engine.start();
-        engine.play(const PlacePiece(0, HexCoord(0, 0)));
+        engine.dispatch(const StartMatch());
+        engine.dispatch(const PlayMove(PlacePiece(0, HexCoord(0, 0))));
         final before = engine.copyState();
         recorder.events.clear();
 
         // Act
-        final undone = engine.undo();
+        final undone = engine.dispatch(const UndoMove()).accepted;
 
-        // Assert: no IUndoable, nothing undone, one rejection, state unchanged.
-        expect(engine.undoable, isNull);
+        // Assert: no undo offered, nothing undone, one rejection, state
+        // unchanged.
+        expect(engine.canUndo, isFalse);
         expect(undone, isFalse);
         expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
         expect(engine.state.score, before.score);

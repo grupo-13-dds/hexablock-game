@@ -7,8 +7,6 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
@@ -20,7 +18,6 @@ import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/validation.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -35,13 +32,14 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
   IGameRules<FakeCell, int, FakeState>? rules,
 }) {
   final engine = GameEngine<FakeCell, int, FakeState>(
-    rules ?? FakeRules(),
-    FakeState(),
+    FakeVariantFactory<FakeCell, int, FakeState>(
+      rules: (scoring, moves, time, random) => rules ?? FakeRules(),
+      state: (_) => FakeState(),
+      history: history == null ? null : () => history,
+    ),
+    seed: 1,
+    clock: FakeClock(),
     initial: state,
-    random: SeededRandom(1),
-    moveCounter: MoveCounter(),
-    timer: MatchTimer(FakeClock()),
-    history: history,
   );
   final listener = FakeRecordingListener();
   engine.subscribe(listener);
@@ -235,7 +233,7 @@ void main() {
         const PlayingState<FakeCell, int, FakeState>(),
         history: CommandHistory(),
       );
-      engine.play(3);
+      engine.dispatch(PlayMove(3)).accepted;
 
       // Act
       final transition = const ResolvingState<FakeCell, int, FakeState>()
@@ -258,8 +256,8 @@ void main() {
         history: CommandHistory(),
       );
       engine
-        ..play(3)
-        ..undo();
+        ..dispatch(PlayMove(3))
+        ..dispatch(const UndoMove());
 
       // Act
       final transition = const ResolvingState<FakeCell, int, FakeState>()
@@ -340,7 +338,7 @@ void main() {
 
       // Assert
       expect(play, throwsStateError);
-      expect(engine.matchState.name, 'playing');
+      expect(engine.phase, 'playing');
       expect(
         [
           for (final e in listener.events.whereType<MatchStateChanged>())
@@ -487,10 +485,10 @@ void main() {
       final (engine, listener) = _engineIn(
         const PlayingState<FakeCell, int, FakeState>(),
       );
-      engine.play(8);
+      engine.dispatch(PlayMove(8)).accepted;
       listener.events.clear();
       final heard = <String>[];
-      listener.onEachEvent = (_) => heard.add(engine.matchState.name);
+      listener.onEachEvent = (_) => heard.add(engine.phase);
 
       // Act
       engine.dispatch(const PlayMove(2));
@@ -519,7 +517,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(engine.matchState, same(second));
+      expect(engine.phase, second.name);
       expect(first.requests.single, isA<StartMatch>());
       expect(second.requests.single, isA<StartMatch>());
       expect((listener.events.single as MatchStateChanged).state, 'second');
@@ -538,7 +536,7 @@ void main() {
 
       // Assert
       expect(start, throwsStateError);
-      expect(engine.matchState, same(first));
+      expect(engine.phase, first.name);
       expect(third.requests, isEmpty);
       expect(
         [

@@ -157,7 +157,8 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | [`IGameRules<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_rules.dart) | The rules of a variant: validate a move, take a turn, evaluate the match |
 | [`TurnTemplate<TCell, TMove, TState>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board and a score, and a typed `clone()` |
-| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant: plays moves through the rules, keeps the state, history and clock, and publishes events |
+| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant, built from its factory, a seed and a clock: plays moves through the rules, keeps the state, history, generator and timer, and publishes events |
+| [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the outer layers see it: `dispatch` an action, read `phase`, `canUndo`, `canRedo`, `copyState()`, the moves and the time, and listen to events |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
 | [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides how a finished play changes the saved progress |
@@ -265,13 +266,13 @@ abstract interface class IGameVariantFactory<
     ITimed time,
     IRandomSource random,
   );
-  TState createInitialState(int seed);
-  CommandHistory<MoveCommand<TCell, TMove, TState>>? createHistory();
+  TState createInitialState(IRandomSource random);
+  ICommandHistory? createHistory();
   IProgressModel createProgressModel();
 }
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. `FitFactory` is the only stateful one: it keeps the history that `FitScoring` counts moves in, so one factory serves one play, and it is given the same `ITimed` the engine gets.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine is built from the factory, `GameEngine(factory, seed: seed, clock: clock)`: it creates the one generator, the timer and the move counter, then asks the factory for the scoring policy, the rules, the initial state and the history, in that order, handing each the parts it needs. No caller wires those parts by hand, and no factory keeps state.
 
 ### Builder
 
@@ -335,7 +336,7 @@ The assignment places these decorators on the rules (PAT-06). They wrap the scor
 
 ### Observer
 
-The engine is the subject. Anyone who implements `IDomainEventListener` hears every event of a match; the rules stay pure and only return their events.
+The engine is the subject. Anyone who implements `IDomainEventListener` hears every event of a match; the rules stay pure and only return their events. The outer layers hold the engine as [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart), which extends `IDomainEventPublisher`, so they subscribe and `dispatch` through the same interface.
 
 ```dart
 abstract interface class IDomainEventListener {
@@ -458,10 +459,12 @@ final class GameEngine<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements IDomainEventPublisher, IUndoable {
+    implements
+        IGameEngine<TCell, TMove, TState>,
+        IMatchContext<TCell, TMove, TState> {
 ```
 
-[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart): the engine names no variant.
+[`game_engine.dart`](packages/domain/lib/engine/game_engine.dart): the engine names no variant; it is built from any `IGameVariantFactory`.
 
 ### Liskov Substitution (LSP)
 
@@ -477,18 +480,18 @@ abstract base class ScoringPolicyDecorator<TState>
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Hexa Lines has no undo: its factory returns no history, so its engine's `undoable` is null. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted` from the history, not its undo and redo.
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRandomSeeded`](packages/domain/lib/capabilities/i_random_seeded.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. The engine itself has two faces: the outer layers hold [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart) (`dispatch`, `phase`, `canUndo`, `canRedo`, `copyState()`), which exposes no history, while the match states and commands hold `IMatchContext`. Hexa Lines has no undo: its factory returns no history, so its engine's `canUndo` is always false. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted`, implemented by the engine's `MoveCounter`.
 
 ```dart
   @override
   ICommandHistory? createHistory() => null;
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`, so its engine's `undoable` is the engine itself. Its undo goes through the match states, so it is refused while paused and always announced.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
 
 ### Dependency Inversion (DIP)
 
-High-level code depends on abstractions. `LinesRules` receives an `IPieceSource` and an `IScoringPolicy`, never a concrete class, and `GameEngine` receives an `IGameRules`. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
+High-level code depends on abstractions. `LinesRules` receives an `IPieceSource` and an `IScoringPolicy`, never a concrete class, and `GameEngine` receives an `IGameVariantFactory` and runs whatever `IGameRules` it makes. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
 ```dart
   LinesRules(this._pieces, this._scoring);

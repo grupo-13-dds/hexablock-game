@@ -1,13 +1,8 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/paused_state.dart';
-import 'package:domain/engine/states/victory_state.dart';
+import 'package:domain/engine/states/match_action.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -36,29 +31,16 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   }
   final level = levels[choice - 1];
   // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
-  final timer = MatchTimer(clock ?? StopwatchClock());
-  final factory = FitFactory(level);
-  final moves = MoveCounter();
   // Fit draws nothing, so any seed deals the same level.
-  final random = SeededRandom(0);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(
-      factory.createScoringPolicy(moves, timer),
-      moves,
-      timer,
-      random,
-    ),
-    factory.createInitialState(random),
-    initial: MenuState<PieceId, FitPlacement, FitState>(),
-    random: random,
-    moveCounter: moves,
-    history: factory.createHistory(),
-    timer: timer,
+    FitFactory(level),
+    seed: 0,
+    clock: clock ?? StopwatchClock(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..start();
+    ..dispatch(const StartMatch());
   log.take();
   out.writeln(
     'Fill the figure with every piece. "<slot> <row> <pos>" places a tray '
@@ -69,19 +51,18 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   final turns = <int>[0, 0, 0];
   while (true) {
     final state = engine.copyState();
-    final paused =
-        engine.matchState is PausedState<PieceId, FitPlacement, FitState>;
+    final paused = engine.phase == 'paused';
     // Read the time once per screen, so every line shows the same value.
-    final elapsed = timer.elapsed;
+    final elapsed = engine.elapsed;
     _draw(state, turns, out);
     out.writeln(
-      'Moves: ${moves.moves} (minimum ${level.minimumMoves})  '
+      'Moves: ${engine.moves} (minimum ${level.minimumMoves})  '
       'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
-    if (engine.matchState is VictoryState<PieceId, FitPlacement, FitState>) {
+    if (engine.phase == 'victory') {
       out.writeln(
         'Solved! ${'*' * state.score} (${state.score} of 3 stars) '
-        'in ${moves.moves} moves and ${_seconds(elapsed)}.',
+        'in ${engine.moves} moves and ${_seconds(elapsed)}.',
       );
       return;
     }
@@ -93,11 +74,15 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
       // The tray may change, so turns are forgotten, but only when the undo
       // or redo happened.
       case ['u']:
-        if (engine.undo()) turns.fillRange(0, turns.length, 0);
+        if (engine.dispatch(const UndoMove()).accepted) {
+          turns.fillRange(0, turns.length, 0);
+        }
       case ['y']:
-        if (engine.redo()) turns.fillRange(0, turns.length, 0);
+        if (engine.dispatch(const RedoMove()).accepted) {
+          turns.fillRange(0, turns.length, 0);
+        }
       case ['p']:
-        paused ? engine.resume() : engine.pause();
+        engine.dispatch(paused ? const ResumeMatch() : const PauseMatch());
       case [final side, final slotText] when side == 'l' || side == 'r':
         final slot = _slot(slotText, state, out);
         if (slot == null) continue;
@@ -116,7 +101,8 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
           out.writeln('There is no row $rowText pos $posText on this figure.');
           continue;
         }
-        if (engine.play(FitPlacement(slot, anchor, rotation: turns[slot]))) {
+        final placement = FitPlacement(slot, anchor, rotation: turns[slot]);
+        if (engine.dispatch(PlayMove(placement)).accepted) {
           turns[slot] = 0;
         }
       default:
