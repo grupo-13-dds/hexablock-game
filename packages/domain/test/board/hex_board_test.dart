@@ -312,11 +312,12 @@ void main() {
       'should_throw_state_error_when_next_is_called_after_the_last_line',
       () {
         // Rule: PAT-14.
-        // Arrange
+        // Arrange: a 2-by-1 parallelogram has a single line along q.
         final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(2, 1));
         final lines = board.axisLines(const [HexAxis.q])..next();
 
         // Act / Assert
+        expect(lines.hasNext(), isFalse);
         expect(lines.next, throwsStateError);
       },
     );

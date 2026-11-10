@@ -868,6 +868,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** none beyond the decisions already logged in entries 60 to 63.
 - **Lessons or limitations:** (draft) The fifth-variant check is a checklist backed by a `git diff`, not a test; it has not been tried on a throwaway variant (GEN-07 stays partial).
 
+*Note (2026-11-10):* the member granted a gentle-ai review of section I (readability and reliability). It was approved with two suggestions, both applied in the next commit: the fifth-variant check now also diffs the other variants' folder, and the iterator test states that its shape has a single line along q.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
