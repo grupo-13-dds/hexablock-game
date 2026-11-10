@@ -89,7 +89,7 @@ The team moved the diagrams from Mermaid to PlantUML on 2026-11-09. PlantUML dra
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
-`tools/play_cli` is a temporary terminal tool to play the three finished games against the domain (Fit through two sample levels). It is not part of the product.
+`tools/play_cli` is a temporary terminal tool to play the three finished games against the domain (Fit through two sample levels). It is not part of the product. Everything in it is listed in [docs/TEMPORARY.md](docs/TEMPORARY.md), with what replaces it.
 
 ### The domain's folders
 

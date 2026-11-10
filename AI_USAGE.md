@@ -784,6 +784,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - (draft) Once Playing validates first, a refused move is never evaluated, so a game over can only come from an accepted move.
   - The turn's events are now heard in the next phase, not while resolving.
 
+### 59. Temporary CLI code listed and fenced off (2026-11-09, César Sánchez)
+
+- **Task:** List every piece of code that exists only for the temporary play CLI, record when it goes, and make sure the domain never depends on it.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "List every class, function, member or file that exists only to serve `tools/play_cli` [...] Record the remaining temporary items in `docs/TEMPORARY.md`, with the removal condition "remove when the Flutter UI covers this". Mark them with `// TEMPORARY(cli): see docs/TEMPORARY.md`. [...] Add a check that nothing under `packages/domain` imports from `tools/`." Then, on the inventory: "Record the rule that presenters must never parse reason text." "StopwatchClock: to be replaced by a real IClock adapter in the app's infrastructure layer, not just deleted."
+- **Result:**
+  - `docs/TEMPORARY.md` lists the renderer, the event text, the demo levels, the screens, the screens' engine building (which moves to the composition root), the parsing of `HexCoord` out of reason text (a hidden coupling, with the rule that presenters never parse reason text), `StopwatchClock` (to be replaced by an infrastructure `IClock` adapter) and the entry point.
+  - Every CLI file and those spots carry the `TEMPORARY(cli)` marker. No domain code was CLI-only, so none moved.
+  - The import checker reports, as ARC-02, a relative import that leaves a package's `lib/`. A probe importing `tools/play_cli` from the domain was caught, and the real tree shows only the three known FOLDERS findings.
+- **Team changes:** The member added the three notes on the reason-text coupling, `StopwatchClock` and the composition root.
+- **Lessons or limitations:** (draft) The checker's first version compared Windows paths as strings and flagged every relative import; comparing normalized URIs fixed it before the commit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/board/hex_board.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/geometry/hex_coord.dart';

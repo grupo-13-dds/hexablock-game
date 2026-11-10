@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -41,6 +42,7 @@ void playMerge(
 }) {
   const factory = MergeFactory();
   if (engine == null) {
+    // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
     final moves = MoveCounter();
     final timer = MatchTimer(StopwatchClock());
     final random = SeededRandom(seed);

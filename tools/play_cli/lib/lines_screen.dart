@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -31,6 +32,7 @@ void playLines(
 }) {
   const factory = LinesFactory();
   if (engine == null) {
+    // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
     final moves = MoveCounter();
     final timer = MatchTimer(StopwatchClock());
     final random = SeededRandom(seed);
@@ -100,6 +102,7 @@ void playLines(
   return (parts[0]!, parts[1]!, parts[2]!);
 }
 
+// TEMPORARY(cli): see docs/TEMPORARY.md (parses HexCoord out of reason text)
 final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites the axial coordinates in an event [line] as rows and positions,

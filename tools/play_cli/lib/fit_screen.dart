@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -34,6 +35,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     return;
   }
   final level = levels[choice - 1];
+  // TEMPORARY(cli): see docs/TEMPORARY.md (engine building: moves to the app's composition root)
   final timer = MatchTimer(clock ?? StopwatchClock());
   final factory = FitFactory(level);
   final moves = MoveCounter();
@@ -145,6 +147,7 @@ int? _slot(String text, FitState state, StringSink out) {
   return slot - 1;
 }
 
+// TEMPORARY(cli): see docs/TEMPORARY.md (parses HexCoord out of reason text)
 final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites axial coordinates in an event [line] as rows and positions, and
