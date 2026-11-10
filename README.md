@@ -135,7 +135,7 @@ The team moved the diagrams from Mermaid to PlantUML on 2026-11-09. PlantUML dra
 
 ### The domain's folders
 
-Inside `packages/domain/lib`, each folder may import only the folders before it:
+Inside `packages/domain/lib`, each folder preferably imports only the folders before it. This is a best-practice guideline, not a hard rule: the domain may import from itself, and only imports between layers are hard rules.
 
 `contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← `shared` ← `variants/<name>`
 
@@ -144,7 +144,7 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 ### How the dependency rule is enforced
 
 - **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package will list only the layers it may depend on (`application` on `domain`; `adapters` on `application` and `domain`). Until `packages/application` and `packages/adapters` have a `pubspec.yaml`, that limit is not enforced.
-- **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
+- **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` names concrete classes, are checked by review.
 
 ### Ports and adapters

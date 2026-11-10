@@ -2,7 +2,7 @@
 !include style.iuml
 title Moves: the actions, the move command and its history - updated 2026-11-10
 
-abstract class "MatchAction<TMove>" as MatchAction <<sealed>>
+abstract class "MatchAction<TMove>" as MatchAction
 class StartMatch
 class PauseMatch
 class ResumeMatch

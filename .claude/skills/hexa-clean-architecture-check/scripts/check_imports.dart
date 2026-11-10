@@ -69,6 +69,8 @@ void main(List<String> args) {
   final internal = {...packages.keys, ?app};
 
   final findings = <String>[];
+
+  final advice = <String>[];
   var files = 0;
   for (final MapEntry(key: name, value: dir) in packages.entries) {
     final layer = _layers.indexOf(name);
@@ -104,13 +106,18 @@ void main(List<String> args) {
           findings.add('$rule  $where  imports $uri');
         } else if (name == 'domain') {
           final folderIssue = _folderIssue(lib, file, uri);
-          if (folderIssue != null) findings.add('FOLDERS $where  $folderIssue');
+          if (folderIssue != null) advice.add('FOLDERS $where  $folderIssue');
         }
       }
     }
   }
 
   findings.forEach(stdout.writeln);
+  // The folder order is a best-practice guideline, not a hard rule: only
+  // layer imports are. It is reported as advice and never fails the check.
+  for (final line in advice) {
+    stdout.writeln('$line  (guideline)');
+  }
   stdout.writeln(
     findings.isEmpty
         ? 'No violations in $files Dart files of ${packages.length} packages.'
@@ -224,7 +231,7 @@ String? _folderIssue(Directory lib, File file, String uri) {
   if (allowed == null) {
     return 'folder "$from" has no import rule: add it to _domainFolders';
   }
-  return allowed.contains(to) ? null : '$from may not import $to';
+  return allowed.contains(to) ? null : '$from preferably does not import $to';
 }
 
 /// The domain folder a file belongs to: its first segment under lib/. A

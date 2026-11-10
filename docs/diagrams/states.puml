@@ -41,7 +41,7 @@ enum MatchPhase {
   gameOver
 }
 
-abstract class "MatchAction<TMove>" as MatchAction <<sealed>>
+abstract class "MatchAction<TMove>" as MatchAction
 interface "IMatchContext<TCell, TMove, TState>" as IMatchContext
 
 ' Every state implements the interface directly; no base class.

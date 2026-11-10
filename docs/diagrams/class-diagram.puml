@@ -198,7 +198,7 @@ package engine.states {
     victory
     gameOver
   }
-  abstract class "MatchAction<TMove>" as MatchAction <<sealed>>
+  abstract class "MatchAction<TMove>" as MatchAction
   class StartMatch
   class PauseMatch
   class ResumeMatch
@@ -314,7 +314,7 @@ package shared {
     +levelId String?
     +stars int
   }
-  class GameId <<extension type>> {
+  class GameId {
     +value String
   }
   interface "IGameVariantFactory<TCell, TMove, TPiece, TState>" as IGameVariantFactory {
@@ -369,7 +369,7 @@ package variants.merge {
   class "MergeRules<TTile>" as MergeRules {
     {static} +standard(pieces, scoring, random, {int target = 2048}) MergeRules<MergeTile>
   }
-  class "TilePredicate<T>" as TilePredicate <<typedef>> {
+  class "TilePredicate<T>" as TilePredicate {
     bool Function(T tile)
   }
   class "MergeScoring<TTile>" as MergeScoring {

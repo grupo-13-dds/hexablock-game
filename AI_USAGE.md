@@ -882,6 +882,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the six areas and their names.
 - **Lessons or limitations:** (draft) The implemented-variants diagram has 24 classes, above the skill's 12 to 15, because it shows the three variants side by side; the full class diagram renders at 16945 by 13156 pixels and could only be checked whole, not zoomed.
 
+*Note (2026-11-10):* the member kept the diagram writer's added boxes and extension points but had the `«sealed»`, `«typedef»` and `«extension type»` labels removed ("remove those labels, i dont understand them"). The member also ruled that the folder order inside the domain is "a guideline for best practice not a hardrule, only layer imports are a hard rule": the import checker now reports it as advice that never fails the check, and the three engine-to-`shared/` imports stay where they are.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

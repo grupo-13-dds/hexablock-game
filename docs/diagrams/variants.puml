@@ -64,7 +64,7 @@ interface IProgressModel {
 interface "IBoardBuilder<TCell>" as IBoardBuilder
 interface ICommandHistory
 interface ITimed
-class GameId <<extension type>>
+class GameId
 
 ' The factory produces the whole family of one variant.
 IGameVariantFactory --> GameId : gameId
