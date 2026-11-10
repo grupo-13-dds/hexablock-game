@@ -1,0 +1,109 @@
+@startuml
+!include style.iuml
+title Rules: TurnTemplate and how each variant binds it - updated 2026-11-10
+
+interface "IGameRules<TCell, TMove, TState>" as IGameRules {
+  +validate(TState state, TMove move) Validation
+  +takeTurn(TState state, TMove move) TurnResult<TState>
+  +evaluate(TState state) Outcome
+}
+
+abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate {
+  +TurnTemplate(IScoringPolicy<TState> scoring)
+  +takeTurn(TState state, TMove move) TurnResult<TState>
+  {abstract} +validate(TState state, TMove move) Validation
+  {abstract} +apply(TState state, TMove move, List<IDomainEvent> events) void
+  +resolve(TState state, List<IDomainEvent> events) void
+  {abstract} +evaluate(TState state) Outcome
+}
+
+class "TurnResult<TState>" as TurnResult {
+  +state TState
+  +events List<IDomainEvent>
+  +points int
+  +rejection String?
+  +outcome Outcome
+  +accepted bool
+}
+
+class Validation {
+  +reason String?
+  +isAccepted bool
+}
+
+enum Outcome {
+  playing
+  won
+  lost
+}
+
+class LinesRules {
+  {static} +traySize int
+  {static} +streakFactor int
+  {static} +streakThreshold int
+  +LinesRules(IPieceSource<Piece<Color>> pieces, IScoringPolicy<LinesState> scoring, IRandomSource random)
+  +validate(LinesState state, PlacePiece move) Validation
+  +apply(LinesState state, PlacePiece move, List<IDomainEvent> events) void
+  +resolve(LinesState state, List<IDomainEvent> events) void
+  +evaluate(LinesState state) Outcome
+}
+
+class "MergeRules<TTile>" as MergeRules {
+  {static} +startingTiles int
+  +MergeRules(IPieceSource<TTile> pieces, IScoringPolicy<MergeState<TTile>> scoring, IRandomSource random, {TilePredicate<TTile> isTarget})
+  {static} +standard(IPieceSource<MergeTile> pieces, IScoringPolicy<MergeState<MergeTile>> scoring, IRandomSource random, {int target = 2048}) MergeRules<MergeTile>
+  +validate(MergeState<TTile> state, SlideMove move) Validation
+  +apply(MergeState<TTile> state, SlideMove move, List<IDomainEvent> events) void
+  +resolve(MergeState<TTile> state, List<IDomainEvent> events) void
+  +evaluate(MergeState<TTile> state) Outcome
+}
+
+class FitRules {
+  {static} +traySize int
+  +FitRules(IScoringPolicy<FitState> scoring, IRandomSource random)
+  +validate(FitState state, FitPlacement move) Validation
+  +apply(FitState state, FitPlacement move, List<IDomainEvent> events) void
+  +evaluate(FitState state) Outcome
+}
+
+class "TilePredicate<T>" as TilePredicate <<typedef>> {
+  bool Function(T tile)
+}
+
+interface "IScoringPolicy<TState>" as IScoringPolicy
+interface "IPieceSource<TPiece>" as IPieceSource
+interface IRandomSource
+interface "IMergeable<T>" as IMergeable
+
+IGameRules <|.. TurnTemplate
+IGameRules ..> TurnResult : returns
+IGameRules ..> Validation : returns
+IGameRules ..> Outcome : returns
+TurnResult --> Outcome : outcome
+TurnTemplate o-- IScoringPolicy : scoring
+
+' The bindings: how each variant instantiates the template.
+TurnTemplate <|-- LinesRules : <TCell = Color, TMove = PlacePiece, TState = LinesState>
+TurnTemplate <|-- MergeRules : <TCell = TTile, TMove = SlideMove, TState = MergeState<TTile>>
+TurnTemplate <|-- FitRules : <TCell = PieceId, TMove = FitPlacement, TState = FitState>
+
+LinesRules o-- IPieceSource : pieces <Piece<Color>>
+LinesRules --> IRandomSource : random
+MergeRules o-- IPieceSource : pieces <TTile>
+MergeRules --> IRandomSource : random
+MergeRules --> TilePredicate : isTarget <TTile>
+MergeRules ..> IMergeable : TTile extends IMergeable<TTile>
+FitRules --> IRandomSource : random
+
+note top of TurnTemplate
+  Template Method: the template. takeTurn runs validate, clone the state,
+  apply, resolve, score, add the points to the score and evaluate, in that order.
+  A rejected move returns the unchanged state with its rejection.
+end note
+note top of IGameRules : Strategy: the strategy.\nThe engine plays any variant through it.
+note bottom of TilePredicate
+  Merge's win condition: the rules never compare
+  two tiles with ==, only what IMergeable promises.
+end note
+note bottom of FitRules : No resolve step: Fit clears nothing.\nFit cannot be lost: evaluate is won or playing.
+@enduml

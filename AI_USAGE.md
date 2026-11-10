@@ -870,6 +870,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
 *Note (2026-11-10):* the member granted a gentle-ai review of section I (readability and reliability). It was approved with two suggestions, both applied in the next commit: the fifth-variant check now also diffs the other variants' folder, and the iterator test states that its shape has a single line along q.
 
+### 65. The diagrams redrawn from the refactored code (2026-11-10, César Sánchez)
+
+- **Task:** Section M of the refactor (entry 50): six new diagrams, one per area the member listed, and the class, layer and extensibility diagrams redrawn from the code.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a diagram writer subagent (`claude-opus-5-5`) following the `hexa-diagrams` skill; Claude Code opened the rendered images before committing.
+- **Prompt:** "After, remember to make the diagrams for: Engine / Variants / States / Rules / Moves / Implemented variants", with the file names the member approved: `engine`, `variants`, `states`, `rules`, `moves` and `implemented-variants`.
+- **Result:**
+  - Six new PlantUML diagrams with their PNGs, embedded in the README's Architecture section; the full class diagram (112 types, checked one for one against the declarations in `packages/domain/lib`) stays collapsed.
+  - The layer diagram shows `tools/play_cli` as the temporary composition root and `StartGameUseCase` dashed as the planned one; the extensibility diagram adds `ICommandHistory`, the `TCell` bound and the optional events as extension points, matching `docs/EXTENSIBILITY.md`.
+  - No removed type appears in any diagram (checked by a search for each).
+- **Team changes:** The member chose the six areas and their names.
+- **Lessons or limitations:** (draft) The implemented-variants diagram has 24 classes, above the skill's 12 to 15, because it shows the three variants side by side; the full class diagram renders at 16945 by 13156 pixels and could only be checked whole, not zoomed.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

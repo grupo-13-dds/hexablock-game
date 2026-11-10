@@ -67,7 +67,49 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 Editable source: [docs/diagrams/layers-diagram.puml](docs/diagrams/layers-diagram.puml). Dashed boxes and arrows are **planned**: only the domain exists today.
 
-The class diagram draws the domain's classes, with the generics and how each variant instantiates them. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
+### The domain, one diagram per area
+
+Six smaller diagrams split the domain by the question each one answers. Each shows the members only of the classes it is about, writes generics in UML template notation and names each class's pattern role in a note.
+
+**Engine.** `GameEngine` and its two faces: `IGameEngine`, which the outer layers hold, and `IMatchContext`, which the match states and the move command see. The engine receives ready-made parts (rules, initial state, timer, move counter, generator and history) and never sees the factory.
+
+![Engine diagram: GameEngine, IGameEngine, IMatchContext and the parts the engine receives](docs/diagrams/engine.png)
+
+Editable source: [docs/diagrams/engine.puml](docs/diagrams/engine.puml).
+
+**Variants.** The abstractions every variant implements: `IGameVariantFactory`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`.
+
+![Variants diagram: the abstract factory and the abstractions it creates](docs/diagrams/variants.png)
+
+Editable source: [docs/diagrams/variants.puml](docs/diagrams/variants.puml).
+
+**States.** `IMatchState`, the six states, the `Transition` each state returns and the phase changes it causes.
+
+![States diagram: the six match states and the transitions between them](docs/diagrams/states.png)
+
+Editable source: [docs/diagrams/states.puml](docs/diagrams/states.puml).
+
+**Rules.** `TurnTemplate` and the three rules classes that extend it, with the type each one binds to `TCell`, `TMove` and `TState`.
+
+![Rules diagram: TurnTemplate and LinesRules, MergeRules and FitRules with their generic bindings](docs/diagrams/rules.png)
+
+Editable source: [docs/diagrams/rules.puml](docs/diagrams/rules.puml).
+
+**Moves.** The actions a match accepts (`MatchAction<TMove>` and its six subclasses), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
+
+![Moves diagram: MatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
+
+Editable source: [docs/diagrams/moves.puml](docs/diagrams/moves.puml).
+
+**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit side by side, each with its factory and the types it binds to the engine's generics.
+
+![Implemented variants diagram: Lines, Merge and Fit with their factories](docs/diagrams/implemented-variants.png)
+
+Editable source: [docs/diagrams/implemented-variants.puml](docs/diagrams/implemented-variants.puml).
+
+### The full class diagram
+
+The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
 
 <details>
 <summary>Full class diagram of the domain layer</summary>
@@ -187,7 +229,7 @@ All three variants run in the same `GameEngine`; they differ only through what t
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.puml](docs/diagrams/extensibility-diagram.puml). Dashed boxes are variants that are not built.
+Editable source: [docs/diagrams/extensibility-diagram.puml](docs/diagrams/extensibility-diagram.puml). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
 
 
 ## Design Patterns

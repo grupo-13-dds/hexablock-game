@@ -1,0 +1,107 @@
+@startuml
+!include style.iuml
+title Moves: the actions, the move command and its history - updated 2026-11-10
+
+abstract class "MatchAction<TMove>" as MatchAction <<sealed>>
+class StartMatch
+class PauseMatch
+class ResumeMatch
+class "PlayMove<TMove>" as PlayMove {
+  +move TMove
+}
+class UndoMove
+class RedoMove
+
+interface ICommand {
+  +execute() bool
+  +undo() void
+  +redo() void
+}
+
+class "MoveCommand<TCell, TMove, TState>" as MoveCommand {
+  +MoveCommand(IMatchContext ctx, TMove move)
+  +result TurnResult<TState>?
+  +execute() bool
+  +undo() void
+  +redo() void
+}
+
+class "StateMemento<TState>" as StateMemento {
+  -state TState
+  -random SeededRandom
+}
+
+interface IUndoable {
+  +canUndo bool
+  +canRedo bool
+  +undo() bool
+  +redo() bool
+}
+
+interface ICommandHistory {
+  +run(ICommand command) bool
+}
+
+class CommandHistory {
+  +CommandHistory({int? maxDepth})
+  +maxDepth int?
+}
+
+class NoHistory {
+  +run(ICommand command) bool
+  +canUndo bool = false
+  +canRedo bool = false
+}
+
+interface "IMatchContext<TCell, TMove, TState>" as IMatchContext
+class "ResolvingState<TCell, TMove, TState>" as ResolvingState
+
+' The actions: one generic, five that carry no move.
+MatchAction <|-- StartMatch : <Never>
+MatchAction <|-- PauseMatch : <Never>
+MatchAction <|-- ResumeMatch : <Never>
+MatchAction <|-- PlayMove : <TMove>
+MatchAction <|-- UndoMove : <Never>
+MatchAction <|-- RedoMove : <Never>
+
+' A PlayMove becomes a MoveCommand in Resolving.
+ResolvingState ..> PlayMove : reads the move
+ResolvingState ..> MoveCommand : creates
+ResolvingState ..> ICommandHistory : run, undo, redo
+
+ICommand <|.. MoveCommand
+MoveCommand --> IMatchContext : ctx (receiver)
+MoveCommand *-- "0..2" StateMemento : before, after
+IMatchContext ..> StateMemento : capture, restore
+
+IUndoable <|-- ICommandHistory
+ICommandHistory <|.. CommandHistory
+ICommandHistory <|.. NoHistory
+CommandHistory o-- "0..*" ICommand : done, undone
+NoHistory ..> ICommand : executes, keeps none
+
+note top of MatchAction
+  State: the requests the context hands to its current state.
+  Sealed, so every state's switch covers all six.
+end note
+note right of MoveCommand
+  Command: the concrete command, shared by every variant;
+  the match context is its receiver.
+  Memento: a caretaker. execute captures before, runs
+  takeTurn, commits and captures after; undo restores
+  before, redo restores after: the rules never run again.
+end note
+note bottom of StateMemento
+  Memento: the memento. A clone of the state and a copy
+  of the generator; the engine is the originator.
+end note
+note bottom of CommandHistory
+  Command: the invoker. Fit: CommandHistory() (unlimited).
+  Merge: CommandHistory(maxDepth: 1).
+  Clears redo only on an accepted run.
+end note
+note bottom of NoHistory
+  Null Object: answers what an empty history answers.
+  Command: an invoker that only invokes. Lines uses it.
+end note
+@enduml

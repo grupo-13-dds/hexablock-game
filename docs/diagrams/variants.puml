@@ -1,0 +1,114 @@
+@startuml
+!include style.iuml
+title Variants: the abstractions every variant implements - updated 2026-11-10
+
+interface "IGameVariantFactory<TCell, TMove, TPiece, TState>" as IGameVariantFactory {
+  +gameId GameId
+  +createBoardBuilder() IBoardBuilder<TCell>
+  +createPieceSource() IPieceSource<TPiece>
+  +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy<TState>
+  +createRules(IScoringPolicy<TState> scoring, IMoveCounted moves, ITimed time, IRandomSource random) IGameRules<TCell, TMove, TState>
+  +createInitialState(IRandomSource random) TState
+  +createHistory() ICommandHistory
+  +createProgressModel() IProgressModel
+}
+
+interface "IGameRules<TCell, TMove, TState>" as IGameRules {
+  +validate(TState state, TMove move) Validation
+  +takeTurn(TState state, TMove move) TurnResult<TState>
+  +evaluate(TState state) Outcome
+}
+
+abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate {
+  +TurnTemplate(IScoringPolicy<TState> scoring)
+  +takeTurn(TState state, TMove move) TurnResult<TState>
+  {abstract} +apply(TState state, TMove move, List<IDomainEvent> events) void
+  +resolve(TState state, List<IDomainEvent> events) void
+}
+
+interface "IGameState<TCell, TState>" as IGameState {
+  +board HexBoard<TCell>
+  +score int
+}
+
+interface "IClonable<T>" as IClonable {
+  +clone() T
+}
+
+interface "IScoringPolicy<TState>" as IScoringPolicy {
+  +pointsFor(TState before, TState after, List<IDomainEvent> events) int
+}
+
+abstract class "ScoringPolicyDecorator<TState>" as ScoringPolicyDecorator {
+  +inner IScoringPolicy<TState>
+  +pointsFor(TState before, TState after, List<IDomainEvent> events) int
+}
+
+class "BonusMultiplierScoring<TState>" as BonusMultiplierScoring {
+  +factor int
+  +when bool Function(TState before, TState after, List<IDomainEvent> events)
+}
+
+class "TimedScoring<TState>" as TimedScoring {
+  +adjust int Function(int points, Duration elapsed)
+}
+
+interface "IPieceSource<TPiece>" as IPieceSource {
+  +next(IRandomSource random) TPiece
+}
+
+interface IProgressModel {
+  +record(Progress saved, GameResult result) Progress
+}
+
+interface "IBoardBuilder<TCell>" as IBoardBuilder
+interface ICommandHistory
+interface ITimed
+class GameId <<extension type>>
+
+' The factory produces the whole family of one variant.
+IGameVariantFactory --> GameId : gameId
+IGameVariantFactory ..> IBoardBuilder : creates
+IGameVariantFactory ..> IPieceSource : creates
+IGameVariantFactory ..> IScoringPolicy : creates
+IGameVariantFactory ..> IGameRules : creates
+IGameVariantFactory ..> IGameState : creates the initial TState
+IGameVariantFactory ..> ICommandHistory : creates
+IGameVariantFactory ..> IProgressModel : creates
+
+' Rules: a variant extends the template.
+IGameRules <|.. TurnTemplate
+TurnTemplate o-- IScoringPolicy : scoring
+IGameRules ..> IGameState : reads and plays on
+
+' State: a prototype.
+IClonable <|-- IGameState : <TState>
+
+' Scoring: Strategy wrapped by Decorators.
+IScoringPolicy <|.. ScoringPolicyDecorator
+ScoringPolicyDecorator o-- IScoringPolicy : inner
+ScoringPolicyDecorator <|-- BonusMultiplierScoring
+ScoringPolicyDecorator <|-- TimedScoring
+TimedScoring --> ITimed : time
+
+note top of IGameVariantFactory
+  Abstract Factory: the abstract factory. A variant's only entry point.
+  Lines returns NoHistory (the Null Object) from createHistory,
+  so whoever assembles a match never checks for undo.
+end note
+note top of TurnTemplate
+  Template Method: the template. takeTurn runs validate, clone the state,
+  apply, resolve, score, add the points to the score and evaluate.
+end note
+note right of IGameRules : Strategy: the strategy.
+note bottom of IScoringPolicy : Strategy: the strategy.
+note bottom of ScoringPolicyDecorator
+  Decorator: the base decorator.
+  BonusMultiplierScoring and TimedScoring
+  are concrete decorators; each factory
+  wraps its own (Lines: bonus, Fit: timed).
+end note
+note bottom of IPieceSource : Strategy: the strategy.
+note bottom of IProgressModel : Strategy: the strategy.
+note bottom of IClonable : Prototype: the prototype.
+@enduml

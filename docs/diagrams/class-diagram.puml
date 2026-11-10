@@ -1,352 +1,476 @@
 @startuml
 !include style.iuml
 !pragma layout elk
-title HexaBlock Suite - domain layer class diagram (packages/domain, drawn from the code) - updated 2026-11-09
+title HexaBlock Suite - domain layer class diagram (packages/domain, drawn from the code) - updated 2026-11-10
+
 package contracts {
-interface IClonable<T> {
-  +clone() T
+  interface "IClonable<T>" as IClonable {
+    +clone() T
+  }
+  interface "IMergeable<T>" as IMergeable {
+    +canMergeWith(T other) bool
+    +mergeWith(T other) T
+  }
+  interface IRandomSource {
+    +nextInt(int max) int
+  }
+  interface IClock {
+    +now() Duration
+  }
 }
-interface IMergeable<T> {
-  +canMergeWith(T other) bool
-  +mergeWith(T other) T
-}
-interface IRandomSource {
-  +nextInt(int max) int
-}
-interface IClock {
-  +now() Duration
-}
-}
+
 package capabilities {
-interface IUndoable {
-  +canUndo bool
-  +canRedo bool
-  +undo() bool
-  +redo() bool
+  interface IUndoable {
+    +canUndo bool
+    +canRedo bool
+    +undo() bool
+    +redo() bool
+  }
+  interface ITimed {
+    +elapsed Duration
+  }
+  interface IRandomSeeded {
+    +seed int
+  }
+  interface IMoveCounted {
+    +moves int
+  }
+  interface "IRotatable<T>" as IRotatable {
+    +rotated(int steps) T
+  }
 }
-interface ITimed {
-  +elapsed Duration
-}
-interface IRandomSeeded {
-  +seed int
-}
-interface IMoveCounted {
-  +moves int
-}
-interface IRotatable<T> {
-  +rotated(int steps) T
-}
-}
+
 package geometry {
-class HexCoord {
-  +q int
-  +r int
-  +s int
-  +neighbors List<HexCoord>
-  +distanceTo(HexCoord other) int
-  +rotated(int steps) HexCoord
+  class HexCoord {
+    +q int
+    +r int
+    +s int
+    +neighbors List<HexCoord>
+    +distanceTo(HexCoord other) int
+    +rotated(int steps) HexCoord
+    +scaled(int factor) HexCoord
+  }
+  enum HexAxis {
+    q
+    r
+    s
+    +step HexCoord
+  }
+  interface IHexShape {
+    +cells Set<HexCoord>
+    +size int
+    +contains(HexCoord coord) bool
+    +translated(HexCoord offset) IHexShape
+  }
+  class HexShapeCell {
+    +at HexCoord
+  }
+  class HexShapeComposite {
+    +children List<IHexShape>
+  }
 }
-enum HexAxis {
-  q
-  r
-  s
-  +step HexCoord
-}
-interface IHexShape {
-  +cells Set<HexCoord>
-  +contains(HexCoord c) bool
-  +translated(HexCoord offset) IHexShape
-}
-class HexShapeCell
-class HexShapeComposite
-}
+
 package board {
-class HexBoard<TCell> {
-  +outline IHexShape
-  +place(HexCoord c, TCell cell) void
-  +remove(HexCoord c) TCell
-  +axisLines(List<HexAxis> axes) IHexIterator
-  +ring(HexCoord center, int distance) IHexIterator
-  +clone() HexBoard
+  class "HexBoard<TCell>" as HexBoard {
+    +outline IHexShape
+    +place(HexCoord coord, TCell cell) void
+    +remove(HexCoord coord) TCell?
+    +isEmpty(HexCoord coord) bool
+    +emptyCoords List<HexCoord>
+    +axisLines(List<HexAxis> axes) IHexIterator<List<(HexCoord, TCell?)>>
+    +ring(HexCoord center, int distance) IHexIterator<(HexCoord, TCell?)>
+    +clone() HexBoard<TCell>
+  }
+  interface "IHexIterator<T>" as IHexIterator {
+    +hasNext() bool
+    +next() T
+  }
+  class "AxisLineIterator<TCell>" as AxisLineIterator
+  class "RingIterator<TCell>" as RingIterator
+  interface "IBoardBuilder<TCell>" as IBoardBuilder {
+    +place(HexCoord coord, TCell cell) IBoardBuilder<TCell>
+    +build() HexBoard<TCell>
+  }
+  class "StandardBoardBuilder<TCell>" as StandardBoardBuilder {
+    +StandardBoardBuilder({int radius})
+    +scatter(int count, TCell Function() nextCell, IRandomSource random) StandardBoardBuilder<TCell>
+  }
+  class "FixedBoardBuilder<TCell>" as FixedBoardBuilder {
+    +fromLayout(String layout) FixedBoardBuilder<TCell>
+  }
 }
-interface IHexIterator<T> {
-  +moveNext() bool
-  +current T
-}
-class AxisLineIterator<TCell>
-class RingIterator<TCell>
-interface IBoardBuilder<TCell> {
-  +place(HexCoord c, TCell cell) IBoardBuilder
-  +build() HexBoard
-}
-class StandardBoardBuilder<TCell> {
-  +radius int
-  +scatter(int count, nextCell, IRandomSource random) StandardBoardBuilder
-}
-class FixedBoardBuilder<TCell> {
-  +fromLayout(String layout) FixedBoardBuilder
-}
-}
+
 package engine {
-interface IGameState<TCell,TState> {
-  +board HexBoard
-  +score int
+  interface "IGameState<TCell, TState>" as IGameState {
+    +board HexBoard<TCell>
+    +score int
+  }
+  interface "IGameRules<TCell, TMove, TState>" as IGameRules {
+    +validate(TState state, TMove move) Validation
+    +takeTurn(TState state, TMove move) TurnResult<TState>
+    +evaluate(TState state) Outcome
+  }
+  abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate {
+    +TurnTemplate(IScoringPolicy<TState> scoring)
+    +takeTurn(TState state, TMove move) TurnResult<TState>
+    {abstract} +apply(TState state, TMove move, List<IDomainEvent> events) void
+    +resolve(TState state, List<IDomainEvent> events) void
+  }
+  class "TurnResult<TState>" as TurnResult {
+    +state TState
+    +events List<IDomainEvent>
+    +points int
+    +rejection String?
+    +outcome Outcome
+    +accepted bool
+  }
+  class Validation {
+    +reason String?
+    +isAccepted bool
+  }
+  enum Outcome {
+    playing
+    won
+    lost
+  }
+  interface "IGameEngine<TCell, TMove, TState>" as IGameEngine {
+    +dispatch(MatchAction<TMove> action) ActionResult
+    +phase MatchPhase
+    +canUndo bool
+    +canRedo bool
+    +copyState() TState
+  }
+  interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
+    +state TState
+    +rules IGameRules<TCell, TMove, TState>
+    +history ICommandHistory
+    +timer IMatchTimer
+    +moveCounter IMoveCounted
+    +capture() StateMemento<TState>
+    +restore(StateMemento<TState> memento) void
+    +commit(TurnResult<TState> result) void
+  }
+  class "GameEngine<TCell, TMove, TState>" as GameEngine {
+    +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
+  }
+  interface IMatchTimer {
+    +start() void
+    +pause() void
+    +resume() void
+  }
+  class MatchTimer {
+    +MatchTimer(IClock clock)
+  }
+  class MoveCounter {
+    +increment() void
+  }
 }
-interface IGameRules<TCell,TMove,TState> {
-  +validate(TState s, TMove m) Validation
-  +takeTurn(TState s, TMove m) TurnResult
-  +evaluate(TState s) Outcome
+
+package engine.states {
+  interface "IMatchState<TCell, TMove, TState>" as IMatchState {
+    +phase MatchPhase
+    +handle(IMatchContext ctx, MatchAction<TMove> action) Transition
+    +allows(IMatchContext ctx, MatchAction<TMove> action) bool
+  }
+  class "MenuState<TCell, TMove, TState>" as MenuState
+  class "PlayingState<TCell, TMove, TState>" as PlayingState
+  class "ResolvingState<TCell, TMove, TState>" as ResolvingState
+  class "PausedState<TCell, TMove, TState>" as PausedState
+  class "VictoryState<TCell, TMove, TState>" as VictoryState
+  class "GameOverState<TCell, TMove, TState>" as GameOverState
+  class "Transition<TCell, TMove, TState>" as Transition {
+    +next IMatchState?
+    +events List<IDomainEvent>
+    +result ActionResult
+    +handOver bool
+    +Transition.handOver(IMatchState next)
+    +Transition.refused(MatchPhase phase, MatchAction action)
+  }
+  class ActionResult {
+    +accepted bool
+    +reason String?
+  }
+  enum MatchPhase {
+    menu
+    playing
+    resolving
+    paused
+    victory
+    gameOver
+  }
+  abstract class "MatchAction<TMove>" as MatchAction <<sealed>>
+  class StartMatch
+  class PauseMatch
+  class ResumeMatch
+  class "PlayMove<TMove>" as PlayMove {
+    +move TMove
+  }
+  class UndoMove
+  class RedoMove
 }
-abstract class TurnTemplate<TCell,TMove,TState> {
-  +takeTurn(TState s, TMove m) TurnResult
-  {abstract} #apply(TState s, TMove m, List events)
-  #resolve(TState s, List events)
-  #score(TState before, TState after, List events) int
+
+package engine.commands {
+  interface ICommand {
+    +execute() bool
+    +undo() void
+    +redo() void
+  }
+  class "MoveCommand<TCell, TMove, TState>" as MoveCommand {
+    +MoveCommand(IMatchContext ctx, TMove move)
+    +result TurnResult<TState>?
+  }
+  class "StateMemento<TState>" as StateMemento
+  interface ICommandHistory {
+    +run(ICommand command) bool
+  }
+  class CommandHistory {
+    +CommandHistory({int? maxDepth})
+    +maxDepth int?
+  }
+  class NoHistory
 }
-class TurnResult<TState> {
-  +state TState
-  +points int
-  +rejection String
+
+package engine.events {
+  interface IDomainEvent {
+    +name String
+  }
+  interface IDomainEventListener {
+    +onEvent(IDomainEvent event) void
+  }
+  interface IDomainEventPublisher {
+    +subscribe(IDomainEventListener listener) void
+    +unsubscribe(IDomainEventListener listener) void
+  }
+  class MatchStarted
+  class MatchStateChanged {
+    +phase MatchPhase
+  }
+  class PointsScored {
+    +points int
+    +score int
+  }
+  class MoveRejected {
+    +reason String
+  }
+  class StateRestored {
+    +wasUndo bool
+  }
+  class MatchPaused
+  class MatchResumed
+  class MatchWon {
+    +score int
+  }
+  class MatchLost {
+    +score int
+  }
 }
-class Validation
-enum Outcome {
-  playing
-  won
-  lost
+
+package engine.decorators {
+  abstract class "ScoringPolicyDecorator<TState>" as ScoringPolicyDecorator {
+    +inner IScoringPolicy<TState>
+  }
+  class "BonusMultiplierScoring<TState>" as BonusMultiplierScoring {
+    +factor int
+    +when bool Function(TState before, TState after, List<IDomainEvent> events)
+  }
+  class "TimedScoring<TState>" as TimedScoring {
+    +adjust int Function(int points, Duration elapsed)
+  }
 }
-class GameEngine<TCell,TMove,TState> {
-  +start() void
-  +play(TMove m) bool
-  +pause() void
-  +resume() void
-  +undo() bool
-  +redo() bool
-  +state TState
-  +undoable IUndoable
-}
-class MatchTimer {
-  +start() void
-  +pause() void
-  +resume() void
-  +elapsed Duration
-}
-}
-package engine_states {
-interface IMatchState<TCell,TMove,TState> {
-  +name String
-  +start(IStateTransition t, MatchTimer t) bool
-  +play(IStateTransition t, MoveCommand c, CommandHistory h, MatchTimer t) bool
-  +pause(IStateTransition t, MatchTimer t) bool
-  +resume(IStateTransition t, MatchTimer t) bool
-  +undo(IStateTransition t, CommandHistory h, MatchTimer t) bool
-  +redo(IStateTransition t, CommandHistory h, MatchTimer t) bool
-  +canUndo(CommandHistory h) bool
-  +canRedo(CommandHistory h) bool
-}
-interface IStateTransition<TCell,TMove,TState> {
-  +changeState(IMatchState next, List<IDomainEvent> events) void
-}
-class MenuState<TCell,TMove,TState>
-class PlayingState<TCell,TMove,TState>
-class ResolvingState<TCell,TMove,TState> {
-  +resolve(IStateTransition t, MoveCommand c, CommandHistory h, MatchTimer t) bool
-  +replay(IStateTransition t, CommandHistory h, MatchTimer t) bool
-}
-class PausedState<TCell,TMove,TState>
-class VictoryState<TCell,TMove,TState>
-class GameOverState<TCell,TMove,TState>
-}
-package engine_commands {
-interface ICommand {
-  +execute() bool
-  +undo() void
-}
-class MoveCommand<TCell,TMove,TState> {
-  +result TurnResult
-  +outcome Outcome
-}
-class StateMemento<TState>
-class CommandHistory<TCommand> {
-  +maxDepth int
-  +moves int
-  +canUndo bool
-  +canRedo bool
-  +run(TCommand c) bool
-  +undo() bool
-  +redo() TCommand
-}
-}
-package engine_events {
-interface IDomainEvent {
-  +name String
-}
-interface IDomainEventListener {
-  +onEvent(IDomainEvent e) void
-}
-interface IDomainEventPublisher {
-  +subscribe(IDomainEventListener l) void
-  +unsubscribe(IDomainEventListener l) void
-}
-class MatchStarted
-class MatchStateChanged {
-  +state String
-}
-class PointsScored {
-  +points int
-  +score int
-}
-class MoveRejected
-class StateRestored
-class MatchPaused
-class MatchResumed
-class MatchWon
-class MatchLost
-}
-package engine_decorators {
-abstract class GameRulesDecorator<TCell,TMove,TState> {
-  #inner IGameRules
-}
-class BonusMultiplierDecorator<TCell,TMove,TState>
-class TimedRulesDecorator<TCell,TMove,TState> {
-  +adjust(int points, Duration elapsed) int
-}
-}
+
 package shared {
-class Piece<TCell> {
-  +footprint IHexShape
-  +fill TCell
-  +cellsAt(HexCoord anchor) Iterable<HexCoord>
+  class "Piece<TCell>" as Piece {
+    +footprint IHexShape
+    +fill TCell
+    +cellsAt(HexCoord anchor) Iterable<HexCoord>
+  }
+  interface "IPieceSource<TPiece>" as IPieceSource {
+    +next(IRandomSource random) TPiece
+  }
+  class "WeightedPieceSource<TPiece>" as WeightedPieceSource
+  class "FixedPieceSource<TPiece>" as FixedPieceSource {
+    +isExhausted bool
+  }
+  class SeededRandom {
+    +SeededRandom(int seed)
+    +restoreFrom(SeededRandom other) void
+  }
+  interface "IScoringPolicy<TState>" as IScoringPolicy {
+    +pointsFor(TState before, TState after, List<IDomainEvent> events) int
+  }
+  interface IProgressModel {
+    +record(Progress saved, GameResult result) Progress
+  }
+  class HighScoreProgress
+  class LevelStarsProgress
+  class Progress {
+    +highScore int
+    +starsByLevel Map<String, int>
+  }
+  class GameResult {
+    +score int
+    +won bool
+    +elapsed Duration
+    +levelId String?
+    +stars int
+  }
+  class GameId <<extension type>> {
+    +value String
+  }
+  interface "IGameVariantFactory<TCell, TMove, TPiece, TState>" as IGameVariantFactory {
+    +gameId GameId
+    +createBoardBuilder() IBoardBuilder<TCell>
+    +createPieceSource() IPieceSource<TPiece>
+    +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy<TState>
+    +createRules(IScoringPolicy<TState> scoring, IMoveCounted moves, ITimed time, IRandomSource random) IGameRules
+    +createInitialState(IRandomSource random) TState
+    +createHistory() ICommandHistory
+    +createProgressModel() IProgressModel
+  }
 }
-interface IPieceSource<TPiece> {
-  +next(IRandomSource random) TPiece
+
+package variants.lines {
+  enum Color
+  class LinesPieceSource
+  class LinesState {
+    +tray List<Piece<Color>?>
+    +streak int
+  }
+  class PlacePiece {
+    +slot int
+    +anchor HexCoord
+  }
+  class LinesRules
+  class LinesScoring {
+    +pointsPerCell int
+    +pointsPerLine int
+  }
+  class LinesFactory
+  class PiecePlaced {
+    +slot int
+    +cells List<HexCoord>
+  }
+  class LinesCleared {
+    +lineCount int
+    +cells List<HexCoord>
+  }
+  class TrayRefilled
 }
-class WeightedPieceSource<TPiece>
-class FixedPieceSource<TPiece>
-class SeededRandom
-interface IScoringPolicy<TState> {
-  +pointsFor(TState before, TState after, List events) int
+
+package variants.merge {
+  class MergeTile {
+    +value int
+  }
+  class MergeTileSource
+  class "MergeState<TTile>" as MergeState
+  class SlideMove {
+    +direction HexCoord
+  }
+  class "MergeRules<TTile>" as MergeRules {
+    {static} +standard(pieces, scoring, random, {int target = 2048}) MergeRules<MergeTile>
+  }
+  class "TilePredicate<T>" as TilePredicate <<typedef>> {
+    bool Function(T tile)
+  }
+  class "MergeScoring<TTile>" as MergeScoring {
+    +valueOf int Function(TTile tile)
+  }
+  class MergeFactory
+  class "TilesMerged<TTile>" as TilesMerged {
+    +produced List<(HexCoord, TTile)>
+  }
+  class "TileSpawned<TTile>" as TileSpawned {
+    +at HexCoord
+    +tile TTile
+  }
 }
-interface IProgressModel {
-  +record(Progress saved, GameResult result) Progress
+
+package variants.fit {
+  class PieceId {
+    +value int
+  }
+  class FitLevel {
+    +id String
+    +layout String
+    +pieces List<Piece<PieceId>>
+    +minimumMoves int
+    +starsLostToMoves(int moves) int
+    +starsLostToTime(Duration elapsed) int
+  }
+  class FitPlacement {
+    +slot int
+    +anchor HexCoord
+    +rotation int
+  }
+  class FitState {
+    +tray List<Piece<PieceId>?>
+    +pieces FixedPieceSource<Piece<PieceId>>
+    +isComplete bool
+  }
+  class FitRules
+  class FitScoring {
+    {static} +maxStars int
+  }
+  class FitFactory {
+    +level FitLevel
+  }
+  class FitPiecePlaced {
+    +slot int
+    +cells List<HexCoord>
+  }
 }
-class HighScoreProgress
-class LevelStarsProgress
-class Progress
-class GameResult
-class GameId <<extension type>> {
-  +value String
-}
-interface IGameVariantFactory<TCell,TMove,TPiece,TState> {
-  +gameId GameId
-  +createBoardBuilder() IBoardBuilder
-  +createPieceSource() IPieceSource
-  +createScoringPolicy() IScoringPolicy
-  +createRules() IGameRules
-  +createInitialState(int seed) TState
-  +createHistory() CommandHistory
-  +createProgressModel() IProgressModel
-}
-}
-package variants_lines {
-enum Color
-class LinesPieceSource
-class LinesState
-class PlacePiece {
-  +slot int
-  +anchor HexCoord
-}
-class LinesRules
-class LinesScoring
-class LinesFactory
-class PiecePlaced
-class LinesCleared
-class TrayRefilled
-}
-package variants_fit {
-class PieceId {
-  +value int
-}
-class FitLevel {
-  +id String
-  +layout String
-  +minimumMoves int
-  +starsLostToMoves(int moves) int
-  +starsLostToTime(Duration elapsed) int
-}
-class FitPlacement {
-  +slot int
-  +anchor HexCoord
-  +rotation int
-}
-class FitState {
-  +tray List<Piece>
-  +isComplete bool
-}
-class FitRules
-class FitScoring
-class FitFactory {
-  +level FitLevel
-  +timer ITimed
-}
-class FitPiecePlaced {
-  +slot int
-  +cells List<HexCoord>
-}
-}
-package variants_merge {
-class MergeTile {
-  +value int
-}
-class MergeTileSource
-class MergeState<TTile>
-class SlideMove {
-  +direction HexCoord
-}
-class MergeRules<TTile>
-class MergeScoring<TTile>
-class MergeFactory
-class TilesMerged<TTile>
-class TileSpawned<TTile>
-}
+
 ' contracts and capabilities
-IClonable <|.. IMergeable
-IRotatable <|.. IHexShape
-IClonable <|.. IHexShape
+IClonable <|-- IMergeable
+IRotatable <|-- IHexShape
+IClonable <|-- IHexShape
+
 ' geometry: Composite
 IHexShape <|.. HexShapeCell
 IHexShape <|.. HexShapeComposite
 HexShapeComposite o-- "1..*" IHexShape : children
 HexShapeCell *-- HexCoord : at
 HexAxis *-- HexCoord : step
+
 ' board: Iterator and Builder
 IClonable <|.. HexBoard
 HexBoard *-- IHexShape : outline
 HexBoard ..> AxisLineIterator : creates
 HexBoard ..> RingIterator : creates
-IHexIterator <|.. AxisLineIterator
-IHexIterator <|.. RingIterator
-AxisLineIterator --> HexAxis : axes
-IBoardBuilder <|.. FixedBoardBuilder
+IHexIterator <|.. AxisLineIterator : <List<(HexCoord, TCell?)>>
+IHexIterator <|.. RingIterator : <(HexCoord, TCell?)>
+AxisLineIterator ..> HexAxis : axes
 IBoardBuilder <|.. StandardBoardBuilder
+IBoardBuilder <|.. FixedBoardBuilder
 StandardBoardBuilder ..> IRandomSource : scatter
 IBoardBuilder ..> HexBoard : builds
+
 ' engine
-IClonable <|.. IGameState
+IClonable <|-- IGameState : <TState>
 IGameState *-- HexBoard : board
 IGameRules <|.. TurnTemplate
+TurnTemplate o-- IScoringPolicy : scoring
 IGameRules ..> TurnResult : returns
 IGameRules ..> Validation : returns
 IGameRules ..> Outcome : returns
-IDomainEventPublisher <|.. GameEngine
+IDomainEventPublisher <|-- IGameEngine
+IMoveCounted <|-- IGameEngine
+ITimed <|-- IGameEngine
+IGameEngine <|.. GameEngine
+IMatchContext <|.. GameEngine
 GameEngine --> IGameRules : rules
 GameEngine *-- IGameState : state
-GameEngine *-- IMatchState : current
-GameEngine o-- CommandHistory : history
-GameEngine o-- MatchTimer : timer
+GameEngine --> IMatchState : current state
+GameEngine o-- ICommandHistory : history
+GameEngine o-- IMatchTimer : timer
+GameEngine o-- MoveCounter : moveCounter
+GameEngine o-- SeededRandom : random
 GameEngine o-- "0..*" IDomainEventListener : listeners
-ITimed <|.. MatchTimer
-IMoveCounted <|.. CommandHistory
+ITimed <|-- IMatchTimer
+IMatchTimer <|.. MatchTimer
 MatchTimer --> IClock : clock
+IMoveCounted <|.. MoveCounter
+
 ' engine: State
 IMatchState <|.. MenuState
 IMatchState <|.. PlayingState
@@ -354,17 +478,29 @@ IMatchState <|.. ResolvingState
 IMatchState <|.. PausedState
 IMatchState <|.. VictoryState
 IMatchState <|.. GameOverState
-GameEngine ..> IMatchState : passes every request
-IMatchState ..> IStateTransition : changeState
-GameEngine ..> IStateTransition : implements privately, gives to states
-PlayingState ..> ResolvingState : enters, then resolve or replay
-ResolvingState ..> Outcome : picks the next phase
-' engine: Command and Memento
+IMatchState ..> IMatchContext : works through
+IMatchState ..> Transition : returns
+IMatchState ..> MatchPhase : phase
+Transition *-- ActionResult : result
+MatchAction <|-- StartMatch : <Never>
+MatchAction <|-- PauseMatch : <Never>
+MatchAction <|-- ResumeMatch : <Never>
+MatchAction <|-- PlayMove : <TMove>
+MatchAction <|-- UndoMove : <Never>
+MatchAction <|-- RedoMove : <Never>
+PlayingState ..> ResolvingState : hands over
+ResolvingState ..> MoveCommand : creates
+
+' engine: Command, Memento, Null Object
 ICommand <|.. MoveCommand
-IUndoable <|.. GameEngine
+MoveCommand --> IMatchContext : ctx
+MoveCommand *-- "0..2" StateMemento : before, after
+StateMemento *-- SeededRandom : copy
+IUndoable <|-- ICommandHistory
+ICommandHistory <|.. CommandHistory
+ICommandHistory <|.. NoHistory
 CommandHistory o-- "0..*" ICommand : done, undone
-MoveCommand *-- StateMemento : before
-MoveCommand --> IGameRules : rules
+
 ' engine: Observer
 IDomainEventListener ..> IDomainEvent : receives
 IDomainEvent <|.. MatchStarted
@@ -376,18 +512,21 @@ IDomainEvent <|.. MatchPaused
 IDomainEvent <|.. MatchResumed
 IDomainEvent <|.. MatchWon
 IDomainEvent <|.. MatchLost
-' engine: Decorator
-IGameRules <|.. GameRulesDecorator
-GameRulesDecorator --> IGameRules : inner
-GameRulesDecorator <|-- BonusMultiplierDecorator
-GameRulesDecorator <|-- TimedRulesDecorator
-TimedRulesDecorator --> ITimed : timer
+
+' engine: Decorator over the scoring policy
+IScoringPolicy <|.. ScoringPolicyDecorator
+ScoringPolicyDecorator o-- IScoringPolicy : inner
+ScoringPolicyDecorator <|-- BonusMultiplierScoring
+ScoringPolicyDecorator <|-- TimedScoring
+TimedScoring --> ITimed : time
+
 ' shared: Strategy, Prototype, Abstract Factory
 IRotatable <|.. Piece
 IClonable <|.. Piece
 Piece *-- IHexShape : footprint
 IPieceSource <|.. WeightedPieceSource
 IPieceSource <|.. FixedPieceSource
+IClonable <|.. FixedPieceSource
 IPieceSource ..> IRandomSource : uses
 IRandomSource <|.. SeededRandom
 IRandomSeeded <|.. SeededRandom
@@ -401,70 +540,78 @@ IGameVariantFactory ..> IBoardBuilder : creates
 IGameVariantFactory ..> IPieceSource : creates
 IGameVariantFactory ..> IScoringPolicy : creates
 IGameVariantFactory ..> IGameRules : creates
-IGameVariantFactory ..> CommandHistory : creates
+IGameVariantFactory ..> ICommandHistory : creates
 IGameVariantFactory ..> IProgressModel : creates
-' variant Lines: TCell = Color, TMove = PlacePiece, TPiece = Piece of Color, TState = LinesState
+
+' variant Lines: TCell = Color, TMove = PlacePiece, TPiece = Piece<Color>, TState = LinesState
 IClonable <|.. Color
-IGameState <|.. LinesState : Color, LinesState
+IGameState <|.. LinesState : <Color, LinesState>
 LinesState *-- "0..*" Piece : tray
-LinesState *-- SeededRandom : random
-TurnTemplate <|-- LinesRules : Color, PlacePiece, LinesState
-LinesRules --> IPieceSource : pieces
-LinesRules --> IScoringPolicy : scoring
-LinesRules ..> PlacePiece : interprets
-IScoringPolicy <|.. LinesScoring : LinesState
-IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece, LinesState
-IPieceSource <|.. LinesPieceSource : Piece of Color
+TurnTemplate <|-- LinesRules : <Color, PlacePiece, LinesState>
+LinesRules o-- IPieceSource : pieces
+LinesRules ..> PlacePiece : plays
+IScoringPolicy <|.. LinesScoring : <LinesState>
+IGameVariantFactory <|.. LinesFactory : <Color, PlacePiece, Piece<Color>, LinesState>
+IPieceSource <|.. LinesPieceSource : <Piece<Color>>
 LinesPieceSource *-- WeightedPieceSource : delegates
-LinesFactory ..> BonusMultiplierDecorator : wraps rules
+LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring
+LinesFactory ..> NoHistory : createHistory
+LinesFactory ..> StandardBoardBuilder : radius 4
 IDomainEvent <|.. PiecePlaced
 IDomainEvent <|.. LinesCleared
 IDomainEvent <|.. TrayRefilled
-' variant Fit: TCell = PieceId, TMove = FitPlacement, TPiece = Piece of PieceId, TState = FitState
+
+' variant Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState<MergeTile>
+IMergeable <|.. MergeTile
+IGameState <|.. MergeState : <TTile, MergeState<TTile>>
+TurnTemplate <|-- MergeRules : <TTile, SlideMove, MergeState<TTile>>
+MergeRules o-- IPieceSource : spawns
+MergeRules --> TilePredicate : isTarget
+MergeRules ..> SlideMove : plays
+IScoringPolicy <|.. MergeScoring : <MergeState<TTile>>
+IGameVariantFactory <|.. MergeFactory : <MergeTile, SlideMove, MergeTile, MergeState<MergeTile>>
+IPieceSource <|.. MergeTileSource : <MergeTile>
+MergeTileSource *-- WeightedPieceSource : delegates
+MergeFactory ..> CommandHistory : maxDepth 1
+MergeFactory ..> StandardBoardBuilder : radius 2
+IDomainEvent <|.. TilesMerged
+IDomainEvent <|.. TileSpawned
+
+' variant Fit: TCell = PieceId, TMove = FitPlacement, TPiece = Piece<PieceId>, TState = FitState
 IClonable <|.. PieceId
-IGameState <|.. FitState : PieceId, FitState
+IGameState <|.. FitState : <PieceId, FitState>
 FitState *-- "0..*" Piece : tray
 FitState *-- FixedPieceSource : pieces
-TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
-FitRules --> IScoringPolicy : scoring
-FitRules ..> FitPlacement : interprets
-IScoringPolicy <|.. FitScoring : FitState
+TurnTemplate <|-- FitRules : <PieceId, FitPlacement, FitState>
+FitRules ..> FitPlacement : plays
+IScoringPolicy <|.. FitScoring : <FitState>
 FitScoring --> FitLevel : level
 FitScoring --> IMoveCounted : moves
-IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece, FitState
-FitFactory --> FitLevel : level
-FitFactory --> ITimed : timer
-FitFactory *-- CommandHistory : history
+IGameVariantFactory <|.. FitFactory : <PieceId, FitPlacement, Piece<PieceId>, FitState>
+FitFactory o-- FitLevel : level
 FitFactory ..> FixedBoardBuilder : builds the figure
 FitFactory ..> FixedPieceSource : deals the level's pieces
 FitFactory ..> LevelStarsProgress : creates
-FitFactory ..> TimedRulesDecorator : wraps rules
+FitFactory ..> TimedScoring : wraps FitScoring
+FitFactory ..> CommandHistory : unlimited
 IDomainEvent <|.. FitPiecePlaced
-' variant Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState of MergeTile
-IMergeable <|.. MergeTile
-IGameState <|.. MergeState : TTile, MergeState
-MergeState *-- SeededRandom : random
-TurnTemplate <|-- MergeRules : TTile, SlideMove, MergeState
-MergeRules --> IPieceSource : spawns
-MergeRules --> IScoringPolicy : scoring
-MergeRules ..> SlideMove : interprets
-IScoringPolicy <|.. MergeScoring : MergeState
-IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState
-IPieceSource <|.. MergeTileSource : MergeTile
-MergeTileSource *-- WeightedPieceSource : delegates
-IDomainEvent <|.. TilesMerged
-IDomainEvent <|.. TileSpawned
+
 ' pattern roles (same names as the doc comments)
-note top of HexBoard : Iterator (aggregate), Prototype
-note top of IHexShape : Composite (component); HexShapeCell = leaf, HexShapeComposite = composite
-note top of IBoardBuilder : Builder: StandardBoardBuilder (shared hexagon), FixedBoardBuilder (fixed text source)
-note top of TurnTemplate : Template Method: validate, clone, apply, resolve, score, evaluate
-note top of GameEngine : Observer (subject), State (context), Command (client)
-note top of IMatchState : State: each state does the work and sets the next one through IStateTransition.changeState; the engine names no concrete state
-note top of MoveCommand : Command + Memento
-note top of GameRulesDecorator : Decorator
-note top of IGameRules : Strategy
-note top of IGameVariantFactory : Abstract Factory
-note top of IClonable : Prototype; bound TCell extends IClonable
-note top of Outcome : Legend: every class here is in the Domain layer (#FFF2B3); no application, adapters or app code exists yet
+note top of HexBoard : Iterator: the aggregate. Prototype.
+note top of IHexIterator : Iterator: the iterator, written by hand (hasNext, next);\nnot dart:core's Iterator.
+note top of IHexShape : Composite: the component; HexShapeCell = leaf,\nHexShapeComposite = composite
+note top of IBoardBuilder : Builder: the builder
+note top of TurnTemplate : Template Method: the template
+note top of GameEngine : State: the context. Command: the receiver.\nMemento: the originator. Observer: the concrete subject.
+note top of IMatchState : State: the state
+note top of MoveCommand : Command: the concrete command.\nMemento: a caretaker.
+note top of StateMemento : Memento: the memento
+note top of CommandHistory : Command: the invoker
+note top of NoHistory : Null Object; Command: an invoker that only invokes
+note top of ScoringPolicyDecorator : Decorator: the base decorator
+note top of IGameRules : Strategy: the strategy
+note top of IScoringPolicy : Strategy: the strategy
+note top of IGameVariantFactory : Abstract Factory: the abstract factory
+note top of IClonable : Prototype: the prototype; bound TCell extends IClonable<TCell>
+note top of IDomainEventPublisher : Observer: the subject
 @enduml
