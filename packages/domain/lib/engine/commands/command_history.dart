@@ -1,10 +1,11 @@
 import 'i_command.dart';
 import 'i_command_history.dart';
 
-/// Keeps the commands that were run so they can be undone and redone.
+/// Keeps the commands that took effect so they can be undone and redone.
 ///
-/// Command pattern: the invoker. It decides when a command runs, is taken
-/// back or runs again, and never looks inside one. Only the match states
+/// Command pattern: the history of done commands. It decides when a kept
+/// command is taken back or done again, and never looks inside one; the
+/// match state that runs a command records it here. Only the match states
 /// drive it, through the match context, so every undo and redo follows the
 /// match's rules and is announced. It counts nothing: the engine's move
 /// counter does.
@@ -21,17 +22,15 @@ final class CommandHistory implements ICommandHistory {
   /// The most commands kept, or null for no limit.
   final int? maxDepth;
 
-  final List<ICommand> _done = [];
-  final List<ICommand> _undone = [];
+  final List<ICommand<Object>> _done = [];
+  final List<ICommand<Object>> _undone = [];
 
-  /// Runs [command]; keeps it and forgets any redo only when it took effect,
-  /// so a rejected command leaves the redo list as it was.
+  /// Keeps [command] and forgets any redo. Only accepted commands are
+  /// recorded, so a refused move leaves the redo list as it was.
   @override
-  bool run(ICommand command) {
-    if (!command.execute()) return false;
+  void record(ICommand<Object> command) {
     _undone.clear();
     _remember(command);
-    return true;
   }
 
   @override
@@ -62,7 +61,7 @@ final class CommandHistory implements ICommandHistory {
     return true;
   }
 
-  void _remember(ICommand command) {
+  void _remember(ICommand<Object> command) {
     _done.add(command);
     final depth = maxDepth;
     if (depth != null && _done.length > depth) _done.removeAt(0);

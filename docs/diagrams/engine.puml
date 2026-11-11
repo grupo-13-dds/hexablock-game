@@ -59,7 +59,7 @@ class SeededRandom {
   +restoreFrom(SeededRandom other) void
 }
 interface ICommandHistory {
-  +run(ICommand command) bool
+  +record(ICommand<Object> command) void
 }
 interface "IGameRules<TCell, TMove, TState>" as IGameRules
 interface "IMatchState<TCell, TMove, TState>" as IMatchState
@@ -102,7 +102,7 @@ note left of IGameEngine
   The face the outer layers hold.
   Observer: the subject, through IDomainEventPublisher.
 end note
-note bottom of ICommandHistory : Command: the invoker.\nNoHistory is its Null Object.
+note bottom of ICommandHistory : Command: the history of done commands.\nNoHistory is its Null Object.
 note bottom of MoveCounter : Only commit adds to it.
 note bottom of IGameRules : Strategy: the strategy.
 note bottom of SeededRandom

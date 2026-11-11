@@ -395,31 +395,32 @@ The engine is the subject itself, with its own listener list. A separate event b
 ### Command and Memento
 
 ```dart
-abstract interface class ICommand {
-  bool execute();
+abstract interface class ICommand<TResult> {
+  TResult execute();
   void undo();
   void redo();
 }
 ```
 
-[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `MoveCommand` wraps a move and keeps two `StateMemento`s, snapshots of the state and the generator before and after the move. Undo restores the first and redo the second, so a redo never runs the rules again. A rejected move restores the first snapshot, so it draws nothing. Merge has a history of depth 1, Fit's is unbounded, and Lines has `NoHistory`, which keeps nothing (see Null Object below).
+[`i_command.dart`](packages/domain/lib/engine/commands/i_command.dart). `ResolvingState` is the invoker: it executes a `MoveCommand`, reads the turn's result straight from `execute`, and records the command in the history only when the move was accepted. The history (`ICommandHistory.record`) only keeps commands for undo and redo. `MoveCommand` wraps a move and keeps two `StateMemento`s, snapshots of the state and the generator before and after the move. Undo restores the first and redo the second, so a redo never runs the rules again. A rejected move restores the first snapshot, so it draws nothing. Merge has a history of depth 1, Fit's is unbounded, and Lines has `NoHistory`, which keeps nothing (see Null Object below).
 
 ```dart
   @override
-  bool execute() {
+  TurnResult<TState> execute() {
     final before = _ctx.capture();
     _before = before;
     // ...
     _ctx.commit(result);
     _after = _ctx.capture();
-    return true;
+    return result;
   }
 ```
 
 [`move_command.dart`](packages/domain/lib/engine/commands/move_command.dart), trimmed. The engine is the originator: [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) is a part of `game_engine.dart`, so only the engine reads what a snapshot holds.
 
-Two alternatives were rejected:
+Three alternatives were rejected:
 
+- **The history as the invoker.** An earlier version had `history.run(command)` execute the command and return only whether it took effect, so the turn's result had to be parked in a nullable field and read back with `!`. With the state as the invoker, the result is the return value of `execute`, and nothing is ever "not yet set".
 - **Plain mementos**, a history of snapshots with no command objects. The engine would have to decide itself when to take a snapshot and which one a redo restores, so keeping the history would move into the engine. A command keeps both snapshots together with the move they belong to.
 - **Reversing operations**, where each move knows how to undo itself. Every variant would need an inverse for each of its moves, including the tiles Merge spawns and the pieces Fit deals, and the generator would have to be wound back by hand.
 
@@ -427,14 +428,14 @@ The trade-off: every accepted move keeps two clones of the state and the generat
 
 ### Null Object
 
-Every game's factory produces a history, and Lines, which has no undo (LIN-10), gets an empty one: [`NoHistory`](packages/domain/lib/engine/commands/no_history.dart) runs each move and keeps none.
+Every game's factory produces a history, and Lines, which has no undo (LIN-10), gets an empty one: [`NoHistory`](packages/domain/lib/engine/commands/no_history.dart) keeps no move.
 
 ```dart
 final class NoHistory implements ICommandHistory {
   const NoHistory();
 
   @override
-  bool run(ICommand command) => command.execute();
+  void record(ICommand<Object> command) {}
 
   @override
   bool get canUndo => false;

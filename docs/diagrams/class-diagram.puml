@@ -205,18 +205,17 @@ package engine.states {
 }
 
 package engine.commands {
-  interface ICommand {
-    +execute() bool
+  interface "ICommand<TResult>" as ICommand {
+    +execute() TResult
     +undo() void
     +redo() void
   }
   class "MoveCommand<TCell, TMove, TState>" as MoveCommand {
     +MoveCommand(IMatchContext ctx, TMove move)
-    +result TurnResult<TState>?
   }
   class "StateMemento<TState>" as StateMemento
   interface ICommandHistory {
-    +run(ICommand command) bool
+    +record(ICommand<Object> command) void
   }
   class CommandHistory {
     +CommandHistory({int? maxDepth})
@@ -483,7 +482,7 @@ IMatchAction <|.. PlayMove : <TMove>
 IMatchAction <|.. UndoMove : <Never>
 IMatchAction <|.. RedoMove : <Never>
 PlayingState ..> ResolvingState : resolvePlay, resolveUndo, resolveRedo
-ResolvingState ..> MoveCommand : creates
+ResolvingState ..> MoveCommand : creates, executes
 
 ' engine: Command, Memento, Null Object
 ICommand <|.. MoveCommand
@@ -600,8 +599,8 @@ note top of GameEngine : State: the context. Command: the receiver.\nMemento: th
 note top of IMatchState : State: the state
 note top of MoveCommand : Command: the concrete command.\nMemento: a caretaker.
 note top of StateMemento : Memento: the memento
-note top of CommandHistory : Command: the invoker
-note top of NoHistory : Null Object; Command: an invoker that only invokes
+note top of CommandHistory : Command: the history of done commands (ResolvingState invokes)
+note top of NoHistory : Null Object: records nothing
 note top of ScoringPolicyDecorator : Decorator: the base decorator
 note top of IGameRules : Strategy: the strategy
 note top of IScoringPolicy : Strategy: the strategy

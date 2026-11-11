@@ -47,10 +47,11 @@ final class ResolvingState<
     IMatchAction<TMove> action,
   ) => ctx.reject('${phase.name}: $action not allowed');
 
-  /// Plays [move]: runs it as a [MoveCommand] through the history, so the
-  /// rules take the turn once (validate, apply, resolve, evaluate). A move
-  /// the rules reject has already been taken back by the command; the match
-  /// goes back to playing and refuses it with the rules' reason.
+  /// Plays [move]: runs it as a [MoveCommand], so the rules take the turn
+  /// once (validate, apply, resolve, evaluate), and records it in the
+  /// history only when it was accepted. A move the rules reject has already
+  /// been taken back by the command; the match goes back to playing and
+  /// refuses it with the rules' reason.
   ActionResult resolvePlay(
     IMatchContext<TCell, TMove, TState> ctx,
     TMove move,
@@ -58,12 +59,12 @@ final class ResolvingState<
     ctx.transitionTo(this);
     try {
       final command = MoveCommand<TCell, TMove, TState>(ctx, move);
-      ctx.history.run(command);
-      final result = command.result!;
+      final result = command.execute();
       if (!result.accepted) {
         ctx.transitionTo(PlayingState<TCell, TMove, TState>());
         return ctx.reject(result.reason);
       }
+      ctx.history.record(command);
       return _leaveResolving(ctx, result.outcome, [
         ...result.events,
         if (result.points != 0) PointsScored(result.points, result.state.score),

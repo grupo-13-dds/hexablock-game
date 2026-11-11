@@ -16,7 +16,7 @@ final class MoveCommand<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements ICommand {
+    implements ICommand<TurnResult<TState>> {
   /// Creates the command that plays [_move] in the match [_ctx].
   MoveCommand(this._ctx, this._move);
 
@@ -24,16 +24,13 @@ final class MoveCommand<
   final TMove _move;
   StateMemento<TState>? _before;
   StateMemento<TState>? _after;
-  TurnResult<TState>? _result;
-
-  /// The result of [execute], or null before it ran.
-  TurnResult<TState>? get result => _result;
 
   /// Saves the match, asks the rules for the turn and commits it when it was
-  /// accepted. A rejected move restores the saved point, which also rewinds
-  /// any number the rules drew; so does a move whose rules throw.
+  /// accepted; gives back the turn's result. A rejected move restores the
+  /// saved point, which also rewinds any number the rules drew; so does a
+  /// move whose rules throw.
   @override
-  bool execute() {
+  TurnResult<TState> execute() {
     final before = _ctx.capture();
     _before = before;
     final TurnResult<TState> result;
@@ -43,14 +40,13 @@ final class MoveCommand<
       _ctx.restore(before);
       rethrow;
     }
-    _result = result;
     if (!result.accepted) {
       _ctx.restore(before);
-      return false;
+      return result;
     }
     _ctx.commit(result);
     _after = _ctx.capture();
-    return true;
+    return result;
   }
 
   /// Puts the match back to how it was before the move.

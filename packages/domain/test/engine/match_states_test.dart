@@ -550,8 +550,12 @@ void main() {
           final history = CommandHistory();
           final engine = _engineIn(state, listener, history: history);
           history
-            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
-            ..run(MoveCommand<FakeCell, int, FakeState>(engine, 1))
+            ..record(
+              MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+            )
+            ..record(
+              MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+            )
             ..undo();
 
           // Act

@@ -974,6 +974,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
 *Note (2026-11-10):* the review of this change found that Claude Code had replaced a reason check in a Lines test with a duplicate of the line above it, so the test no longer checked the reason; the next commit restores it.
 
+### 73. The match state runs the move; the history only records it (2026-11-10, César Sánchez)
+
+- **Task:** Remove the nullable turn result that `MoveCommand` parked for `ResolvingState` to read back with `!` (hard rule 7).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "For 4, keep exploring if there is a way to avoid creating new classes, and why is the result nullable at all?", then "option C for 4."
+- **Result:**
+  - `ICommand<TResult>`: `execute()` gives back what it produced; `MoveCommand` returns its `TurnResult`, so the nullable `result` field and the `!` are gone.
+  - `ICommandHistory.run` becomes `record`: `ResolvingState` executes the command (the invoker) and records it only when the move was accepted; `CommandHistory` keeps it and clears redo, `NoHistory` keeps nothing. No new class.
+  - Three history tests that checked the history refusing a failed command were removed, since that decision moved to `ResolvingState`; the engine tests `should_not_record_a_rejected_move_when_history_is_present` and `should_redo_when_a_rejected_move_follows_an_undo` keep covering it. 390 domain tests and 13 CLI tests pass.
+  - The README's Command, Memento and Null Object sections and the moves, engine and class diagrams follow.
+- **Team changes:** The member asked for a way without new classes and chose option C over a throwing getter (option A).
+- **Lessons or limitations:** (draft) `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

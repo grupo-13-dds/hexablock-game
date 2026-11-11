@@ -11,7 +11,7 @@ import 'fake_game.dart';
 
 void main() {
   group('NoHistory', () {
-    test('should_run_the_command_when_a_command_is_run', () {
+    test('should_keep_nothing_when_a_command_is_recorded', () {
       // Rule: LIN-10.
       // Arrange
       const history = NoHistory();
@@ -26,36 +26,16 @@ void main() {
       );
 
       // Act
-      final ran = history.run(MoveCommand<FakeCell, int, FakeState>(engine, 3));
-
-      // Assert
-      expect(ran, isTrue);
-      expect(engine.state.counter, 3);
-    });
-
-    test('should_record_nothing_when_a_command_was_run', () {
-      // Rule: LIN-10.
-      // Arrange
-      const history = NoHistory();
-      final engine = GameEngine<FakeCell, int, FakeState>(
-        FakeRules(),
-        FakeState(),
-        random: SeededRandom(1),
-        moveCounter: MoveCounter(),
-        timer: MatchTimer(FakeClock()),
-        history: history,
-        initial: const MenuState(),
+      history.record(
+        MoveCommand<FakeCell, int, FakeState>(engine, 3)..execute(),
       );
-
-      // Act
-      history.run(MoveCommand<FakeCell, int, FakeState>(engine, 3));
 
       // Assert
       expect(history.canUndo, isFalse);
       expect(history.canRedo, isFalse);
     });
 
-    test('should_refuse_undo_and_redo_when_a_command_was_run', () {
+    test('should_refuse_undo_and_redo_when_a_command_was_recorded', () {
       // Rule: LIN-10.
       // Arrange
       const history = NoHistory();
@@ -68,7 +48,9 @@ void main() {
         history: history,
         initial: const MenuState(),
       );
-      history.run(MoveCommand<FakeCell, int, FakeState>(engine, 3));
+      history.record(
+        MoveCommand<FakeCell, int, FakeState>(engine, 3)..execute(),
+      );
 
       // Act
       final results = [history.undo(), history.redo()];

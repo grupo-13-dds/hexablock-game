@@ -1,22 +1,20 @@
 import 'i_command.dart';
 import 'i_command_history.dart';
 
-/// The history of a variant without undo: it runs each command and keeps
-/// none.
+/// The history of a variant without undo: it keeps no command.
 ///
 /// Null Object pattern: it answers exactly what an empty history answers
 /// (nothing to undo or redo), so the engine and the match states use every
-/// history the same way, with no null checks and no type checks. Command
-/// pattern: an invoker that only invokes. A variant without undo (Lines,
+/// history the same way, with no null checks and no type checks. A variant without undo (Lines,
 /// LIN-10) gets it from its factory, so no class of that variant
 /// implements `IUndoable` itself.
 final class NoHistory implements ICommandHistory {
   /// Creates the history.
   const NoHistory();
 
-  /// Runs [command] without recording it; returns whether it took effect.
+  /// Keeps nothing: the move was already played by whoever executed it.
   @override
-  bool run(ICommand command) => command.execute();
+  void record(ICommand<Object> command) {}
 
   /// Always false: nothing is kept to take back.
   @override

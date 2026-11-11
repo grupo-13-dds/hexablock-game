@@ -2,16 +2,15 @@ import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/i_command.dart';
 import 'package:test/test.dart';
 
-final class _FakeCommand implements ICommand {
-  _FakeCommand(this.log, this.name, {this.works = true});
+final class _FakeCommand implements ICommand<String> {
+  _FakeCommand(this.log, this.name);
   final List<String> log;
   final String name;
-  final bool works;
 
   @override
-  bool execute() {
+  String execute() {
     log.add('do $name');
-    return works;
+    return name;
   }
 
   @override
@@ -23,37 +22,24 @@ final class _FakeCommand implements ICommand {
 
 void main() {
   group('CommandHistory', () {
-    test('should_keep_the_command_when_it_takes_effect', () {
-      // Arrange
-      final history = CommandHistory();
-
-      // Act
-      final ran = history.run(_FakeCommand([], 'a'));
-
-      // Assert
-      expect(ran, isTrue);
-      expect(history.canUndo, isTrue);
-    });
-
-    test('should_not_keep_the_command_when_execute_returns_false', () {
+    test('should_keep_the_command_when_it_is_recorded', () {
       // Rule: PAT-11.
       // Arrange
       final history = CommandHistory();
 
       // Act
-      final ran = history.run(_FakeCommand([], 'a', works: false));
+      history.record(_FakeCommand([], 'a'));
 
       // Assert
-      expect(ran, isFalse);
-      expect(history.canUndo, isFalse);
+      expect(history.canUndo, isTrue);
     });
 
     test('should_undo_in_reverse_order_when_undone_twice', () {
       // Arrange
       final log = <String>[];
       final history = CommandHistory()
-        ..run(_FakeCommand(log, 'a'))
-        ..run(_FakeCommand(log, 'b'));
+        ..record(_FakeCommand(log, 'a'))
+        ..record(_FakeCommand(log, 'b'));
       log.clear();
 
       // Act
@@ -69,7 +55,7 @@ void main() {
       // Rule: PAT-11, APP-08.
       // Arrange
       final log = <String>[];
-      final history = CommandHistory()..run(_FakeCommand(log, 'a'));
+      final history = CommandHistory()..record(_FakeCommand(log, 'a'));
       history.undo();
       log.clear();
 
@@ -83,38 +69,25 @@ void main() {
       expect(history.canUndo, isTrue);
     });
 
-    test('should_clear_redo_when_a_new_command_runs', () {
+    test('should_clear_redo_when_a_new_command_is_recorded', () {
       // Arrange
-      final history = CommandHistory()..run(_FakeCommand([], 'a'));
+      final history = CommandHistory()..record(_FakeCommand([], 'a'));
       history.undo();
 
       // Act
-      history.run(_FakeCommand([], 'b'));
+      history.record(_FakeCommand([], 'b'));
 
       // Assert
       expect(history.canRedo, isFalse);
-    });
-
-    test('should_keep_the_redo_when_a_rejected_command_runs', () {
-      // Rule: FIT-09, MRG-10.
-      // Arrange
-      final history = CommandHistory()..run(_FakeCommand([], 'a'));
-      history.undo();
-
-      // Act
-      history.run(_FakeCommand([], 'b', works: false));
-
-      // Assert
-      expect(history.canRedo, isTrue);
     });
 
     test('should_drop_the_oldest_when_depth_is_exceeded', () {
       // Arrange
       final log = <String>[];
       final history = CommandHistory(maxDepth: 2)
-        ..run(_FakeCommand(log, 'a'))
-        ..run(_FakeCommand(log, 'b'))
-        ..run(_FakeCommand(log, 'c'));
+        ..record(_FakeCommand(log, 'a'))
+        ..record(_FakeCommand(log, 'b'))
+        ..record(_FakeCommand(log, 'c'));
       log.clear();
 
       // Act
@@ -130,8 +103,8 @@ void main() {
       // Arrange
       final log = <String>[];
       final history = CommandHistory(maxDepth: 1)
-        ..run(_FakeCommand(log, 'a'))
-        ..run(_FakeCommand(log, 'b'))
+        ..record(_FakeCommand(log, 'a'))
+        ..record(_FakeCommand(log, 'b'))
         ..undo();
       log.clear();
 

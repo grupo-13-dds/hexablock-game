@@ -12,16 +12,15 @@ class "PlayMove<TMove>" as PlayMove {
 class UndoMove
 class RedoMove
 
-interface ICommand {
-  +execute() bool
+interface "ICommand<TResult>" as ICommand {
+  +execute() TResult
   +undo() void
   +redo() void
 }
 
 class "MoveCommand<TCell, TMove, TState>" as MoveCommand {
   +MoveCommand(IMatchContext ctx, TMove move)
-  +result TurnResult<TState>?
-  +execute() bool
+  +execute() TurnResult<TState>
   +undo() void
   +redo() void
 }
@@ -39,7 +38,7 @@ interface IUndoable {
 }
 
 interface ICommandHistory {
-  +run(ICommand command) bool
+  +record(ICommand<Object> command) void
 }
 
 class CommandHistory {
@@ -48,7 +47,7 @@ class CommandHistory {
 }
 
 class NoHistory {
-  +run(ICommand command) bool
+  +record(ICommand<Object> command) void
   +canUndo bool = false
   +canRedo bool = false
 }
@@ -66,8 +65,8 @@ IMatchAction <|.. RedoMove : <Never>
 
 ' A PlayMove's move becomes a MoveCommand in Resolving.
 ResolvingState ..> PlayMove : resolvePlay(move)
-ResolvingState ..> MoveCommand : creates
-ResolvingState ..> ICommandHistory : run, undo, redo
+ResolvingState ..> MoveCommand : creates, executes
+ResolvingState ..> ICommandHistory : record, undo, redo
 
 ICommand <|.. MoveCommand
 MoveCommand --> IMatchContext : ctx (receiver)
@@ -78,7 +77,7 @@ IUndoable <|-- ICommandHistory
 ICommandHistory <|.. CommandHistory
 ICommandHistory <|.. NoHistory
 CommandHistory o-- "0..*" ICommand : done, undone
-NoHistory ..> ICommand : executes, keeps none
+NoHistory ..> ICommand : keeps none
 
 note top of IMatchAction
   State: the requests the context hands to its current state.
@@ -97,12 +96,13 @@ note bottom of StateMemento
   of the generator; the engine is the originator.
 end note
 note bottom of CommandHistory
-  Command: the invoker. Fit: CommandHistory() (unlimited).
+  Command: the history of done commands; ResolvingState is the
+  invoker. Fit: CommandHistory() (unlimited).
   Merge: CommandHistory(maxDepth: 1).
-  Clears redo only on an accepted run.
+  A new record clears redo; only accepted moves are recorded.
 end note
 note bottom of NoHistory
   Null Object: answers what an empty history answers.
-  Command: an invoker that only invokes. Lines uses it.
+  Records nothing. Lines uses it.
 end note
 @enduml

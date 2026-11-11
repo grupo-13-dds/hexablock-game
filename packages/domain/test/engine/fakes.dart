@@ -105,10 +105,7 @@ final class FakeCommandHistory implements ICommandHistory {
   bool canRedo;
 
   @override
-  bool run(ICommand command) {
-    calls.add('run');
-    return command.execute();
-  }
+  void record(ICommand<Object> command) => calls.add('record');
 
   @override
   bool undo() {
