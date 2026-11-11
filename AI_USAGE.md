@@ -1080,6 +1080,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected Claude Code's other proposal, a leaderboard key given by each factory, and chose to keep the level in the result.
 - **Lessons or limitations:** (draft) `FitLevel.id` is still a `String`; whoever builds a `GameResult` wraps it in a `LevelId`. A result with stars and no level would be stored under `LevelId.none`; no variant produces one.
 
+### 81. The tray keeps its pieces and records the used slots (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable tray slots of `LinesState` and `FitState`, where `null` stood for "already played" in Lines and "no piece left" in Fit.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Other options for the tray issue that do not necessarily make a new class, does it have nothing to do with the piece source?", then "implement the easiest one, that works in cases where there are infinite pieces, limited pieces, and it updates positions properly".
+- **Result:**
+  - Both states hold `List<Piece<...>> tray` with no `null`, plus `Set<int> usedSlots`. A slot keeps its number, so the other pieces never move.
+  - Lines marks the played slot and, when every slot is used, deals the whole tray in the same draw order as before and clears the set (LIN-02).
+  - Fit refills the played slot from the level's source; when the source is exhausted it marks the slot instead (FIT-04). `isComplete` compares the used slots with the tray.
+  - The terminal tool reads `usedSlots` to print "used" and "empty".
+  - 405 domain tests and 13 CLI tests pass (three new ones: both clones copy the used slots, and a short level gets a short tray).
+- **Team changes:** The member asked for options without a new class and chose the set of used slots, naming the field `usedSlots`.
+- **Lessons or limitations:** (draft) A Fit level with fewer pieces than the tray size now starts with a shorter tray, so a move on a slot past it is refused as "not in the tray" where it used to be "empty". A used slot still lists the piece played from it, so a reader must check `usedSlots` first.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

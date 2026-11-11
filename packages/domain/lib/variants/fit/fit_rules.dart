@@ -34,11 +34,11 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     if (move.slot < 0 || move.slot >= state.tray.length) {
       return Validation.rejected('slot ${move.slot} is not in the tray');
     }
-    final piece = state.tray[move.slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(move.slot)) {
       return Validation.rejected('slot ${move.slot} is empty');
     }
-    for (final coord in _turned(piece, move).cellsAt(move.anchor)) {
+    final piece = _turned(state.tray[move.slot], move);
+    for (final coord in piece.cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
         return Validation.rejected('$coord is outside the board');
       }
@@ -51,14 +51,16 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
 
   @override
   void apply(FitState state, FitPlacement move, List<IDomainEvent> events) {
-    final piece = _turned(state.tray[move.slot]!, move);
+    final piece = _turned(state.tray[move.slot], move);
     final cells = piece.cellsAt(move.anchor).toList();
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.tray[move.slot] = state.pieces.isExhausted
-        ? null
-        : state.pieces.next(_random);
+    if (state.pieces.isExhausted) {
+      state.usedSlots.add(move.slot);
+    } else {
+      state.tray[move.slot] = state.pieces.next(_random);
+    }
     events.add(FitPiecePlaced(move.slot, cells));
   }
 

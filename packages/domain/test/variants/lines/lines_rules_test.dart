@@ -198,7 +198,7 @@ void main() {
     test('should_reject_the_move_when_the_slot_was_used', () {
       // Rule: LIN-04.
       // Arrange
-      final state = stateWith(tray: [null, single, single]);
+      final state = stateWith(usedSlots: {0});
 
       // Act
       final validation = rules.validate(
@@ -235,13 +235,13 @@ void main() {
 
       // Assert
       expect(state.board.cellCount, 0);
-      expect(state.tray[0], isNotNull);
+      expect(state.usedSlots, isEmpty);
     });
 
     test('should_refill_the_whole_tray_when_the_last_slot_is_played', () {
       // Rule: LIN-02.
       // Arrange
-      final state = stateWith(tray: [null, null, single]);
+      final state = stateWith(usedSlots: {0, 1});
 
       // Act
       final result = rules.takeTurn(state, const PlacePiece(2, HexCoord(0, 0)));
@@ -249,19 +249,24 @@ void main() {
       // Assert
       expect(result.events.whereType<PiecePlaced>(), hasLength(1));
       expect(result.events.whereType<TrayRefilled>(), hasLength(1));
-      expect(result.state.tray.every((piece) => piece != null), isTrue);
+      expect(result.state.tray, hasLength(3));
+      expect(result.state.usedSlots, isEmpty);
     });
 
     test('should_keep_the_slot_empty_when_other_slots_remain', () {
       // Rule: LIN-02.
       // Arrange
-      final state = stateWith();
+      final state = stateWith(tray: [single, twoInLine, single]);
 
       // Act
       final result = rules.takeTurn(state, const PlacePiece(1, HexCoord(0, 0)));
 
-      // Assert
-      expect(result.state.tray[1], isNull);
+      // Assert: the other pieces stay in their slots.
+      expect(result.state.usedSlots, {1});
+      expect(
+        [for (final piece in result.state.tray) piece.footprint.size],
+        [1, 2, 1],
+      );
       expect(result.events.whereType<TrayRefilled>(), isEmpty);
     });
 
@@ -271,7 +276,8 @@ void main() {
       final state = stateWith(
         radius: 1,
         filled: crowded,
-        tray: [twoInLine, null],
+        tray: [twoInLine, single],
+        usedSlots: {1},
       );
 
       // Act
@@ -427,6 +433,19 @@ void main() {
 
       // Assert
       expect(random.nextUint32(), expected);
+    });
+
+    test('should_not_share_the_used_slots_when_cloned', () {
+      // Rule: LIN-02.
+      // Arrange
+      final state = stateWith(usedSlots: {0});
+
+      // Act
+      final copy = state.clone()..usedSlots.add(1);
+
+      // Assert
+      expect(state.usedSlots, {0});
+      expect(copy.usedSlots, {0, 1});
     });
   });
 }

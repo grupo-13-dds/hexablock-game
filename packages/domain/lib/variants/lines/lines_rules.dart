@@ -55,11 +55,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     if (move.slot < 0 || move.slot >= state.tray.length) {
       return Validation.rejected('slot ${move.slot} is not in the tray');
     }
-    final piece = state.tray[move.slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(move.slot)) {
       return Validation.rejected('slot ${move.slot} was already used');
     }
-    for (final coord in piece.cellsAt(move.anchor)) {
+    for (final coord in state.tray[move.slot].cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
         return Validation.rejected('$coord is outside the board');
       }
@@ -72,17 +71,18 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
 
   @override
   void apply(LinesState state, PlacePiece move, List<IDomainEvent> events) {
-    final piece = state.tray[move.slot]!;
+    final piece = state.tray[move.slot];
     final cells = piece.cellsAt(move.anchor).toList();
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.tray[move.slot] = null;
+    state.usedSlots.add(move.slot);
     events.add(PiecePlaced(move.slot, cells));
-    if (state.tray.every((slot) => slot == null)) {
+    if (state.usedSlots.length == state.tray.length) {
       for (var i = 0; i < state.tray.length; i++) {
         state.tray[i] = _pieces.next(_random);
       }
+      state.usedSlots.clear();
       events.add(const TrayRefilled());
     }
   }
@@ -110,8 +110,9 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
 
   @override
   Outcome evaluate(LinesState state) {
-    for (final piece in state.tray) {
-      if (piece != null && _fitsSomewhere(state, piece)) return Outcome.playing;
+    for (var slot = 0; slot < state.tray.length; slot++) {
+      if (state.usedSlots.contains(slot)) continue;
+      if (_fitsSomewhere(state, state.tray[slot])) return Outcome.playing;
     }
     return Outcome.lost;
   }

@@ -143,11 +143,11 @@ void _draw(LinesState state, StringSink out) {
     ..writeln(renderBoard<Color>(state.board, (c) => c.name[0].toUpperCase()))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    final piece = state.tray[slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(slot)) {
       out.writeln('  [${slot + 1}] used');
       continue;
     }
+    final piece = state.tray[slot];
     out.writeln('  [${slot + 1}] ${piece.fill.name}');
     for (final line in renderFootprint(piece.footprint.cells).split('\n')) {
       out.writeln('      $line');

@@ -1,5 +1,6 @@
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_piece_placed.dart';
@@ -39,7 +40,7 @@ void main() {
         final state = _start();
 
         // Act
-        final offered = [for (final piece in state.tray) piece!.fill];
+        final offered = [for (final piece in state.tray) piece.fill];
 
         // Assert
         expect(offered, const [PieceId(0), PieceId(1), PieceId(2)]);
@@ -147,8 +148,8 @@ void main() {
       final state = _played(rules, [solution[2]]);
 
       // Assert
-      expect(state.tray[2]!.fill, const PieceId(3));
-      expect(state.tray[0]!.fill, const PieceId(0));
+      expect(state.tray[2].fill, const PieceId(3));
+      expect(state.tray[0].fill, const PieceId(0));
     });
 
     test('should_leave_the_slot_empty_when_no_piece_is_left', () {
@@ -160,9 +161,8 @@ void main() {
       final state = _played(rules, solution.sublist(0, 3));
 
       // Assert
-      expect(state.tray[0]!.fill, const PieceId(3));
-      expect(state.tray[1], isNull);
-      expect(state.tray[2], isNull);
+      expect(state.tray[0].fill, const PieceId(3));
+      expect(state.usedSlots, {1, 2});
     });
 
     test('should_reject_when_the_slot_is_empty', () {
@@ -229,5 +229,39 @@ void main() {
         expect(random.nextUint32(), expected);
       },
     );
+
+    test('should_offer_a_shorter_tray_when_the_level_has_fewer_pieces', () {
+      // Rule: FIT-04.
+      // Arrange
+      final start = _start();
+      final twoPieces = FixedPieceSource([start.tray[0], start.tray[1]]);
+
+      // Act
+      final state = FitState.initial(
+        board: start.board,
+        pieces: twoPieces,
+        traySize: FitRules.traySize,
+        random: SeededRandom(1),
+      );
+
+      // Assert
+      expect(state.tray, hasLength(2));
+      expect(state.usedSlots, isEmpty);
+      expect(state.isComplete, isFalse);
+    });
+
+    test('should_not_share_the_used_slots_when_cloned', () {
+      // Rule: FIT-04.
+      // Arrange
+      final rules = _rules();
+      final state = _played(rules, solution.sublist(0, 3));
+
+      // Act
+      final copy = state.clone()..usedSlots.remove(1);
+
+      // Assert
+      expect(state.usedSlots, {1, 2});
+      expect(copy.usedSlots, {2});
+    });
   });
 }

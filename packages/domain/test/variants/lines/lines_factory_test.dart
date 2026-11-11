@@ -122,7 +122,7 @@ void main() {
       expect(state.board.outline.size, 61);
       expect(state.board.cellCount, 0);
       expect(state.tray, hasLength(LinesRules.traySize));
-      expect(state.tray.every((piece) => piece != null), isTrue);
+      expect(state.usedSlots, isEmpty);
     });
 
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
@@ -136,8 +136,8 @@ void main() {
 
       // Assert
       expect(
-        [for (final p in a.tray) p!.fill],
-        [for (final p in b.tray) p!.fill],
+        [for (final p in a.tray) p.fill],
+        [for (final p in b.tray) p.fill],
       );
     });
   });
@@ -210,7 +210,7 @@ void main() {
       expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
       expect(state.board.cellCount, 1);
-      expect(state.tray.where((piece) => piece == null), hasLength(1));
+      expect(state.usedSlots, hasLength(1));
     });
 
     test('should_end_the_match_and_refuse_every_move_when_nothing_fits', () {

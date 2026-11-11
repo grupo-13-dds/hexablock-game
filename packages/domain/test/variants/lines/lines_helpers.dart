@@ -17,15 +17,21 @@ final twoInLine = Piece<Color>(
   Color.blue,
 );
 
-/// A state on a hexagon of [radius] with [filled] cells and [tray] pieces.
+/// A state on a hexagon of [radius] with [filled] cells, [tray] pieces and
+/// the slots in [usedSlots] already played.
 LinesState stateWith({
   int radius = 2,
   List<HexCoord> filled = const [],
-  List<Piece<Color>?>? tray,
+  List<Piece<Color>>? tray,
+  Set<int> usedSlots = const {},
 }) {
   final board = Board<Color>(TestShapes.hexagon(radius), const HexGeometry());
   for (final coord in filled) {
     board.place(coord, Color.green);
   }
-  return LinesState(board: board, tray: tray ?? [single, single, single]);
+  return LinesState(
+    board: board,
+    tray: tray ?? [single, single, single],
+    usedSlots: usedSlots,
+  );
 }

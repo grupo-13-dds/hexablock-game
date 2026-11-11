@@ -46,10 +46,12 @@ final _five = Piece<Color>(
   Color.blue,
 );
 
-/// A radius-1 Lines match whose tray is [tray]; a five-cell piece never fits.
+/// A radius-1 Lines match whose tray is [tray], with the slots in
+/// [usedSlots] already played; a five-cell piece never fits.
 _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
-  List<Piece<Color>?> tray,
-) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
+  List<Piece<Color>> tray, {
+  Set<int> usedSlots = const {},
+}) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
   rules: (scoring, moves, time, random) => LinesRules(
     WeightedPieceSource([(_single, 1)]),
     const LinesScoring(),
@@ -59,6 +61,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   state: (_) => LinesState(
     board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: tray,
+    usedSlots: usedSlots,
   ),
 );
 
@@ -217,7 +220,7 @@ void main() {
     test('should_print_the_final_score_and_stop_when_no_piece_fits', () {
       // Arrange: after the single cell is placed only the five-cell piece is
       // left, and it can't fit on a radius-1 board.
-      final factory = _linesFactory([_single, null, _five]);
+      final factory = _linesFactory([_single, _single, _five], usedSlots: {1});
 
       // Act: no "q" is given; the screen must stop on its own.
       final text = _run(
