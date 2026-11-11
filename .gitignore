@@ -23,3 +23,6 @@ odd/
 
 # Node tooling for commit message checks (package.json)
 node_modules/
+
+# PlantUML jar used by tools/render-diagrams (download it; see the hexa-diagrams skill)
+tools/plantuml/

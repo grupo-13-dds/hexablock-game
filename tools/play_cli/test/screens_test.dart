@@ -1,14 +1,26 @@
 import 'dart:io';
 
+import 'package:domain/board/i_board_builder.dart';
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/capabilities/i_timed.dart';
+import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/contracts/i_random_source.dart';
+import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/no_history.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/i_game_rules.dart';
+import 'package:domain/engine/i_game_state.dart';
+import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
+import 'package:domain/shared/i_piece_source.dart';
+import 'package:domain/shared/i_progress_model.dart';
+import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:domain/board/standard_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_shape_composite.dart';
 import 'package:domain/shared/piece.dart';
-import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
@@ -32,33 +44,107 @@ final _five = Piece<Color>(
 );
 
 /// A radius-1 Lines match whose tray is [tray]; a five-cell piece never fits.
-GameEngine<Color, PlacePiece, LinesState> _linesEngine(
+_FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   List<Piece<Color>?> tray,
-) => GameEngine<Color, PlacePiece, LinesState>(
-  LinesRules(WeightedPieceSource([(_single, 1)]), const LinesScoring()),
-  LinesState(
+) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
+  rules: (scoring, moves, time, random) => LinesRules(
+    WeightedPieceSource([(_single, 1)]),
+    const LinesScoring(),
+    random,
+  ),
+  state: (_) => LinesState(
     board: StandardBoardBuilder<Color>(radius: 1).build(),
     tray: tray,
-    random: SeededRandom(1),
   ),
-  initial: MenuState<Color, PlacePiece, LinesState>(),
 );
 
 /// A radius-1 Merge match on [tiles], won on a 4, spawning only 2s.
-GameEngine<MergeTile, SlideMove, MergeState<MergeTile>> _mergeEngine(
+_FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
   Map<HexCoord, int> tiles,
-) {
-  final board = StandardBoardBuilder<MergeTile>(radius: 1).build();
-  tiles.forEach((c, v) => board.place(c, MergeTile(v)));
-  return GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
-    MergeRules.standard(
-      WeightedPieceSource([(MergeTile(2), 1)]),
-      MergeScoring<MergeTile>((t) => t.value),
-      target: MergeTile(4),
-    ),
-    MergeState<MergeTile>(board: board, random: SeededRandom(1)),
-    initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
-  );
+) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
+  rules: (scoring, moves, time, random) => MergeRules.standard(
+    WeightedPieceSource([(MergeTile(2), 1)]),
+    MergeScoring<MergeTile>((t) => t.value),
+    random,
+    target: 4,
+  ),
+  state: (_) {
+    final board = StandardBoardBuilder<MergeTile>(radius: 1).build();
+    tiles.forEach((c, v) => board.place(c, MergeTile(v)));
+    return MergeState<MergeTile>(board: board);
+  },
+);
+
+/// A variant factory whose rules and start state a test chooses, so a
+/// screen can play a scripted position. [rules] receive the engine's
+/// scoring, counter, timer and generator; [history] is the history it hands
+/// out (`NoHistory` by default); without
+/// [scoring] the factory hands itself over as a policy that must not be
+/// asked for points. The parts the engine never uses throw
+/// [UnsupportedError].
+final class _FakeVariantFactory<
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TState extends IGameState<TCell, TState>
+>
+    implements
+        IGameVariantFactory<TCell, TMove, Object, TState>,
+        IScoringPolicy<TState> {
+  _FakeVariantFactory({
+    required this.rules,
+    required this.state,
+    this.history = const NoHistory(),
+    this.scoring,
+  });
+
+  final IGameRules<TCell, TMove, TState> Function(
+    IScoringPolicy<TState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  )
+  rules;
+  final TState Function(IRandomSource random) state;
+  final ICommandHistory history;
+  final IScoringPolicy<TState> Function(IMoveCounted moves, ITimed time)?
+  scoring;
+
+  @override
+  IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time) =>
+      scoring?.call(moves, time) ?? this;
+
+  @override
+  IGameRules<TCell, TMove, TState> createRules(
+    IScoringPolicy<TState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  ) => rules(scoring, moves, time, random);
+
+  @override
+  TState createInitialState(IRandomSource random) => state(random);
+
+  @override
+  ICommandHistory createHistory() => history;
+
+  @override
+  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
+      throw UnsupportedError('This factory was given no scoring.');
+
+  @override
+  GameId get gameId => throw UnsupportedError('Not used by the engine.');
+
+  @override
+  IBoardBuilder<TCell> createBoardBuilder() =>
+      throw UnsupportedError('Not used by the engine.');
+
+  @override
+  IPieceSource<Object> createPieceSource() =>
+      throw UnsupportedError('Not used by the engine.');
+
+  @override
+  IProgressModel createProgressModel() =>
+      throw UnsupportedError('Not used by the engine.');
 }
 
 /// Stub of the clock: time moves only when a test sets [time].
@@ -90,11 +176,11 @@ void main() {
       'should_explain_each_rejection_in_rows_and_positions_when_moves_fail',
       () {
         // Arrange: row 2 pos 2 is the centre (0, 0) of the radius-1 board.
-        final engine = _linesEngine([_single, _single, _five]);
+        final factory = _linesFactory([_single, _single, _five]);
 
         // Act
         final text = _run(
-          (read, out) => playLines(0, read, out, engine: engine),
+          (read, out) => playLines(0, read, out, factory: factory),
           ['1 2 2', '2 2 2', '3 1 1', '0 1 1', '4 1 1', '2 9 9', 'q'],
         );
 
@@ -123,11 +209,11 @@ void main() {
     test('should_print_the_final_score_and_stop_when_no_piece_fits', () {
       // Arrange: after the single cell is placed only the five-cell piece is
       // left, and it can't fit on a radius-1 board.
-      final engine = _linesEngine([_single, null, _five]);
+      final factory = _linesFactory([_single, null, _five]);
 
       // Act: no "q" is given; the screen must stop on its own.
       final text = _run(
-        (read, out) => playLines(0, read, out, engine: engine),
+        (read, out) => playLines(0, read, out, factory: factory),
         ['1 2 2'],
       );
 
@@ -140,14 +226,14 @@ void main() {
   group('Merge screen', () {
     test('should_announce_victory_and_stop_when_the_target_appears', () {
       // Arrange: two 2s on the centre row; sliding east makes the target 4.
-      final engine = _mergeEngine({
+      final factory = _mergeFactory({
         const HexCoord(-1, 0): 2,
         const HexCoord(0, 0): 2,
       });
 
       // Act: no "q" is given; the screen must stop on its own.
       final text = _run(
-        (read, out) => playMerge(0, read, out, engine: engine),
+        (read, out) => playMerge(0, read, out, factory: factory),
         ['d'],
       );
 
@@ -158,11 +244,11 @@ void main() {
 
     test('should_not_announce_a_slide_when_the_engine_rejects_it', () {
       // Arrange: one tile already against the east edge.
-      final engine = _mergeEngine({const HexCoord(1, 0): 2});
+      final factory = _mergeFactory({const HexCoord(1, 0): 2});
 
       // Act
       final text = _run(
-        (read, out) => playMerge(0, read, out, engine: engine),
+        (read, out) => playMerge(0, read, out, factory: factory),
         ['d', 'q'],
       );
 
@@ -171,29 +257,36 @@ void main() {
       expect(text, contains('REJECTED: nothing moves'));
     });
 
-    test('should_offer_undo_or_quit_when_no_slide_changes_the_board', () {
-      // Arrange: a full board where no two neighbours are equal and no tile
-      // is the target 4.
-      final engine = _mergeEngine({
-        HexCoord.origin: 16,
-        const HexCoord(1, 0): 2,
-        const HexCoord(1, -1): 8,
-        const HexCoord(0, -1): 2,
-        const HexCoord(-1, 0): 8,
-        const HexCoord(-1, 1): 2,
-        const HexCoord(0, 1): 8,
-      });
+    test(
+      'should_print_the_final_score_and_stop_when_no_slide_changes_the_board',
+      () {
+        // Rule: MRG-09, MRG-10.
+        // Arrange: a ring of 8s and 2s around an empty centre and a 16 west
+        // of it. Sliding east moves the 16 to the centre and a 2 spawns
+        // where it was: no two neighbours are equal and no tile is the
+        // target 4, so the match is lost.
+        final factory = _mergeFactory({
+          const HexCoord(1, 0): 8,
+          const HexCoord(1, -1): 2,
+          const HexCoord(0, -1): 8,
+          const HexCoord(-1, 0): 16,
+          const HexCoord(-1, 1): 8,
+          const HexCoord(0, 1): 2,
+        });
 
-      // Act
-      final text = _run(
-        (read, out) => playMerge(0, read, out, engine: engine),
-        ['d', 'a', 'q'],
-      );
+        // Act: no "q" is given; the screen must stop on its own.
+        final text = _run(
+          (read, out) => playMerge(0, read, out, factory: factory),
+          ['d'],
+        );
 
-      // Assert
-      expect(text, contains('Game over: no slide changes the board.'));
-      expect(text, contains('Use u or q.'));
-    });
+        // Assert: a lost game is final (MRG-10).
+        expect(
+          text.trimRight(),
+          endsWith('Game over: no slide changes the board. Final score: 0'),
+        );
+      },
+    );
   });
 
   group('Fit screen', () {

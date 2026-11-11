@@ -1,8 +1,8 @@
+import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
-import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
 import 'fit_piece_placed.dart';
 import 'fit_placement.dart';
@@ -14,16 +14,20 @@ import 'piece_id.dart';
 /// A level cannot be lost.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
-/// apply, score and evaluate. There is nothing to resolve. Strategy pattern:
+/// apply and evaluate. There is nothing to resolve, and the template scores
+/// with the injected policy, so no points logic lives here. Strategy pattern:
 /// a concrete `IGameRules`, with the scoring policy injected.
 final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   /// How many pieces are offered at once (FIT-04).
   static const int traySize = 3;
 
-  /// Creates the rules, scoring with [_scoring].
-  FitRules(this._scoring);
+  /// Creates the rules, scoring with `scoring` and refilling the tray with
+  /// [_random] as the generator.
+  FitRules(super.scoring, this._random);
 
-  final IScoringPolicy<FitState> _scoring;
+  /// The engine's generator, handed to the piece source on each refill. Fit's
+  /// fixed source draws nothing from it.
+  final IRandomSource _random;
 
   @override
   Validation validate(FitState state, FitPlacement move) {
@@ -52,15 +56,11 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.tray[move.slot] = state.pieces.remaining > 0
-        ? state.pieces.take()
-        : null;
+    state.tray[move.slot] = state.pieces.isExhausted
+        ? null
+        : state.pieces.next(_random);
     events.add(FitPiecePlaced(move.slot, cells));
   }
-
-  @override
-  int score(FitState before, FitState after, List<IDomainEvent> events) =>
-      _scoring.pointsFor(before, after, events);
 
   @override
   Outcome evaluate(FitState state) =>

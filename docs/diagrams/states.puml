@@ -1,0 +1,89 @@
+@startuml
+!include style.iuml
+title States: the match's phases and how an action moves between them - updated 2026-11-10
+
+interface "IMatchState<TCell, TMove, TState>" as IMatchState {
+  +phase MatchPhase
+  +clockRuns bool
+  +handle(IMatchContext ctx, IMatchAction<TMove> action) ActionResult
+}
+
+class "MenuState<TCell, TMove, TState>" as MenuState
+class "PlayingState<TCell, TMove, TState>" as PlayingState
+class "ResolvingState<TCell, TMove, TState>" as ResolvingState {
+  +resolvePlay(IMatchContext ctx, TMove move) ActionResult
+  +resolveUndo(IMatchContext ctx) ActionResult
+  +resolveRedo(IMatchContext ctx) ActionResult
+  -_leaveResolving(IMatchContext ctx, Outcome outcome, List<IDomainEvent> events) ActionResult
+}
+class "PausedState<TCell, TMove, TState>" as PausedState
+class "VictoryState<TCell, TMove, TState>" as VictoryState
+class "GameOverState<TCell, TMove, TState>" as GameOverState
+
+interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
+  +transitionTo(IMatchState next, {List<IDomainEvent> events}) ActionResult
+  +reject(String reason) ActionResult
+}
+
+class ActionResult {
+  +accepted bool
+  +reason String
+  +ActionResult.accepted()
+  +ActionResult.rejected(String reason)
+}
+
+enum MatchPhase {
+  menu
+  playing
+  paused
+  resolving
+  victory
+  gameOver
+}
+
+interface "IMatchAction<TMove>" as IMatchAction
+
+' Every state implements the interface directly; no base class.
+IMatchState <|.. MenuState
+IMatchState <|.. PlayingState
+IMatchState <|.. ResolvingState
+IMatchState <|.. PausedState
+IMatchState <|.. VictoryState
+IMatchState <|.. GameOverState
+
+IMatchState ..> IMatchAction : handles
+IMatchState ..> IMatchContext : transitionTo, reject
+IMatchState ..> ActionResult : returns
+IMatchState ..> MatchPhase : phase
+
+' The transitions each state makes through the context.
+MenuState ..> PlayingState : StartMatch
+PlayingState ..> PausedState : PauseMatch
+PausedState ..> PlayingState : ResumeMatch
+PlayingState ..> ResolvingState : PlayMove (resolvePlay);\nUndoMove, RedoMove if the\nhistory can (resolveUndo, resolveRedo)
+ResolvingState ..> PlayingState : Outcome.playing,\nthe move rejected,\nor the rules threw
+ResolvingState ..> VictoryState : Outcome.won
+ResolvingState ..> GameOverState : Outcome.lost
+
+note top of IMatchState
+  State: the state (classic GoF). The engine (the context) passes each
+  action to the current state; handle switches on the actions it
+  accepts, changes the context with transitionTo, and refuses the rest
+  in one default branch with reject. States are const and have no fields.
+end note
+note right of IMatchContext
+  State: the context's face for its states. transitionTo announces
+  MatchStateChanged, then the events; before the switch it resumes
+  the clock if next.clockRuns and pauses it otherwise (true only in
+  playing and resolving). reject announces MoveRejected.
+end note
+note bottom of ResolvingState
+  Enters resolving, then runs the move as a MoveCommand through
+  the history (the rules take the turn once), or walks the history
+  and emits StateRestored. Refuses every action while it resolves.
+end note
+note bottom of VictoryState : Final: refuses every action.
+note bottom of GameOverState : Final: refuses every action.
+note left of MatchPhase : State: the typed name of each concrete state.
+note bottom of IMatchAction : State: the requests the context hands to its\ncurrent state; an open interface. Its six classes\nare in the Moves diagram.
+@enduml

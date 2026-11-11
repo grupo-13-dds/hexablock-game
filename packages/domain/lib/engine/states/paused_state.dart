@@ -1,17 +1,18 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/command_history.dart';
-import '../commands/move_command.dart';
 import '../events/match_resumed.dart';
-import '../events/move_rejected.dart';
 import '../i_game_state.dart';
-import '../match_timer.dart';
+import '../i_match_context.dart';
+import 'action_result.dart';
+import 'match_actions.dart';
 import 'i_match_state.dart';
-import 'i_state_transition.dart';
+import 'match_phase.dart';
 import 'playing_state.dart';
 
 /// The match is paused and its clock stopped; it can only be resumed.
 ///
-/// State pattern: a concrete state.
+/// State pattern: a concrete state. A resume moves back to [PlayingState]
+/// (the engine restarts the clock as it enters playing); every other action
+/// is refused.
 final class PausedState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -21,68 +22,21 @@ final class PausedState<
   /// Creates the state.
   const PausedState();
 
-  static const String _reason = 'the match is paused';
+  @override
+  MatchPhase get phase => MatchPhase.paused;
 
   @override
-  String get name => 'paused';
+  bool get clockRuns => false;
 
   @override
-  bool start(
-    IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
-  ) => _refuse(transition);
-
-  @override
-  bool play(
-    IStateTransition<TCell, TMove, TState> transition,
-    MoveCommand<TCell, TMove, TState> command,
-    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-    MatchTimer? timer,
-  ) => _refuse(transition);
-
-  @override
-  bool pause(
-    IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
-  ) => _refuse(transition);
-
-  /// Restarts the clock and moves back to playing.
-  @override
-  bool resume(
-    IStateTransition<TCell, TMove, TState> transition,
-    MatchTimer? timer,
-  ) {
-    timer?.resume();
-    transition.changeState(PlayingState<TCell, TMove, TState>(), const [
-      MatchResumed(),
-    ]);
-    return true;
-  }
-
-  @override
-  bool undo(
-    IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-    MatchTimer? timer,
-  ) => _refuse(transition);
-
-  @override
-  bool redo(
-    IStateTransition<TCell, TMove, TState> transition,
-    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-    MatchTimer? timer,
-  ) => _refuse(transition);
-
-  @override
-  bool canUndo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
-      false;
-
-  @override
-  bool canRedo(CommandHistory<MoveCommand<TCell, TMove, TState>>? history) =>
-      false;
-
-  bool _refuse(IStateTransition<TCell, TMove, TState> transition) {
-    transition.changeState(this, const [MoveRejected(_reason)]);
-    return false;
-  }
+  ActionResult handle(
+    IMatchContext<TCell, TMove, TState> ctx,
+    IMatchAction<TMove> action,
+  ) => switch (action) {
+    ResumeMatch() => ctx.transitionTo(
+      PlayingState<TCell, TMove, TState>(),
+      events: const [MatchResumed()],
+    ),
+    _ => ctx.reject('${phase.name}: $action not allowed'),
+  };
 }

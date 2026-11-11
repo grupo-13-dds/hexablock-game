@@ -8,7 +8,8 @@ import '../contracts/i_random_source.dart';
 /// Prototype pattern: it remembers which piece comes next, so a game that uses
 /// it keeps it inside its state and clones it with the state. Undo then
 /// restores the position along with the board. A weighted source needs no
-/// such care, because its position lives in the state's random source.
+/// such care, because its position lives in the engine's random generator,
+/// which the engine's snapshots copy.
 ///
 /// `TPiece extends IClonable<TPiece>`: each piece is dealt as a copy, so a
 /// piece the game changes (a stack of chips, for example) never changes the
@@ -25,19 +26,19 @@ final class FixedPieceSource<TPiece extends IClonable<TPiece>>
   final List<TPiece> _pieces;
   int _next;
 
-  /// How many pieces are left.
-  int get remaining => _pieces.length - _next;
+  /// Whether no piece is left to deal (FIT-04, FIT-07).
+  bool get isExhausted => _next >= _pieces.length;
 
-  /// Returns a copy of the next piece; throws [StateError] when none are left.
-  /// A fixed list ignores [random]; see [take].
+  /// Returns a copy of the next piece; throws [StateError] when the source
+  /// [isExhausted], so callers check it first.
+  ///
+  /// A fixed list draws nothing, so [random] is ignored. The parameter stays
+  /// so that every source shares one `IPieceSource` interface and the engine
+  /// hands its one generator to whichever source a variant uses; the cost is a
+  /// parameter this source never reads.
   @override
-  TPiece next(IRandomSource random) => take();
-
-  /// Returns a copy of the next piece, for callers with no random source
-  /// (a game with no randomness, such as Fit); throws [StateError] when none
-  /// are left.
-  TPiece take() {
-    if (_next >= _pieces.length) {
+  TPiece next(IRandomSource random) {
+    if (isExhausted) {
       throw StateError('The fixed piece source is exhausted.');
     }
     return _pieces[_next++].clone();

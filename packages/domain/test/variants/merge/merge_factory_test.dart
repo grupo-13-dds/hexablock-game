@@ -1,14 +1,18 @@
+import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/game_over_state.dart';
-import 'package:domain/engine/states/victory_state.dart';
-import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/states/match_actions.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
@@ -19,6 +23,7 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
+import '../../engine/fake_game.dart';
 import 'merge_test_support.dart';
 
 // Whole games played through GameEngine, built from MergeFactory (S17). The
@@ -39,32 +44,46 @@ const _down = SlideMove(HexCoord(0, 1)); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
-  final rules = MergeRules<MergeTile>(
-    WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
-    MergeScoring<MergeTile>((tile) => tile.value),
-    target: MergeTile(target),
-  );
+  final random = SeededRandom(7);
   return _Engine(
-    rules,
-    stateOf(tiles, radius: 1, seed: 7),
-    initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
-    history: CommandHistory(maxDepth: 1),
-  )..start();
+    MergeRules.standard(
+      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
+      MergeScoring<MergeTile>((tile) => tile.value),
+      random,
+      target: target,
+    ),
+    stateOf(tiles, radius: 1),
+    random: random,
+    moveCounter: MoveCounter(),
+    timer: MatchTimer(FakeClock()),
+    history: const MergeFactory().createHistory(),
+    initial: const MenuState(),
+  )..dispatch(const StartMatch());
 }
 
+/// A started engine assembled from [factory] in the composition root's
+/// order, with [tiles] placed on top of the factory's start state.
 _Engine _engineWith(
   MergeFactory factory,
   Map<HexCoord, int> tiles, {
   int seed = 7,
 }) {
-  final state = factory.createInitialState(seed);
-  tiles.forEach((coord, value) => state.board.place(coord, MergeTile(value)));
+  final counter = MoveCounter();
+  final timer = MatchTimer(FakeClock());
+  final random = SeededRandom(seed);
+  final scoring = factory.createScoringPolicy(counter, timer);
+  final rules = factory.createRules(scoring, counter, timer, random);
+  final start = factory.createInitialState(random);
+  tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
   return _Engine(
-    factory.createRules(),
-    state,
-    initial: const MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+    rules,
+    start,
+    random: random,
+    moveCounter: counter,
+    timer: timer,
     history: factory.createHistory(),
-  )..start();
+    initial: const MenuState(),
+  )..dispatch(const StartMatch());
 }
 
 void main() {
@@ -86,7 +105,7 @@ void main() {
       const factory = MergeFactory();
 
       // Act
-      final state = factory.createInitialState(3);
+      final state = factory.createInitialState(SeededRandom(3));
 
       // Assert: radius 2 has 19 cells, two tiles of 2 or 4 to begin with
       expect(state.board.outline.size, 19);
@@ -101,8 +120,8 @@ void main() {
       const factory = MergeFactory();
 
       // Act
-      final first = factory.createInitialState(11);
-      final second = factory.createInitialState(11);
+      final first = factory.createInitialState(SeededRandom(11));
+      final second = factory.createInitialState(SeededRandom(11));
 
       // Assert
       expect(numbersOn(first.board), numbersOn(second.board));
@@ -123,6 +142,41 @@ void main() {
       expect(numbersOn(other.board), {const HexCoord(2, 0): 4});
     });
 
+    test('should_score_the_same_points_when_a_move_is_undone_and_replayed', () {
+      // Rule: MRG-07, MRG-10.
+      // Arrange: a fixed clock, so only the move can decide the points. The two
+      // 2s on row r=0 merge into a 4 when sliding right (+4).
+      const factory = MergeFactory();
+      final counter = MoveCounter();
+      final timer = MatchTimer(FakeClock());
+      final random = SeededRandom(7);
+      final scoring = factory.createScoringPolicy(counter, timer);
+      final engine = _Engine(
+        factory.createRules(scoring, counter, timer, random),
+        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
+        random: random,
+        moveCounter: counter,
+        timer: timer,
+        history: factory.createHistory(),
+        initial: const MenuState(),
+      )..dispatch(const StartMatch());
+      final recorder = _FakeRecorder();
+      engine
+        ..subscribe(recorder)
+        ..dispatch(PlayMove(_right))
+        ..dispatch(const UndoMove());
+
+      // Act
+      engine.dispatch(PlayMove(_right));
+
+      // Assert: the policy keeps nothing between turns.
+      final points = recorder.events.whereType<PointsScored>().map(
+        (event) => event.points,
+      );
+      expect(points, [4, 4]);
+      expect(engine.state.score, 4);
+    });
+
     test('should_allow_one_undo_only_when_creating_the_history', () {
       // Rule: MRG-10.
       // Arrange
@@ -132,7 +186,10 @@ void main() {
       final history = factory.createHistory();
 
       // Assert
-      expect(history?.maxDepth, 1);
+      expect(
+        history,
+        isA<CommandHistory>().having((h) => h.maxDepth, 'maxDepth', 1),
+      );
     });
   });
 
@@ -159,26 +216,26 @@ void main() {
       // Act 1: slide right. Row 0 from the leading edge is 4,2,2 -> [4,4], one
       // merge producing a 4 (+4). Other rows are already packed. The spawn 2
       // fills (-1,0), the only empty cell.
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
       final afterFirst = engine.state;
 
       // Act 2: slide right. Row 0 is 4,4,2 -> [8,2]: +8 (total 12). Spawn at (-1,0).
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
       final afterSecond = engine.state;
 
       // Act 3: slide right. Row 0 is 8,2,2 -> [8,4]: +4 (total 16). Spawn at (-1,0).
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
       final afterThird = engine.state;
 
       // Act 4: slide toward +r. Column q=0 from the leading edge is 4,4,8 ->
       // [8,8] (the merged 8 does not merge again): +8 (total 24). Other columns
       // are packed. The spawn 2 fills (0,-1).
-      engine.play(_down);
+      engine.dispatch(PlayMove(_down));
       final afterFourth = engine.state;
 
       // Act 5: slide right. Row 0 is 8,8,2 -> [16,2] (+16); row 1 is 8,8 ->
       // [16] (+16); total 24 + 32 = 56. 16 is the target: victory.
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
       final afterFifth = engine.state;
 
       // Assert
@@ -217,10 +274,7 @@ void main() {
       expect(afterFifth.board[const HexCoord(1, 0)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 1)], MergeTile(16));
       expect(afterFifth.board[const HexCoord(0, 0)], MergeTile(2));
-      expect(
-        engine.matchState,
-        isA<VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
-      );
+      expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.last, isA<MatchWon>());
     });
 
@@ -234,7 +288,7 @@ void main() {
       // Act
       for (final engine in [first, second]) {
         for (final move in const [_right, _down, _right]) {
-          engine.play(move);
+          engine.dispatch(PlayMove(move));
         }
       }
 
@@ -253,14 +307,14 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      final played = engine.play(_right);
+      final played = engine.dispatch(PlayMove(_right)).accepted;
 
       // Assert
       expect(played, isFalse);
       expect(numbersOn(engine.state.board), {const HexCoord(1, 0): 2});
       expect(engine.state.score, 0);
       expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
-      expect(engine.matchState.name, 'playing');
+      expect(engine.phase, MatchPhase.playing);
     });
 
     test('should_restore_the_exact_board_and_score_when_undoing_one_move', () {
@@ -271,10 +325,10 @@ void main() {
         const HexCoord(-1, 0): 2,
       }, seed: 5);
       final before = numbersOn(engine.state.board);
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
 
       // Act
-      final undone = engine.undo();
+      final undone = engine.dispatch(const UndoMove()).accepted;
 
       // Assert
       expect(undone, isTrue);
@@ -288,12 +342,14 @@ void main() {
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 5);
-      final first = engine.play(_right);
-      final second = engine.play(SlideMove(const HexCoord(-1, 0)));
-      final undone = engine.undo();
+      final first = engine.dispatch(PlayMove(_right)).accepted;
+      final second = engine
+          .dispatch(PlayMove(SlideMove(const HexCoord(-1, 0))))
+          .accepted;
+      final undone = engine.dispatch(const UndoMove()).accepted;
 
       // Act
-      final undoneAgain = engine.undo();
+      final undoneAgain = engine.dispatch(const UndoMove()).accepted;
 
       // Assert
       expect(first, isTrue);
@@ -308,16 +364,58 @@ void main() {
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 9);
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
       final played = numbersOn(engine.state.board);
-      engine.undo();
+      engine.dispatch(const UndoMove());
 
       // Act
-      final redone = engine.redo();
+      final redone = engine.dispatch(const RedoMove()).accepted;
 
       // Assert
       expect(redone, isTrue);
       expect(numbersOn(engine.state.board), played);
+    });
+
+    test('should_spawn_the_same_tile_when_an_undone_slide_is_played_again', () {
+      // Rule: MRG-10.
+      // Arrange: radius 2, so the spawn really is random.
+      final engine = _engineWith(const MergeFactory(), {
+        HexCoord.origin: 2,
+      }, seed: 9);
+      engine.dispatch(PlayMove(_right));
+      final first = numbersOn(engine.state.board);
+      engine.dispatch(const UndoMove());
+
+      // Act
+      engine.dispatch(PlayMove(_right));
+
+      // Assert
+      expect(numbersOn(engine.state.board), first);
+    });
+
+    test('should_draw_the_same_next_spawn_when_an_undo_is_redone', () {
+      // Rule: MRG-10, MRG-11.
+      // Arrange: two matches with the same seed; the second undoes and
+      // redoes its first slide before both slide back.
+      const left = SlideMove(HexCoord(-1, 0));
+      final straight = _engineWith(const MergeFactory(), {
+        HexCoord.origin: 2,
+      }, seed: 9)..dispatch(const PlayMove(_right));
+      final redone =
+          _engineWith(const MergeFactory(), {HexCoord.origin: 2}, seed: 9)
+            ..dispatch(const PlayMove(_right))
+            ..dispatch(const UndoMove())
+            ..dispatch(const RedoMove());
+
+      // Act
+      final results = [
+        straight.dispatch(const PlayMove(left)),
+        redone.dispatch(const PlayMove(left)),
+      ];
+
+      // Assert: the spawn after the redo is the one a straight game draws.
+      expect([for (final r in results) r.accepted], [true, true]);
+      expect(numbersOn(redone.state.board), numbersOn(straight.state.board));
     });
 
     test('should_end_in_victory_when_the_target_tile_appears', () {
@@ -331,15 +429,12 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
 
       // Assert: the 8 sits at the edge (1,0) and scores 8
       expect(engine.state.board[const HexCoord(1, 0)], MergeTile(8));
       expect(engine.state.score, 8);
-      expect(
-        engine.matchState,
-        isA<VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
-      );
+      expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.whereType<MatchWon>().single.score, 8);
     });
 
@@ -361,17 +456,39 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      engine.play(_right);
+      engine.dispatch(PlayMove(_right));
 
       // Assert
       expect(engine.state.board.cellCount, 7);
       expect(engine.state.board[const HexCoord(-1, 0)], MergeTile(2));
       expect(engine.state.board[HexCoord.origin], MergeTile(8));
-      expect(
-        engine.matchState,
-        isA<GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>>(),
-      );
+      expect(engine.phase, MatchPhase.gameOver);
       expect(recorder.events.last, isA<MatchLost>());
+    });
+
+    test('should_refuse_undo_when_the_game_is_lost', () {
+      // Rule: MRG-10.
+      // Arrange: the blocked board of the game-over test, reached by a slide.
+      final engine = _smallEngine({
+        const HexCoord(1, 0): 4,
+        const HexCoord(1, -1): 2,
+        const HexCoord(0, -1): 4,
+        const HexCoord(-1, 0): 8,
+        const HexCoord(-1, 1): 4,
+        const HexCoord(0, 1): 2,
+      });
+      engine.dispatch(PlayMove(_right));
+      final lost = numbersOn(engine.state.board);
+
+      // Act
+      final result = engine.dispatch(const UndoMove());
+
+      // Assert
+      expect(result.accepted, isFalse);
+      // The history still has the slide; game over is what refuses it.
+      expect(engine.canUndo, isTrue);
+      expect(engine.phase, MatchPhase.gameOver);
+      expect(numbersOn(engine.state.board), lost);
     });
   });
 }

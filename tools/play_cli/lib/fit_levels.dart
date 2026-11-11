@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
 import 'package:domain/geometry/hex_shape_composite.dart';

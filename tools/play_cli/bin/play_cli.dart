@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'dart:io';
 
 import 'package:play_cli/fit_screen.dart';

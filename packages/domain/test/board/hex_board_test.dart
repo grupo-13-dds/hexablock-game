@@ -1,4 +1,5 @@
 import 'package:domain/board/hex_board.dart';
+import 'package:domain/board/i_hex_iterator.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/geometry/hex_shape_composite.dart';
 import 'package:domain/geometry/hex_axis.dart';
@@ -202,11 +203,10 @@ void main() {
       // Act
       final ringCell = board.ring(HexCoord.origin, 0);
       final lineIterator = board.axisLines(const [HexAxis.q]);
-      ringCell.moveNext();
-      ringCell.current.$2!.value = 99;
+      ringCell.next().$2!.value = 99;
       final lineCells = <_FakeCounter>[];
-      while (lineIterator.moveNext()) {
-        lineCells.addAll(lineIterator.current.map((e) => e.$2).nonNulls);
+      while (lineIterator.hasNext()) {
+        lineCells.addAll(lineIterator.next().map((e) => e.$2).nonNulls);
       }
       lineCells.single.value = 77;
 
@@ -295,33 +295,103 @@ void main() {
       },
     );
 
-    test('should_throw_state_error_when_current_is_read_before_move_next', () {
+    test(
+      'should_throw_state_error_when_next_is_called_after_the_last_cell',
+      () {
+        // Rule: PAT-14.
+        // Arrange
+        final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+        final ring = board.ring(HexCoord.origin, 0)..next();
+
+        // Act / Assert
+        expect(ring.next, throwsStateError);
+      },
+    );
+
+    test(
+      'should_throw_state_error_when_next_is_called_after_the_last_line',
+      () {
+        // Rule: PAT-14.
+        // Arrange: a 2-by-1 parallelogram has a single line along q.
+        final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(2, 1));
+        final lines = board.axisLines(const [HexAxis.q])..next();
+
+        // Act / Assert
+        expect(lines.hasNext(), isFalse);
+        expect(lines.next, throwsStateError);
+      },
+    );
+
+    test('should_have_next_until_every_cell_was_taken_when_walking_a_ring', () {
+      // Rule: PAT-14.
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1))
+        ..place(const HexCoord(1, 0), const FakeTagCell('a'));
       final ring = board.ring(HexCoord.origin, 1);
 
-      // Act / Assert
-      expect(() => ring.current, throwsStateError);
+      // Act
+      final seen = <bool>[];
+      for (var i = 0; i < 6; i++) {
+        seen.add(ring.hasNext());
+        ring.next();
+      }
+
+      // Assert
+      expect(seen, everyElement(isTrue));
+      expect(ring.hasNext(), isFalse);
+    });
+
+    test('should_return_each_cell_once_when_next_is_called_while_has_next', () {
+      // Rule: PAT-14.
+      // Arrange
+      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2))
+        ..place(const HexCoord(1, 0), const FakeTagCell('a'));
+      final ring = board.ring(HexCoord.origin, 1);
+
+      // Act
+      final walked = _drainRing(ring);
+
+      // Assert
+      expect(walked.map((e) => e.$1).toSet(), {
+        for (final direction in HexCoord.directions)
+          HexCoord.origin + direction,
+      });
+      expect(walked, hasLength(6));
+      expect(walked.where((e) => e.$2 != null), [
+        (const HexCoord(1, 0), const FakeTagCell('a')),
+      ]);
+    });
+
+    test('should_have_no_next_when_the_outline_has_no_cell_on_the_ring', () {
+      // Rule: PAT-14.
+      // Arrange
+      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(0));
+
+      // Act
+      final ring = board.ring(HexCoord.origin, 1);
+
+      // Assert
+      expect(ring.hasNext(), isFalse);
     });
   });
 }
 
 List<List<(HexCoord, FakeTagCell?)>> _drain(
-  Iterator<List<(HexCoord, FakeTagCell?)>> it,
+  IHexIterator<List<(HexCoord, FakeTagCell?)>> it,
 ) {
   final out = <List<(HexCoord, FakeTagCell?)>>[];
-  while (it.moveNext()) {
-    out.add(it.current);
+  while (it.hasNext()) {
+    out.add(it.next());
   }
   return out;
 }
 
 List<(HexCoord, FakeTagCell?)> _drainRing(
-  Iterator<(HexCoord, FakeTagCell?)> it,
+  IHexIterator<(HexCoord, FakeTagCell?)> it,
 ) {
   final out = <(HexCoord, FakeTagCell?)>[];
-  while (it.moveNext()) {
-    out.add(it.current);
+  while (it.hasNext()) {
+    out.add(it.next());
   }
   return out;
 }

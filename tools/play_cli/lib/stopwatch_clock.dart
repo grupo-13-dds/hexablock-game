@@ -1,3 +1,4 @@
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/contracts/i_clock.dart';
 
 /// The real clock of the temporary play tool, read from Dart's [Stopwatch].

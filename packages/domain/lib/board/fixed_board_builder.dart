@@ -8,11 +8,16 @@ import 'i_board_builder.dart';
 
 /// Builds a board from fixed sources: a text layout, not tied to any variant.
 ///
-/// Builder pattern: a concrete builder. The layout has one line per row `r`
-/// and whitespace-separated tokens per column `q`. A token `-` is outside the
-/// board, `.` is an empty cell and any other token is converted into a cell by
-/// the injected function. Blank lines are ignored and each line is trimmed.
-/// Reading a layout from a file belongs to the adapters, not the domain.
+/// Builder pattern: a concrete builder, used for level figures such as Fit's.
+/// The layout has one line per row `r` and whitespace-separated tokens per
+/// column `q`. A token `-` is outside the board, `.` is an empty cell and any
+/// other token is converted into a cell by the injected function. Blank lines
+/// are ignored and each line is trimmed. Reading a layout from a file belongs
+/// to the adapters, not the domain.
+///
+/// Like `StandardBoardBuilder`, it checks every placed coordinate against the
+/// outline at once and gives each built board its own copies of the cells, so
+/// a board never shares a cell with the builder or with another build.
 final class FixedBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
   /// Creates a builder that turns layout tokens into cells with [parseCell].
@@ -46,12 +51,27 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
     return this;
   }
 
+  /// Puts [cell] at [coord] on the board being built, replacing any cell
+  /// there.
+  ///
+  /// Throws [StateError] when no layout has been read, and [ArgumentError]
+  /// when [coord] is outside the layout's outline.
   @override
   FixedBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
+    final outline = _outline;
+    if (outline == null) {
+      throw StateError('A board needs a layout.');
+    }
+    if (!outline.contains(coord)) {
+      throw ArgumentError.value(coord, 'coord', 'is outside the outline');
+    }
     _placed[coord] = cell;
     return this;
   }
 
+  /// Returns a new board with a copy of every placed cell.
+  ///
+  /// Throws [StateError] when no layout has been read.
   @override
   HexBoard<TCell> build() {
     final outline = _outline;
@@ -59,7 +79,7 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
       throw StateError('A board needs a layout.');
     }
     final board = HexBoard<TCell>(outline);
-    _placed.forEach(board.place);
+    _placed.forEach((coord, cell) => board.place(coord, cell.clone()));
     return board;
   }
 }

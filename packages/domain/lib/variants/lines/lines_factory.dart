@@ -1,8 +1,11 @@
 import '../../board/i_board_builder.dart';
 import '../../board/standard_board_builder.dart';
-import '../../engine/commands/command_history.dart';
-import '../../engine/commands/move_command.dart';
-import '../../engine/decorators/bonus_multiplier_decorator.dart';
+import '../../capabilities/i_move_counted.dart';
+import '../../capabilities/i_timed.dart';
+import '../../contracts/i_random_source.dart';
+import '../../engine/commands/i_command_history.dart';
+import '../../engine/commands/no_history.dart';
+import '../../engine/decorators/bonus_multiplier_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
@@ -11,7 +14,6 @@ import '../../shared/i_piece_source.dart';
 import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
-import '../../shared/seeded_random.dart';
 import 'color.dart';
 import 'lines_piece_source.dart';
 import 'lines_rules.dart';
@@ -23,7 +25,7 @@ import 'place_piece.dart';
 /// scoring policy, rules, initial state and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Lines family.
-/// Decorator pattern: wraps the rules in the streak multiplier.
+/// Decorator pattern: wraps the scoring policy in the streak multiplier.
 final class LinesFactory
     implements
         IGameVariantFactory<Color, PlacePiece, Piece<Color>, LinesState> {
@@ -43,28 +45,42 @@ final class LinesFactory
   @override
   IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource();
 
+  /// [LinesScoring], doubled from the second clearing turn in a row
+  /// (LIN-08). The streak lives in the state, so the policy keeps nothing
+  /// between turns. Lines needs neither [moves] nor [time].
   @override
-  IScoringPolicy<LinesState> createScoringPolicy() => const LinesScoring();
+  IScoringPolicy<LinesState> createScoringPolicy(
+    IMoveCounted moves,
+    ITimed time,
+  ) => BonusMultiplierScoring<LinesState>(
+    const LinesScoring(),
+    factor: LinesRules.streakFactor,
+    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+  );
 
+  /// The rules, scoring with [scoring] and dealing new trays with [random].
+  /// Lines ignores [moves] and [time].
   @override
-  IGameRules<Color, PlacePiece, LinesState> createRules() =>
-      BonusMultiplierDecorator<Color, PlacePiece, LinesState>(
-        LinesRules(createPieceSource(), createScoringPolicy()),
-        factor: LinesRules.streakFactor,
-        when: (result) => result.state.streak >= LinesRules.streakThreshold,
-      );
+  IGameRules<Color, PlacePiece, LinesState> createRules(
+    IScoringPolicy<LinesState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  ) => LinesRules(createPieceSource(), scoring, random);
 
+  /// The empty board and a first tray dealt with [random].
   @override
-  LinesState createInitialState(int seed) => LinesState.initial(
+  LinesState createInitialState(IRandomSource random) => LinesState.initial(
     board: createBoardBuilder().build(),
     pieces: createPieceSource(),
-    random: SeededRandom(seed),
+    random: random,
     traySize: LinesRules.traySize,
   );
 
+  /// The Null Object history: Lines has no undo (LIN-10), so its moves run
+  /// and none is kept.
   @override
-  CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>? createHistory() =>
-      null;
+  ICommandHistory createHistory() => const NoHistory();
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

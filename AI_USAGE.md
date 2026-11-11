@@ -12,6 +12,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
+| Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
 | gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
@@ -635,7 +636,377 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member made both decisions.
 - **Lessons or limitations:** None.
 
-### 47. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
+### 47. Architectural issues report, I1 to I10 (2026-11-05, César Sánchez)
+
+- **Task:** Explain the design problems left after the audit (Fit's move count and timer, redo, the decorators, the match states' parameters, `take()`, `MergeRules`' use of `==`) and collect best practices before deciding how to fix them.
+- **Tool:** Claude Code, `claude-opus-5-5`, with three Claude Code subagents for research.
+- **Prompt:** "How would option b look on the factories code and interface, what is the issue with it. Why os the CommandHistory handled that way. What are better options? [...] What is the method take()? Who uses it"; then "List all current unresolved issues, consult with 3 subagents and come back with a report ono best practices for each issue, what each issue is in layman terms. Also explain them completely without skipping parts of flows. I need to fix this issues correctly by collecting all the information i can as they are architectural"
+- **Result:** A report of ten issues, I1 to I10. Each has its explanation in plain terms, its options, a recommendation and a suggested order. Nothing was changed in the code. The member then stashed the report ("stash the report's issues for now. We'll tackle them later"); it was kept in Claude Code's memory for the refactor of entry 50.
+- **Team changes:** The member decided to fix the issues on a separate branch, after gathering all the information.
+- **Lessons or limitations:** (draft) The I6 recommendation reached the code unchanged in the refactor; others (I1, I2, I4) were reshaped by the member's own redesign (entry 50).
+
+### 48. Pull request #5 for the domain engine (2026-11-05, César Sánchez)
+
+- **Task:** Decide whether the branch was too big to merge, and write the pull request's title and description.
+- **Tool:** Claude Code, `claude-opus-5-5`, with gentle-ai's review.
+- **Prompt:** "Should make a second branch out of this one, as this set of problems are big enough and he amount of commits is substantial? what do you recommend"; "Is the current branch too big?"; "title and description, in a way the project's file complies with"
+- **Result:**
+  - The advice to merge the branch as it stood and open a new branch for the issues of entry 47.
+  - The title "feat(domain): add the generic engine with Hexa Lines, Merge and Fit", with a description that follows the README's pull-request policy.
+  - A review of the whole branch, granted by the member, stopped because the branch was larger than the reviewers can read at once; the per-commit reviews already stood.
+  - The member merged the pull request as #5.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) A whole-branch review is too large for the review tool; reviewing commit by commit is what works.
+
+### 49. Class notes and PlantUML diagrams for the class session (2026-11-06, César Sánchez)
+
+- **Task:** Answer whether a memento should hold the move's command, and prepare the reports and the teacher questions for class.
+- **Tool:** Claude Code, `claude-opus-5-5`, with its Artifact publishing tool.
+- **Prompt:** "Does it make sense to include the Command of a move on a memento if the thing that is remembered is the state of the board"; "Publish the reports, summarized and the list of thing to ask the teacher on an artifact to ask them at class. I need them on the web"; "Also publish a High Resolution PNG of the class diagram and architecture diagram on PlantUML"
+- **Result:**
+  - The explanation that the memento holds only state and the command holds the memento (the member answered "I see, i was mistaken").
+  - Two private web pages: the summarized reports with twelve questions for the teacher, and PlantUML renders of the class and architecture diagrams, converted from the Mermaid sources by a one-off script.
+  - These renders led to the switch of entry 51.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The full class diagram clipped at 300 dpi; it fit with a left-to-right layout at 200 dpi.
+
+### 50. Engine redesign: spec review and plan (2026-11-06 to 2026-11-09, César Sánchez)
+
+- **Task:** Redesign the engine to resolve issues I1 to I7 with the teacher's answers of 2026-11-09, and turn the redesign into a change spec for Claude Code.
+- **Tool:** Claude (Anthropic), `claude-opus-5-5`, as a design assistant outside Claude Code, with two independent review subagents (Claude Sonnet); then Claude Code, `claude-opus-5-5`, to check the spec against the code.
+- **Prompt:**
+  - In Claude Code: "Explain clearly the issue I6 and It's options"; "Make a new branch for the second iteration and refactor of the domain layer".
+  - "Follow this guidelines for this second iteration: [...] Write a plan and send it to me. [...] Stop and ask for permission."
+  - "Diagrams will now be kept as PlantUML, and instead of .svg, we will use high-res .png's. Also, divide the diagrams into sections based on usage/domain [...] Have also a big one which is divided inse sections for readability. And another in layers."; "Give all questions again".
+  - The design assistant's prompts are not logged here; its mistakes are listed in the critical evaluation.
+- **Result:**
+  - The branch `refactor/domain-engine-cesar-sanchez-v2`.
+  - The spec v3: the engine as the State context, transitions returned by the states, Command with Memento, scoring decorators, a restorable generator, Fit without state, I6 and I7, hand-written iterators, and the documentation.
+  - Claude Code's plan, which compared the spec with the code and raised 23 questions. The member's approval answered them and added 13 corrections.
+- **Team changes:** The member drove the redesign. The design assistant's 30 design and 4 diagram mistakes were caught by the member, the project statement, Claude Code's plan, the assistant's own checks and its review subagents (see "Engine redesign" in the critical evaluation).
+- **Lessons or limitations:** Planning before any change caught two spec errors against the real code (the generator rewrite, and where the generator lives) before a file was touched.
+
+### 51. Diagrams in PlantUML and PNG (2026-11-09, César Sánchez)
+
+- **Task:** Replace D-21 (Mermaid and SVG) with PlantUML sources and high-resolution PNGs, as the first commit of the refactor.
+- **Tool:** Claude Code, `claude-opus-5-5`, with PlantUML 1.2024.7.
+- **Prompt:** "Diagrams will now be kept as PlantUML, and instead of .svg, we will use high-res .png's." The approval added "One shared style file, `docs/diagrams/style.iuml`" and "One script, `tools/render-diagrams`, renders them all."
+- **Result:**
+  - `docs/diagrams/` holds the class, layers and extensibility diagrams converted to PlantUML, with their PNGs and the shared `style.iuml` (layer colours, legend, 2x resolution). `tools/render-diagrams` renders them; the jar is git-ignored in `tools/plantuml/`.
+  - The Mermaid sources and SVGs are deleted.
+  - `docs/DECISIONS.md` starts with D-30, the switch and its reasons.
+  - The README collapses the full class diagram in a `<details>` block.
+  - The `hexa-diagrams` skill was rewritten for PlantUML, and two other skills point to the PNGs.
+- **Team changes:** None yet.
+- **Lessons or limitations:** The full class diagram made PlantUML's Graphviz layout crash on its notes (the PNG showed a stack trace instead of a diagram); the ELK layout renders it. The diagrams are redrawn and split by area later in the refactor.
+
+*Note (2026-11-09):* the member had `docs/DECISIONS.md` removed: the file came from a design assistant's spec and is not part of the project's documentation. Its only entry, the switch to PlantUML, now lives in the README's Architecture section (reasons, alternatives and cost); this entry and commit `e1de824` keep the record. Design trade-offs go in the README's Design Patterns and SOLID sections, as the `hexa-design-docs` skill says.
+
+### 52. Scoring decorators instead of rules decorators (2026-11-09, César Sánchez)
+
+- **Task:** Section F of the refactor (entry 50). Compute points only through the scoring policy, and move the bonus and time decorators from the rules to the policy.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer of the section; Claude Code checked its diff and re-ran the tests before committing.
+- **Prompt:** "Plan approved: all sections (A–I and your section M), with the answers and corrections below." Section F of the spec: "Move the point decorators from the rules to the scoring policy [...] The decorators return points, so they never rebuild a `TurnResult`." Correction 2: "Scoring policies are stateless [...] Only `TurnTemplate` calls the policy."
+- **Result:**
+  - `TurnTemplate` receives the `IScoringPolicy`, adds the turn's points to the score once, and evaluates the outcome into the new `TurnResult.outcome`; the rules classes hold no points logic.
+  - `ScoringPolicyDecorator`, `BonusMultiplierScoring` (Lines' streak) and `TimedScoring` (Fit's time stars) replace `GameRulesDecorator`, `BonusMultiplierDecorator` and `TimedRulesDecorator`.
+  - The factories take `createScoringPolicy(moves, time)` and `createRules(scoring, moves, time, random)`; `FitFactory` keeps only its level.
+  - New tests: the template adds the points once and sets the outcome, the decorators, the same points for the same move in Lines and Merge, and deterministic stars in Fit for given moves and time, with time counted once. 322 domain tests and 13 CLI tests pass; the CLI is updated.
+  - The README, `docs/EXTENSIBILITY.md`, the specs' Code columns and PAT-06 describe the decorators on the scoring policy, as the teacher allowed.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
+
+*Note (2026-11-09):* gentle-ai's review of commit 94dd599 (readability and reliability lenses), granted by the member, approved it. A first request that also covered the PlantUML commit stopped because it exceeded the reviewers' context budget. The review left seven non-blocking findings. Four were fixed in the next commits: the README paragraph that still said `MoveCommand` adds the points (found by both lenses), a CLI comment that named the wrong section, and a missing warning that Fit's caller must pass the same history as its move count. Three suggestions were left as they are: `createRules`' unused parameters are temporary, the streak constants stay on `LinesRules`, and the shape of `FakeRules`' parameters stays.
+
+### 53. Fit's pieces through `next` and `isExhausted` (2026-11-09, César Sánchez)
+
+- **Task:** Section G of the refactor (entry 50). Give the fixed piece source a way to say it is empty, and deal Fit's pieces through the same `next(random)` as every other source.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer, running in parallel with section H on separate files; Claude Code checked the diff and re-ran the tests.
+- **Prompt:** Section G of the spec: "A fixed source (Fit's level pieces) gets a member named `isExhausted` for "no piece left". Every random source draws from the engine's shared generator. In the plan, say which of the report's options A1 or A2 this corresponds to." Answer Q12: "Remove `take()`; Fit calls `next(random)` and checks `isExhausted`. Calling `next` on an exhausted source throws `StateError`."
+- **Result:**
+  - `FixedPieceSource` gains `isExhausted` and loses `take()` and `remaining`. `next` deals a copy, ignores the generator and throws `StateError` when empty.
+  - `FitRules` and `FitState.initial` deal through `next` with a generator they are given. This is option A2 of the issues report, in a narrow form: `IPieceSource` keeps `next(IRandomSource)`, the fixed source keeps its position in the cloned state, and no source owns a generator (A1, with derived seeds, was rejected).
+  - New tests for `isExhausted` and the exhausted `next`. Fit's behavior is unchanged.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The CLI's event log also has a method called `take()`, unrelated to piece sources, so a text search for `take()` alone can't prove the piece method is gone.
+
+### 54. Merge without tile equality, and a copying level builder (2026-11-09, César Sánchez)
+
+- **Task:** Section H of the refactor (entry 50): issue I6, option (c), and issue I7.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer, running in parallel with section G; Claude Code checked the diff and re-ran the tests.
+- **Prompt:** Section H of the spec: "Add `typedef TilePredicate<T> = bool Function(T tile);` `MergeRules` takes `TilePredicate<TTile> isTarget` instead of a target tile. [...] The change check remembers each kept tile's original position. [...] a fake tile that overrides neither `==` nor `hashCode` still wins at the target and still has a slide that moves nothing refused (MRG-03, MRG-08, MRG-09)." "I7, approved: the level builder copies cells (`IClonable`) and checks them the same way as the standard builder."
+- **Result:**
+  - `TilePredicate` and `MergeRules(isTarget: ...)`. `MergeRules.standard` keeps its signature and builds the 2048 test itself.
+  - A slide changed when a merge happened or a tile ended at another index; no tile is compared with `==`.
+  - A test tile with Dart's default identity `==` now wins at the target. On the old code that test failed (`Expected: Outcome.won, Actual: Outcome.playing`), which proved I6 was a real silent defect.
+  - `FixedBoardBuilder.place` checks the coordinate at once (`ArgumentError` outside the figure, `StateError` before a layout), and `build` gives each board its own copies.
+  - The README's bounded-generics paragraph is updated. 329 domain tests and 13 CLI tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) The old change check only worked because the board's iterator handed back the same clone objects for tiles that didn't move; the new check doesn't depend on that.
+
+### 55. A generator that can be put back (2026-11-09, César Sánchez)
+
+- **Task:** Section D of the refactor (entry 50): let a saved copy of the random generator be restored in place, so undo and redo repeat the same draws.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** Answer Q2 of the approval: "keep mulberry32. Section D adds only `restoreFrom()` (`clone()` already exists). Every seeded sequence and expected test value must stay the same."
+- **Result:** `SeededRandom.restoreFrom(other)` copies another generator's position into this one, without replacing the object, so every holder keeps drawing from the restored sequence. A copy from another seed is refused with `ArgumentError`. Three new tests (the next draws repeat after a restore, the saved copy stays unchanged, another seed is refused) failed first because the method didn't exist. The reference mulberry32 values are unchanged, and 332 domain tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) Claude's first edit put the new tests inside the last existing test's body; the full suite caught it ("Can't call test() once tests have begun running") before the commit.
+
+### 56. Undo and redo with snapshots, and one generator (2026-11-09, César Sánchez)
+
+- **Task:** Section E of the refactor (entry 50): pair Command with Memento so redo restores a snapshot instead of replaying the rules, and move the random generator from the game states to the engine.
+- **Tool:** Claude Code, `claude-opus-5-5`, with one Claude Code subagent (`claude-opus-5-5`) as the bounded writer of the engine core (sections E, C, B and A, one at a time); an API usage limit interrupted it once, and it resumed from its saved work. Claude Code re-ran the checks before committing.
+- **Prompt:** Section E of the spec: "`redo()`: `ctx.restore(after)`. **The rules never run again.**" and the teacher's answer "Restoring a snapshot brings back the game state **and the random generator**. In Merge, undoing and repeating the same slide must spawn the same tile." Correction 6: "If `takeTurn` rejects a move, `MoveCommand.execute()` restores `before` [...] `CommandHistory.run` clears the redo list only when the command is accepted."
+- **Result:**
+  - `IMatchContext`, implemented by `GameEngine`.
+  - `StateMemento` is a part of the engine's library, holding a clone of the state and a copy of the generator.
+  - `MoveCommand(ctx, move)` keeps the snapshots from before and after the move; `ICommand.redo()`; `ICommandHistory`; `CommandHistory` without a type parameter.
+  - `LinesState` and `MergeState` lose their generator; the rules draw from the engine's, and `createInitialState` receives it.
+  - Undo and redo are accepted in Playing, Victory and GameOver, and the outcome is re-evaluated. `ResolvingState.replay` is gone.
+  - New tests: redo runs no turn step; undo then redo gives the same state and the same next draw; a rejected move rewinds the generator and keeps redo; capture is a clone.
+  - 340 domain tests and 13 CLI tests pass.
+- **Team changes:** None yet.
+- **Lessons or limitations:**
+  - (draft) Two existing tests now expect the opposite of before, as the spec asks: undo after a win returns to playing, and a late redo restores and ends the match.
+  - A constructor parameter for the generator, and concrete history return types in the Fit and Merge factories, are temporary until sections C and A.
+  - The writer named several test helpers and private fields without asking (listed for the member).
+
+### 57. The engine counts the moves and controls the timer (2026-11-09, César Sánchez)
+
+- **Task:** Section C of the refactor (entry 50): a move counter that only an accepted move raises, and a timer interface the match states drive.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** Section C of the spec: "`MoveCounter` implements `IMoveCounted`. [...] It has no way to decrease. Only `commit` calls `increment`." "Add `IMatchTimer`, which extends `ITimed` [...] States control the timer only through `ctx.timer`." Answer Q4: "yes, `moves.moves + 1` (the move being scored). [...] Document why."
+- **Result:**
+  - `MoveCounter` and `IMatchTimer`; `MatchTimer` implements the latter. The context exposes `timer` and `moveCounter`; `commit` is the only place that counts.
+  - `CommandHistory` no longer counts moves.
+  - `FitScoring` adds the move being scored, because scoring runs before `commit`; three Fit tests failed first and pass now, and the stars are unchanged.
+  - The CLI's temporary stand-ins are gone.
+  - 338 domain tests and 13 CLI tests pass.
+- **Team changes:** While section C was being written, the member decided that Victory and GameOver are final ("so the match is in VictoryState. This is final."), and that only Playing accepts undo and redo. The four timer tests that undid out of Victory or GameOver were dropped, one of them older than the refactor; section B reverses the section E code that still accepts undo there.
+- **Lessons or limitations:** (draft) Until the engine is built from the factory (section A), its caller creates the counter and the timer, because the scoring policy and the rules need them first.
+
+### 58. Match states that return transitions (2026-11-09, César Sánchez)
+
+- **Task:** Section B of the refactor (entry 50): one `handle` per state that returns a `Transition`, applied only by the engine, with undo and redo through `ResolvingState`.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** The member's answer to "B helper": "no helper and no new class. Undo and redo go through ResolvingState, like a move." Its sections set the rules: "Victory and GameOver are final.", "Only Playing hands over to ResolvingState", "Playing checks before handing over", "No `refuse` helper function. Use a named constructor, `Transition.refused(...)`", the 6 × 6 state × action table, and "rules.validate(state, move) must have no side effects."
+- **Result:**
+  - `MatchAction` (sealed), `ActionResult` and `Transition`, with `Transition.handOver` and `Transition.refused`. `IMatchState` has only `name`, `handle` and `allows`. `IStateTransition` and the engine's private transition object are gone.
+  - The engine's `dispatch` applies transitions: one hand-over at most, a `StateError` on a second, and the previous phase restored if a handed-over step throws.
+  - Playing validates a move before handing it over; Victory and GameOver refuse everything.
+  - `IGameRules.validate` is documented as side-effect free, with one test per game.
+  - MRG-10 now says a finished game is final, and the Merge CLI stops at game over.
+  - A parametrised test covers the whole table. 375 domain tests and 13 CLI tests pass.
+- **Team changes:** The member replaced the spec's `refuse` helper and shortcut extension, and the helper Claude proposed, with the hand-over to `ResolvingState`. The member also made Victory and GameOver final, and added the rule that `validate` has no side effects. The writer kept the rules' own reason for an invalid move instead of `Transition.refused`, and the member approved it ("Keep the rules' reason").
+- **Lessons or limitations:**
+  - (draft) Once Playing validates first, a refused move is never evaluated, so a game over can only come from an accepted move.
+  - The turn's events are now heard in the next phase, not while resolving.
+
+### 59. Temporary CLI code listed and fenced off (2026-11-09, César Sánchez)
+
+- **Task:** List every piece of code that exists only for the temporary play CLI, record when it goes, and make sure the domain never depends on it.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "List every class, function, member or file that exists only to serve `tools/play_cli` [...] Record the remaining temporary items in `docs/TEMPORARY.md`, with the removal condition "remove when the Flutter UI covers this". Mark them with `// TEMPORARY(cli): see docs/TEMPORARY.md`. [...] Add a check that nothing under `packages/domain` imports from `tools/`." Then, on the inventory: "Record the rule that presenters must never parse reason text." "StopwatchClock: to be replaced by a real IClock adapter in the app's infrastructure layer, not just deleted."
+- **Result:**
+  - `docs/TEMPORARY.md` lists the renderer, the event text, the demo levels, the screens, the screens' engine building (which moves to the composition root), the parsing of `HexCoord` out of reason text (a hidden coupling, with the rule that presenters never parse reason text), `StopwatchClock` (to be replaced by an infrastructure `IClock` adapter) and the entry point.
+  - Every CLI file and those spots carry the `TEMPORARY(cli)` marker. No domain code was CLI-only, so none moved.
+  - The import checker reports, as ARC-02, a relative import that leaves a package's `lib/`. A probe importing `tools/play_cli` from the domain was caught, and the real tree shows only the three known FOLDERS findings.
+- **Team changes:** The member added the three notes on the reason-text coupling, `StopwatchClock` and the composition root.
+- **Lessons or limitations:** (draft) The checker's first version compared Windows paths as strings and flagged every relative import; comparing normalized URIs fixed it before the commit.
+
+### 60. The engine built from a factory, behind IGameEngine (2026-11-10, César Sánchez)
+
+- **Task:** Section A of the refactor (entry 50): the engine's public face for the outer layers, and a constructor that takes only a factory, a seed and a clock.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** Section A of the spec (`IGameEngine` with `dispatch`, `canUndo`, `canRedo`, `phase` and `copyState()`, "no shortcuts and no extension"), the member's answer "The temporary GameEngine constructor parameters (random, moveCounter, timer) are removed in section A. Add an acceptance check that none remain.", and the approvals "FakeVariantFactory" and "Rename to factory:".
+- **Result:**
+  - `IGameEngine` extends `IDomainEventPublisher`, `IMoveCounted` and `ITimed`; `GameEngine` implements it and `IMatchContext`. The shortcut methods, `undoable`, `IUndoable` on the engine and `matchState` are gone; every caller uses `dispatch`.
+  - `GameEngine(factory, seed:, clock:, initial:)` creates the generator, timer and counter, then asks the factory for the scoring, rules, initial state and history. A search finds no `random:`, `moveCounter:` or `timer:` argument reaching the engine.
+  - A whole match plays to victory with `FakeCell` and no variant (TST-02 done).
+  - The CLI screens build their engine from a factory; their test-only parameter is `factory:`.
+  - 376 domain tests and 13 CLI tests pass.
+- **Team changes:** The member chose the test double's name, `FakeVariantFactory`, and the CLI parameter's name, `factory:`, and approved two additions the writer reported: the CLI test helpers renamed to `_linesFactory` and `_mergeFactory`, and the fake factory serving as its own placeholder scoring policy when a test passes none ("Keep it").
+- **Lessons or limitations:**
+  - (draft) The engine now imports the factory interface and `SeededRandom` from `shared/`, two more findings of the folder rule the import checker reports; the folder rule is reviewed with section I.
+  - The CLI compares phase names as text (`engine.phase == 'game over'`), which is acceptable only in the temporary CLI.
+
+*Note (2026-11-10):* the member revised Q10 after this entry: the engine no longer receives or uses the factory, and the constructor parameters this entry says were removed are the permanent constructor. Entry 61 records the change.
+
+### 61. The engine runs a match; it does not assemble one (2026-11-10, César Sánchez)
+
+- **Task:** The member's revision of Q10 (entry 50): `GameEngine` takes ready-made parts again, and assembling a match from a factory moves outside it.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Q10 is revised: GameEngine does not receive or use the factory. [...] Assembling a match from a factory happens outside the engine, in this order: counter, timer (from IClock), random (from the seed) → createScoringPolicy(counter, timer) → createRules(scoring, counter, timer, random) → createInitialState(random) → createHistory() → GameEngine(...). [...] The engine never imports IGameVariantFactory. Add an acceptance check for that."
+- **Result:**
+  - `GameEngine(rules, initialState, {random, moveCounter, timer, history, initial})`, with `initial` nullable and defaulting to the menu; the engine no longer imports `IGameVariantFactory`, `IClock` or `MatchTimer`. A search of `packages/domain/lib/engine` for `IGameVariantFactory` finds nothing.
+  - The CLI screens assemble each match in the member's order; `docs/TEMPORARY.md` says the generic `StartGameUseCase` will do it later.
+  - `FakeVariantFactory` is removed from the domain tests, which build the engine from its parts; the tests of a real factory assemble the match in the same order. The CLI test keeps `_FakeVariantFactory`, since the screens still take a factory.
+  - 376 domain tests and 13 CLI tests pass.
+- **Team changes:** The member caught that the design assistant's answer to Q10 mixed creation with orchestration in the engine (correction #34).
+- **Lessons or limitations:** (draft) The assembly is now written once per CLI screen and in the factory tests, until the use case exists.
+
+*Note (2026-11-10):* the member granted one gentle-ai review per section (G+H, D+E, C, B, and A with this revision), after a review of the whole branch exceeded the reviewers' context budget. All five were approved with non-blocking findings. Claude Code checked each against the current code: the findings about undo out of Victory and GameOver, the copied undo and redo steps and the separately wired generator and counter no longer applied after sections B and A. It fixed the ones that needed no new name or interface in the commit `test(engine): apply the section reviews' advisory fixes` (two weak tests, a stale test name, three doc comments and the finding count in entry 52's note), and left the rest to the member.
+
+### 62. A typed phase and a history for every game (2026-11-10, César Sánchez)
+
+- **Task:** The member's decisions on the section reviews' suggestions (L25 and L26 in the feature document): a typed match phase, and the Null Object pattern for games without undo.
+- **Tool:** Claude Code, `claude-opus-5-5`, with the engine-core writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** "Typed phase", then "Approve MatchPhase"; "The display text shouldn't live in the domain at all. - Transition.refused builds its technical reason from phase.name [...] The future UI maps MatchPhase to translated text in the presentation layer (localization), not in the domain."; and "drop IUndoableVariant. Undo goes through the Abstract Factory with the Null Object pattern, so there is nothing to check and nothing optional. [...] GameEngine's history parameter becomes required."
+- **Result:**
+  - `MatchPhase` (menu, playing, resolving, paused, victory, gameOver) replaces the phase strings in `IMatchState`, `IGameEngine`, `MatchStateChanged` and `Transition.refused`, whose reason is now technical (`gameOver: PlayMove not allowed`). No test compares that text; the Merge CLI keeps its own labels (`docs/TEMPORARY.md`).
+  - `NoHistory`, the Null Object: `LinesFactory.createHistory()` returns it, `createHistory()` is non-null on every factory, and `GameEngine`'s `history` is required. No null check on the history remains.
+  - `AGENTS.md` gains hard rules 7 ("No language shortcuts, only SOLID design") and 8 (a parameter asks only for what the method uses), repeated in the `hexa-code-conventions` skill.
+  - 379 domain tests and 13 CLI tests pass.
+- **Team changes:** The member rejected Claude Code's suggestions (a narrowed override, named record fields, a doc line on a whole-object parameter) and the design assistant's alternatives (a capability check, a separate argument, a Builder, a Visitor) in favour of Null Object (corrections #35 and #36, and three rows in the main table).
+- **Lessons or limitations:** (draft) With a Null Object, "no history" and "empty history" are the same case, so Lines' undo is refused as "nothing to undo"; the README states this trade-off.
+
+*Note (2026-11-10):* the member's two Merge decisions followed in the next commit: "Compute the change check inline during the slide: keep a single `changed` flag, set when a merge happens or a tile is written to an index different from the one it was read from", and "MergeRules.standard({int target = 2048})". The slide keeps no `(int, TTile)` records, tiles are still never compared with `==` (the fake-tile tests for MRG-03, MRG-08 and MRG-09 pass), and the factory relies on the default. 379 domain tests and 13 CLI tests pass.
+
+### 63. A hand-written GoF iterator (2026-11-10, César Sánchez)
+
+- **Task:** The iterator part of section I (entry 50), as the member redecided it.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a section-I writer subagent (`claude-opus-5-5`); Claude Code re-ran the checks before committing.
+- **Prompt:** "No language shortcuts, this breaks it" (about Iterables over dart:core's `Iterator`), then "Own GoF interface" with `hasNext()` / `next()`: "1. Option, only if needed, more can be added".
+- **Result:**
+  - `IHexIterator<T>` declares only `bool hasNext()` and `T next()`; it no longer implements dart:core's `Iterator`. `AxisLineIterator` and `RingIterator` implement it, `next()` throws `StateError` past the end, and `LinesRules` and `MergeRules` loop with `while`.
+  - Five new iterator tests (PAT-14). The last review's advisories on two tests were applied.
+  - 383 domain tests and 13 CLI tests pass.
+- **Team changes:** The member rejected the spec's Iterables and dart:core's iterator protocol as language shortcuts (correction #37) and chose the methods. A first version with Iterables was stopped and reverted before any commit.
+- **Lessons or limitations:** (draft) Without `for-in`, every walk is a `while` loop over `hasNext()` and `next()`.
+
+### 64. The patterns' alternatives and trade-offs, and the fifth-variant check (2026-11-10, César Sánchez)
+
+- **Task:** The documentation part of section I (entry 50): for every pattern the refactor added, changed or kept, why it is used, the alternatives rejected and the trade-off accepted; the SOLID sections; `docs/EXTENSIBILITY.md`; a check that a fifth variant changes no engine file.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a section-I writer subagent (`claude-opus-5-5`); Claude Code checked the result before committing.
+- **Prompt:** Section I of the spec: "For every pattern added, changed or kept by this refactor, write: Why it is used here. Alternatives considered and why they lost. [...] The trade-off accepted." The writer was told to describe the design as the member later decided it (Log L8 to L29), not the original spec.
+- **Result:**
+  - The README's Abstract Factory, Decorator, Observer, Command and Memento, State and Iterator sections now give the rejected alternatives and the trade-off; the SOLID sections add the separate `IMoveCounted` and `ITimed`, protection by interface, the predicate instead of `==`, and the concrete engine's public `IMatchContext` members (only the composition root should hold `GameEngine`).
+  - Stale claims fixed: the `TCommand` bound (gone with `CommandHistory`'s type parameter), the old DIP snippet, the rules decorator in `IGameRules`' doc comment, and EXTENSIBILITY's steps on the generator, the scoring and `NoHistory`.
+  - `docs/EXTENSIBILITY.md` gains an acceptance checklist: a fifth variant adds files only under `variants/<name>/` and its tests, and `packages/domain/lib/engine/**` stays untouched. No fifth variant was built to prove it.
+- **Team changes:** none beyond the decisions already logged in entries 60 to 63.
+- **Lessons or limitations:** (draft) The fifth-variant check is a checklist backed by a `git diff`, not a test; it has not been tried on a throwaway variant (GEN-07 stays partial).
+
+*Note (2026-11-10):* the member granted a gentle-ai review of section I (readability and reliability). It was approved with two suggestions, both applied in the next commit: the fifth-variant check now also diffs the other variants' folder, and the iterator test states that its shape has a single line along q.
+
+### 65. The diagrams redrawn from the refactored code (2026-11-10, César Sánchez)
+
+- **Task:** Section M of the refactor (entry 50): six new diagrams, one per area the member listed, and the class, layer and extensibility diagrams redrawn from the code.
+- **Tool:** Claude Code, `claude-opus-5-5`, with a diagram writer subagent (`claude-opus-5-5`) following the `hexa-diagrams` skill; Claude Code opened the rendered images before committing.
+- **Prompt:** "After, remember to make the diagrams for: Engine / Variants / States / Rules / Moves / Implemented variants", with the file names the member approved: `engine`, `variants`, `states`, `rules`, `moves` and `implemented-variants`.
+- **Result:**
+  - Six new PlantUML diagrams with their PNGs, embedded in the README's Architecture section; the full class diagram (112 types, checked one for one against the declarations in `packages/domain/lib`) stays collapsed.
+  - The layer diagram shows `tools/play_cli` as the temporary composition root and `StartGameUseCase` dashed as the planned one; the extensibility diagram adds `ICommandHistory`, the `TCell` bound and the optional events as extension points, matching `docs/EXTENSIBILITY.md`.
+  - No removed type appears in any diagram (checked by a search for each).
+- **Team changes:** The member chose the six areas and their names.
+- **Lessons or limitations:** (draft) The implemented-variants diagram has 24 classes, above the skill's 12 to 15, because it shows the three variants side by side; the full class diagram renders at 16945 by 13156 pixels and could only be checked whole, not zoomed.
+
+*Note (2026-11-10):* the member kept the diagram writer's added boxes and extension points but had the `«sealed»`, `«typedef»` and `«extension type»` labels removed ("remove those labels, i dont understand them"). The member also ruled that the folder order inside the domain is "a guideline for best practice not a hardrule, only layer imports are a hard rule": the import checker now reports it as advice that never fails the check, and the three engine-to-`shared/` imports stay where they are.
+
+### 66. The match lifecycle as classic GoF State (2026-11-10, César Sánchez)
+
+- **Task:** The member's match lifecycle update, which replaces the earlier answers on `Transition`, hand-over, `allows`, the sealed `MatchAction` and the string phase.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Match lifecycle update. It replaces every earlier answer about Transition, hand-over, allows, the sealed MatchAction and the String phase [...]", with the follow-ups "update the one that exists if needed, else leave as is", "rethrow", the `resolvePlay` flow ("calls transitionTo(Resolving); runs history.run(MoveCommand), which calls takeTurn once [...]") and `_leaveResolving` ("It does not touch the clock: pausing/resuming the timer belongs in the engine's transitionTo, driven by the phase it enters").
+- **Result:**
+  - `IMatchAction<TMove>` is an open interface; each of the six actions is its own class (the request-object form, with no enum), all in `match_actions.dart`, and its `toString()` is its name.
+  - `IMatchState` has only `phase` and `handle`; `IMatchContext` gains `transitionTo` and `reject`. `Transition`, the hand-over loop and its guard, and `allows` are gone; `canUndo` and `canRedo` return the history's answer.
+  - `ResolvingState` has `resolvePlay`, `resolveUndo` and `resolveRedo`; the rules check a move once, inside the turn. If the rules throw, the match goes back to Playing and rethrows. The engine's `transitionTo` drives the clock from the phase entered.
+  - The state × action table in the README and its test follow the member's table; the test also fails when a phase has no state or row, or a listed action has no column.
+  - 378 domain tests and 13 CLI tests pass.
+- **Team changes:** The member designed the lifecycle and relayed an external review (corrections #38 to #40); Claude Code asked how a rejected move leaves Resolving, what happens when the rules throw, and what the shared exit of Resolving is called, and the member decided each.
+- **Lessons or limitations:** (draft) A test can check only the actions it lists: Dart can't list an interface's implementations without reflection, so a new action class nobody adds to the table test goes unchecked. With an open interface, the compiler no longer lists the states to update.
+
+*Note (2026-11-10):* the member then had the seven action types put in one file, `match_actions.dart` (one class per action, no enum), and asked why the factories import the actions: no factory or rules code does; only the three factory tests do, to play a match. The states, moves, engine, class and layer diagrams were redrawn for the new lifecycle.
+
+### 67. Each match state says whether the clock runs (2026-11-10, César Sánchez)
+
+- **Task:** Take the phase switch out of the engine's `transitionTo`.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Remove the switch on next.phase from transitionTo: the engine must not decide by phase (a new state would require editing it). Add `bool get clockRuns` to IMatchState [...] transitionTo calls `next.clockRuns ? _timer.resume() : _timer.pause();` before switching state. Make the match timer's resume() start it if it has never started, and make resume() and pause() idempotent [...]"
+- **Result:**
+  - `IMatchState.clockRuns`: true for Playing and Resolving, false for the other four. `transitionTo` resumes or pauses the clock from it and names no phase.
+  - `MatchTimer` already started on a first `resume()` and ignored a repeated `resume()` or `pause()`; its contract now says so, and tests pin it.
+  - New tests: Menu to Playing starts the clock; a move through Resolving never pauses it; Paused, Victory and GameOver stop it; `resume()` and `pause()` twice change nothing; only Playing and Resolving run the clock. 386 domain tests and 13 CLI tests pass.
+- **Team changes:** The member caught that Claude Code's `transitionTo` (entry 66) switched on the entered phase, which the engine must not do.
+- **Lessons or limitations:** (draft) `IMatchTimer.start()` is no longer called by the engine; only the timer's own tests use it.
+
+### 68. Undo and redo check the history; the timer loses start() (2026-11-10, César Sánchez)
+
+- **Task:** The member's decisions on the two reviews' advisory findings.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "resolveUndo/resolveRedo must not ignore the history's bool: if undo()/redo() returns false, transitionTo(PlayingState) and return ctx.reject(...) [...] Remove IMatchTimer.start() if nothing calls it (check tools/play_cli and tests too); resume() starts a timer that never started", plus two clock tests and the new wording of correction #38.
+- **Result:**
+  - `resolveUndo` and `resolveRedo` go back to Playing and refuse ("no move to undo" or "no move to redo", the same reasons Playing gives) when the history answers false, with no `StateRestored`. Both new tests failed on the previous code and pass now.
+  - Tests: an empty history refused in Resolving; the rules throwing during an undo and during a redo (back to Playing, rethrown); the clock counting on from the paused total after a resume; a real `MatchTimer` growing through Playing, Resolving and Playing without a reset.
+  - `IMatchTimer.start()` and `MatchTimer.start()` are removed; nothing outside the timer's tests called them, and those now use `resume()`. The engine and class diagrams drop it.
+  - 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member chose which advisory findings to act on and reworded correction #38.
+- **Lessons or limitations:** (draft) None yet.
+
+### 69. A shared diagram style (2026-11-10, César Sánchez)
+
+- **Task:** Replace the diagrams' shared style with the member's, and word the undo and redo refusals better.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Replace docs/diagrams/style.iuml with the attached style (no coloured circles, no shadows, Arial, 192 dpi, the yellow palette, layer colours by stereotype). Re-render all diagrams [...]", then "1. Fix B / 2. Fix A / 3. Fix B / correct/remove the row 38 mention and word the other one better".
+- **Result:**
+  - The member's style, with its four end-of-line comments moved to their own lines (PlantUML reads `'` as a comment only at the start of a line, so every diagram failed on them), the colour variables the extensibility diagram uses added back, and no `smetana` layout, which drew an arrow across that diagram's title. The colour legend now appears only in the layers diagram. All nine diagrams were re-rendered and checked.
+  - The undo and redo refusals read "no move to undo" and "no move to redo", in Playing and in Resolving; correction #38 no longer mentions a row that does not exist.
+  - 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member supplied the style and chose each fix after Claude Code showed the rendered diagrams.
+- **Lessons or limitations:** (draft) The layer colours by stereotype apply to no class yet: no diagram tags its classes with `<<application>>` and the others.
+
+### 70. The match context no longer exposes the clock or the counter (2026-11-10, César Sánchez)
+
+- **Task:** Decide who is responsible for the match's time and move count, and remove what no one used.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is IMatchTimer unused now? what was it for? is the an abstraction for the move counter?", "Who shouuld be responsible for each?", then "Approved".
+- **Result:**
+  - `IMatchContext.timer` and `IMatchContext.moveCounter` are removed: since `clockRuns`, no state or command read them. A state or command now reaches time and moves only through `transitionTo` and `commit`.
+  - `IMatchTimer` stays as the engine's view of the clock's controls; `MoveCounter` keeps no control interface, since only the engine calls `increment()`, inside `commit`.
+  - The engine and class diagrams drop the two members. 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member approved the split of responsibilities Claude Code proposed.
+- **Lessons or limitations:** (draft) None yet.
+
+### 71. The engine names no concrete state (2026-11-10, César Sánchez)
+
+- **Task:** Remove the engine's last dependency on a concrete match state.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is it good to call the initial state directly from the engine? does that not make it break DIP?", then "fix 1".
+- **Result:**
+  - `GameEngine`'s `initial` is now a required `IMatchState`: no nullable parameter and no `MenuState` default inside the engine (DIP; hard rule 8). The CLI screens and the tests pass `const MenuState()`.
+  - The engine and class diagrams show the new signature. 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
+- **Lessons or limitations:** (draft) None yet.
+
+### 72. Results always carry a reason (2026-11-10, César Sánchez)
+
+- **Task:** Remove the nullable reasons from the domain's three result types (hard rule 7).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Implement the simple solution in 3 if it does not break SOLID and/or Clean Architecture and best practices", with "Rename to reason" for `TurnResult` and "\"accepted\" everywhere" for the text.
+- **Result:**
+  - `ActionResult.reason`, `Validation.reason` and `TurnResult.reason` are non-null: `'accepted'` when accepted, the refusal's reason otherwise. Callers branch on `accepted` or `isAccepted`, never on the text.
+  - `TurnResult.rejection` is renamed `reason`, and `TurnResult` gets the `accepted` and `rejected` constructors that `ActionResult` and `Validation` already had, so a refused turn cannot be built without its reason. `TurnTemplate` no longer needs a `?? 'move rejected'` fallback.
+  - Two tests pin that an accepted result says `'accepted'`. The class, rules and states diagrams show the non-null fields. 393 domain tests and 13 CLI tests pass.
+- **Team changes:** The member rejected Claude Code's first proposal (a `when` callback, in effect an Either) as too convoluted and chose an always-present reason.
+- **Lessons or limitations:** (draft) The word `'accepted'` carries no information; it exists only so the field is never null.
+
+*Note (2026-11-10):* the review of this change found that Claude Code had replaced a reason check in a Lines test with a duplicate of the line above it, so the test no longer checked the reason; the next commit restores it.
+
+### 73. The match state runs the move; the history only records it (2026-11-10, César Sánchez)
+
+- **Task:** Remove the nullable turn result that `MoveCommand` parked for `ResolvingState` to read back with `!` (hard rule 7).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "For 4, keep exploring if there is a way to avoid creating new classes, and why is the result nullable at all?", then "option C for 4."
+- **Result:**
+  - `ICommand<TResult>`: `execute()` gives back what it produced; `MoveCommand` returns its `TurnResult`, so the nullable `result` field and the `!` are gone.
+  - `ICommandHistory.run` becomes `record`: `ResolvingState` executes the command (the invoker) and records it only when the move was accepted; `CommandHistory` keeps it and clears redo, `NoHistory` keeps nothing. No new class.
+  - Three history tests that checked the history refusing a failed command were removed, since that decision moved to `ResolvingState`; the engine tests `should_not_record_a_rejected_move_when_history_is_present` and `should_redo_when_a_rejected_move_follows_an_undo` keep covering it. 390 domain tests and 13 CLI tests pass.
+  - The README's Command, Memento and Null Object sections and the moves, engine and class diagrams follow.
+- **Team changes:** The member asked for a way without new classes and chose option C over a throwing getter (option A).
+- **Lessons or limitations:** (draft) `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
+
+### 74. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
 
 - **Task:** Compare the README and AI-usage reports of two other groups' public repositories, which the professor had praised, with ours, and adopt what our documents lack in form (not content: the other groups built a different game).
 - **Branch / PR:** `docs/ai-usage-report-format`
@@ -697,6 +1068,82 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 42 | Fit's classes written before their tests, against the test-first rule, and a test solution that assumed the wrong slot is refilled | Claude, when the first test run failed | Test data corrected; three deliberate bugs checked to fail the tests |
 | 42, 43 | A move count that stayed raised when a move threw, levels allowed a minimum below their piece count, untested limit edges, and a CLI that forgot a turned piece on a refused undo; also a `git checkout` used to undo a test mutation that reverted Claude's own uncommitted CLI fixes | Two independent reviewer agents; Claude noticed the reverted fixes at once | Fixed with tests (entry 43); the CLI fixes re-applied and the mutation then undone from a copy of the file |
 | 43 | A filled-in Code column in `docs/specs/fit.md` with a doubled separator on every row, which broke the table | Claude, when editing the spec in entry 44 | Separators repaired (entry 44) |
+| 50 | A plan that said `ICommandHistory` "extends" `IUndoable`, though Dart doesn't let a class from another library extend an `interface class` | The writer, when the code didn't compile | `ICommandHistory` implements `IUndoable` (entry 56) |
+| 52, 56 | Writer subagents named private test helpers, test parameters and two temporary CLI classes without asking, although their instructions repeated the naming rule | Claude Code, reading the writers' reports | Listed for the member to confirm; later instructions ask the writer to stop instead |
+| 52 | A comment on the CLI's temporary timer stand-in that named the wrong section | gentle-ai's review of `94dd599` | Fixed in `682be4a` |
+| 52 | A first review request that covered the PlantUML commit and section F together, which exceeded the reviewers' context budget, and a second that was refused while another section's new file was still untracked | gentle-ai (`lens_context_budget_exceeded`, then `invalid_request`) | Section F reviewed alone; the new file marked intent-to-add before the review |
+| 55 | New tests inserted inside the last existing test's body | The full suite ("Can't call test() once tests have begun running") | Moved out before the commit |
+| 50, 56 | A shortcut extension on `IGameEngine` (`MatchShortcuts`) and the `refuse` helper, kept from the spec, then a question proposing a third shared helper for undo and redo (`restoreMove`, `restore` or `undoOrRedo`), so three states would call it | The member ("No helper and no new class. Playing, Victory and GameOver hand UndoMove and RedoMove over to ResolvingState, exactly like PlayMove.") | Undo and redo go through `ResolvingState`; `Transition.refused` replaces `refuse`; the extension is removed and callers use `dispatch` (section B) |
+| 51 | `docs/DECISIONS.md`, a new file created because the change spec named it, without checking it against the project's documentation (the `hexa-design-docs` skill puts trade-offs in the README's pattern and SOLID sections, and records in this file and the commit history) | The member ("DECISIONS.md is an artifcat recommended by another agent that does not know currently te correct docs format") | Its content moved to the README's Architecture section, and the file was removed |
+| 50 | A spec and plan that let Victory and GameOver accept undo ("undoing out of `VictoryState` goes back to `PlayingState`"), carried into section E and into an explanation that undo after a win passes through Resolving, without questioning whether a won match should be final | The member ("so the match is in VictoryState. This is final. Your case makes no sense") | Only Playing accepts undo and redo; Victory and GameOver refuse every action (section B) |
+| 62 | Proposed narrowing `createHistory()` to a non-null return in Fit's and Merge's overrides (a language feature) and keeping the nullable method on every factory, so Lines kept a method it can't honour | The member ("remove createHistory() from IGameVariantFactory, so no factory implements a method it can't honour (ISP)"; then "Undo goes through the Abstract Factory with the Null Object pattern") | Every factory returns a history; Lines returns the Null Object `NoHistory`; the engine's history is required |
+| 62 | Recommended named record fields `({int from, TTile tile})` for Merge's change check, another language construct for a design question | The member ("no record and no extra class. Compute the change check inline during the slide"; "No language shortcuts, ONLY SOLID design") | One `changed` flag computed during the slide; the rule became hard rule 7 in `AGENTS.md` |
+| 62 | Recommended keeping `MergeRules.standard(MergeTile? target)` with a doc line, a whole object passed to read one field and a nullable parameter standing in for a default | The member ("a parameter should ask only for what the method uses") | `MergeRules.standard({int target = 2048})`; the rule became hard rule 8 |
+| 63 | Briefed a writer to build the spec's `Iterable` wrappers over dart:core's `Iterator` the same day the member had made "No language shortcuts" a hard rule, without checking the brief against it | The member ("No language shortcuts, this breaks it") | The unit was stopped and reverted before any commit; the iterator is now a hand-written GoF interface |
+
+### Engine redesign (entry 50)
+
+From 2026-11-06 to 2026-11-09 a Claude design assistant (`claude-opus-5-5`) helped redesign the engine and wrote the change spec for Claude Code. The member kept a log of every incorrect or suboptimal result it produced.
+
+Each result was found by one of these:
+- **Member:** the member questioned the proposal.
+- **Statement:** the project statement contradicted it.
+- **Plan:** Claude Code's plan exposed it against the code.
+- **Self-check:** the assistant found it while re-checking its own work.
+- **Review:** two independent review subagents (Claude Sonnet), run at the member's request before the spec was sent.
+
+| # | What the AI produced | How the team detected it | Correction |
+|---|---|---|---|
+| 1 | A separate `IMatchOriginator` interface for commands, duplicating `CommandHistory` (caretaker) plus the context | Member | Dropped; its methods moved to the context interface |
+| 2 | An abstract `MatchStateBase` inherited by every state, only for one default | Member | Dropped; states implement `IMatchState` and use a `refuse` helper |
+| 3 | The current match state on the engine while `changeState` lived on a session: a circular reference | Member | Fixed; moot once the session was removed (#7) |
+| 4 | Renaming `StateMemento` to `MatchSnapshot` when it only needed new fields | Member | Kept `StateMemento` |
+| 5 | Removing Command in favour of a stack of mementos, although §3.3 asks for Command for history, undo and redo | Statement | Command kept, paired with Memento |
+| 6 | A list of "redundant" patterns (Composite, Iterator, Builder, `IRandomSeeded`, `ResolvingState`, merging Victory and GameOver, removing `createHistory()`), written before reading the statement, which requires them | Statement | All kept |
+| 7 | A `MatchSession` class plus an event bus: over-design, since the statement makes `GameEngine` the orchestrator that notifies | Member | Removed; the engine is the State context and the Observer subject |
+| 8 | A claim that §3.4 requires an `IGameEngine` interface | Member | Justification corrected: interface segregation and use-case tests |
+| 9 | A private adapter `_EngineContext` to hide `restore` and `commit`, which `IGameEngine` already hides | Member | Removed; the engine implements both interfaces |
+| 10 | A combined `MatchMetrics` interface and a private view, duplicating `IMoveCounted` and `ITimed` | Member | Removed |
+| 11 | An `enter` method on every state, used only by `ResolvingState` (an ISP violation), then a separate `IEntryAction` | Member | Replaced by the member's idea: Playing hands the action over to `ResolvingState` |
+| 12 | `IGameEngine.undoable` exposing the history, so outside code could skip the states and events | Self-check | `canUndo`/`canRedo`; undo only through `dispatch` |
+| 13 | No guard against handing an action over repeatedly | Self-check | A second hand-over throws `StateError` |
+| 14 | `MatchAction` not generic over the move type, so a wrong move failed only at runtime | Self-check | `MatchAction<TMove>`, the other actions `MatchAction<Never>` |
+| 15 | The spec saying both "the session publishes events" and "the engine stays the publisher" | Self-check | Resolved by #7 |
+| 16 | `Stream` and `sync*` suggested for Observer and Iterator, against the no-libraries rule | Member | Both written by hand |
+| 17 | "Rewrite `SeededRandom` as xorshift or splitmix", though a cited hand-written mulberry32 already existed | Plan (Q2) | Kept; only `restoreFrom` added |
+| 18 | Moving the generator into the engine without knowing it lived in `LinesState` and `MergeState`, then recommending moving it back | Plan (Q1, Q12) | The engine owns it; trade-off documented |
+| 19 | "Stateless scoring policies" proposed in chat but missing from the spec | Member | Added to section F, with tests |
+| 20 | `int moves` and `IMoveCounted moves` on the same class, and `state` meaning both a copy and the live state | Review | `moveCounter` on the context; `copyState()` on the engine |
+| 21 | `dispatch` returning the first transition's result, so a move rejected in Resolving looked accepted | Review | The last transition's result |
+| 22 | A same-points-after-undo test for every game, though Fit reads the live count and time | Review | Lines and Merge with a fixed clock; Fit with fakes |
+| 23 | "Undo never affects the timer" next to "undo out of Victory resumes it" | Review | Undo never rewinds the timer; only phase changes pause or resume it |
+| 24 | Snapshot rules left implicit (cloning, rejected moves and the generator, redo after a rejection) | Review | Capture clones; a rejected move restores `before`; redo is cleared only on acceptance |
+| 25 | `initial = const MenuState()`, which can't compile with the engine's type parameters | Review | Nullable parameter with `?? MenuState()` |
+| 26 | No recovery when a handed-over step throws | Review | The engine restores the previous state, then rethrows |
+| 27 | Two contradictory rules on when diagrams are re-rendered | Review | Conversion commit and section I, then the same-commit rule |
+| 28 | "The README embeds only the small diagrams", though §4 requires the class diagram | Review | Full diagram collapsed in the README |
+| 29 | Spec lines left stale after the answers | Review | Listed as superseded in the approval |
+| 30 | State × action combinations left undefined | Review | A full state × action table, covered by tests |
+| 31 | For the shared undo and redo steps of Playing, Victory and GameOver: first a top-level helper function, then an `IHistoryNavigator` interface and class. That was over-design | Member ("Explain following SOLID design why these classes are necessary?") | Undo and redo are handed over to `ResolvingState`, like a move |
+| 34 | Approved the engine building itself from the factory (Q10): `GameEngine(factory, seed, clock)` created its generator, timer and counter and asked the factory for the rest, which mixed creation with orchestration | Member | Constructor injection: the engine receives ready-made parts, and the match is assembled outside it (the CLI screens now, `StartGameUseCase` later) |
+| 35 | For optional undo: a capability interface checked with `is`, then a separate `MatchSetup` class, then factories that construct the engine, then a Builder with the factory as Director. Each added a mechanism or coupling (a type check, a second place deciding what the factory should decide, games depending on the concrete engine, a builder that loses compile-time safety) | Member ("need to use Abstract Factory"; "the factory must still create rules, piece source, scoring and board"; "I still feel like it is a bad option") | Decided by the team: Null Object. Every factory produces a history; Lines produces `NoHistory`, which runs moves and records nothing. No type checks, and the engine's history is required |
+| 36 | Dismissing Null Object as a "partial implementation", then recommending it without checking it against the team's earlier objection to an empty history. `NoHistory` honours its whole contract (an always-empty history), so it is not partial; but it is the empty history the team had questioned, which should have been stated up front | Member ("does it fix everything I told you?") | Trade-offs stated openly; the team chose Null Object and documents them in the README |
+| 37 | Iterators that implement dart:core's `Iterator<T>`, wrapped in small `Iterable` classes so `for-in` works: the language's iteration protocol standing in for the GoF Iterator | Member ("No language shortcuts, this breaks it") | `IHexIterator<T>` is its own interface with `hasNext()` and `next()`, implemented by hand; callers loop with `while` |
+| 38 | Introducing Transition values and a hand-over loop (states return what should happen; the engine applies it and passes actions on to Resolving). States already act on the context, so it was a second mechanism for one job; it forced Playing to pre-validate (double validation) and spread one move across Playing, the engine's loop and Resolving | External review, relayed by the team | Playing validated the move before handing it over, and the rules validated it again in takeTurn. Fixed: Playing does no check; the rules validate once, inside takeTurn, while the match is in Resolving. A rejected move goes Resolving → Playing, then MoveRejected. |
+| 39 | Keeping MatchAction sealed after switching the states to default refusal. sealed forces every action into the engine's own library, so new actions could not be added as extensions; its only benefit (exhaustive switches) was no longer used | Team ("now match actions should not be sealed") | `abstract interface class IMatchAction<TMove>`; each action is a class implementing it; the table test is the safety net. |
+| 40 | Keeping allows() on IMatchState after the states got a handle() switch with default refusal. allows repeated each state's list of accepted actions in a second place that could drift from handle; its only outside use (canUndo/canRedo) is answered by the history | Team ("why is this added still?") | IMatchState has only phase and handle; canUndo/canRedo come from ICommandHistory; the UI already knows the phase. |
+| 41 | In `GameEngine.transitionTo`, a switch on the entered phase that started, resumed or paused the clock: the engine deciding by phase, so a new state would mean editing it | Member ("the engine must not decide by phase") | `IMatchState.clockRuns`; `transitionTo` calls `next.clockRuns ? _timer.resume() : _timer.pause();`, and the timer's `resume()` and `pause()` are idempotent |
+| D1 | Split diagram renders with overlapping, unreadable text | Self-check | No automatic wrapping, a larger font, the ELK layout |
+| D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
+| D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |
+| D4 | Proposal diagrams briefly showing classes already dropped | Member (rule: update the diagrams with each fix) | Redrawn each time; titles carry their date |
+
+Lessons the member drew from this log:
+
+- The assistant's main recurring error was over-design: a class or interface for a risk an existing piece already covered (#1, #7, #9, #10, #11). Asking "who actually uses this?" and "what already does this?" caught every instance.
+- Advice given before reading the project statement or the code had to be reversed (#5, #6, #17, #18). Design advice should start from both.
+- Claude Code's plan-before-changes step caught two spec errors (#17, #18) before any code was touched.
+- An independent review before sending found eleven more (#20 to #30), mostly contradictions between answers given at different times.
 
 ### Team reflection
 

@@ -1,4 +1,5 @@
 import '../../board/hex_board.dart';
+import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/fixed_piece_source.dart';
 import '../../shared/piece.dart';
@@ -11,7 +12,7 @@ import 'piece_id.dart';
 /// Prototype pattern: [clone] deep-copies the board, the tray and the piece
 /// source, so undo puts the next piece back along with the board. The move
 /// count and the time are not here on purpose: undo must not lower them
-/// (FIT-10, FIT-11), so the history and the match timer keep them.
+/// (FIT-10, FIT-11), so the engine's move counter and timer keep them.
 final class FitState implements IGameState<PieceId, FitState> {
   /// Creates a state; [tray] is copied, a null slot meaning an empty slot.
   FitState({
@@ -22,16 +23,18 @@ final class FitState implements IGameState<PieceId, FitState> {
   }) : tray = List<Piece<PieceId>?>.of(tray);
 
   /// Creates the starting state on [board], offering up to [traySize] pieces
-  /// from [pieces]; slots with no piece left stay empty (FIT-04).
+  /// from [pieces], drawn with [random]; slots with no piece left stay empty
+  /// (FIT-04). The fixed source ignores [random].
   factory FitState.initial({
     required HexBoard<PieceId> board,
     required FixedPieceSource<Piece<PieceId>> pieces,
     required int traySize,
+    required IRandomSource random,
   }) => FitState(
     board: board,
     tray: [
       for (var i = 0; i < traySize; i++)
-        pieces.remaining > 0 ? pieces.take() : null,
+        pieces.isExhausted ? null : pieces.next(random),
     ],
     pieces: pieces,
   );
@@ -50,7 +53,7 @@ final class FitState implements IGameState<PieceId, FitState> {
 
   /// Whether every piece has been placed (FIT-07).
   bool get isComplete =>
-      pieces.remaining == 0 && tray.every((piece) => piece == null);
+      pieces.isExhausted && tray.every((piece) => piece == null);
 
   @override
   FitState clone() => FitState(

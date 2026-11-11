@@ -1,9 +1,11 @@
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
+import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
+import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/commands/move_command.dart';
-import '../../engine/decorators/timed_rules_decorator.dart';
+import '../../engine/commands/i_command_history.dart';
+import '../../engine/decorators/timed_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/fixed_piece_source.dart';
 import '../../shared/game_id.dart';
@@ -24,27 +26,20 @@ import 'piece_id.dart';
 /// scoring policy, rules, initial state, history and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Fit family.
-/// Decorator pattern: wraps the rules in a [TimedRulesDecorator] that takes
-/// the stars lost to time (FIT-13).
+/// Decorator pattern: wraps the scoring policy in a [TimedScoring] that takes
+/// the stars lost to time (FIT-13), so time is counted once, there.
 ///
-/// One factory serves one play of one level: it keeps the history the engine
-/// undoes with, because the scoring policy counts the moves in that same
-/// history (FIT-10). The playing time comes from [timer], the timer the engine
-/// is given too.
+/// It keeps only the [level]: the moves made and the playing time reach the
+/// scoring policy as parameters, read-only, from the engine's counter and
+/// timer (FIT-10, FIT-11).
 final class FitFactory
     implements
         IGameVariantFactory<PieceId, FitPlacement, Piece<PieceId>, FitState> {
-  /// Creates the factory for [level], timed by [timer].
-  FitFactory(this.level, this.timer);
+  /// Creates the factory for [level].
+  FitFactory(this.level);
 
   /// The level being played.
   final FitLevel level;
-
-  /// The playing time of the match.
-  final ITimed timer;
-
-  final CommandHistory<MoveCommand<PieceId, FitPlacement, FitState>> _history =
-      CommandHistory();
 
   @override
   GameId get gameId => const GameId('fit');
@@ -62,29 +57,41 @@ final class FitFactory
   @override
   IPieceSource<Piece<PieceId>> createPieceSource() => _pieceSource();
 
+  /// [FitScoring], which counts the [moves], wrapped in a [TimedScoring] that
+  /// reads the playing [time].
   @override
-  IScoringPolicy<FitState> createScoringPolicy() => FitScoring(level, _history);
+  IScoringPolicy<FitState> createScoringPolicy(
+    IMoveCounted moves,
+    ITimed time,
+  ) => TimedScoring<FitState>(
+    FitScoring(level, moves),
+    time,
+    adjust: (points, elapsed) {
+      // Only the winning turn has points; time never takes the last star.
+      if (points == 0) return 0;
+      final stars = points - level.starsLostToTime(elapsed);
+      return stars < 1 ? 1 : stars;
+    },
+  );
 
+  /// The rules, scoring with [scoring] and refilling the tray with [random].
+  /// The rules need neither [moves] nor [time]: only the scoring reads them.
+  /// Fit's fixed piece source draws nothing from [random].
   @override
-  IGameRules<PieceId, FitPlacement, FitState> createRules() =>
-      TimedRulesDecorator<PieceId, FitPlacement, FitState>(
-        FitRules(createScoringPolicy()),
-        timer,
-        adjust: (points, elapsed) {
-          // Only the winning turn has points; time never takes the last star.
-          if (points == 0) return 0;
-          final stars = points - level.starsLostToTime(elapsed);
-          return stars < 1 ? 1 : stars;
-        },
-      );
+  IGameRules<PieceId, FitPlacement, FitState> createRules(
+    IScoringPolicy<FitState> scoring,
+    IMoveCounted moves,
+    ITimed time,
+    IRandomSource random,
+  ) => FitRules(scoring, random);
 
-  /// The figure, empty, with the first pieces offered. Fit has no randomness,
-  /// so [seed] is ignored.
+  /// The figure, empty, with the first pieces offered. Fit has no randomness:
+  /// the fixed source draws nothing from [random].
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
   @override
-  FitState createInitialState(int seed) {
+  FitState createInitialState(IRandomSource random) {
     final board = createBoardBuilder().build();
     var area = 0;
     for (final piece in level.pieces) {
@@ -100,14 +107,13 @@ final class FitFactory
       board: board,
       pieces: _pieceSource(),
       traySize: FitRules.traySize,
+      random: random,
     );
   }
 
-  /// The one history of this play (FIT-09: no limit), shared with the
-  /// scoring policy.
+  /// A new history for one play, with no limit (FIT-09).
   @override
-  CommandHistory<MoveCommand<PieceId, FitPlacement, FitState>>?
-  createHistory() => _history;
+  ICommandHistory createHistory() => CommandHistory();
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();

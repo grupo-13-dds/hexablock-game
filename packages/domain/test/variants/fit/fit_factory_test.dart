@@ -1,9 +1,15 @@
+import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/victory_state.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/states/match_actions.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -19,17 +25,42 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   FakeClock clock, {
   FakeRecordingListener? listener,
 }) {
+  final factory = FitFactory(smallLevel());
+  final counter = MoveCounter();
   final timer = MatchTimer(clock);
-  final factory = FitFactory(smallLevel(), timer);
+  final random = SeededRandom(1);
+  final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(),
-    factory.createInitialState(1),
-    initial: MenuState<PieceId, FitPlacement, FitState>(),
-    history: factory.createHistory(),
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
     timer: timer,
+    history: factory.createHistory(),
+    initial: const MenuState(),
   );
   if (listener != null) engine.subscribe(listener);
-  return engine..start();
+  return engine..dispatch(const StartMatch());
+}
+
+/// The factory's rules for [smallLevel], scored with the factory's policy
+/// over [moves] and [time], and the state just before the winning placement.
+(IGameRules<PieceId, FitPlacement, FitState>, FitState) _scoredBy(
+  IMoveCounted moves,
+  ITimed time,
+) {
+  final factory = FitFactory(smallLevel());
+  final rules = factory.createRules(
+    factory.createScoringPolicy(moves, time),
+    moves,
+    time,
+    SeededRandom(1),
+  );
+  var state = factory.createInitialState(SeededRandom(1));
+  for (final move in solution.sublist(0, 3)) {
+    state = rules.takeTurn(state, move).state;
+  }
+  return (rules, state);
 }
 
 void _playAll(
@@ -37,7 +68,7 @@ void _playAll(
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {
-    engine.play(move);
+    engine.dispatch(PlayMove(move));
   }
 }
 
@@ -53,10 +84,7 @@ void main() {
       _playAll(engine, solution);
 
       // Assert
-      expect(
-        engine.matchState,
-        isA<VictoryState<PieceId, FitPlacement, FitState>>(),
-      );
+      expect(engine.phase, MatchPhase.victory);
       expect(engine.state.score, 3);
       expect(listener.events.whereType<MatchWon>().single.score, 3);
     });
@@ -68,9 +96,13 @@ void main() {
       _playAll(engine, solution.sublist(0, 3));
 
       // Act: undo and redo everything, then win; still 4 moves.
-      final undone = [for (var i = 0; i < 3; i++) engine.undo()];
+      final undone = [
+        for (var i = 0; i < 3; i++) engine.dispatch(const UndoMove()).accepted,
+      ];
       final emptied = engine.state.board.cellCount;
-      final redone = [for (var i = 0; i < 3; i++) engine.redo()];
+      final redone = [
+        for (var i = 0; i < 3; i++) engine.dispatch(const RedoMove()).accepted,
+      ];
       _playAll(engine, [solution.last]);
 
       // Assert
@@ -85,7 +117,7 @@ void main() {
       // Arrange
       final engine = _engine(FakeClock());
       _playAll(engine, [solution.first]);
-      engine.undo();
+      engine.dispatch(const UndoMove());
 
       // Act: 5 placements by hand, one over the minimum of 4.
       _playAll(engine, solution);
@@ -102,7 +134,7 @@ void main() {
         final clock = FakeClock();
         final engine = _engine(clock);
         _playAll(engine, [solution.first]);
-        engine.undo();
+        engine.dispatch(const UndoMove());
         clock.time = const Duration(seconds: 31);
 
         // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
@@ -120,7 +152,7 @@ void main() {
       final engine = _engine(clock);
       for (var i = 0; i < 3; i++) {
         _playAll(engine, [solution.first]);
-        engine.undo();
+        engine.dispatch(const UndoMove());
       }
       clock.time = const Duration(seconds: 61);
 
@@ -137,9 +169,9 @@ void main() {
       final clock = FakeClock();
       final engine = _engine(clock);
       _playAll(engine, solution.sublist(0, 3));
-      engine.pause();
+      engine.dispatch(const PauseMatch());
       clock.time = const Duration(minutes: 5);
-      engine.resume();
+      engine.dispatch(const ResumeMatch());
 
       // Act
       _playAll(engine, [solution.last]);
@@ -151,13 +183,10 @@ void main() {
     test('should_refuse_a_level_when_its_pieces_do_not_cover_the_figure', () {
       // Rule: FIT-02, FIT-07.
       // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. . . . . . . .'),
-        MatchTimer(FakeClock()),
-      );
+      final factory = FitFactory(smallLevel(layout: '. . . . . . . .'));
 
       // Act
-      FitState create() => factory.createInitialState(1);
+      FitState create() => factory.createInitialState(SeededRandom(1));
 
       // Assert
       expect(create, throwsArgumentError);
@@ -166,16 +195,47 @@ void main() {
     test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
       // Rule: FIT-01.
       // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. x .'),
-        MatchTimer(FakeClock()),
-      );
+      final factory = FitFactory(smallLevel(layout: '. x .'));
 
       // Act
-      FitState create() => factory.createInitialState(1);
+      FitState create() => factory.createInitialState(SeededRandom(1));
 
       // Assert
       expect(create, throwsFormatException);
+    });
+
+    test('should_give_the_same_stars_when_the_moves_and_time_are_the_same', () {
+      // Rule: FIT-12, FIT-13.
+      // Arrange: one star lost to moves (4 committed plus the winning one:
+      // 5 > 4), one to time (31 s > 30 s).
+      final (rules, beforeWin) = _scoredBy(
+        FakeMoveCounter(4),
+        FakeTimed(const Duration(seconds: 31)),
+      );
+
+      // Act
+      final once = rules.takeTurn(beforeWin, solution.last);
+      final again = rules.takeTurn(beforeWin, solution.last);
+
+      // Assert
+      expect(once.points, 1);
+      expect(again.points, once.points);
+    });
+
+    test('should_take_one_star_for_time_when_only_the_time_limit_passes', () {
+      // Rule: FIT-11, FIT-13.
+      // Arrange: minimum moves (3 committed plus the winning one), 31 s; time
+      // must be counted once, not twice.
+      final (rules, beforeWin) = _scoredBy(
+        FakeMoveCounter(3),
+        FakeTimed(const Duration(seconds: 31)),
+      );
+
+      // Act
+      final result = rules.takeTurn(beforeWin, solution.last);
+
+      // Assert
+      expect(result.points, 2);
     });
 
     test('should_place_on_the_same_cells_when_the_anchor_is_the_same', () {
@@ -184,7 +244,7 @@ void main() {
       final engine = _engine(FakeClock());
 
       // Act
-      engine.play(const FitPlacement(1, HexCoord(1, 0)));
+      engine.dispatch(PlayMove(const FitPlacement(1, HexCoord(1, 0))));
 
       // Assert
       expect(engine.state.board[const HexCoord(2, 0)], const PieceId(1));

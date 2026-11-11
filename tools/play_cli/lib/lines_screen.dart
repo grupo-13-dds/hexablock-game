@@ -1,6 +1,12 @@
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/game_over_state.dart';
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
+import 'package:domain/engine/states/match_actions.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -9,6 +15,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
 ///
@@ -16,26 +23,34 @@ import 'event_text.dart';
 /// in that row, all counted from 1. This screen converts them to the domain's
 /// axial coordinates and back; every rule stays in the domain.
 ///
-/// [read] returns the next input line, or null when the input ended. Tests
-/// may pass a ready-built [engine] (not started) to script a known position;
-/// otherwise the match is assembled from [LinesFactory] with [seed].
+/// [read] returns the next input line, or null when the input ended. The
+/// screen builds the engine from [factory] (by default [LinesFactory]) with
+/// [seed]; tests pass a fake factory to script a known position.
 void playLines(
   int seed,
   String? Function() read,
   StringSink out, {
-  GameEngine<Color, PlacePiece, LinesState>? engine,
+  IGameVariantFactory<Color, PlacePiece, Object, LinesState>? factory,
 }) {
-  const factory = LinesFactory();
-  engine ??= GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(),
-    factory.createInitialState(seed),
-    initial: MenuState<Color, PlacePiece, LinesState>(),
+  // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
+  factory ??= const LinesFactory();
+  final counter = MoveCounter();
+  final timer = MatchTimer(StopwatchClock());
+  final random = SeededRandom(seed);
+  final scoring = factory.createScoringPolicy(counter, timer);
+  final engine = GameEngine<Color, PlacePiece, LinesState>(
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
+    timer: timer,
     history: factory.createHistory(),
+    initial: const MenuState(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..start();
+    ..dispatch(const StartMatch());
   log.take();
   out.writeln(
     '\n== Hexa Lines ==\n'
@@ -44,9 +59,9 @@ void playLines(
     'from 1); "q" quits.',
   );
   while (true) {
-    final state = engine.state;
+    final state = engine.copyState();
     _draw(state, out);
-    if (engine.matchState is GameOverState<Color, PlacePiece, LinesState>) {
+    if (engine.phase == MatchPhase.gameOver) {
       out.writeln('Final score: ${state.score}');
       return;
     }
@@ -69,7 +84,7 @@ void playLines(
       out.writeln('Row $row has no position $position on this board.');
       continue;
     }
-    engine.play(PlacePiece(slot - 1, anchor));
+    engine.dispatch(PlayMove(PlacePiece(slot - 1, anchor)));
     final anchorText = 'row $row pos $position';
     for (final line in log.take()) {
       out.writeln('  - ${_explain(line, cells, anchorText)}');
@@ -83,6 +98,7 @@ void playLines(
   return (parts[0]!, parts[1]!, parts[2]!);
 }
 
+// TEMPORARY(cli): see docs/TEMPORARY.md (parses HexCoord out of reason text)
 final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites the axial coordinates in an event [line] as rows and positions,

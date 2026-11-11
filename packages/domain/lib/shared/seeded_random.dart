@@ -46,6 +46,23 @@ final class SeededRandom
   @override
   SeededRandom clone() => SeededRandom._(seed, _state);
 
+  /// Moves this generator, in place, to the point [other] is at, so the next
+  /// draws repeat the ones [other] would make.
+  ///
+  /// Memento pattern: how a saved copy (a [clone]) is put back. It changes this
+  /// object instead of replacing it, so every rule and piece source that holds
+  /// this generator keeps drawing from the restored sequence; undo and redo
+  /// then spawn the same tiles (MRG-10). [other] is left as it was.
+  ///
+  /// Throws [ArgumentError] when [other] started from another seed: it is not
+  /// a saved point of this sequence.
+  void restoreFrom(SeededRandom other) {
+    if (other.seed != seed) {
+      throw ArgumentError.value(other.seed, 'other', 'has another seed');
+    }
+    _state = other._state;
+  }
+
   /// 32-bit integer multiplication (JavaScript Math.imul) on unsigned values,
   /// split into 16-bit halves so no product overflows.
   static int _imul(int a, int b) {

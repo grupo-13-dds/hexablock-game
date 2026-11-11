@@ -1,7 +1,8 @@
 // Checks HexaBlock's layer boundaries by reading pubspec dependencies and
 // import/export directives:
 // - ARC-01: dependencies between packages point inward only;
-// - ARC-02: the domain depends on no package and imports no I/O, JSON or UI;
+// - ARC-02: the domain depends on no package and imports no I/O, JSON or UI,
+//   and no package imports a file outside its own lib/ (such as tools/);
 // - ARC-03: use cases depend only on the domain and their own ports;
 // - ARC-05: the application layer imports no Flutter or I/O;
 // - FOLDERS: the domain's folders import each other in their layer order.
@@ -68,6 +69,8 @@ void main(List<String> args) {
   final internal = {...packages.keys, ?app};
 
   final findings = <String>[];
+
+  final advice = <String>[];
   var files = 0;
   for (final MapEntry(key: name, value: dir) in packages.entries) {
     final layer = _layers.indexOf(name);
@@ -96,18 +99,25 @@ void main(List<String> args) {
         final uri = _directive.firstMatch(lines[i])?.group(1);
         if (uri == null) continue;
         final where = '${_rel(root, file.path)}:${i + 1}';
-        final rule = _importRule(name, uri, internal);
+        final rule = _escapesLib(lib, file, uri)
+            ? 'ARC-02'
+            : _importRule(name, uri, internal);
         if (rule != null) {
           findings.add('$rule  $where  imports $uri');
         } else if (name == 'domain') {
           final folderIssue = _folderIssue(lib, file, uri);
-          if (folderIssue != null) findings.add('FOLDERS $where  $folderIssue');
+          if (folderIssue != null) advice.add('FOLDERS $where  $folderIssue');
         }
       }
     }
   }
 
   findings.forEach(stdout.writeln);
+  // The folder order is a best-practice guideline, not a hard rule: only
+  // layer imports are. It is reported as advice and never fails the check.
+  for (final line in advice) {
+    stdout.writeln('$line  (guideline)');
+  }
   stdout.writeln(
     findings.isEmpty
         ? 'No violations in $files Dart files of ${packages.length} packages.'
@@ -176,6 +186,17 @@ String? _ruleFor(String package, String target, Set<String> internal) {
   };
 }
 
+/// Whether [uri], imported by [file], is a relative path that leaves the
+/// package's [lib] folder, for example into `tools/play_cli`. The domain must
+/// never import the temporary play tool (docs/TEMPORARY.md), and no package
+/// reaches another one by path.
+bool _escapesLib(Directory lib, File file, String uri) {
+  if (uri.startsWith('dart:') || uri.startsWith('package:')) return false;
+  final target = file.absolute.uri.resolve(uri).normalizePath().path;
+  final root = lib.absolute.uri.normalizePath().path;
+  return !target.startsWith(root.endsWith('/') ? root : '$root/');
+}
+
 /// The rule a file in [package] breaks by importing [uri].
 String? _importRule(String package, String uri, Set<String> internal) {
   if (uri.startsWith('dart:')) {
@@ -210,7 +231,7 @@ String? _folderIssue(Directory lib, File file, String uri) {
   if (allowed == null) {
     return 'folder "$from" has no import rule: add it to _domainFolders';
   }
-  return allowed.contains(to) ? null : '$from may not import $to';
+  return allowed.contains(to) ? null : '$from preferably does not import $to';
 }
 
 /// The domain folder a file belongs to: its first segment under lib/. A

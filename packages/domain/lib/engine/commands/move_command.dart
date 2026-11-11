@@ -1,71 +1,64 @@
 import '../../contracts/i_clonable.dart';
-import '../i_game_rules.dart';
+import '../game_engine.dart';
 import '../i_game_state.dart';
-import '../outcome.dart';
+import '../i_match_context.dart';
 import '../turn_result.dart';
 import 'i_command.dart';
-import 'state_memento.dart';
 
 /// One move wrapped as a command.
 ///
-/// Command pattern: the concrete command, shared by every variant. Memento
-/// pattern: it keeps the state before the move so [undo] can put it back. It
-/// reads and writes the live state through the functions the engine gives it,
-/// and keeps the result of its last run (accepted or not) in [result].
-///
-/// It is where a turn becomes part of the game: it adds the turn's final
-/// points (after every decorator) to the score, once, stores the new state,
-/// and only then asks the rules for the [outcome], so the outcome always sees
-/// the final score.
+/// Command pattern: the concrete command, shared by every variant; the match
+/// context is its receiver. Memento pattern: a caretaker. It keeps the
+/// [StateMemento] from before its move, for [undo], and the one from after,
+/// for [redo], so a redo puts the turn back without running the rules again.
 final class MoveCommand<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements ICommand {
-  /// Creates the command for [move].
-  MoveCommand({
-    required IGameRules<TCell, TMove, TState> rules,
-    required TMove move,
-    required TState Function() readState,
-    required void Function(TState state) writeState,
-  }) : _rules = rules,
-       _move = move,
-       _readState = readState,
-       _writeState = writeState;
+    implements ICommand<TurnResult<TState>> {
+  /// Creates the command that plays [_move] in the match [_ctx].
+  MoveCommand(this._ctx, this._move);
 
-  final IGameRules<TCell, TMove, TState> _rules;
+  final IMatchContext<TCell, TMove, TState> _ctx;
   final TMove _move;
-  final TState Function() _readState;
-  final void Function(TState state) _writeState;
   StateMemento<TState>? _before;
-  TurnResult<TState>? _result;
-  Outcome? _outcome;
+  StateMemento<TState>? _after;
 
-  /// The result of the last [execute], or null before the first one.
-  TurnResult<TState>? get result => _result;
-
-  /// How the match stood after the last [execute], or null before the first.
-  Outcome? get outcome => _outcome;
-
+  /// Saves the match, asks the rules for the turn and commits it when it was
+  /// accepted; gives back the turn's result. A rejected move restores the
+  /// saved point, which also rewinds any number the rules drew; so does a
+  /// move whose rules throw.
   @override
-  bool execute() {
-    final current = _readState();
-    final memento = StateMemento<TState>(current);
-    final result = _rules.takeTurn(current, _move);
-    if (result.accepted) {
-      _before = memento;
-      result.state.score += result.points;
-      _writeState(result.state);
+  TurnResult<TState> execute() {
+    final before = _ctx.capture();
+    _before = before;
+    final TurnResult<TState> result;
+    try {
+      result = _ctx.rules.takeTurn(_ctx.state, _move);
+    } catch (_) {
+      _ctx.restore(before);
+      rethrow;
     }
-    _result = result;
-    _outcome = _rules.evaluate(_readState());
-    return result.accepted;
+    if (!result.accepted) {
+      _ctx.restore(before);
+      return result;
+    }
+    _ctx.commit(result);
+    _after = _ctx.capture();
+    return result;
   }
 
+  /// Puts the match back to how it was before the move.
   @override
-  void undo() {
-    final before = _before;
-    if (before != null) _writeState(before.restore());
-  }
+  void undo() => _ctx.restore(
+    _before ?? (throw StateError('The move has not been played.')),
+  );
+
+  /// Puts the match back to how it was after the move. The rules never run
+  /// again.
+  @override
+  void redo() => _ctx.restore(
+    _after ?? (throw StateError('The move has not been played.')),
+  );
 }

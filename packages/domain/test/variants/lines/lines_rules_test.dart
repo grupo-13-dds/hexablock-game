@@ -1,24 +1,42 @@
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_shape_cell.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
+import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/piece_placed.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/lines/tray_refilled.dart';
 import 'package:test/test.dart';
 
+import '../../engine/fake_game.dart';
 import 'lines_helpers.dart';
+
+/// The rules the factory assembles, with its scoring policy and decorators.
+IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
+  const factory = LinesFactory();
+  final moves = FakeMoveCounter();
+  final time = FakeTimed();
+  return factory.createRules(
+    factory.createScoringPolicy(moves, time),
+    moves,
+    time,
+    SeededRandom(1),
+  );
+}
 
 void main() {
   final rules = LinesRules(
     WeightedPieceSource([(single, 1)]),
     const LinesScoring(),
+    SeededRandom(1),
   );
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
@@ -157,7 +175,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, isNotNull);
+      expect(result.reason, contains('outside the board'));
       expect(result.events, isEmpty);
       expect(result.state.board.cellCount, 0);
     });
@@ -172,7 +190,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, contains('already filled'));
+      expect(result.reason, contains('already filled'));
     });
 
     test('should_reject_the_move_when_the_slot_was_used', () {
@@ -299,7 +317,7 @@ void main() {
     test('should_double_the_points_when_the_streak_reaches_two', () {
       // Rule: LIN-08.
       // Arrange: two nearly complete rows, r=-2 and r=2.
-      final factoryRules = LinesFactory().createRules();
+      final factoryRules = _factoryRules();
       final state = stateWith(
         filled: [
           const HexCoord(0, -2),
@@ -325,10 +343,39 @@ void main() {
       expect(second.state.streak, 2);
     });
 
+    test('should_score_the_same_points_when_one_move_is_taken_twice', () {
+      // Rule: LIN-06, LIN-07, LIN-08.
+      // Arrange: the first turn clears a row (streak 1), so the second, taken
+      // twice from the same state, reaches the streak bonus each time.
+      final factoryRules = _factoryRules();
+      final start = stateWith(
+        filled: [
+          const HexCoord(0, -2),
+          const HexCoord(1, -2),
+          const HexCoord(-2, 2),
+          const HexCoord(-1, 2),
+        ],
+      );
+      final first = factoryRules.takeTurn(
+        start,
+        const PlacePiece(0, HexCoord(2, -2)),
+      );
+      const move = PlacePiece(1, HexCoord(0, 2));
+
+      // Act
+      final once = factoryRules.takeTurn(first.state, move);
+      final again = factoryRules.takeTurn(first.state, move);
+
+      // Assert: the policy keeps nothing between turns.
+      expect(once.points, 22);
+      expect(again.points, once.points);
+      expect(again.state.score, once.state.score);
+    });
+
     test('should_reset_the_streak_when_a_turn_clears_nothing', () {
       // Rule: LIN-08.
       // Arrange
-      final factoryRules = LinesFactory().createRules();
+      final factoryRules = _factoryRules();
       final state = stateWith(
         filled: [const HexCoord(0, -2), const HexCoord(1, -2)],
       );
@@ -359,6 +406,24 @@ void main() {
 
       // Assert
       expect(result.state.board[const HexCoord(0, 0)], Color.red);
+    });
+
+    test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
+      // Rule: LIN-04, LIN-11.
+      // Arrange
+      final random = SeededRandom(7);
+      final rules = LinesRules(
+        WeightedPieceSource([(single, 1), (twoInLine, 1)]),
+        const LinesScoring(),
+        random,
+      );
+      final expected = random.clone().nextUint32();
+
+      // Act
+      rules.validate(stateWith(), const PlacePiece(0, HexCoord(0, 0)));
+
+      // Assert
+      expect(random.nextUint32(), expected);
     });
   });
 }

@@ -1,7 +1,6 @@
-import 'package:domain/capabilities/i_move_counted.dart';
-import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_piece_placed.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -14,17 +13,12 @@ import 'package:test/test.dart';
 import '../../engine/fake_game.dart';
 import 'fit_test_support.dart';
 
-/// Stub of the move count, so the rules are tested without a history.
-final class _FakeMoveCount implements IMoveCounted {
-  @override
-  int moves = 0;
-}
-
-FitRules _rules() => FitRules(FitScoring(smallLevel(), _FakeMoveCount()));
+FitRules _rules() =>
+    FitRules(FitScoring(smallLevel(), FakeMoveCounter()), SeededRandom(1));
 
 /// The starting state of [smallLevel], as the factory builds it.
 FitState _start() =>
-    FitFactory(smallLevel(), MatchTimer(FakeClock())).createInitialState(1);
+    FitFactory(smallLevel()).createInitialState(SeededRandom(1));
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -86,7 +80,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'HexCoord(3, 1) is outside the board');
+      expect(result.reason, 'HexCoord(3, 1) is outside the board');
       expect(result.state, same(state));
       expect(state.board.cellCount, 0);
     });
@@ -105,7 +99,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'HexCoord(0, 1) is already filled');
+      expect(result.reason, 'HexCoord(0, 1) is already filled');
     });
 
     test('should_place_the_turned_piece_when_the_move_carries_a_rotation', () {
@@ -185,7 +179,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'slot 1 is empty');
+      expect(result.reason, 'slot 1 is empty');
     });
 
     test('should_report_playing_when_not_every_piece_is_placed', () {
@@ -215,5 +209,25 @@ void main() {
       expect(rules.evaluate(state), Outcome.won);
       expect(state.board.emptyCoords, isEmpty);
     });
+
+    test(
+      'should_leave_the_next_draw_unchanged_when_a_placement_is_validated',
+      () {
+        // Rule: FIT-05.
+        // Arrange
+        final random = SeededRandom(7);
+        final rules = FitRules(
+          FitScoring(smallLevel(), FakeMoveCounter()),
+          random,
+        );
+        final expected = random.clone().nextUint32();
+
+        // Act
+        rules.validate(_start(), solution.first);
+
+        // Assert
+        expect(random.nextUint32(), expected);
+      },
+    );
   });
 }

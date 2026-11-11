@@ -30,6 +30,8 @@ Run these inside a package folder, for example `packages/domain`:
 4. Randomness and time reach the domain only through ports, never through `Random()` or `DateTime.now()`.
 5. A change to a game rule updates that variant's spec first, whatever its size. Each variant has its own spec file, `docs/specs/<game>.md`, with numbered rule IDs (`LIN-01`, `MRG-01`, `FIT-01`: a three-letter prefix per game).
 6. Never invent a business rule. When the assignment is unclear, ask.
+7. No language shortcuts, only SOLID design. Solve a design problem with the design (an interface, a pattern, a responsibility in the right class), never with a language feature that hides it: no nullable return or parameter for a case a type should model (use a Null Object), no override that narrows a type to dodge an interface, no positional record or `$1`/`$2` standing in for a named concept, no type check (`is`) to discover a capability.
+8. A parameter asks only for what the method uses: no whole object passed to read one field, and no nullable parameter standing in for a default (use a non-null parameter with a default value).
 
 ## Conventions
 

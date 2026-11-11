@@ -8,13 +8,17 @@ import 'validation.dart';
 /// the match stands.
 ///
 /// Strategy pattern: the strategy. The engine plays any variant through this
-/// interface and never learns which one it holds. Decorators also implement it.
+/// interface and never learns which one it holds.
 abstract interface class IGameRules<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 > {
   /// Checks whether [move] is legal in [state].
+  ///
+  /// It has no side effects: it draws nothing from the random generator and
+  /// changes nothing, not even [state]. The playing state calls it before
+  /// any snapshot exists, so nothing it did could be rewound.
   Validation validate(TState state, TMove move);
 
   /// Plays [move] on a copy of [state] and returns the result; [state] itself

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Renders every PlantUML diagram in docs/diagrams to a PNG next to its source.
+#
+# Needs Java and the pinned PlantUML jar in tools/plantuml (git-ignored); the
+# hexa-diagrams skill gives its download URL. Run it from anywhere:
+#   bash tools/render-diagrams
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+jar="$root/tools/plantuml/plantuml-1.2024.7.jar"
+
+if [[ ! -f "$jar" ]]; then
+  echo "Missing $jar. Download it as the hexa-diagrams skill explains." >&2
+  exit 1
+fi
+
+# The limit lets the full class diagram render without being clipped.
+java -DPLANTUML_LIMIT_SIZE=32768 -jar "$jar" -tpng -charset UTF-8 \
+  "$root"/docs/diagrams/*.puml

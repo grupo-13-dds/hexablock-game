@@ -1,131 +1,166 @@
 import '../contracts/i_clonable.dart';
-import '../capabilities/i_undoable.dart';
-import 'commands/command_history.dart';
-import 'commands/move_command.dart';
+import '../shared/seeded_random.dart';
+import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
-import 'events/i_domain_event_publisher.dart';
 import 'events/match_state_changed.dart';
+import 'events/move_rejected.dart';
 import 'i_game_rules.dart';
+import 'i_game_engine.dart';
 import 'i_game_state.dart';
-import 'match_timer.dart';
+import 'i_match_context.dart';
+import 'i_match_timer.dart';
+import 'move_counter.dart';
 import 'states/i_match_state.dart';
-import 'states/i_state_transition.dart';
+import 'states/action_result.dart';
+import 'states/match_actions.dart';
+import 'states/match_phase.dart';
+import 'turn_result.dart';
+
+part 'commands/state_memento.dart';
 
 /// Runs one match of any variant.
 ///
-/// State pattern: the context. Every request (start, play, pause, resume,
-/// undo, redo) goes to the current [IMatchState] together with the parts it
-/// needs: an [IStateTransition], the timer, the move wrapped in a
-/// [MoveCommand] around the rules, or the history. The state does the work
-/// and sets the next phase through [IStateTransition.changeState]; the engine
-/// never decides which phase comes next and names none. It implements the
-/// transition in a private object it gives only to its states, so changing
-/// the phase is not part of its public API. Command pattern: the client,
-/// which wraps each move in a [MoveCommand]. Observer pattern: the subject
-/// ([IDomainEventPublisher]); the transition is the only place that announces
-/// anything. The engine depends only on [IGameRules], so it knows no variant.
+/// It implements both of its faces: [IGameEngine] for the outer layers and
+/// [IMatchContext] for its states and commands. There is no session class.
 ///
-/// While the engine announces events, any request a listener makes is refused
-/// by returning false, without a new announcement: a listener that reacts to
-/// a rejection by acting again cannot start an endless chain. Every listener
-/// hears every event of a request; then the first exception a listener threw
-/// reaches the caller of the request, and the match stays in the phase it
-/// reached.
+/// State pattern: the context. [dispatch] hands every action (start, play,
+/// pause, resume, undo, redo) to the current [IMatchState] together with the
+/// engine itself as the [IMatchContext]. The state changes the match
+/// directly: [transitionTo] makes another state current, and [reject]
+/// refuses the action. The engine never decides which phase comes next; it
+/// only resumes or pauses the clock as the entered state's `clockRuns` says.
+///
+/// Command pattern: the receiver of each `MoveCommand`, through
+/// [IMatchContext]. Memento pattern: the originator; [capture] and [restore]
+/// save and put back the game state and the engine's only random generator.
+/// It owns the move counter: only [commit] adds to it. Observer pattern: the
+/// concrete subject, with its own listener list;
+/// it announces `MatchStateChanged` for each new phase, before that
+/// transition's own events, and `MoveRejected` for each refusal. The engine depends only on [IGameRules], so it
+/// knows no variant.
+///
+/// While the engine announces events, any action a listener asks for is
+/// refused with a rejected [ActionResult], without a new announcement: a
+/// listener that reacts to a rejection by acting again cannot start an
+/// endless chain. Every listener hears every event of an action; then the
+/// first exception a listener threw reaches the caller, and the match stays
+/// in the phase it reached.
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements IDomainEventPublisher, IUndoable {
-  /// Creates the engine for a match that starts from [initialState] (copied)
-  /// in the match state [initial].
+    implements
+        IGameEngine<TCell, TMove, TState>,
+        IMatchContext<TCell, TMove, TState> {
+  /// Creates the engine for a match that starts from [initialState]
+  /// (copied), in the match state [initial]. A match normally starts in
+  /// `MenuState`; the caller passes it, so the engine names no concrete state.
   ///
-  /// With a [history] the match supports undo and redo; with a [timer] the
-  /// match clock starts, pauses and resumes with the match.
+  /// The engine runs a match; it does not assemble one. Its caller (the
+  /// composition root: today the CLI screens, later the generic start-game
+  /// use case) makes the parts from the variant's factory and hands them in.
+  /// [random] is the match's only generator, and [moveCounter] and [timer]
+  /// its counter and clock: the same objects the rules, the scoring policy
+  /// and the initial state were made with, so a snapshot can rewind the
+  /// generator and the scoring reads the moves the engine commits. Only the
+  /// engine controls them: [commit] adds each accepted move, and
+  /// [transitionTo] resumes or pauses [timer] as the entered state's
+  /// `clockRuns` says. [history] keeps the
+  /// moves for undo and redo; a variant without undo passes a `NoHistory`
+  /// (the Null Object), so the engine never checks for one.
   GameEngine(
     this._rules,
     TState initialState, {
+    required SeededRandom random,
+    required MoveCounter moveCounter,
+    required IMatchTimer timer,
+    required ICommandHistory history,
     required IMatchState<TCell, TMove, TState> initial,
-    CommandHistory<MoveCommand<TCell, TMove, TState>>? history,
-    MatchTimer? timer,
   }) : _state = initialState.clone(),
-       _matchState = initial,
+       _random = random,
+       _moveCounter = moveCounter,
+       _timer = timer,
        _history = history,
-       _timer = timer;
+       _matchState = initial;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final CommandHistory<MoveCommand<TCell, TMove, TState>>? _history;
-  final MatchTimer? _timer;
-  final List<IDomainEventListener> _listeners = [];
+  final SeededRandom _random;
+  final MoveCounter _moveCounter;
+  final IMatchTimer _timer;
+  final ICommandHistory _history;
   TState _state;
+  final List<IDomainEventListener> _listeners = [];
   IMatchState<TCell, TMove, TState> _matchState;
-  late final IStateTransition<TCell, TMove, TState> _transition =
-      _Transition<TCell, TMove, TState>(this);
   int _publishing = 0;
   (Object, StackTrace)? _failure;
 
-  /// The current state of the game, as a copy: changing it changes nothing.
-  TState get state => _state.clone();
-
-  /// The current phase of the match.
-  IMatchState<TCell, TMove, TState> get matchState => _matchState;
-
-  /// The undo and redo capability, or null when the game has no history.
-  IUndoable? get undoable => _history == null ? null : this;
-
-  /// Whether an undo would be accepted now; the current phase decides.
+  /// The live state of the game, for the match states and the commands.
   @override
-  bool get canUndo => _matchState.canUndo(_history);
+  TState get state => _state;
 
-  /// Whether a redo would be accepted now; the current phase decides.
   @override
-  bool get canRedo => _matchState.canRedo(_history);
+  TState copyState() => _state.clone();
 
-  /// Starts the match.
-  void start() => _request(() => _matchState.start(_transition, _timer));
-
-  /// Plays [move]; returns whether it was played.
-  bool play(TMove move) => _request(
-    () => _matchState.play(
-      _transition,
-      MoveCommand<TCell, TMove, TState>(
-        rules: _rules,
-        move: move,
-        readState: () => _state,
-        writeState: (state) => _state = state,
-      ),
-      _history,
-      _timer,
-    ),
-  );
-
-  /// Pauses the match.
-  void pause() => _request(() => _matchState.pause(_transition, _timer));
-
-  /// Resumes a paused match.
-  void resume() => _request(() => _matchState.resume(_transition, _timer));
-
-  /// Takes the last move back; returns whether anything was undone.
   @override
-  bool undo() =>
-      _request(() => _matchState.undo(_transition, _history, _timer));
+  MatchPhase get phase => _matchState.phase;
 
-  /// Plays the last taken-back move again; returns whether it was played.
+  /// The moves made so far, from the engine's move counter.
   @override
-  bool redo() =>
-      _request(() => _matchState.redo(_transition, _history, _timer));
+  int get moves => _moveCounter.moves;
 
-  void _changeState(
-    IMatchState<TCell, TMove, TState> next,
-    List<IDomainEvent> events,
-  ) {
-    if (identical(next, _matchState)) {
-      _deliver(events);
-      return;
+  /// The playing time so far, from the engine's timer.
+  @override
+  Duration get elapsed => _timer.elapsed;
+
+  @override
+  IGameRules<TCell, TMove, TState> get rules => _rules;
+
+  @override
+  ICommandHistory get history => _history;
+
+  /// Saves a clone of the game state and a copy of the generator.
+  @override
+  StateMemento<TState> capture() =>
+      StateMemento<TState>._(_state.clone(), _random.clone());
+
+  /// Puts back a clone of the saved state, so [memento] can be used again,
+  /// and moves the generator in place. The timer and the move counter are
+  /// never touched.
+  @override
+  void restore(StateMemento<TState> memento) {
+    _state = memento._state.clone();
+    _random.restoreFrom(memento._random);
+  }
+
+  @override
+  void commit(TurnResult<TState> result) {
+    _state = result.state;
+    _moveCounter.increment();
+  }
+
+  /// Whether the history has a move to take back.
+  @override
+  bool get canUndo => _history.canUndo;
+
+  /// Whether the history has a taken-back move to put back.
+  @override
+  bool get canRedo => _history.canRedo;
+
+  /// Hands [action] to the current state and gives back what it decided.
+  @override
+  ActionResult dispatch(IMatchAction<TMove> action) {
+    if (_publishing > 0) {
+      return const ActionResult.rejected('the match is announcing events');
     }
-    _matchState = next;
-    _deliver([MatchStateChanged(next.name), ...events]);
+    try {
+      final result = _matchState.handle(this, action);
+      _throwFailure();
+      return result;
+    } finally {
+      _failure = null;
+    }
   }
 
   @override
@@ -138,18 +173,28 @@ final class GameEngine<
     _listeners.remove(listener);
   }
 
-  bool _request(bool Function() request) {
-    if (_publishing > 0) return false;
-    try {
-      final done = request();
-      _throwFailure();
-      return done;
-    } finally {
-      _failure = null;
-    }
+  /// Resumes the clock if it runs in [next] and pauses it otherwise, makes
+  /// [next] the current state and announces it before [events].
+  @override
+  ActionResult transitionTo(
+    IMatchState<TCell, TMove, TState> next, {
+    List<IDomainEvent> events = const [],
+  }) {
+    next.clockRuns ? _timer.resume() : _timer.pause();
+    _matchState = next;
+    _notify([MatchStateChanged(next.phase), ...events]);
+    return const ActionResult.accepted();
   }
 
-  void _deliver(List<IDomainEvent> events) {
+  @override
+  ActionResult reject(String reason) {
+    _notify([MoveRejected(reason)]);
+    return ActionResult.rejected(reason);
+  }
+
+  /// Announces [events] in order to every listener, iterating over a copy
+  /// of the listener list so a listener may subscribe or unsubscribe.
+  void _notify(List<IDomainEvent> events) {
     _publishing++;
     try {
       for (final event in events) {
@@ -172,22 +217,4 @@ final class GameEngine<
     _failure = null;
     Error.throwWithStackTrace(failure.$1, failure.$2);
   }
-}
-
-/// The engine's private side that its match states talk through.
-final class _Transition<
-  TCell extends IClonable<TCell>,
-  TMove extends Object,
-  TState extends IGameState<TCell, TState>
->
-    implements IStateTransition<TCell, TMove, TState> {
-  _Transition(this._engine);
-
-  final GameEngine<TCell, TMove, TState> _engine;
-
-  @override
-  void changeState(
-    IMatchState<TCell, TMove, TState> next, [
-    List<IDomainEvent> events = const [],
-  ]) => _engine._changeState(next, events);
 }

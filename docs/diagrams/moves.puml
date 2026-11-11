@@ -1,0 +1,108 @@
+@startuml
+!include style.iuml
+title Moves: the actions, the move command and its history - updated 2026-11-10
+
+interface "IMatchAction<TMove>" as IMatchAction
+class StartMatch
+class PauseMatch
+class ResumeMatch
+class "PlayMove<TMove>" as PlayMove {
+  +move TMove
+}
+class UndoMove
+class RedoMove
+
+interface "ICommand<TResult>" as ICommand {
+  +execute() TResult
+  +undo() void
+  +redo() void
+}
+
+class "MoveCommand<TCell, TMove, TState>" as MoveCommand {
+  +MoveCommand(IMatchContext ctx, TMove move)
+  +execute() TurnResult<TState>
+  +undo() void
+  +redo() void
+}
+
+class "StateMemento<TState>" as StateMemento {
+  -state TState
+  -random SeededRandom
+}
+
+interface IUndoable {
+  +canUndo bool
+  +canRedo bool
+  +undo() bool
+  +redo() bool
+}
+
+interface ICommandHistory {
+  +record(ICommand<Object> command) void
+}
+
+class CommandHistory {
+  +CommandHistory({int? maxDepth})
+  +maxDepth int?
+}
+
+class NoHistory {
+  +record(ICommand<Object> command) void
+  +canUndo bool = false
+  +canRedo bool = false
+}
+
+interface "IMatchContext<TCell, TMove, TState>" as IMatchContext
+class "ResolvingState<TCell, TMove, TState>" as ResolvingState
+
+' The actions: one generic, five that carry no move.
+IMatchAction <|.. StartMatch : <Never>
+IMatchAction <|.. PauseMatch : <Never>
+IMatchAction <|.. ResumeMatch : <Never>
+IMatchAction <|.. PlayMove : <TMove>
+IMatchAction <|.. UndoMove : <Never>
+IMatchAction <|.. RedoMove : <Never>
+
+' A PlayMove's move becomes a MoveCommand in Resolving.
+ResolvingState ..> PlayMove : resolvePlay(move)
+ResolvingState ..> MoveCommand : creates, executes
+ResolvingState ..> ICommandHistory : record, undo, redo
+
+ICommand <|.. MoveCommand
+MoveCommand --> IMatchContext : ctx (receiver)
+MoveCommand *-- "0..2" StateMemento : before, after
+IMatchContext ..> StateMemento : capture, restore
+
+IUndoable <|-- ICommandHistory
+ICommandHistory <|.. CommandHistory
+ICommandHistory <|.. NoHistory
+CommandHistory o-- "0..*" ICommand : done, undone
+NoHistory ..> ICommand : keeps none
+
+note top of IMatchAction
+  State: the requests the context hands to its current state.
+  Open: a new action is a new class, and only the states that
+  accept it change. All seven types are in match_actions.dart.
+end note
+note right of MoveCommand
+  Command: the concrete command, shared by every variant;
+  the match context is its receiver.
+  Memento: a caretaker. execute captures before, runs
+  takeTurn, commits and captures after; undo restores
+  before, redo restores after: the rules never run again.
+end note
+note bottom of StateMemento
+  Memento: the memento. A clone of the state and a copy
+  of the generator; the engine is the originator.
+end note
+note bottom of CommandHistory
+  Command: the history of done commands; ResolvingState is the
+  invoker. Fit: CommandHistory() (unlimited).
+  Merge: CommandHistory(maxDepth: 1).
+  A new record clears redo; only accepted moves are recorded.
+end note
+note bottom of NoHistory
+  Null Object: answers what an empty history answers.
+  Records nothing. Lines uses it.
+end note
+@enduml

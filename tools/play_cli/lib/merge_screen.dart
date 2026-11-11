@@ -1,7 +1,12 @@
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/game_over_state.dart';
+// TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/victory_state.dart';
+import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
+import 'package:domain/engine/states/match_actions.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -10,6 +15,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'stopwatch_clock.dart';
 
 /// One key per direction, in the order of `HexCoord.directions`.
 const _keys = ['d', 'e', 'w', 'a', 'z', 'x'];
@@ -24,28 +30,37 @@ const _names = [
 
 /// Plays one Hexa Merge match: reads moves, calls the engine, draws.
 ///
-/// A victory ends the match. A game over lets the player undo the last move
-/// (the domain allows undoing out of a loss) or quit. [read] returns the next
-/// input line, or null when the input ended. Tests may pass a ready-built
-/// [engine] (not started); otherwise the match is assembled from
-/// [MergeFactory] with [seed].
+/// A victory or a game over ends the match: both are final (MRG-10). While
+/// it runs, "u" undoes the last slide. [read] returns the next
+/// input line, or null when the input ended. The screen builds the engine
+/// from [factory] (by default [MergeFactory]) with [seed]; tests pass a fake
+/// factory to script a known position.
 void playMerge(
   int seed,
   String? Function() read,
   StringSink out, {
-  GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>? engine,
+  IGameVariantFactory<MergeTile, SlideMove, Object, MergeState<MergeTile>>?
+  factory,
 }) {
-  const factory = MergeFactory();
-  engine ??= GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
-    factory.createRules(),
-    factory.createInitialState(seed),
-    initial: MenuState<MergeTile, SlideMove, MergeState<MergeTile>>(),
+  // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
+  factory ??= const MergeFactory();
+  final counter = MoveCounter();
+  final timer = MatchTimer(StopwatchClock());
+  final random = SeededRandom(seed);
+  final scoring = factory.createScoringPolicy(counter, timer);
+  final engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
+    factory.createRules(scoring, counter, timer, random),
+    factory.createInitialState(random),
+    random: random,
+    moveCounter: counter,
+    timer: timer,
     history: factory.createHistory(),
+    initial: const MenuState(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..start();
+    ..dispatch(const StartMatch());
   log.take();
   out
     ..writeln('\n== Hexa Merge ==')
@@ -54,7 +69,7 @@ void playMerge(
     ..writeln('   a    d     a = west         d = east')
     ..writeln('    z  x      z = south-west   x = south-east');
   while (true) {
-    final state = engine.state;
+    final state = engine.copyState();
     out
       ..writeln()
       ..writeln(
@@ -64,30 +79,40 @@ void playMerge(
           minLabelWidth: 4,
         ),
       )
-      ..writeln('Score: ${state.score}  Match: ${engine.matchState.name}');
-    final match = engine.matchState;
-    if (match is VictoryState<MergeTile, SlideMove, MergeState<MergeTile>>) {
+      ..writeln(
+        'Score: ${state.score}  Match: ${switch (engine.phase) {
+          MatchPhase.menu => 'menu',
+          MatchPhase.playing => 'playing',
+          MatchPhase.resolving => 'resolving',
+          MatchPhase.paused => 'paused',
+          MatchPhase.victory => 'victory',
+          MatchPhase.gameOver => 'game over',
+        }}',
+      );
+    if (engine.phase == MatchPhase.victory) {
       out.writeln('You won! Final score: ${state.score}');
       return;
     }
-    final over = match is GameOverState<MergeTile, SlideMove, MergeState<MergeTile>>;
-    if (over) {
+    if (engine.phase == MatchPhase.gameOver) {
       out.writeln(
-        'Game over: no slide changes the board. "u" undoes, "q" quits.',
+        'Game over: no slide changes the board. Final score: ${state.score}',
       );
+      return;
     }
     out.write('merge> ');
     final input = read()?.trim().toLowerCase();
     if (input == null || input == 'q') return;
     final key = _keys.indexOf(input);
     if (input == 'u') {
-      engine.undo();
-    } else if (key >= 0 && !over) {
-      if (engine.play(SlideMove(HexCoord.directions[key]))) {
+      engine.dispatch(const UndoMove());
+    } else if (key >= 0) {
+      if (engine
+          .dispatch(PlayMove(SlideMove(HexCoord.directions[key])))
+          .accepted) {
         out.writeln('Slid ${_names[key]}.');
       }
     } else {
-      out.writeln(over ? 'Use u or q.' : 'Use ${_keys.join(', ')}, u or q.');
+      out.writeln('Use ${_keys.join(', ')}, u or q.');
       continue;
     }
     for (final line in log.take()) {

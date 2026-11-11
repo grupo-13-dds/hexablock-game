@@ -1,5 +1,4 @@
-import 'package:domain/capabilities/i_move_counted.dart';
-import 'package:domain/engine/match_timer.dart';
+import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';
@@ -9,32 +8,27 @@ import 'package:test/test.dart';
 import '../../engine/fake_game.dart';
 import 'fit_test_support.dart';
 
-/// Stub of the move count, set by each test.
-final class _FakeMoveCount implements IMoveCounted {
-  _FakeMoveCount(this.moves);
-
-  @override
-  int moves;
-}
-
 /// The states before and after the winning placement of [smallLevel].
 (FitState, FitState) _winningTurn() {
-  final rules = FitRules(FitScoring(smallLevel(), _FakeMoveCount(0)));
-  var state = FitFactory(
-    smallLevel(),
-    MatchTimer(FakeClock()),
-  ).createInitialState(1);
+  final rules = FitRules(
+    FitScoring(smallLevel(), FakeMoveCounter()),
+    SeededRandom(1),
+  );
+  var state = FitFactory(smallLevel()).createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
   return (state, rules.takeTurn(state, solution.last).state);
 }
 
+/// The stars for a level won in [moves] moves, the winning one included.
+/// The counter holds only the moves committed before it: scoring runs before
+/// the engine commits the winning move.
 int _starsFor(int moves) {
   final (before, after) = _winningTurn();
   return FitScoring(
     smallLevel(),
-    _FakeMoveCount(moves),
+    FakeMoveCounter(moves - 1),
   ).pointsFor(before, after, const []);
 }
 
@@ -44,7 +38,7 @@ void main() {
       // Rule: FIT-14.
       // Arrange
       final (before, _) = _winningTurn();
-      final scoring = FitScoring(smallLevel(), _FakeMoveCount(3));
+      final scoring = FitScoring(smallLevel(), FakeMoveCounter(3));
 
       // Act
       final points = scoring.pointsFor(before, before, const []);

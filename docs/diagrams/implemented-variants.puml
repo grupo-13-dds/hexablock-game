@@ -1,0 +1,125 @@
+@startuml
+!include style.iuml
+title Implemented variants: Lines, Merge and Fit side by side - updated 2026-11-10
+
+interface "IGameVariantFactory<TCell, TMove, TPiece, TState>" as IGameVariantFactory
+abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate
+interface "IGameState<TCell, TState>" as IGameState
+
+package "Hexa Lines (variants/lines)" as LinesPkg {
+  class LinesFactory {
+    +createScoringPolicy(moves, time) IScoringPolicy<LinesState>
+    +createHistory() ICommandHistory
+  }
+  class LinesRules
+  class LinesState {
+    +tray List<Piece<Color>?>
+    +streak int
+  }
+  class LinesScoring
+  class LinesPieceSource
+  class PlacePiece {
+    +slot int
+    +anchor HexCoord
+  }
+  enum Color
+}
+
+package "Hexa Merge (variants/merge)" as MergePkg {
+  class MergeFactory {
+    +createScoringPolicy(moves, time) IScoringPolicy<MergeState<MergeTile>>
+    +createHistory() ICommandHistory
+  }
+  class "MergeRules<TTile>" as MergeRules
+  class "MergeState<TTile>" as MergeState
+  class "MergeScoring<TTile>" as MergeScoring
+  class MergeTileSource
+  class SlideMove {
+    +direction HexCoord
+  }
+  class MergeTile {
+    +value int
+  }
+}
+
+package "Hexa Fit (variants/fit)" as FitPkg {
+  class FitFactory {
+    +level FitLevel
+    +createScoringPolicy(moves, time) IScoringPolicy<FitState>
+    +createHistory() ICommandHistory
+  }
+  class FitRules
+  class FitState {
+    +tray List<Piece<PieceId>?>
+    +pieces FixedPieceSource<Piece<PieceId>>
+    +isComplete bool
+  }
+  class FitScoring
+  class FitLevel
+  class FitPlacement {
+    +slot int
+    +anchor HexCoord
+    +rotation int
+  }
+  class PieceId {
+    +value int
+  }
+}
+
+' The factory bindings: how each variant instantiates the engine.
+IGameVariantFactory <|.. LinesFactory : <Color, PlacePiece, Piece<Color>, LinesState>
+IGameVariantFactory <|.. MergeFactory : <MergeTile, SlideMove, MergeTile, MergeState<MergeTile>>
+IGameVariantFactory <|.. FitFactory : <PieceId, FitPlacement, Piece<PieceId>, FitState>
+
+TurnTemplate <|-- LinesRules : <Color, PlacePiece, LinesState>
+TurnTemplate <|-- MergeRules : <TTile, SlideMove, MergeState<TTile>>
+TurnTemplate <|-- FitRules : <PieceId, FitPlacement, FitState>
+
+IGameState <|.. LinesState : <Color, LinesState>
+IGameState <|.. MergeState : <TTile, MergeState<TTile>>
+IGameState <|.. FitState : <PieceId, FitState>
+
+' Lines
+LinesFactory ..> LinesRules : creates
+LinesFactory ..> LinesState : creates
+LinesFactory ..> LinesScoring : creates
+LinesFactory ..> LinesPieceSource : creates
+LinesRules ..> PlacePiece : plays
+LinesState *-- "0..*" Color : board cells
+
+' Merge
+MergeFactory ..> MergeRules : creates <MergeTile>
+MergeFactory ..> MergeState : creates <MergeTile>
+MergeFactory ..> MergeScoring : creates <MergeTile>
+MergeFactory ..> MergeTileSource : creates
+MergeRules ..> SlideMove : plays
+MergeState *-- "0..*" MergeTile : board cells
+
+' Fit
+FitFactory o-- FitLevel : level
+FitFactory ..> FitRules : creates
+FitFactory ..> FitState : creates
+FitFactory ..> FitScoring : creates
+FitScoring --> FitLevel : level
+FitRules ..> FitPlacement : plays
+FitState *-- "0..*" PieceId : board cells
+
+note bottom of LinesFactory
+  Scoring: BonusMultiplierScoring(LinesScoring)
+  doubles the points while the streak is 2 or more.
+  History: NoHistory (the Null Object, no undo).
+  Board: StandardBoardBuilder(radius: 4).
+end note
+note bottom of MergeFactory
+  Scoring: MergeScoring, no decorator.
+  Rules: MergeRules.standard(target 2048).
+  History: CommandHistory(maxDepth: 1).
+  Board: StandardBoardBuilder(radius: 2).
+end note
+note bottom of FitFactory
+  Scoring: TimedScoring(FitScoring), stars from
+  moves and time. History: CommandHistory()
+  (unlimited). Board: FixedBoardBuilder from the
+  level's layout; pieces: FixedPieceSource.
+end note
+@enduml

@@ -113,5 +113,51 @@ void main() {
       // Act / Assert
       expect(() => random.nextInt(0), throwsArgumentError);
     });
+
+    test('should_repeat_the_next_draws_when_restored_from_a_saved_copy', () {
+      // Rule: MRG-10.
+      // Arrange
+      final random = SeededRandom(7);
+      random.nextInt(100);
+      final saved = random.clone();
+      final drawn = [random.nextInt(100), random.nextInt(100)];
+
+      // Act
+      random.restoreFrom(saved);
+
+      // Assert
+      expect([random.nextInt(100), random.nextInt(100)], drawn);
+    });
+
+    test(
+      'should_keep_the_saved_copy_unchanged_when_the_restored_one_draws',
+      () {
+        // Rule: MRG-10.
+        // Arrange
+        final random = SeededRandom(7);
+        final saved = random.clone();
+        final expected = saved.clone().nextInt(100);
+        random.restoreFrom(saved);
+
+        // Act
+        random.nextInt(100);
+
+        // Assert
+        expect(saved.nextInt(100), expected);
+      },
+    );
+
+    test('should_reject_a_copy_of_another_seed_when_restoring', () {
+      // Rule: MRG-11.
+      // Arrange
+      final random = SeededRandom(7);
+      final other = SeededRandom(8);
+
+      // Act
+      void restore() => random.restoreFrom(other);
+
+      // Assert
+      expect(restore, throwsArgumentError);
+    });
   });
 }

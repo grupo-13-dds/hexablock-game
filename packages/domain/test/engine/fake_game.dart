@@ -1,5 +1,8 @@
 import 'package:domain/board/hex_board.dart';
+import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -8,6 +11,7 @@ import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/shared/i_scoring_policy.dart';
 import '../support/test_shapes.dart';
 
 /// A neutral fake game for engine tests: a counter that wins at 10 and loses
@@ -45,11 +49,23 @@ final class FakeEvent implements IDomainEvent {
   String get name => 'FakeEvent';
 }
 
-/// Records the order of the template steps through the shared [log].
+/// Records the order of the template steps through the shared [log]. It
+/// scores with `scoring` when one is given, and otherwise with a policy that
+/// logs `score` and earns the distance the counter moved. Given a [random],
+/// apply draws one number from it, so a test can see whether a turn's draws
+/// are rewound or kept; validate never draws (it has no side effects).
 final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
-  FakeRules([List<String>? log]) : log = log ?? [];
+  FakeRules([
+    List<String>? log,
+    IScoringPolicy<FakeState>? scoring,
+    IRandomSource? random,
+  ]) : this._(log ?? [], scoring, random);
+
+  FakeRules._(this.log, IScoringPolicy<FakeState>? scoring, this.random)
+    : super(scoring ?? _FakeDistanceScoring(log));
 
   final List<String> log;
+  final IRandomSource? random;
 
   @override
   Validation validate(FakeState state, int move) {
@@ -62,6 +78,7 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   void apply(FakeState state, int move, List<IDomainEvent> events) {
     log.add('apply');
+    random?.nextInt(1000);
     state.counter += move;
     state.board.place(HexCoord.origin, const FakeCell());
     events.add(FakeEvent(move));
@@ -73,18 +90,41 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   }
 
   @override
-  int score(FakeState before, FakeState after, List<IDomainEvent> events) {
-    log.add('score');
-    return (after.counter - before.counter).abs();
-  }
-
-  @override
   Outcome evaluate(FakeState state) {
     log.add('evaluate');
     if (state.counter >= 10) return Outcome.won;
     if (state.counter <= -5) return Outcome.lost;
     return Outcome.playing;
   }
+}
+
+/// The default scoring of [FakeRules]: the distance the counter moved.
+final class _FakeDistanceScoring implements IScoringPolicy<FakeState> {
+  _FakeDistanceScoring(this._log);
+
+  final List<String> _log;
+
+  @override
+  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) {
+    _log.add('score');
+    return (after.counter - before.counter).abs();
+  }
+}
+
+/// A move count a test sets by hand.
+final class FakeMoveCounter implements IMoveCounted {
+  FakeMoveCounter([this.moves = 0]);
+
+  @override
+  int moves;
+}
+
+/// A playing time a test sets by hand.
+final class FakeTimed implements ITimed {
+  FakeTimed([this.elapsed = Duration.zero]);
+
+  @override
+  Duration elapsed;
 }
 
 final class FakeClock implements IClock {
