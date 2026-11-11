@@ -5,13 +5,30 @@
 
 TODO: one badge per kind of test (unit, integration, widget), once each exists.
 
+## Contents
+
+- [Description](#description)
+- [Demo / Screenshots](#demo--screenshots)
+- [Architecture](#architecture)
+- [Generic Engine](#generic-engine)
+- [Design Patterns](#design-patterns)
+- [SOLID Principles](#solid-principles)
+- [AOP](#aop)
+- [Getting Started](#getting-started)
+- [Running Tests](#running-tests)
+- [Documentation](#documentation)
+- [AI Usage Documentation](#ai-usage-documentation)
+- [Contributing](#contributing)
+- [Team](#team)
+- [License](#license)
+
 ## Description
 
 HexaBlock Suite is one mobile app holding four hexagonal puzzle games: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
 
 Status: Hexa Lines, Hexa Merge and Hexa Fit are complete in the domain layer, with tests; Fit's 15 levels are still to be designed. Hexa Sort, the outer layers and the app are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
-TODO: link to the backend repository.
+The backend lives in its own repository: [grupo-13-dds/hexablock-backend](https://github.com/grupo-13-dds/hexablock-backend).
 
 ### Scoring and rules
 
@@ -503,9 +520,20 @@ The [CI workflow](.github/workflows/ci.yml) runs `dart format --output=none --se
 
 TODO: the Flutter app's tests (`flutter test`), and a single command for the whole repository if the team adds one.
 
+## Documentation
+
+| Document | What it holds |
+|---|---|
+| [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant or change a rule without touching the engine |
+| [docs/requirements.md](docs/requirements.md) | Every requirement of the assignment and its status |
+| [docs/specs/](docs/specs/) | One rule spec per game (`lines.md`, `merge.md`, `fit.md`), with the rule IDs the tests cite |
+| [docs/class-diagram.mmd](docs/class-diagram.mmd), [docs/layers-diagram.mmd](docs/layers-diagram.mmd), [docs/extensibility-diagram.mmd](docs/extensibility-diagram.mmd) | Editable sources of the three diagrams, exported as `.svg` next to them |
+| [AGENTS.md](AGENTS.md) | The rules every coding agent follows in this repository |
+| [AI_USAGE.md](AI_USAGE.md) | How the team used AI tools, entry by entry, and the critical evaluation |
+
 ## AI Usage Documentation
 
-The team uses Claude Code (model `claude-opus-5-5`) for design consultation and for writing code, tests and documentation, with Engram for memory between sessions and gentle-ai to configure that workflow. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
+The team uses Claude Code (model `claude-opus-5-5`) and Claude projects on claude.ai for design consultation and for writing code, tests and documentation. César Sánchez also uses Engram for memory between sessions and gentle-ai to configure that workflow; the other members work without them. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
 
 ## Contributing
 
@@ -521,7 +549,17 @@ On every pull request, CI checks each commit message with [commitlint](https://c
 echo "feat(engine): add generic HexBoard" | npx commitlint
 ```
 
-TODO: the list of allowed scopes, the branch workflow (protected `main`, branch naming), the pull-request process (reviewers, required checks), and whether to add a local commit-msg hook.
+Every change reaches `main` through a pull request; nobody pushes to `main` directly. Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`, `ci/…`.
+
+TODO: the list of allowed scopes, who reviews pull requests, which CI checks must pass before merging, and whether to add a local commit-msg hook.
+
+## Team
+
+UCAB · Desarrollo de Software · NRC 15671 · 2026
+
+- César Reyes — [@cereandel](https://github.com/cereandel)
+- César Sánchez — [@aerolinko](https://github.com/aerolinko)
+- [@g-mendez](https://github.com/g-mendez)
 
 ## License
 
