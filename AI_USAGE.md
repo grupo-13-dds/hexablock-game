@@ -1107,6 +1107,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) The suggestions were not blocking, so they waited two commits; the member had to ask what they were before approving them.
 
+### 83. Docs and diagrams for the grid abstraction and the cleanup (2026-11-11, César Sánchez)
+
+- **Task:** Bring the README, `docs/EXTENSIBILITY.md`, `docs/requirements.md` and the diagrams in line with entries 74 to 82.
+- **Tool:** Claude Code, `claude-fable-5-2`; PlantUML 1.2024.7 through `tools/render-diagrams`.
+- **Prompt:** "grid abstraction if it does not properly fit bridge".
+- **Result:**
+  - README: a new "The grid abstraction" part in the Generic Engine section (the four interfaces, their hexagonal implementations, what a square grid would add, and the run-time check it costs), a "Grid" row in the variants table, and updates to the Builder, Value Object, SRP, OCP and DIP texts and the DIP snippet.
+  - `docs/EXTENSIBILITY.md`: the geometry in the "choose the board" step, a "another grid shape" row, `IGridGeometry` as an extension point, the listener error sink in the match assembly, and the refreshed evidence paragraph (21 variant files changed since `700d1ae`).
+  - `docs/requirements.md`: the current class names in GEN-01, PAT-02 and PAT-14, and Q-7 marked as decided.
+  - Seven diagram sources updated and all nine images rendered again; the extensibility diagram shows the grid as an extension point.
+- **Team changes:** The member decided the section's name: a grid abstraction, not Bridge, unless it properly fit the pattern. Claude Code judged that it does not and wrote why in the section.
+- **Lessons or limitations:** (draft) The diagrams were left stale through entries 74 to 82 and fixed here in one pass, against the rule that a diagram changes in the same commit as the code. The square-grid path is described but not tested, and the README says so.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

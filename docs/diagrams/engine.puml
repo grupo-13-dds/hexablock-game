@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Engine: GameEngine and the parts it runs a match with - updated 2026-11-10
+title Engine: GameEngine and the parts it runs a match with - updated 2026-11-11
 
 interface "IGameEngine<TCell, TMove, TState>" as IGameEngine {
   +dispatch(IMatchAction<TMove> action) ActionResult
@@ -22,7 +22,7 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
 }
 
 class "GameEngine<TCell, TMove, TState>" as GameEngine {
-  +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState initial})
+  +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IListenerErrorSink listenerErrors, IMatchState initial})
   +dispatch(IMatchAction<TMove> action) ActionResult
   +subscribe(IDomainEventListener listener) void
   +unsubscribe(IDomainEventListener listener) void
@@ -33,6 +33,9 @@ interface IDomainEventPublisher {
   +unsubscribe(IDomainEventListener listener) void
 }
 interface IDomainEventListener
+interface IListenerErrorSink {
+  +report(Object error, StackTrace trace, IDomainEvent event) void
+}
 interface IMoveCounted {
   +moves int
 }
@@ -80,6 +83,7 @@ GameEngine o-- IMatchTimer : timer
 GameEngine o-- ICommandHistory : history
 GameEngine --> "1" IMatchState : current state
 GameEngine o-- "0..*" IDomainEventListener : listeners
+GameEngine o-- IListenerErrorSink : listenerErrors
 GameEngine ..> MatchPhase : reports
 
 ' The parts.

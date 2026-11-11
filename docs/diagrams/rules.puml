@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Rules: TurnTemplate and how each variant binds it - updated 2026-11-10
+title Rules: TurnTemplate and how each variant binds it - updated 2026-11-11
 
 interface "IGameRules<TCell, TMove, TState>" as IGameRules {
   +validate(TState state, TMove move) Validation
@@ -41,7 +41,7 @@ class LinesRules {
   {static} +traySize int
   {static} +streakFactor int
   {static} +streakThreshold int
-  +LinesRules(IPieceSource<Piece<Color>> pieces, IScoringPolicy<LinesState> scoring, IRandomSource random)
+  +LinesRules(IPieceSource<Piece<Color>> pieces, IScoringPolicy<LinesState> scoring, IRandomSource random, List<IAxis> axes)
   +validate(LinesState state, PlacePiece move) Validation
   +apply(LinesState state, PlacePiece move, List<IDomainEvent> events) void
   +resolve(LinesState state, List<IDomainEvent> events) void
@@ -50,8 +50,8 @@ class LinesRules {
 
 class "MergeRules<TTile>" as MergeRules {
   {static} +startingTiles int
-  +MergeRules(IPieceSource<TTile> pieces, IScoringPolicy<MergeState<TTile>> scoring, IRandomSource random, {TilePredicate<TTile> isTarget})
-  {static} +standard(IPieceSource<MergeTile> pieces, IScoringPolicy<MergeState<MergeTile>> scoring, IRandomSource random, {int target = 2048}) MergeRules<MergeTile>
+  +MergeRules(IPieceSource<TTile> pieces, IScoringPolicy<MergeState<TTile>> scoring, IRandomSource random, List<IDirection> directions, {TilePredicate<TTile> isTarget})
+  {static} +standard(IPieceSource<MergeTile> pieces, IScoringPolicy<MergeState<MergeTile>> scoring, IRandomSource random, List<IDirection> directions, {int target = 2048}) MergeRules<MergeTile>
   +validate(MergeState<TTile> state, SlideMove move) Validation
   +apply(MergeState<TTile> state, SlideMove move, List<IDomainEvent> events) void
   +resolve(MergeState<TTile> state, List<IDomainEvent> events) void

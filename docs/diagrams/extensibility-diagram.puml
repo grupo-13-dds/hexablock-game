@@ -1,12 +1,12 @@
 @startuml
 !include style.iuml
-title HexaBlock Suite - the generic engine and its variants (dashed = planned, not built yet) - updated 2026-11-10
+title HexaBlock Suite - the generic engine and its variants (dashed = planned, not built yet) - updated 2026-11-11
 left to right direction
 
 package "Generic engine (packages/domain, never edited to add a variant)" as Core #FFFBEA;line:7A6A00 {
   rectangle "GameEngine<TCell, TMove, TState>\nruns a match; never sees the factory" as GameEngine $DOMAIN
   rectangle "Match states, MoveCommand,\nCommandHistory, NoHistory" as Machinery $DOMAIN
-  rectangle "Board<TCell>, IShape,\nIBoardIterator" as Board $DOMAIN
+  rectangle "Board<TCell>, IShape,\nIBoardIterator, ICoord" as Board $DOMAIN
   rectangle "TurnTemplate<TCell, TMove, TState>\n(fixed order of a turn)" as Template $DOMAIN
   rectangle "ScoringPolicyDecorator\nBonusMultiplierScoring\nTimedScoring" as Decorators $DOMAIN
 
@@ -21,6 +21,7 @@ package "Generic engine (packages/domain, never edited to add a variant)" as Cor
     rectangle "ICommandHistory\n(CommandHistory or NoHistory)" as History $EXTENSION;line:C25A00;line.bold
     rectangle "TCell bound: IClonable<TCell>\n(IMergeable<T> to merge)" as Cell $EXTENSION;line:C25A00;line.bold
     rectangle "IDomainEvent (optional)" as Events $EXTENSION;line:C25A00;line.bold
+    rectangle "IGridGeometry, ICoord, IAxis, IDirection\n(HexGeometry today; another grid shape)" as Geometry $EXTENSION;line:C25A00;line.bold
   }
 
   GameEngine --> Rules
@@ -38,6 +39,8 @@ package "Generic engine (packages/domain, never edited to add a variant)" as Cor
   Factory --> Builder : creates
   Factory --> History : creates
   Builder --> Board : builds
+  Factory --> Geometry : chooses
+  Board --> Geometry : walks rings with
 }
 
 rectangle "Composition root: the CLI screens today,\nStartGameUseCase (planned) later.\nAsks the factory for the parts, then builds GameEngine" as Root #FFFFFF;line:7A6A00;line.dashed

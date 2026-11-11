@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Implemented variants: Lines, Merge and Fit side by side - updated 2026-11-10
+title Implemented variants: Lines, Merge and Fit side by side - updated 2026-11-11
 
 interface "IGameVariantFactory<TCell, TMove, TPiece, TState>" as IGameVariantFactory
 abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate
@@ -13,14 +13,15 @@ package "Hexa Lines (variants/lines)" as LinesPkg {
   }
   class LinesRules
   class LinesState {
-    +tray List<Piece<Color>?>
+    +tray List<Piece<Color>>
+    +usedSlots Set<int>
     +streak int
   }
   class LinesScoring
   class LinesPieceSource
   class PlacePiece {
     +slot int
-    +anchor HexCoord
+    +anchor ICoord
   }
   enum Color
 }
@@ -35,7 +36,7 @@ package "Hexa Merge (variants/merge)" as MergePkg {
   class "MergeScoring<TTile>" as MergeScoring
   class MergeTileSource
   class SlideMove {
-    +direction HexCoord
+    +direction IDirection
   }
   class MergeTile {
     +value int
@@ -50,7 +51,8 @@ package "Hexa Fit (variants/fit)" as FitPkg {
   }
   class FitRules
   class FitState {
-    +tray List<Piece<PieceId>?>
+    +tray List<Piece<PieceId>>
+    +usedSlots Set<int>
     +pieces FixedPieceSource<Piece<PieceId>>
     +isComplete bool
   }
@@ -58,7 +60,7 @@ package "Hexa Fit (variants/fit)" as FitPkg {
   class FitLevel
   class FitPlacement {
     +slot int
-    +anchor HexCoord
+    +anchor ICoord
     +rotation int
   }
   class PieceId {
@@ -108,13 +110,13 @@ note bottom of LinesFactory
   Scoring: BonusMultiplierScoring(LinesScoring)
   doubles the points while the streak is 2 or more.
   History: NoHistory (the Null Object, no undo).
-  Board: HexagonBoardBuilder(radius: 4).
+  Board: HexagonBoardBuilder(HexGeometry, radius: 4).
 end note
 note bottom of MergeFactory
   Scoring: MergeScoring, no decorator.
   Rules: MergeRules.standard(target 2048).
-  History: CommandHistory(maxDepth: 1).
-  Board: HexagonBoardBuilder(radius: 2).
+  History: CommandHistory.limited(1).
+  Board: HexagonBoardBuilder(HexGeometry, radius: 2).
 end note
 note bottom of FitFactory
   Scoring: TimedScoring(FitScoring), stars from

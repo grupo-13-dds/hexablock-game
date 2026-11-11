@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 !pragma layout elk
-title HexaBlock Suite - domain layer class diagram (packages/domain, drawn from the code) - updated 2026-11-10
+title HexaBlock Suite - domain layer class diagram (packages/domain, drawn from the code) - updated 2026-11-11
 
 package contracts {
   interface "IClonable<T>" as IClonable {
@@ -41,10 +41,31 @@ package capabilities {
 }
 
 package geometry {
+  interface ICoord {
+    +components List<int>
+    +operator +(ICoord other) ICoord
+    +operator -(ICoord other) ICoord
+    +compareTo(ICoord other) int
+  }
+  interface IAxis {
+    +step ICoord
+  }
+  interface IDirection {
+    +step ICoord
+    +axis IAxis
+    +alongStep bool
+  }
+  interface IGridGeometry {
+    +directions List<IDirection>
+    +axes List<IAxis>
+    +cellAt(int column, int row) ICoord
+    +ring(ICoord center, int distance) List<ICoord>
+  }
   class HexCoord {
     +q int
     +r int
     +s int
+    {static} +from(ICoord other) HexCoord
     +neighbors List<HexCoord>
     +distanceTo(HexCoord other) int
     +rotated(int steps) HexCoord
@@ -56,14 +77,25 @@ package geometry {
     s
     +step HexCoord
   }
+  enum HexDirection {
+    east
+    northEast
+    northWest
+    west
+    southWest
+    southEast
+    +step HexCoord
+    +axis HexAxis
+  }
+  class HexGeometry
   interface IShape {
-    +cells Set<HexCoord>
+    +cells Set<ICoord>
     +size int
-    +contains(HexCoord coord) bool
-    +translated(HexCoord offset) IShape
+    +contains(ICoord coord) bool
+    +translated(ICoord offset) IShape
   }
   class ShapeCell {
-    +at HexCoord
+    +at ICoord
   }
   class ShapeComposite {
     +children List<IShape>
@@ -72,31 +104,34 @@ package geometry {
 
 package board {
   class "Board<TCell>" as Board {
+    +Board(IShape outline, IGridGeometry geometry)
     +outline IShape
-    +place(HexCoord coord, TCell cell) void
-    +remove(HexCoord coord) TCell?
-    +isEmpty(HexCoord coord) bool
-    +emptyCoords List<HexCoord>
-    +axisLines(List<HexAxis> axes) IBoardIterator<List<(HexCoord, TCell?)>>
-    +ring(HexCoord center, int distance) IBoardIterator<(HexCoord, TCell?)>
+    +at(ICoord coord) TCell
+    +place(ICoord coord, TCell cell) void
+    +remove(ICoord coord) void
+    +isEmpty(ICoord coord) bool
+    +contains(ICoord coord) bool
+    +emptyCoords List<ICoord>
+    +axisLines(List<IAxis> axes) IBoardIterator<List<ICoord>>
+    +ring(ICoord center, int distance) IBoardIterator<ICoord>
     +clone() Board<TCell>
   }
   interface "IBoardIterator<T>" as IBoardIterator {
     +hasNext() bool
     +next() T
   }
-  class "AxisLineIterator<TCell>" as AxisLineIterator
-  class "RingIterator<TCell>" as RingIterator
+  class AxisLineIterator
+  class RingIterator
   interface "IBoardBuilder<TCell>" as IBoardBuilder {
-    +place(HexCoord coord, TCell cell) IBoardBuilder<TCell>
+    +place(ICoord coord, TCell cell) IBoardBuilder<TCell>
     +build() Board<TCell>
   }
   class "HexagonBoardBuilder<TCell>" as HexagonBoardBuilder {
-    +HexagonBoardBuilder({int radius})
+    +HexagonBoardBuilder(IGridGeometry geometry, {int radius})
     +scatter(int count, TCell Function() nextCell, IRandomSource random) HexagonBoardBuilder<TCell>
   }
   class "FixedBoardBuilder<TCell>" as FixedBoardBuilder {
-    +fromLayout(String layout) FixedBoardBuilder<TCell>
+    +FixedBoardBuilder(IGridGeometry geometry, TCell Function(String) parseCell, String layout)
   }
 }
 
@@ -218,13 +253,16 @@ package engine.commands {
     +record(ICommand<Object> command) void
   }
   class CommandHistory {
-    +CommandHistory({int? maxDepth})
-    +maxDepth int?
+    +CommandHistory()
+    +CommandHistory.limited(int depth)
   }
   class NoHistory
 }
 
 package engine.events {
+  interface IListenerErrorSink {
+    +report(Object error, StackTrace trace, IDomainEvent event) void
+  }
   interface IDomainEvent {
     +name String
   }
@@ -299,13 +337,17 @@ package shared {
   class LevelStarsProgress
   class Progress {
     +highScore int
-    +starsByLevel Map<String, int>
+    +starsByLevel Map<LevelId, int>
+  }
+  class LevelId {
+    +value String
+    {static} +none LevelId
   }
   class GameResult {
     +score int
     +won bool
     +elapsed Duration
-    +levelId String?
+    +levelId LevelId
     +stars int
   }
   class GameId {
@@ -327,12 +369,13 @@ package variants.lines {
   enum Color
   class LinesPieceSource
   class LinesState {
-    +tray List<Piece<Color>?>
+    +tray List<Piece<Color>>
+    +usedSlots Set<int>
     +streak int
   }
   class PlacePiece {
     +slot int
-    +anchor HexCoord
+    +anchor ICoord
   }
   class LinesRules
   class LinesScoring {
@@ -342,11 +385,11 @@ package variants.lines {
   class LinesFactory
   class PiecePlaced {
     +slot int
-    +cells List<HexCoord>
+    +cells List<ICoord>
   }
   class LinesCleared {
     +lineCount int
-    +cells List<HexCoord>
+    +cells List<ICoord>
   }
   class TrayRefilled
 }
@@ -358,10 +401,10 @@ package variants.merge {
   class MergeTileSource
   class "MergeState<TTile>" as MergeState
   class SlideMove {
-    +direction HexCoord
+    +direction IDirection
   }
   class "MergeRules<TTile>" as MergeRules {
-    {static} +standard(pieces, scoring, random, {int target = 2048}) MergeRules<MergeTile>
+    {static} +standard(pieces, scoring, random, directions, {int target = 2048}) MergeRules<MergeTile>
   }
   class "TilePredicate<T>" as TilePredicate {
     bool Function(T tile)
@@ -370,11 +413,11 @@ package variants.merge {
     +valueOf int Function(TTile tile)
   }
   class MergeFactory
-  class "TilesMerged<TTile>" as TilesMerged {
-    +produced List<(HexCoord, TTile)>
+  class TilesMerged {
+    +cells List<ICoord>
   }
   class "TileSpawned<TTile>" as TileSpawned {
-    +at HexCoord
+    +at ICoord
     +tile TTile
   }
 }
@@ -393,11 +436,12 @@ package variants.fit {
   }
   class FitPlacement {
     +slot int
-    +anchor HexCoord
+    +anchor ICoord
     +rotation int
   }
   class FitState {
-    +tray List<Piece<PieceId>?>
+    +tray List<Piece<PieceId>>
+    +usedSlots Set<int>
     +pieces FixedPieceSource<Piece<PieceId>>
     +isComplete bool
   }
@@ -410,7 +454,7 @@ package variants.fit {
   }
   class FitPiecePlaced {
     +slot int
-    +cells List<HexCoord>
+    +cells List<ICoord>
   }
 }
 
@@ -419,23 +463,43 @@ IClonable <|-- IMergeable
 IRotatable <|-- IShape
 IClonable <|-- IShape
 
+' geometry: the grid abstraction and its hexagonal implementation
+IRotatable <|-- ICoord
+ICoord <|.. HexCoord
+IAxis <|.. HexAxis
+IDirection <|.. HexDirection
+IGridGeometry <|.. HexGeometry
+IAxis --> ICoord : step
+IDirection --> ICoord : step
+IDirection --> IAxis : axis
+IGridGeometry ..> IDirection : directions
+IGridGeometry ..> IAxis : axes
+IGridGeometry ..> ICoord : cellAt, ring
+HexAxis *-- HexCoord : step
+HexDirection *-- HexCoord : step
+HexDirection --> HexAxis : axis
+HexGeometry ..> HexDirection : directions
+HexGeometry ..> HexAxis : axes
+
 ' geometry: Composite
 IShape <|.. ShapeCell
 IShape <|.. ShapeComposite
 ShapeComposite o-- "1..*" IShape : children
-ShapeCell *-- HexCoord : at
-HexAxis *-- HexCoord : step
+ShapeCell *-- ICoord : at
 
 ' board: Iterator and Builder
 IClonable <|.. Board
 Board *-- IShape : outline
+Board o-- IGridGeometry : geometry
 Board ..> AxisLineIterator : creates
 Board ..> RingIterator : creates
-IBoardIterator <|.. AxisLineIterator : <List<(HexCoord, TCell?)>>
-IBoardIterator <|.. RingIterator : <(HexCoord, TCell?)>
-AxisLineIterator ..> HexAxis : axes
+IBoardIterator <|.. AxisLineIterator : <List<ICoord>>
+IBoardIterator <|.. RingIterator : <ICoord>
+AxisLineIterator ..> IAxis : axes
 IBoardBuilder <|.. HexagonBoardBuilder
 IBoardBuilder <|.. FixedBoardBuilder
+HexagonBoardBuilder o-- IGridGeometry : geometry
+FixedBoardBuilder o-- IGridGeometry : geometry
 HexagonBoardBuilder ..> IRandomSource : scatter
 IBoardBuilder ..> Board : builds
 
@@ -460,6 +524,8 @@ GameEngine o-- IMatchTimer : timer
 GameEngine o-- MoveCounter : moveCounter
 GameEngine o-- SeededRandom : random
 GameEngine o-- "0..*" IDomainEventListener : listeners
+GameEngine o-- IListenerErrorSink : listenerErrors
+IListenerErrorSink ..> IDomainEvent : report
 ITimed <|-- IMatchTimer
 IMatchTimer <|.. MatchTimer
 MatchTimer --> IClock : clock
@@ -528,6 +594,8 @@ IProgressModel <|.. HighScoreProgress
 IProgressModel <|.. LevelStarsProgress
 IProgressModel ..> Progress : records
 IProgressModel ..> GameResult : reads
+GameResult --> LevelId : levelId
+Progress o-- "0..*" LevelId : starsByLevel
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IBoardBuilder : creates
 IGameVariantFactory ..> IPieceSource : creates
@@ -543,6 +611,7 @@ LinesState *-- "0..*" Piece : tray
 TurnTemplate <|-- LinesRules : <Color, PlacePiece, LinesState>
 LinesRules o-- IPieceSource : pieces
 LinesRules ..> PlacePiece : plays
+LinesRules o-- "1..*" IAxis : axes
 IScoringPolicy <|.. LinesScoring : <LinesState>
 IGameVariantFactory <|.. LinesFactory : <Color, PlacePiece, Piece<Color>, LinesState>
 IPieceSource <|.. LinesPieceSource : <Piece<Color>>
@@ -550,6 +619,7 @@ LinesPieceSource *-- WeightedPieceSource : delegates
 LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring
 LinesFactory ..> NoHistory : createHistory
 LinesFactory ..> HexagonBoardBuilder : radius 4
+LinesFactory ..> HexGeometry : chooses
 IDomainEvent <|.. PiecePlaced
 IDomainEvent <|.. LinesCleared
 IDomainEvent <|.. TrayRefilled
@@ -561,12 +631,15 @@ TurnTemplate <|-- MergeRules : <TTile, SlideMove, MergeState<TTile>>
 MergeRules o-- IPieceSource : spawns
 MergeRules --> TilePredicate : isTarget
 MergeRules ..> SlideMove : plays
+MergeRules o-- "1..*" IDirection : directions
+SlideMove --> IDirection : direction
 IScoringPolicy <|.. MergeScoring : <MergeState<TTile>>
 IGameVariantFactory <|.. MergeFactory : <MergeTile, SlideMove, MergeTile, MergeState<MergeTile>>
 IPieceSource <|.. MergeTileSource : <MergeTile>
 MergeTileSource *-- WeightedPieceSource : delegates
-MergeFactory ..> CommandHistory : maxDepth 1
+MergeFactory ..> CommandHistory : limited(1)
 MergeFactory ..> HexagonBoardBuilder : radius 2
+MergeFactory ..> HexGeometry : chooses
 IDomainEvent <|.. TilesMerged
 IDomainEvent <|.. TileSpawned
 
@@ -583,6 +656,7 @@ FitScoring --> IMoveCounted : moves
 IGameVariantFactory <|.. FitFactory : <PieceId, FitPlacement, Piece<PieceId>, FitState>
 FitFactory o-- FitLevel : level
 FitFactory ..> FixedBoardBuilder : builds the figure
+FitFactory ..> HexGeometry : chooses
 FitFactory ..> FixedPieceSource : deals the level's pieces
 FitFactory ..> LevelStarsProgress : creates
 FitFactory ..> TimedScoring : wraps FitScoring
@@ -594,6 +668,8 @@ note top of Board : Iterator: the aggregate. Prototype.
 note top of IBoardIterator : Iterator: the iterator, written by hand (hasNext, next);\nnot dart:core's Iterator.
 note top of IShape : Composite: the component; ShapeCell = leaf,\nShapeComposite = composite
 note top of IBoardBuilder : Builder: the builder
+note top of IGridGeometry : The extension point for another grid shape;\neach variant's factory chooses the geometry
+note top of LevelId : Special Case: none = a match outside any level
 note top of TurnTemplate : Template Method: the template
 note top of GameEngine : State: the context. Command: the receiver.\nMemento: the originator. Observer: the concrete subject.
 note top of IMatchState : State: the state

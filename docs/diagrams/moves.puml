@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Moves: the actions, the move command and its history - updated 2026-11-10
+title Moves: the actions, the move command and its history - updated 2026-11-11
 
 interface "IMatchAction<TMove>" as IMatchAction
 class StartMatch
@@ -42,8 +42,8 @@ interface ICommandHistory {
 }
 
 class CommandHistory {
-  +CommandHistory({int? maxDepth})
-  +maxDepth int?
+  +CommandHistory()
+  +CommandHistory.limited(int depth)
 }
 
 class NoHistory {
@@ -98,7 +98,7 @@ end note
 note bottom of CommandHistory
   Command: the history of done commands; ResolvingState is the
   invoker. Fit: CommandHistory() (unlimited).
-  Merge: CommandHistory(maxDepth: 1).
+  Merge: CommandHistory.limited(1).
   A new record clears redo; only accepted moves are recorded.
 end note
 note bottom of NoHistory
