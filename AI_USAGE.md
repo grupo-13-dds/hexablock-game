@@ -1053,6 +1053,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None; the member approved the two constructors as proposed.
 - **Lessons or limitations:** (draft) A private nullable field still remembers "no limit" inside the class. No caller passes or reads it.
 
+### 79. The engine reports a listener's error instead of rethrowing it (2026-11-11, César Sánchez)
+
+- **Task:** Stop a failing listener from turning an accepted move into an exception, and remove the failure the engine stored between calls.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "A listener's error no longer reaches the caller of dispatch / is this good for this use case (an app)?", then the approval of the whole plan.
+- **Result:**
+  - New port `IListenerErrorSink` in `engine/events/`, with one method, `report(error, trace, event)`.
+  - `GameEngine` takes the sink as a required part and reports each listener error to it. The stored `_failure`, `_throwFailure` and the deferred rethrow are removed, so `dispatch` returns what the state decided.
+  - The terminal tool passes `PrintingListenerErrorSink`, which prints the error and lets the session go on.
+  - Tests use `FakeListenerErrorSink`. Every test engine gets one that fails the test when it receives a report, so a failed `expect` inside a listener is not lost. The three listener-error tests now check the reports.
+  - 398 domain tests and 13 CLI tests pass.
+- **Team changes:** The member questioned whether swallowing the error suits an app before approving. They also asked which layer the logging sink Claude Code had sketched belonged to, so only the port and the terminal tool's sink were built.
+- **Lessons or limitations:** (draft) The engine trusts the sink not to throw and does not guard the call. The names `FakeListenerErrorSink` and `PrintingListenerErrorSink` were chosen by Claude Code and are pending the member's approval.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

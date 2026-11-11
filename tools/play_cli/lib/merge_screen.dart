@@ -15,6 +15,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'printing_listener_error_sink.dart';
 import 'stopwatch_clock.dart';
 
 /// One key per direction, in the order of `HexDirection.values`.
@@ -55,6 +56,7 @@ void playMerge(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: PrintingListenerErrorSink(out),
     initial: const MenuState(),
   );
   final log = TurnLog();

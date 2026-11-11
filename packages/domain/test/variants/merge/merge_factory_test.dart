@@ -71,6 +71,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
     history: const MergeFactory().createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   )..dispatch(const StartMatch());
 }
@@ -96,6 +97,7 @@ _Engine _engineWith(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   )..dispatch(const StartMatch());
 }
@@ -172,6 +174,7 @@ void main() {
         moveCounter: counter,
         timer: timer,
         history: factory.createHistory(),
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
         initial: const MenuState(),
       )..dispatch(const StartMatch());
       final recorder = _FakeRecorder();

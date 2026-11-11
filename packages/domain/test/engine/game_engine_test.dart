@@ -27,12 +27,14 @@ import 'fake_game.dart';
 
 /// An engine for the fake game, assembled from its parts: [rules] make the
 /// rules from the engine's generator (plain [FakeRules] by default), [state]
-/// is the start state, [history] the history ([NoHistory] by default), and
-/// [clock] times the match.
+/// is the start state, [history] the history ([NoHistory] by default),
+/// [clock] times the match, and [listenerErrors] takes the listeners' errors
+/// (by default a sink that fails the test when it gets one).
 GameEngine<FakeCell, int, FakeState> _engine({
   ICommandHistory history = const NoHistory(),
   FakeState? state,
   FakeClock? clock,
+  FakeListenerErrorSink? listenerErrors,
   IGameRules<FakeCell, int, FakeState> Function(IRandomSource random)? rules,
 }) {
   final random = SeededRandom(1);
@@ -43,6 +45,7 @@ GameEngine<FakeCell, int, FakeState> _engine({
     moveCounter: MoveCounter(),
     timer: MatchTimer(clock ?? FakeClock()),
     history: history,
+    listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   );
 }
@@ -439,33 +442,42 @@ void main() {
     });
 
     test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
+      // Rule: PAT-10.
       // Arrange
       final history = CommandHistory();
-      final engine = _engine(history: history, state: FakeState(counter: 9))
-        ..dispatch(const StartMatch());
+      final errors = FakeListenerErrorSink();
+      final engine = _engine(
+        history: history,
+        state: FakeState(counter: 9),
+        listenerErrors: errors,
+      )..dispatch(const StartMatch());
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
 
-      // Act / Assert
-      expect(() => engine.dispatch(PlayMove(1)).accepted, throwsStateError);
+      // Act
+      final played = engine.dispatch(PlayMove(1)).accepted;
+
+      // Assert: the error is reported, never thrown at the caller.
+      expect(played, isTrue);
+      expect(errors.errors, everyElement(isStateError));
+      expect(errors.errors, hasLength(listener.events.length));
       expect(engine.state.counter, 10);
       expect(engine.phase, MatchPhase.victory);
       expect(history.canUndo, isTrue);
     });
 
     test('should_accept_new_actions_when_a_listener_threw_before', () {
+      // Rule: PAT-10.
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine(listenerErrors: FakeListenerErrorSink())
+        ..dispatch(const StartMatch());
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
-      engine.subscribe(listener);
-      try {
-        engine.dispatch(PlayMove(2));
-      } on StateError {
-        // The failing listener makes this first play throw.
-      }
-      engine.unsubscribe(listener);
+      engine
+        ..subscribe(listener)
+        ..dispatch(PlayMove(2))
+        ..unsubscribe(listener);
 
       // Act
       final played = engine.dispatch(PlayMove(1)).accepted;
@@ -1187,10 +1199,14 @@ void main() {
   });
 
   group('GameEngine delivery', () {
-    test('should_deliver_every_event_when_a_listener_throws', () {
+    test('should_deliver_and_report_every_event_when_a_listener_throws', () {
+      // Rule: PAT-10.
       // Arrange
-      final engine = _engine(state: FakeState(counter: 8))
-        ..dispatch(const StartMatch());
+      final errors = FakeListenerErrorSink();
+      final engine = _engine(
+        state: FakeState(counter: 8),
+        listenerErrors: errors,
+      )..dispatch(const StartMatch());
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       final recorder = FakeRecordingListener();
@@ -1199,10 +1215,13 @@ void main() {
         ..subscribe(recorder);
 
       // Act
-      void play() => engine.dispatch(PlayMove(2)).accepted;
+      final played = engine.dispatch(PlayMove(2)).accepted;
 
-      // Assert: the error still surfaces, after everyone heard everything.
-      expect(play, throwsStateError);
+      // Assert: everyone heard everything, and each error was reported with
+      // the event it was thrown on.
+      expect(played, isTrue);
+      expect(errors.errors, everyElement(isStateError));
+      expect([for (final event in errors.events) event.name], failing.names);
       expect(failing.names, [
         'MatchStateChanged',
         'MatchStateChanged',

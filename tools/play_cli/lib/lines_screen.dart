@@ -16,6 +16,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'printing_listener_error_sink.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
@@ -46,6 +47,7 @@ void playLines(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: PrintingListenerErrorSink(out),
     initial: const MenuState(),
   );
   final log = TurnLog();

@@ -17,6 +17,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 import 'ascii_board.dart';
 import 'event_text.dart';
 import 'fit_levels.dart';
+import 'printing_listener_error_sink.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Fit level: asks which level, reads moves, calls the engine,
@@ -50,6 +51,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: PrintingListenerErrorSink(out),
     initial: const MenuState(),
   );
   final log = TurnLog();

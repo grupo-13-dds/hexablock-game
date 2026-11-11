@@ -37,6 +37,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   );
   if (listener != null) engine.subscribe(listener);

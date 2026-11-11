@@ -45,6 +45,7 @@ GameEngine<FakeCell, int, FakeState> _engineIn(
   moveCounter: MoveCounter(),
   timer: MatchTimer(FakeClock()),
   history: history,
+  listenerErrors: FakeListenerErrorSink.expectingNone(),
   initial: state,
 )..subscribe(listener);
 
@@ -57,6 +58,7 @@ GameEngine<FakeCell, int, FakeState> _engineTimedBy(IMatchTimer timer) =>
       moveCounter: MoveCounter(),
       timer: timer,
       history: const NoHistory(),
+      listenerErrors: FakeListenerErrorSink.expectingNone(),
       initial: const MenuState(),
     );
 
@@ -431,6 +433,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: const NoHistory(),
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
         initial: const PlayingState(),
       )..subscribe(listener);
 

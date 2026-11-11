@@ -77,6 +77,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
     history: const LinesFactory().createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   )..subscribe(recorder);
   engine.dispatch(const StartMatch());
@@ -264,6 +265,7 @@ void main() {
           moveCounter: counter,
           timer: timer,
           history: factory.createHistory(),
+          listenerErrors: FakeListenerErrorSink.expectingNone(),
           initial: const MenuState(),
         )..subscribe(recorder);
         engine.dispatch(const StartMatch());
