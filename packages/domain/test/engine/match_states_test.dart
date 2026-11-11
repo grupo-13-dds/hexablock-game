@@ -358,6 +358,11 @@ void main() {
         expect(result.reason, 'no move to undo');
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
         expect(ctx.events.whereType<StateRestored>(), isEmpty);
+        expect(
+          [for (final event in ctx.events) event.name],
+          ['MatchStateChanged', 'MatchStateChanged', 'MoveRejected'],
+        );
+        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
       },
     );
 
@@ -377,8 +382,51 @@ void main() {
         expect(result.reason, 'no move to redo');
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
         expect(ctx.events.whereType<StateRestored>(), isEmpty);
+        expect(
+          [for (final event in ctx.events) event.name],
+          ['MatchStateChanged', 'MatchStateChanged', 'MoveRejected'],
+        );
+        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
       },
     );
+
+    test('should_not_record_the_move_when_the_rules_reject', () {
+      // Rule: PAT-11.
+      // Arrange: a real engine is the context, so the move can be saved.
+      final history = FakeCommandHistory();
+      final engine = _engineIn(
+        const PlayingState(),
+        FakeRecordingListener(),
+        history: history,
+      );
+
+      // Act
+      final result = const ResolvingState<FakeCell, int, FakeState>()
+          .resolvePlay(engine, 0);
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(history.calls, isEmpty);
+    });
+
+    test('should_record_the_move_once_when_the_rules_accept', () {
+      // Rule: PAT-11.
+      // Arrange: a real engine is the context, so the move can be saved.
+      final history = FakeCommandHistory();
+      final engine = _engineIn(
+        const PlayingState(),
+        FakeRecordingListener(),
+        history: history,
+      );
+
+      // Act
+      final result = const ResolvingState<FakeCell, int, FakeState>()
+          .resolvePlay(engine, 1);
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(history.calls, ['record']);
+    });
 
     test(
       'should_go_back_to_playing_and_rethrow_when_the_rules_throw_on_undo',

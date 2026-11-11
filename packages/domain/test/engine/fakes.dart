@@ -16,11 +16,11 @@ import 'package:domain/engine/turn_result.dart';
 import 'fake_game.dart';
 
 /// A match context for testing one state on its own: a fake game state, the
-/// fake rules and an optional [history]. It records the [current] state each [transitionTo] sets and
-/// every event announced, in [events]; it drives no clock. It keeps no
-/// snapshots: [capture] and [restore] are not supported, so a test that
-/// needs them (a move run by `ResolvingState`) uses a real engine as the
-/// context.
+/// fake rules and an optional [history]. It records the [current] state each
+/// [transitionTo] sets and every event announced, in [events]; it drives no
+/// clock. It keeps no snapshots: [capture] and [restore] are not supported,
+/// so a test that needs them (a move run by `ResolvingState`) uses a real
+/// engine as the context.
 final class FakeMatchContext
     implements IMatchContext<FakeCell, int, FakeState> {
   FakeMatchContext({

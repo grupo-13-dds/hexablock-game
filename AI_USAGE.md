@@ -1094,6 +1094,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for options without a new class and chose the set of used slots, naming the field `usedSlots`.
 - **Lessons or limitations:** (draft) A Fit level with fewer pieces than the tray size now starts with a shorter tray, so a move on a slot past it is refused as "not in the tray" where it used to be "empty". A used slot still lists the piece played from it, so a reader must check `usedSlots` first.
 
+### 82. Three test suggestions from the reviews (2026-11-11, César Sánchez)
+
+- **Task:** Add the three small suggestions the automated reviews of the engine commits left open.
+- **Tool:** Claude Code, `claude-fable-5-2`; the suggestions came from the `gentle-ai` reliability reviews.
+- **Prompt:** "add the three small reviews".
+- **Result:**
+  - The two tests of an undo and a redo with nothing to restore now check the order of the events: resolving, playing, then the refusal.
+  - Two new tests at the state level, with `FakeCommandHistory.calls`: a move the rules reject is not recorded, and an accepted move is recorded exactly once.
+  - The doc comment of `FakeMatchContext` is wrapped at the line limit again.
+  - 407 domain tests pass.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The suggestions were not blocking, so they waited two commits; the member had to ask what they were before approving them.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
