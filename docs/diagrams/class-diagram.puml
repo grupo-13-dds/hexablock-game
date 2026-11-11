@@ -413,8 +413,8 @@ package variants.merge {
     +valueOf int Function(TTile tile)
   }
   class MergeFactory
-  class TilesMerged {
-    +cells List<ICoord>
+  class "TilesMerged<TTile>" as TilesMerged {
+    +cells Map<ICoord, TTile>
   }
   class "TileSpawned<TTile>" as TileSpawned {
     +at ICoord

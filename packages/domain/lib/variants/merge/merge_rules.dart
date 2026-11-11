@@ -71,7 +71,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
     // The slide is tried on a copy: only whether it changes anything matters.
-    if (!_slideOn(state.clone().board, move.direction, [])) {
+    if (!_slideOn(state.clone().board, move.direction, {})) {
       return const Validation.rejected('nothing moves');
     }
     return const Validation.accepted();
@@ -83,9 +83,9 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     SlideMove move,
     List<IDomainEvent> events,
   ) {
-    final merged = <ICoord>[];
+    final merged = <ICoord, TTile>{};
     _slideOn(state.board, move.direction, merged);
-    if (merged.isNotEmpty) events.add(TilesMerged(merged));
+    if (merged.isNotEmpty) events.add(TilesMerged<TTile>(merged));
   }
 
   @override
@@ -106,16 +106,20 @@ final class MergeRules<TTile extends IMergeable<TTile>>
       }
     }
     for (final direction in _directions) {
-      if (_slideOn(state.clone().board, direction, [])) return Outcome.playing;
+      if (_slideOn(state.clone().board, direction, {})) return Outcome.playing;
     }
     return Outcome.lost;
   }
 
-  /// Slides every tile of [board] toward [direction], adds to [merged] the
-  /// position of each merged tile, and returns whether anything moved or
+  /// Slides every tile of [board] toward [direction], adds to [merged] each
+  /// merged tile under its position, and returns whether anything moved or
   /// merged. To ask only whether a slide would change the board, a caller
   /// passes a copy of it.
-  bool _slideOn(Board<TTile> board, IDirection direction, List<ICoord> merged) {
+  bool _slideOn(
+    Board<TTile> board,
+    IDirection direction,
+    Map<ICoord, TTile> merged,
+  ) {
     var changed = false;
     final lines = board.axisLines([direction.axis]);
     while (lines.hasNext()) {
@@ -150,7 +154,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
         } else {
           board.remove(line[i]);
         }
-        if (mergedAt.contains(i)) merged.add(line[i]);
+        if (mergedAt.contains(i)) merged[line[i]] = kept[i];
       }
     }
     return changed;

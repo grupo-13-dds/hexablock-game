@@ -24,9 +24,9 @@ final class MergeScoring<TTile extends IMergeable<TTile>>
     List<IDomainEvent> events,
   ) {
     var points = 0;
-    for (final event in events.whereType<TilesMerged>()) {
-      for (final cell in event.cells) {
-        points += valueOf(after.board.at(cell));
+    for (final event in events.whereType<TilesMerged<TTile>>()) {
+      for (final tile in event.cells.values) {
+        points += valueOf(tile);
       }
     }
     return points;

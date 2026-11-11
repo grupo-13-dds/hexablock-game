@@ -1147,6 +1147,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose this option over the one Claude Code recommended (ignore what the sink throws), so a broken sink stays visible.
 - **Lessons or limitations:** (draft) The engine stores a failure between the announcement and the end of `dispatch` again, as it did before entry 79, now only for the sink's own errors. The limitation noted in entry 79 (an unguarded sink call) no longer holds.
 
+### 86. The merge event carries the merged tiles (2026-11-11, César Sánchez)
+
+- **Task:** Let `TilesMerged` carry the tiles a slide merged, not only where they ended.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yes for merge carrying the tiles but why is a new class needed".
+- **Result:**
+  - `TilesMerged<TTile>` holds `cells`, a `Map<ICoord, TTile>`: each merged tile under the position it ended on. No new class was needed: a map already names both the position and the tile.
+  - `MergeScoring` sums the tiles of the event and no longer reads the board after the move. Its tests now pass empty boards, so the points can only come from the event.
+  - The terminal tool describes a merge from the event alone, so `describeMergeEvent` and the describer parameter of `TurnLog.take` are gone.
+  - 414 domain tests and 13 terminal tool tests pass.
+- **Team changes:** Claude Code had proposed a named position-and-tile class; the member asked why one was needed, and a map made it unnecessary. The member also first asked for a result without a level to earn no stars, then corrected it to keep counting them; that change was reverted before the commit.
+- **Lessons or limitations:** (draft) This partly reverses entry 77, where the event lost its tiles and the scoring read the board instead.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

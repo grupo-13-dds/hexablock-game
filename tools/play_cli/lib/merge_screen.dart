@@ -117,8 +117,7 @@ void playMerge(
       out.writeln('Use ${_keys.join(', ')}, u or q.');
       continue;
     }
-    final board = engine.copyState().board;
-    for (final line in log.take((e) => describeMergeEvent(e, board))) {
+    for (final line in log.take()) {
       out.writeln('  - $line');
     }
   }

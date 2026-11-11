@@ -63,8 +63,8 @@ void main() {
         final edge = direction.step.scaled(2);
         expect(result.state.board.at(edge).value, 4);
         expect(result.points, 4);
-        final merged = result.events.whereType<TilesMerged>().single;
-        expect(merged.cells, [edge]);
+        final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+        expect(merged.cells, {edge: MergeTile(4)});
       });
     }
 
@@ -98,8 +98,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      final merged = result.events.whereType<TilesMerged>().single;
-      expect(merged.cells, const [HexCoord(2, 0)]);
+      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      expect(merged.cells, {const HexCoord(2, 0): MergeTile(4)});
       expect(result.state.board.at(const HexCoord(2, 0)), MergeTile(4));
     });
 
