@@ -59,6 +59,8 @@ Append each entry to the usage log in the format below. Entries are numbered in 
 - **Prompt.** Quote the member's words literally, typos included; a literal quote isn't edited, except that cuts are marked with "[…]". For a long prompt, quote its key sentences with the cuts marked, or write a faithful paraphrase labeled "(paraphrase)". For a prompt in Spanish, quote it and add an English translation.
 - **Result.** Name the concrete output: files and folders, diagrams, the decision reached, the test results.
 - **Team changes.** Record what the member rejected, corrected or redirected, in their own words where possible. If the team changed nothing, say "None".
+- **Branch / PR.** The branch or pull request that holds the change, so the entry can be traced to its commits. Write "None" for a session that changed no file.
+- **Verification.** The checks that were run on disk and their result (for example `dart analyze`, `dart test` with its count), never only an agent's report. For documentation-only changes, say what was checked instead.
 - **Lessons or limitations.** Prefer what the member said. Mark lessons you inferred as "(draft)" so the team confirms or rewrites them.
 
 ### 4. Update the tools table and the critical evaluation
@@ -70,9 +72,10 @@ Append each entry to the usage log in the format below. Entries are numbered in 
 
 ### 5. Check before finishing
 
+- [ ] The header's **Last updated** date is today's.
 - [ ] No credentials, tokens, emails or absolute personal paths (`C:\Users\…`) anywhere in the file.
 - [ ] No other projects or courses named. When a HexaBlock session ran in a workspace named after something else, write "an earlier Claude Code session".
-- [ ] Each new entry has all eight fields, and its date falls inside the sessions it cites.
+- [ ] Each new entry has all ten fields (the date and member in its heading, plus the eight bullets), and its date falls inside the sessions it cites.
 - [ ] Entry numbers continue the sequence, and earlier entries are unchanged except for dated notes.
 - [ ] Show the member the new entries and say which fields are drafts.
 
@@ -83,12 +86,23 @@ When the file doesn't exist, create it from this skeleton. Keep its headings: th
 ```markdown
 # AI Usage
 
+**Repository:** <repository> — <one-line description>
+**Course:** Desarrollo de Software, UCAB, NRC 15671
+**Last updated:** <YYYY-MM-DD>
+
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
 ## Tools
 
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
+
+## How we work with AI
+
+| Role | Who | What it does |
+|---|---|---|
+
+Rules: <the team's rules for working with AI, short, pointing to AGENTS.md for the full list>
 
 ## Usage log
 
@@ -97,9 +111,11 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 ### 1. <Task> (<YYYY-MM-DD>, <member>)
 
 - **Task:** <the problem in one or two sentences>
+- **Branch / PR:** <branch or pull request, or "None">
 - **Tool:** <tool, model>
 - **Prompt:** "<literal quote>" (or a faithful paraphrase marked "(paraphrase)")
 - **Result:** <what the AI produced>
+- **Verification:** <checks run on disk and their result>
 - **Team changes:** <what the team rejected, corrected or redirected, or "None">
 - **Lessons or limitations:** <…>
 
