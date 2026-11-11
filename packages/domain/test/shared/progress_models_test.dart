@@ -1,5 +1,6 @@
 import 'package:domain/shared/game_result.dart';
 import 'package:domain/shared/high_score_progress.dart';
+import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
@@ -34,12 +35,12 @@ void main() {
   group('LevelStarsProgress', () {
     test('should_keep_the_best_stars_when_a_level_is_replayed', () {
       // Arrange
-      final saved = Progress(starsByLevel: {'l1': 3});
+      final saved = Progress(starsByLevel: {const LevelId('l1'): 3});
       const worse = GameResult(
         5,
         true,
         Duration(seconds: 9),
-        levelId: 'l1',
+        levelId: LevelId('l1'),
         stars: 2,
       );
 
@@ -47,17 +48,17 @@ void main() {
       final next = const LevelStarsProgress().record(saved, worse);
 
       // Assert
-      expect(next.starsFor('l1'), 3);
+      expect(next.starsFor(const LevelId('l1')), 3);
     });
 
     test('should_add_the_level_when_it_was_never_played', () {
       // Arrange
-      final saved = Progress(starsByLevel: {'l1': 3});
+      final saved = Progress(starsByLevel: {const LevelId('l1'): 3});
       const first = GameResult(
         5,
         true,
         Duration(seconds: 9),
-        levelId: 'l2',
+        levelId: LevelId('l2'),
         stars: 1,
       );
 
@@ -65,8 +66,8 @@ void main() {
       final next = const LevelStarsProgress().record(saved, first);
 
       // Assert
-      expect(next.starsFor('l2'), 1);
-      expect(next.starsFor('l1'), 3);
+      expect(next.starsFor(const LevelId('l2')), 1);
+      expect(next.starsFor(const LevelId('l1')), 3);
     });
 
     test('should_leave_the_high_score_unchanged_when_stars_are_recorded', () {
@@ -76,7 +77,7 @@ void main() {
         99,
         true,
         Duration(seconds: 9),
-        levelId: 'l1',
+        levelId: LevelId('l1'),
         stars: 3,
       );
 
@@ -85,17 +86,17 @@ void main() {
 
       // Assert
       expect(next.highScore, 7);
-      expect(next.starsFor('l1'), 3);
+      expect(next.starsFor(const LevelId('l1')), 3);
     });
 
     test('should_raise_the_stars_when_the_result_beats_them', () {
       // Arrange
-      final saved = Progress(starsByLevel: {'l1': 1});
+      final saved = Progress(starsByLevel: {const LevelId('l1'): 1});
       const result = GameResult(
         5,
         true,
         Duration(seconds: 9),
-        levelId: 'l1',
+        levelId: LevelId('l1'),
         stars: 3,
       );
 
@@ -103,13 +104,13 @@ void main() {
       final next = const LevelStarsProgress().record(saved, result);
 
       // Assert
-      expect(next.starsFor('l1'), 3);
+      expect(next.starsFor(const LevelId('l1')), 3);
     });
 
     test('should_change_nothing_when_the_result_has_no_level', () {
       // Arrange
       final saved = Progress(highScore: 7);
-      const result = GameResult(50, true, Duration(seconds: 9), stars: 3);
+      const result = GameResult(50, true, Duration(seconds: 9));
 
       // Act
       final next = const LevelStarsProgress().record(saved, result);
@@ -125,7 +126,7 @@ void main() {
       final progress = Progress();
 
       // Act
-      final stars = progress.starsFor('x');
+      final stars = progress.starsFor(const LevelId('x'));
 
       // Assert
       expect(stars, 0);
@@ -136,26 +137,31 @@ void main() {
       final progress = Progress(highScore: 1);
 
       // Act
-      final updated = progress.withHighScore(5).withStars('a', 2);
+      final updated = progress
+          .withHighScore(5)
+          .withStars(const LevelId('a'), 2);
 
       // Assert
       expect(progress.highScore, 1);
-      expect(progress.starsFor('a'), 0);
+      expect(progress.starsFor(const LevelId('a')), 0);
       expect(updated.highScore, 5);
-      expect(updated.starsFor('a'), 2);
+      expect(updated.starsFor(const LevelId('a')), 2);
     });
 
     test('should_expose_an_unmodifiable_map_when_stars_are_read', () {
       // Arrange
-      final source = {'a': 1};
+      final source = {const LevelId('a'): 1};
       final progress = Progress(starsByLevel: source);
 
       // Act
-      source['a'] = 3;
+      source[const LevelId('a')] = 3;
 
       // Assert
-      expect(progress.starsFor('a'), 1);
-      expect(() => progress.starsByLevel['a'] = 3, throwsUnsupportedError);
+      expect(progress.starsFor(const LevelId('a')), 1);
+      expect(
+        () => progress.starsByLevel[const LevelId('a')] = 3,
+        throwsUnsupportedError,
+      );
     });
   });
 }

@@ -4,18 +4,16 @@ import 'progress.dart';
 
 /// Keeps the best stars earned in each level.
 ///
-/// Strategy pattern: a concrete strategy. A result with no level id changes
-/// nothing; the high score is left alone.
+/// Strategy pattern: a concrete strategy. It keeps the stars under the
+/// result's level id, whatever that id is; only a variant with levels
+/// creates this model. The high score is left alone.
 final class LevelStarsProgress implements IProgressModel {
   /// Creates the model.
   const LevelStarsProgress();
 
   @override
   Progress record(Progress saved, GameResult result) {
-    final levelId = result.levelId;
-    if (levelId == null || result.stars <= saved.starsFor(levelId)) {
-      return saved;
-    }
-    return saved.withStars(levelId, result.stars);
+    if (result.stars <= saved.starsFor(result.levelId)) return saved;
+    return saved.withStars(result.levelId, result.stars);
   }
 }

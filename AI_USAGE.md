@@ -1067,6 +1067,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member questioned whether swallowing the error suits an app before approving. They also asked which layer the logging sink Claude Code had sketched belonged to, so only the port and the terminal tool's sink were built.
 - **Lessons or limitations:** (draft) The engine trusts the sink not to throw and does not guard the call. The names `FakeListenerErrorSink` and `PrintingListenerErrorSink` were chosen by Claude Code and are pending the member's approval.
 
+### 80. A result always names its level (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable `String? levelId` of `GameResult`, where `null` stood for "this game has no levels" (hard rule 7).
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "For 5, is the usage o a parameter only used sometimes the point that Null Object wants to tackle with a different Object for just that?", then "Hard disagree on B, it sounds unreasonable to send the factory."
+- **Result:**
+  - New value object `LevelId` in `shared/`, compared by value, with the named value `LevelId.none` for a match outside any level.
+  - `GameResult.levelId` is a non-null `LevelId` that defaults to `LevelId.none`. `Progress` keys the stars by `LevelId`.
+  - `LevelStarsProgress` keeps the stars under the result's level id and compares nothing with `LevelId.none`: only a variant with levels creates that model.
+  - 402 domain tests pass (four new ones for `LevelId` and the default).
+- **Team changes:** The member rejected Claude Code's other proposal, a leaderboard key given by each factory, and chose to keep the level in the result.
+- **Lessons or limitations:** (draft) `FitLevel.id` is still a `String`; whoever builds a `GameResult` wraps it in a `LevelId`. A result with stars and no level would be stored under `LevelId.none`; no variant produces one.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
