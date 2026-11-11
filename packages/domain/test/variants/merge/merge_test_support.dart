@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
@@ -28,6 +29,7 @@ MergeRules<MergeTile> rulesWithTarget([int target = 2048, int seed = 1]) =>
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       SeededRandom(seed),
+      HexDirection.values,
       target: target,
     );
 

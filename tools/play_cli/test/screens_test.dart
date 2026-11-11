@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/i_board_builder.dart';
@@ -69,6 +70,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
     WeightedPieceSource([(MergeTile(2), 1)]),
     MergeScoring<MergeTile>((t) => t.value),
     random,
+    HexDirection.values,
     target: 4,
   ),
   state: (_) {

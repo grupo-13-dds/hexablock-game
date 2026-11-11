@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:test/test.dart';
@@ -80,7 +81,7 @@ void main() {
 
     test('should_map_each_direction_to_the_next_when_rotated_one_step', () {
       // Arrange
-      const directions = HexCoord.directions;
+      final directions = [for (final d in HexDirection.values) d.step];
 
       // Act
       final rotated = [for (final d in directions) d.rotated(1)];
@@ -93,7 +94,7 @@ void main() {
 
     test('should_map_each_direction_to_the_previous_when_rotated_back', () {
       // Arrange
-      const directions = HexCoord.directions;
+      final directions = [for (final d in HexDirection.values) d.step];
 
       // Act: the other way round, one step.
       final rotated = [for (final d in directions) d.rotated(-1)];

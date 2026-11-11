@@ -1013,6 +1013,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member decided that shapes stay plain sets of coordinates and that the hexagon rule stays in its builder, against two designs Claude Code proposed (a hexagon method on the geometry, and a separate hexagon shape class).
 - **Lessons or limitations:** (draft) The terminal tool is hex-specific: it converts each coordinate with `HexCoord.from` to draw it. `HexCoord.from` and the tool's use of it were not named in the approved plan.
 
+### 76. A slide names a direction of the grid (2026-11-11, César Sánchez)
+
+- **Task:** Item C of the approved cleanup: Merge's move holds a direction type, so the direction checks and the `null` go.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "I do approve of removing the unecessary check Also, we were given green light on making everything abouth the coords and axes extensible, so maybe with ICoords and IAxes or maybe IDirections (whichever is easier) can help solve this", then "this will be this issue's (C) fix".
+- **Result:**
+  - MRG-03 in `docs/specs/merge.md` was updated first: a move can only name one of the grid's directions, so the "not one of the six" refusal no longer exists.
+  - `SlideMove` holds an `IDirection`. `MergeRules` reads `direction.axis` and `direction.alongStep`, receives the grid's directions from its factory for the "can anything move?" check, and loses the axis search, the nullable slide, both direction checks and the `!`.
+  - `HexCoord.directions` is removed; `HexDirection.values` is the one list of the six directions.
+  - The test of the invalid-direction refusal is removed with the case. 397 domain tests and 13 CLI tests pass.
+- **Team changes:** The member asked for the direction abstraction instead of the smaller fix Claude Code first proposed (a check in `validate` and a throwing lookup).
+- **Lessons or limitations:** (draft) `SlideMove` accepts any `IDirection`, so a direction of another grid would compile; a match has one grid, so none exists to pass.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
@@ -421,8 +422,8 @@ void main() {
 
       // Assert
       expect(walked.map((e) => e.$1).toSet(), {
-        for (final direction in HexCoord.directions)
-          HexCoord.origin + direction,
+        for (final direction in HexDirection.values)
+          HexCoord.origin + direction.step,
       });
       expect(walked, hasLength(6));
       expect(walked.where((e) => e.$2 != null), [

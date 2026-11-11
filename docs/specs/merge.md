@@ -6,7 +6,7 @@ The rules of Hexa Merge (assignment §1.4): the game 2048 on a hexagonal board w
 |---|---|---|
 | MRG-01 | The board is a hexagon of radius 2: 19 cells. | `MergeFactory` |
 | MRG-02 | A tile shows a power of two, 2 or more. Two equal tiles merge into one tile of double value; different tiles never merge. | `MergeTile` |
-| MRG-03 | The player slides in one of the six directions, and every tile moves as far as it can. A slide that changes nothing, or a direction that is not one of the six, is rejected and changes nothing. | `MergeRules.validate`, `MergeRules.apply` |
+| MRG-03 | The player slides in one of the six directions, and every tile moves as far as it can. A slide that changes nothing is rejected and changes nothing. A move can only name one of the six directions of the board's grid, so no other direction can be played. | `SlideMove`, `HexDirection`, `MergeRules.validate`, `MergeRules.apply` |
 | MRG-04 | Two equal tiles that collide merge. Each tile merges at most once per move, and the pair nearest the edge the tiles move toward merges first. | `MergeRules` |
 | MRG-05 | After each accepted move, one new tile appears on a random empty cell: a 2 with probability 9/10, a 4 with probability 1/10. A rejected move spawns nothing. | `MergeRules.resolve`, `MergeTileSource` |
 | MRG-06 | A game starts with two tiles. | `MergeRules.startingTiles` |

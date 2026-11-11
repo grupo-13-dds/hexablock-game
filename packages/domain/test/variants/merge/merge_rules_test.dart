@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/contracts/i_mergeable.dart';
@@ -22,13 +23,13 @@ import 'merge_test_support.dart';
 // move, win on the target, loss when no move changes the board, score is the
 // sum of the values produced by the merges.
 
-const _right = SlideMove(HexCoord(1, 0));
-const _left = SlideMove(HexCoord(-1, 0));
+const _right = SlideMove(HexDirection.east);
+const _left = SlideMove(HexDirection.west);
 
 void main() {
   group('MergeRules slide', () {
-    for (var i = 0; i < HexCoord.directions.length; i++) {
-      final direction = HexCoord.directions[i];
+    for (var i = 0; i < HexDirection.values.length; i++) {
+      final direction = HexDirection.values[i];
       test(
         'should_slide_a_tile_to_the_edge_when_sliding_toward_direction_$i',
         () {
@@ -41,7 +42,7 @@ void main() {
           final result = rules.takeTurn(state, SlideMove(direction));
 
           // Assert
-          final edge = direction.scaled(2);
+          final edge = direction.step.scaled(2);
           expect(result.accepted, isTrue);
           expect(result.state.board[edge]?.value, 2);
           expect(result.state.board.cellCount, 2); // the slid tile + the spawn
@@ -53,13 +54,13 @@ void main() {
         // Rule: MRG-04.
         // Arrange
         final rules = rulesWithTarget();
-        final state = stateOf({HexCoord.origin: 2, direction: 2});
+        final state = stateOf({HexCoord.origin: 2, direction.step: 2});
 
         // Act
         final result = rules.takeTurn(state, SlideMove(direction));
 
         // Assert: both tiles meet at the edge as a single 4
-        final edge = direction.scaled(2);
+        final edge = direction.step.scaled(2);
         expect(result.state.board[edge]?.value, 4);
         expect(result.points, 4);
         final merged = result.events.whereType<TilesMerged<dynamic>>().single;
@@ -220,19 +221,6 @@ void main() {
       expect(result.reason, 'nothing moves');
       expect(result.events, isEmpty);
       expect(numbersOn(result.state.board), {const HexCoord(2, 0): 2});
-    });
-
-    test('should_reject_the_move_when_the_direction_is_not_a_unit_step', () {
-      // Rule: MRG-03.
-      // Arrange
-      final rules = rulesWithTarget();
-      final state = stateOf({HexCoord.origin: 2});
-
-      // Act
-      final validation = rules.validate(state, const SlideMove(HexCoord(2, 0)));
-
-      // Assert
-      expect(validation.isAccepted, isFalse);
     });
 
     test('should_accept_the_move_when_a_tile_can_slide', () {
@@ -401,6 +389,7 @@ void main() {
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
+          HexDirection.values,
           isTarget: (tile) => tile.value == 8,
         );
         final board =
@@ -427,6 +416,7 @@ void main() {
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
+          HexDirection.values,
           isTarget: (tile) => tile.value == 8,
         );
         final board = Board<_FakeIdentityTile>(
@@ -453,6 +443,7 @@ void main() {
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
+          HexDirection.values,
           isTarget: (tile) => tile.value == 8,
         );
         final board =
@@ -479,6 +470,7 @@ void main() {
           WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
+          HexDirection.values,
           isTarget: (tile) => tile.value == 8,
         );
         final board = Board<_FakeIdentityTile>(
@@ -503,6 +495,7 @@ void main() {
         WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
         MergeScoring<_FakeIdentityTile>((tile) => tile.value),
         SeededRandom(1),
+        HexDirection.values,
         isTarget: (tile) => tile.value == 2048,
       );
       final board = Board<_FakeIdentityTile>(
@@ -529,6 +522,7 @@ void main() {
         WeightedPieceSource<MergeTile>([(MergeTile(2), 9), (MergeTile(4), 1)]),
         MergeScoring<MergeTile>((tile) => tile.value),
         random,
+        HexDirection.values,
       );
       final expected = random.clone().nextUint32();
 

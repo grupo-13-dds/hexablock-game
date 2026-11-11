@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
@@ -39,8 +40,8 @@ final class _FakeRecorder implements IDomainEventListener {
   void onEvent(IDomainEvent event) => events.add(event);
 }
 
-const _right = SlideMove(HexCoord(1, 0));
-const _down = SlideMove(HexCoord(0, 1)); // toward +r
+const _right = SlideMove(HexDirection.east);
+const _down = SlideMove(HexDirection.southEast); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
@@ -50,6 +51,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
       WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
       MergeScoring<MergeTile>((tile) => tile.value),
       random,
+      HexDirection.values,
       target: target,
     ),
     stateOf(tiles, radius: 1),
@@ -344,7 +346,7 @@ void main() {
       }, seed: 5);
       final first = engine.dispatch(PlayMove(_right)).accepted;
       final second = engine
-          .dispatch(PlayMove(SlideMove(const HexCoord(-1, 0))))
+          .dispatch(PlayMove(SlideMove(HexDirection.west)))
           .accepted;
       final undone = engine.dispatch(const UndoMove()).accepted;
 
@@ -397,7 +399,7 @@ void main() {
       // Rule: MRG-10, MRG-11.
       // Arrange: two matches with the same seed; the second undoes and
       // redoes its first slide before both slide back.
-      const left = SlideMove(HexCoord(-1, 0));
+      const left = SlideMove(HexDirection.west);
       final straight = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 9)..dispatch(const PlayMove(_right));

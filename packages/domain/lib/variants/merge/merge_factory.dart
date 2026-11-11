@@ -64,7 +64,12 @@ final class MergeFactory
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => MergeRules.standard(createPieceSource(), scoring, random);
+  ) => MergeRules.standard(
+    createPieceSource(),
+    scoring,
+    random,
+    const HexGeometry().directions,
+  );
 
   /// The board with its starting tiles, drawn and placed with [random].
   @override

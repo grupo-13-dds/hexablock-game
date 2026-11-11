@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -7,7 +8,6 @@ import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
@@ -17,7 +17,7 @@ import 'ascii_board.dart';
 import 'event_text.dart';
 import 'stopwatch_clock.dart';
 
-/// One key per direction, in the order of `HexCoord.directions`.
+/// One key per direction, in the order of `HexDirection.values`.
 const _keys = ['d', 'e', 'w', 'a', 'z', 'x'];
 const _names = [
   'east',
@@ -107,7 +107,7 @@ void playMerge(
       engine.dispatch(const UndoMove());
     } else if (key >= 0) {
       if (engine
-          .dispatch(PlayMove(SlideMove(HexCoord.directions[key])))
+          .dispatch(PlayMove(SlideMove(HexDirection.values[key])))
           .accepted) {
         out.writeln('Slid ${_names[key]}.');
       }

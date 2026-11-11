@@ -1,3 +1,4 @@
+import 'hex_direction.dart';
 import 'i_coord.dart';
 
 /// One address on the hexagonal grid, in axial coordinates.
@@ -29,18 +30,6 @@ final class HexCoord implements ICoord {
 
   /// The origin of the grid.
   static const HexCoord origin = HexCoord(0, 0);
-
-  /// The six unit steps to the adjacent cells.
-  ///
-  /// Rotating by one step maps `directions[i]` onto `directions[(i + 1) % 6]`.
-  static const List<HexCoord> directions = [
-    HexCoord(1, 0),
-    HexCoord(1, -1),
-    HexCoord(0, -1),
-    HexCoord(-1, 0),
-    HexCoord(-1, 1),
-    HexCoord(0, 1),
-  ];
 
   /// The column.
   final int q;
@@ -78,9 +67,10 @@ final class HexCoord implements ICoord {
   /// This coordinate multiplied by [factor].
   HexCoord scaled(int factor) => HexCoord(q * factor, r * factor);
 
-  /// The six adjacent coordinates, in the order of [directions].
-  List<HexCoord> get neighbors =>
-      List<HexCoord>.generate(6, (i) => this + directions[i]);
+  /// The six adjacent coordinates, in the order of `HexDirection.values`.
+  List<HexCoord> get neighbors => [
+    for (final direction in HexDirection.values) this + direction.step,
+  ];
 
   /// The number of steps between this coordinate and [other].
   int distanceTo(HexCoord other) {
@@ -93,8 +83,8 @@ final class HexCoord implements ICoord {
 
   /// This coordinate turned around the origin by [steps] times 60 degrees.
   ///
-  /// The turn follows the order of [directions]: one step sends
-  /// `directions[i]` to `directions[i + 1]` (east to north-east). Drawn with
+  /// The turn follows the order of `HexDirection.values`: one step sends
+  /// each direction to the next one (east to north-east). Drawn with
   /// rows going down the screen, as the play CLI does, a positive step turns
   /// counter-clockwise and a negative step turns clockwise, so a piece can be
   /// rotated either way. Six steps, in either direction, are the identity.
