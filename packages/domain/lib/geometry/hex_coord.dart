@@ -1,11 +1,30 @@
+import 'i_coord.dart';
+
 /// One address on the hexagonal grid, in axial coordinates.
 ///
 /// Value Object pattern: immutable, compared by value, so it can be a map key.
 /// It is not a Flyweight: a coordinate is two integers, cheaper to create than
-/// to look up in a shared pool.
-final class HexCoord {
+/// to look up in a shared pool. It is the hexagonal grid's [ICoord].
+final class HexCoord implements ICoord {
   /// Creates the coordinate at column [q] and row [r].
   const HexCoord(this.q, this.r);
+
+  /// The hexagonal coordinate with the components of [other]. This is the
+  /// only place that reads a coordinate's components by position.
+  ///
+  /// Throws [ArgumentError] when [other] does not have exactly two
+  /// components, that is when it comes from another kind of grid.
+  factory HexCoord._from(ICoord other) {
+    final parts = other.components;
+    if (parts.length != 2) {
+      throw ArgumentError.value(
+        other,
+        'other',
+        'is not a coordinate of a hexagonal grid',
+      );
+    }
+    return HexCoord(parts[0], parts[1]);
+  }
 
   /// The origin of the grid.
   static const HexCoord origin = HexCoord(0, 0);
@@ -31,11 +50,29 @@ final class HexCoord {
   /// The third cube coordinate, so that `q + r + s == 0`.
   int get s => -q - r;
 
+  @override
+  List<int> get components => [q, r];
+
   /// The coordinate-wise sum.
-  HexCoord operator +(HexCoord other) => HexCoord(q + other.q, r + other.r);
+  @override
+  HexCoord operator +(ICoord other) {
+    final hex = HexCoord._from(other);
+    return HexCoord(q + hex.q, r + hex.r);
+  }
 
   /// The coordinate-wise difference.
-  HexCoord operator -(HexCoord other) => HexCoord(q - other.q, r - other.r);
+  @override
+  HexCoord operator -(ICoord other) {
+    final hex = HexCoord._from(other);
+    return HexCoord(q - hex.q, r - hex.r);
+  }
+
+  /// Orders by column, then by row.
+  @override
+  int compareTo(ICoord other) {
+    final hex = HexCoord._from(other);
+    return q != hex.q ? q.compareTo(hex.q) : r.compareTo(hex.r);
+  }
 
   /// This coordinate multiplied by [factor].
   HexCoord scaled(int factor) => HexCoord(q * factor, r * factor);
@@ -60,6 +97,7 @@ final class HexCoord {
   /// rows going down the screen, as the play CLI does, a positive step turns
   /// counter-clockwise and a negative step turns clockwise, so a piece can be
   /// rotated either way. Six steps, in either direction, are the identity.
+  @override
   HexCoord rotated(int steps) {
     var result = this;
     final count = ((steps % 6) + 6) % 6;

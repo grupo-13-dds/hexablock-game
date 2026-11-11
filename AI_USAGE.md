@@ -987,6 +987,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for a way without new classes and chose option C over a throwing getter (option A).
 - **Lessons or limitations:** (draft) `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
 
+### 74. A grid abstraction: coordinates, axes and directions behind interfaces (2026-11-11, César Sánchez)
+
+- **Task:** The first step of the geometry refactor the member approved: the abstractions and their hexagonal implementations, with nothing else changed yet.
+- **Tool:** Claude Code, `claude-fable-5-2` (the plan was discussed with `claude-opus-5-5`, `claude-haiku-5-5` and `claude-fable-5-2`).
+- **Prompt:** "Approved, implement along with the other stashed appovals, names lose Hex and the implementations get them back [...]", then "2. option i", "names approved (use the second one for the iterator interface)", "grid abstraction if it does not properly fit bridge".
+- **Result:**
+  - `ICoord` (`components`, `+`, `-`, rotation through `IRotatable`, an order through `Comparable`), `IAxis`, `IDirection` (`step`, `axis`, `alongStep`) and `IGridGeometry` (`directions`, `axes`, `cellAt`, `ring`).
+  - `HexCoord` implements `ICoord` and reads another coordinate's components in one private constructor, which throws when the coordinate comes from another kind of grid; `HexAxis` implements `IAxis`; `HexDirection` (six values, in rotation order) and `HexGeometry` are new.
+  - Nothing uses the abstractions yet. 400 domain tests and 13 CLI tests pass.
+- **Team changes:** The member corrected the plan several times before approving it: `ICoord` must not be generic; shapes stay plain sets of coordinates; the hexagon region does not belong on the geometry; each factory chooses its geometry.
+- **Lessons or limitations:** (draft) "Both coordinates belong to the same grid" is a runtime check, not a compile-time fact; two grids with the same number of components would not trip it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
