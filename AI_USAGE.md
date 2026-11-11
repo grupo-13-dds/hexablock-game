@@ -1041,6 +1041,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to read the merged values from the state in the terminal tool instead of keeping them on the event.
 - **Lessons or limitations:** (draft) A search-and-replace Claude Code ran over the tests turned one assertion into its opposite; the test run caught it. `validate` and `evaluate` now clone the whole state to try a slide, which costs more than the old read-only pass on a large board.
 
+### 78. A history is created unlimited or limited (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable `maxDepth` parameter of `CommandHistory`, which stood for "no limit" (hard rule 8).
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Nullables 5: is it just a new constructor? Is that allowed?", then the approval of the whole plan.
+- **Result:**
+  - `CommandHistory()` keeps every command and `CommandHistory.limited(depth)` keeps the last `depth`. `MergeFactory` builds `CommandHistory.limited(1)`.
+  - The public `maxDepth` field is gone. The Merge factory test now checks the behavior (two recorded commands allow one undo) instead of reading the field.
+  - 398 domain tests pass.
+- **Team changes:** None; the member approved the two constructors as proposed.
+- **Lessons or limitations:** (draft) A private nullable field still remembers "no limit" inside the class. No caller passes or reads it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

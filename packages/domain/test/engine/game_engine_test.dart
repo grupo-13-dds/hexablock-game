@@ -726,7 +726,7 @@ void main() {
 
     test('should_undo_only_one_move_when_max_depth_is_one', () {
       // Arrange
-      final engine = _engine(history: CommandHistory(maxDepth: 1))
+      final engine = _engine(history: CommandHistory.limited(1))
         ..dispatch(const StartMatch())
         ..dispatch(PlayMove(3))
         ..dispatch(PlayMove(2));

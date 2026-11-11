@@ -83,7 +83,7 @@ final class MergeFactory
 
   /// One move of undo, with its redo (MRG-10).
   @override
-  ICommandHistory createHistory() => CommandHistory(maxDepth: 1);
+  ICommandHistory createHistory() => CommandHistory.limited(1);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

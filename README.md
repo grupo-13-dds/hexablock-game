@@ -218,7 +218,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | not built |
 | Board builder | `HexagonBoardBuilder`, radius 4 | `HexagonBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
 | Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | not built |
-| History | `NoHistory()`, the Null Object: records nothing | `CommandHistory(maxDepth: 1)` | `CommandHistory()`, unlimited | not built |
+| History | `NoHistory()`, the Null Object: records nothing | `CommandHistory.limited(1)` | `CommandHistory()`, unlimited | not built |
 | Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | not built |
 
 All three variants run in the same `GameEngine`; they differ only through what their factory produces.
@@ -620,7 +620,7 @@ Capabilities are small, separate interfaces, so a type implements only what it c
   ICommandHistory createHistory() => const NoHistory();
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory.limited(1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
 
 Two alternatives were rejected:
 

@@ -1,6 +1,6 @@
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/i_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -26,6 +26,18 @@ import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
 import 'merge_test_support.dart';
+
+/// A command that does nothing, to fill a history.
+final class _FakeCommand implements ICommand<Object> {
+  @override
+  Object execute() => this;
+
+  @override
+  void undo() {}
+
+  @override
+  void redo() {}
+}
 
 // Whole games played through GameEngine, built from MergeFactory (S17). The
 // boards are filled so that the spawn after each move has exactly one empty
@@ -184,14 +196,15 @@ void main() {
       // Arrange
       const factory = MergeFactory();
 
+      final history = factory.createHistory()
+        ..record(_FakeCommand())
+        ..record(_FakeCommand());
+
       // Act
-      final history = factory.createHistory();
+      final undone = [history.undo(), history.undo()];
 
       // Assert
-      expect(
-        history,
-        isA<CommandHistory>().having((h) => h.maxDepth, 'maxDepth', 1),
-      );
+      expect(undone, [true, false]);
     });
   });
 
