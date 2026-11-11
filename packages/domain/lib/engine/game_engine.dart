@@ -47,7 +47,9 @@ part 'commands/state_memento.dart';
 /// endless chain. Every listener hears every event of an action. An error a
 /// listener throws goes to the [IListenerErrorSink] the engine was created
 /// with and nowhere else: the action returns what the state decided, and
-/// the match stays in the phase it reached.
+/// the match stays in the phase it reached. If the sink itself throws, the
+/// action is still announced to the end and keeps its effects; then
+/// [dispatch] throws the sink's first error.
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -100,6 +102,7 @@ final class GameEngine<
   final List<IDomainEventListener> _listeners = [];
   IMatchState<TCell, TMove, TState> _matchState;
   int _publishing = 0;
+  final List<_SinkFailure> _sinkFailures = [];
 
   /// The live state of the game, for the match states and the commands.
   @override
@@ -154,12 +157,18 @@ final class GameEngine<
   bool get canRedo => _history.canRedo;
 
   /// Hands [action] to the current state and gives back what it decided.
+  ///
+  /// Throws the first error the listener error sink threw during the
+  /// action, once the state has finished and every event was announced.
   @override
   ActionResult dispatch(IMatchAction<TMove> action) {
     if (_publishing > 0) {
       return const ActionResult.rejected('the match is announcing events');
     }
-    return _matchState.handle(this, action);
+    _sinkFailures.clear();
+    final result = _matchState.handle(this, action);
+    _throwSinkFailure();
+    return result;
   }
 
   @override
@@ -202,7 +211,7 @@ final class GameEngine<
           try {
             listener.onEvent(event);
           } catch (error, trace) {
-            _listenerErrors.report(error, trace, event);
+            _report(error, trace, event);
           }
         }
       }
@@ -210,4 +219,32 @@ final class GameEngine<
       _publishing--;
     }
   }
+
+  /// Hands a listener's [error] to the sink. A sink that throws does not
+  /// stop the announcement: its error is kept for [_throwSinkFailure].
+  void _report(Object error, StackTrace trace, IDomainEvent event) {
+    try {
+      _listenerErrors.report(error, trace, event);
+    } catch (sinkError, sinkTrace) {
+      _sinkFailures.add(_SinkFailure(sinkError, sinkTrace));
+    }
+  }
+
+  /// Throws the first error the sink threw during the action, with its own
+  /// stack trace; does nothing when the sink never threw.
+  void _throwSinkFailure() {
+    if (_sinkFailures.isEmpty) return;
+    final first = _sinkFailures.first;
+    _sinkFailures.clear();
+    Error.throwWithStackTrace(first.error, first.trace);
+  }
+}
+
+/// An error the listener error sink threw, kept until the action that
+/// caused it has been announced to the end.
+final class _SinkFailure {
+  const _SinkFailure(this.error, this.trace);
+
+  final Object error;
+  final StackTrace trace;
 }

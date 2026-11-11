@@ -7,9 +7,10 @@
 final class LevelId {
   /// Creates the id of the level named [value].
   ///
-  /// Throws [ArgumentError] when [value] is empty: only [none] has no name.
+  /// Throws [ArgumentError] when [value] is empty or only spaces: only [none]
+  /// has no name.
   LevelId(this.value) {
-    if (value.isEmpty) {
+    if (value.trim().isEmpty) {
       throw ArgumentError.value(
         value,
         'value',

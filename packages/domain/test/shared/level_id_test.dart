@@ -30,6 +30,18 @@ void main() {
       expect(same, isFalse);
     });
 
+    test('should_refuse_a_value_of_only_spaces_when_created', () {
+      // Rule: PAT-09.
+      // Arrange
+      const blank = '   ';
+
+      // Act
+      LevelId create() => LevelId(blank);
+
+      // Assert
+      expect(create, throwsArgumentError);
+    });
+
     test('should_refuse_an_empty_value_when_created', () {
       // Rule: PAT-09.
       // Arrange

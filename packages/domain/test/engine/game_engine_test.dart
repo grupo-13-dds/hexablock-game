@@ -4,6 +4,7 @@ import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -34,7 +35,7 @@ GameEngine<FakeCell, int, FakeState> _engine({
   ICommandHistory history = const NoHistory(),
   FakeState? state,
   FakeClock? clock,
-  FakeListenerErrorSink? listenerErrors,
+  IListenerErrorSink? listenerErrors,
   IGameRules<FakeCell, int, FakeState> Function(IRandomSource random)? rules,
 }) {
   final random = SeededRandom(1);
@@ -48,6 +49,15 @@ GameEngine<FakeCell, int, FakeState> _engine({
     listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   );
+}
+
+/// A sink that breaks its contract: it throws on every report.
+final class _FakeThrowingErrorSink implements IListenerErrorSink {
+  const _FakeThrowingErrorSink();
+
+  @override
+  void report(Object error, StackTrace trace, IDomainEvent event) =>
+      throw StateError('sink failed');
 }
 
 /// Test-only rules that refuse every move once [_clock] passes [_limit], and
@@ -1199,6 +1209,66 @@ void main() {
   });
 
   group('GameEngine delivery', () {
+    test('should_deliver_every_event_and_then_throw_when_the_sink_throws', () {
+      // Rule: PAT-10.
+      // Arrange: a listener that fails, and a sink that fails to take it.
+      final engine = _engine(
+        state: FakeState(counter: 8),
+        listenerErrors: const _FakeThrowingErrorSink(),
+      )..dispatch(const StartMatch());
+      final failing = FakeRecordingListener()
+        ..onEachEvent = (_) => throw StateError('listener failed');
+      final recorder = FakeRecordingListener();
+      engine
+        ..subscribe(failing)
+        ..subscribe(recorder);
+
+      // Act
+      void play() => engine.dispatch(PlayMove(2));
+
+      // Assert: the sink's error surfaces only after the whole action was
+      // announced to everyone, and the move stays played.
+      expect(
+        play,
+        throwsA(
+          isA<StateError>().having((e) => e.message, 'message', 'sink failed'),
+        ),
+      );
+      expect(recorder.names, [
+        'MatchStateChanged',
+        'MatchStateChanged',
+        'FakeEvent',
+        'PointsScored',
+        'MatchWon',
+      ]);
+      expect(engine.state.counter, 10);
+      expect(engine.phase, MatchPhase.victory);
+    });
+
+    test('should_accept_new_actions_when_the_sink_threw_before', () {
+      // Rule: PAT-10.
+      // Arrange
+      final engine = _engine(listenerErrors: const _FakeThrowingErrorSink())
+        ..dispatch(const StartMatch());
+      final failing = FakeRecordingListener()
+        ..onEachEvent = (_) => throw StateError('listener failed');
+      engine.subscribe(failing);
+      try {
+        engine.dispatch(PlayMove(2));
+      } on StateError {
+        // The sink's error ends this first play.
+      }
+      engine.unsubscribe(failing);
+
+      // Act
+      final played = engine.dispatch(PlayMove(1)).accepted;
+
+      // Assert: the first move stayed, and the old error is not thrown again.
+      expect(played, isTrue);
+      expect(engine.state.counter, 3);
+      expect(engine.phase, MatchPhase.playing);
+    });
+
     test('should_deliver_and_report_every_event_when_a_listener_throws', () {
       // Rule: PAT-10.
       // Arrange

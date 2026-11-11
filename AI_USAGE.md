@@ -1134,6 +1134,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the `assert` as a language shortcut and asked for the tests. The listener error sink stays as it is until the member picks one of the options Claude Code listed.
 - **Lessons or limitations:** (draft) The review said removing a clone in `MergeRules` would fail no test; removing both made 24 existing tests fail, so that claim was wrong and the new tests only make the intent explicit. Claude Code had weakened a test to make a behavior change pass, and a reviewer caught it, not Claude Code.
 
+### 85. A sink that throws no longer cuts the announcement short (2026-11-11, César Sánchez)
+
+- **Task:** Decide what the engine does when the listener error sink itself throws, and treat a blank level id as empty.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "I think finish the announcement then rethrow" and "LevelId cannot be empty if it is not the NullObject".
+- **Result:**
+  - `GameEngine` catches what the sink throws, keeps announcing every event of the action to every listener, keeps what the action did, and then throws the sink's first error from `dispatch` with its own stack trace. A private `_SinkFailure` holds the error and its trace until then.
+  - Before this, a throwing sink left the match stuck in the resolving phase and the other listeners unheard; two new tests show it and now pass.
+  - `LevelId` also refuses a value of only spaces.
+  - 414 domain tests pass.
+- **Team changes:** The member chose this option over the one Claude Code recommended (ignore what the sink throws), so a broken sink stays visible.
+- **Lessons or limitations:** (draft) The engine stores a failure between the announcement and the end of `dispatch` again, as it did before entry 79, now only for the sink's own errors. The limitation noted in entry 79 (an unguarded sink call) no longer holds.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
