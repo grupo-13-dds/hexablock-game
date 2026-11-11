@@ -1,4 +1,5 @@
-import 'package:domain/board/hex_board.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
@@ -25,8 +26,9 @@ final class FakeCell implements IClonable<FakeCell> {
 }
 
 final class FakeState implements IGameState<FakeCell, FakeState> {
-  FakeState({this.counter = 0, this.score = 0, HexBoard<FakeCell>? board})
-    : board = board ?? HexBoard<FakeCell>(TestShapes.hexagon(1));
+  FakeState({this.counter = 0, this.score = 0, Board<FakeCell>? board})
+    : board =
+          board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
 
   int counter;
 
@@ -34,7 +36,7 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   int score;
 
   @override
-  final HexBoard<FakeCell> board;
+  final Board<FakeCell> board;
 
   @override
   FakeState clone() =>

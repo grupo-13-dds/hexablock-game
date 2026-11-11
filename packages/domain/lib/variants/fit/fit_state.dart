@@ -1,4 +1,4 @@
-import '../../board/hex_board.dart';
+import '../../board/board.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/fixed_piece_source.dart';
@@ -26,7 +26,7 @@ final class FitState implements IGameState<PieceId, FitState> {
   /// from [pieces], drawn with [random]; slots with no piece left stay empty
   /// (FIT-04). The fixed source ignores [random].
   factory FitState.initial({
-    required HexBoard<PieceId> board,
+    required Board<PieceId> board,
     required FixedPieceSource<Piece<PieceId>> pieces,
     required int traySize,
     required IRandomSource random,
@@ -40,7 +40,7 @@ final class FitState implements IGameState<PieceId, FitState> {
   );
 
   @override
-  final HexBoard<PieceId> board;
+  final Board<PieceId> board;
 
   /// The offered pieces; null marks an empty slot.
   final List<Piece<PieceId>?> tray;

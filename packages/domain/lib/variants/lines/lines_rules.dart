@@ -3,7 +3,8 @@ import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_axis.dart';
+import '../../geometry/i_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
@@ -31,10 +32,17 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// The streak length from which the streak multiplier applies.
   static const int streakThreshold = 2;
 
-  /// Creates the rules, dealing new trays from [_pieces] with [_random] and
-  /// scoring with [scoring].
-  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring, this._random)
-    : super(scoring);
+  /// Creates the rules, dealing new trays from [_pieces] with [_random],
+  /// clearing the complete lines along [_axes] and scoring with [scoring].
+  LinesRules(
+    this._pieces,
+    IScoringPolicy<LinesState> scoring,
+    this._random,
+    this._axes,
+  ) : super(scoring);
+
+  /// The axes of the board's grid: a line along any of them clears.
+  final List<IAxis> _axes;
 
   final IPieceSource<Piece<Color>> _pieces;
 
@@ -82,8 +90,8 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   @override
   void resolve(LinesState state, List<IDomainEvent> events) {
     var lineCount = 0;
-    final cleared = <HexCoord>{};
-    final lines = state.board.axisLines();
+    final cleared = <ICoord>{};
+    final lines = state.board.axisLines(_axes);
     while (lines.hasNext()) {
       final line = lines.next();
       if (line.every((entry) => entry.$2 != null)) {

@@ -1,9 +1,11 @@
-import 'package:domain/board/hex_board.dart';
-import 'package:domain/board/i_hex_iterator.dart';
+import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/board/board.dart';
+import 'package:domain/board/i_board_iterator.dart';
 import 'package:domain/contracts/i_clonable.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/geometry/hex_axis.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
+import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../support/test_shapes.dart';
 import 'package:test/test.dart';
@@ -19,10 +21,13 @@ final class _FakeCounter implements IClonable<_FakeCounter> {
 }
 
 void main() {
-  group('HexBoard', () {
+  group('Board', () {
     test('should_store_and_return_cell_when_placed_inside_outline', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
 
       // Act
       board.place(HexCoord.origin, const FakeTagCell('a'));
@@ -35,7 +40,10 @@ void main() {
 
     test('should_throw_argument_error_when_placed_outside_outline', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
 
       // Act / Assert
       expect(
@@ -46,8 +54,10 @@ void main() {
 
     test('should_return_removed_cell_when_removed', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1))
-        ..place(HexCoord.origin, const FakeTagCell('a'));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(HexCoord.origin, const FakeTagCell('a'));
 
       // Act
       final removed = board.remove(HexCoord.origin);
@@ -61,8 +71,10 @@ void main() {
       'should_list_unplaced_outline_coordinates_when_asking_empty_coords',
       () {
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1))
-          ..place(HexCoord.origin, const FakeTagCell('a'));
+        final board = Board<FakeTagCell>(
+          TestShapes.hexagon(1),
+          const HexGeometry(),
+        )..place(HexCoord.origin, const FakeTagCell('a'));
 
         // Act
         final empty = board.emptyCoords;
@@ -75,7 +87,10 @@ void main() {
 
     test('should_not_be_empty_nor_contained_when_coordinate_is_outside', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
 
       // Act
       final outside = const HexCoord(9, 9);
@@ -88,8 +103,10 @@ void main() {
 
     test('should_not_affect_original_when_clone_is_changed', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1))
-        ..place(HexCoord.origin, const FakeTagCell('a'));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(HexCoord.origin, const FakeTagCell('a'));
 
       // Act
       final copy = board.clone()
@@ -102,8 +119,10 @@ void main() {
 
     test('should_clone_clonable_cells_when_board_is_cloned', () {
       // Arrange
-      final board = HexBoard<_FakeCounter>(TestShapes.hexagon(1))
-        ..place(HexCoord.origin, _FakeCounter(1));
+      final board = Board<_FakeCounter>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(HexCoord.origin, _FakeCounter(1));
 
       // Act
       final copy = board.clone();
@@ -115,7 +134,10 @@ void main() {
 
     test('should_copy_the_outline_when_board_is_cloned', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
 
       // Act
       final copy = board.clone();
@@ -127,10 +149,13 @@ void main() {
 
     test('should_yield_27_lines_when_walking_hexagon_of_radius_4', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(4));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(4),
+        const HexGeometry(),
+      );
 
       // Act
-      final lines = _drain(board.axisLines());
+      final lines = _drain(board.axisLines(HexAxis.values));
 
       // Assert
       expect(lines, hasLength(27));
@@ -138,7 +163,10 @@ void main() {
 
     test('should_yield_9_lines_when_walking_one_axis_of_radius_4', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(4));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(4),
+        const HexGeometry(),
+      );
 
       // Act
       final lines = _drain(board.axisLines(const [HexAxis.q]));
@@ -151,8 +179,10 @@ void main() {
       'should_include_cells_and_nulls_in_axis_order_when_walking_a_line',
       () {
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(3, 1))
-          ..place(const HexCoord(1, 0), const FakeTagCell('x'));
+        final board = Board<FakeTagCell>(
+          TestShapes.parallelogram(3, 1),
+          const HexGeometry(),
+        )..place(const HexCoord(1, 0), const FakeTagCell('x'));
 
         // Act
         final lines = _drain(board.axisLines(const [HexAxis.q]));
@@ -171,8 +201,11 @@ void main() {
       'should_split_runs_into_separate_lines_when_outline_is_not_convex',
       () {
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(5, 1));
-        final holed = HexBoard<FakeTagCell>(_withHole());
+        final board = Board<FakeTagCell>(
+          TestShapes.parallelogram(5, 1),
+          const HexGeometry(),
+        );
+        final holed = Board<FakeTagCell>(_withHole(), const HexGeometry());
 
         // Act
         final full = _drain(board.axisLines(const [HexAxis.q]));
@@ -189,7 +222,10 @@ void main() {
 
     test('should_throw_argument_error_when_ring_distance_is_negative', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(2),
+        const HexGeometry(),
+      );
 
       // Act / Assert
       expect(() => board.ring(HexCoord.origin, -1), throwsArgumentError);
@@ -197,8 +233,10 @@ void main() {
 
     test('should_yield_copies_when_iterators_walk_mutable_cells', () {
       // Arrange
-      final board = HexBoard<_FakeCounter>(TestShapes.hexagon(1))
-        ..place(HexCoord.origin, _FakeCounter(1));
+      final board = Board<_FakeCounter>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(HexCoord.origin, _FakeCounter(1));
 
       // Act
       final ringCell = board.ring(HexCoord.origin, 0);
@@ -216,7 +254,10 @@ void main() {
 
     test('should_yield_six_cells_when_ring_is_around_an_interior_cell', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(2),
+        const HexGeometry(),
+      );
 
       // Act
       final ring = _drainRing(board.ring(HexCoord.origin, 1));
@@ -227,7 +268,10 @@ void main() {
 
     test('should_yield_fewer_cells_when_ring_is_around_an_edge_cell', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(2),
+        const HexGeometry(),
+      );
 
       // Act
       final ring = _drainRing(board.ring(const HexCoord(2, 0), 1));
@@ -239,7 +283,10 @@ void main() {
 
     test('should_yield_only_the_center_when_ring_distance_is_zero', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(2),
+        const HexGeometry(),
+      );
 
       // Act
       final ring = _drainRing(board.ring(const HexCoord(1, 0), 0));
@@ -252,7 +299,10 @@ void main() {
       'should_yield_ring_of_twelve_when_distance_is_two_inside_radius_3',
       () {
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.hexagon(3));
+        final board = Board<FakeTagCell>(
+          TestShapes.hexagon(3),
+          const HexGeometry(),
+        );
 
         // Act
         final ring = _drainRing(board.ring(HexCoord.origin, 2));
@@ -260,7 +310,9 @@ void main() {
         // Assert
         expect(ring, hasLength(12));
         expect(
-          ring.every((e) => e.$1.distanceTo(HexCoord.origin) == 2),
+          ring.every(
+            (e) => HexCoord.from(e.$1).distanceTo(HexCoord.origin) == 2,
+          ),
           isTrue,
         );
       },
@@ -268,7 +320,10 @@ void main() {
 
     test('should_not_see_later_changes_when_board_changes_after_iterator', () {
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
       final ring = board.ring(HexCoord.origin, 0);
 
       // Act
@@ -283,7 +338,10 @@ void main() {
       'should_not_see_later_changes_when_lines_iterator_was_created_first',
       () {
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(2, 1));
+        final board = Board<FakeTagCell>(
+          TestShapes.parallelogram(2, 1),
+          const HexGeometry(),
+        );
         final lines = board.axisLines(const [HexAxis.q]);
 
         // Act
@@ -300,7 +358,10 @@ void main() {
       () {
         // Rule: PAT-14.
         // Arrange
-        final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1));
+        final board = Board<FakeTagCell>(
+          TestShapes.hexagon(1),
+          const HexGeometry(),
+        );
         final ring = board.ring(HexCoord.origin, 0)..next();
 
         // Act / Assert
@@ -313,7 +374,10 @@ void main() {
       () {
         // Rule: PAT-14.
         // Arrange: a 2-by-1 parallelogram has a single line along q.
-        final board = HexBoard<FakeTagCell>(TestShapes.parallelogram(2, 1));
+        final board = Board<FakeTagCell>(
+          TestShapes.parallelogram(2, 1),
+          const HexGeometry(),
+        );
         final lines = board.axisLines(const [HexAxis.q])..next();
 
         // Act / Assert
@@ -325,8 +389,10 @@ void main() {
     test('should_have_next_until_every_cell_was_taken_when_walking_a_ring', () {
       // Rule: PAT-14.
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(1))
-        ..place(const HexCoord(1, 0), const FakeTagCell('a'));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(const HexCoord(1, 0), const FakeTagCell('a'));
       final ring = board.ring(HexCoord.origin, 1);
 
       // Act
@@ -344,8 +410,10 @@ void main() {
     test('should_return_each_cell_once_when_next_is_called_while_has_next', () {
       // Rule: PAT-14.
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(2))
-        ..place(const HexCoord(1, 0), const FakeTagCell('a'));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(2),
+        const HexGeometry(),
+      )..place(const HexCoord(1, 0), const FakeTagCell('a'));
       final ring = board.ring(HexCoord.origin, 1);
 
       // Act
@@ -365,7 +433,10 @@ void main() {
     test('should_have_no_next_when_the_outline_has_no_cell_on_the_ring', () {
       // Rule: PAT-14.
       // Arrange
-      final board = HexBoard<FakeTagCell>(TestShapes.hexagon(0));
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(0),
+        const HexGeometry(),
+      );
 
       // Act
       final ring = board.ring(HexCoord.origin, 1);
@@ -376,20 +447,20 @@ void main() {
   });
 }
 
-List<List<(HexCoord, FakeTagCell?)>> _drain(
-  IHexIterator<List<(HexCoord, FakeTagCell?)>> it,
+List<List<(ICoord, FakeTagCell?)>> _drain(
+  IBoardIterator<List<(ICoord, FakeTagCell?)>> it,
 ) {
-  final out = <List<(HexCoord, FakeTagCell?)>>[];
+  final out = <List<(ICoord, FakeTagCell?)>>[];
   while (it.hasNext()) {
     out.add(it.next());
   }
   return out;
 }
 
-List<(HexCoord, FakeTagCell?)> _drainRing(
-  IHexIterator<(HexCoord, FakeTagCell?)> it,
+List<(ICoord, FakeTagCell?)> _drainRing(
+  IBoardIterator<(ICoord, FakeTagCell?)> it,
 ) {
-  final out = <(HexCoord, FakeTagCell?)>[];
+  final out = <(ICoord, FakeTagCell?)>[];
   while (it.hasNext()) {
     out.add(it.next());
   }
@@ -397,9 +468,9 @@ List<(HexCoord, FakeTagCell?)> _drainRing(
 }
 
 /// A row of five cells along q with the middle one missing.
-HexShapeComposite _withHole() => HexShapeComposite([
-  const HexShapeCell(HexCoord(0, 0)),
-  const HexShapeCell(HexCoord(1, 0)),
-  const HexShapeCell(HexCoord(3, 0)),
-  const HexShapeCell(HexCoord(4, 0)),
+ShapeComposite _withHole() => ShapeComposite([
+  const ShapeCell(HexCoord(0, 0)),
+  const ShapeCell(HexCoord(1, 0)),
+  const ShapeCell(HexCoord(3, 0)),
+  const ShapeCell(HexCoord(4, 0)),
 ]);

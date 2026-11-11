@@ -6,7 +6,7 @@ left to right direction
 package "Generic engine (packages/domain, never edited to add a variant)" as Core #FFFBEA;line:7A6A00 {
   rectangle "GameEngine<TCell, TMove, TState>\nruns a match; never sees the factory" as GameEngine $DOMAIN
   rectangle "Match states, MoveCommand,\nCommandHistory, NoHistory" as Machinery $DOMAIN
-  rectangle "HexBoard<TCell>, IHexShape,\nIHexIterator" as HexBoard $DOMAIN
+  rectangle "Board<TCell>, IShape,\nIBoardIterator" as Board $DOMAIN
   rectangle "TurnTemplate<TCell, TMove, TState>\n(fixed order of a turn)" as Template $DOMAIN
   rectangle "ScoringPolicyDecorator\nBonusMultiplierScoring\nTimedScoring" as Decorators $DOMAIN
 
@@ -37,7 +37,7 @@ package "Generic engine (packages/domain, never edited to add a variant)" as Cor
   Factory --> Progress : creates
   Factory --> Builder : creates
   Factory --> History : creates
-  Builder --> HexBoard : builds
+  Builder --> Board : builds
 }
 
 rectangle "Composition root: the CLI screens today,\nStartGameUseCase (planned) later.\nAsks the factory for the parts, then builds GameEngine" as Root #FFFFFF;line:7A6A00;line.dashed

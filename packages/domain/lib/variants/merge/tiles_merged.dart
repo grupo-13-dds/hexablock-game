@@ -1,6 +1,6 @@
 import '../../contracts/i_mergeable.dart';
 import '../../engine/events/i_domain_event.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 
 /// Told once per move that merged tiles: the tiles the merges produced and
 /// where they ended up.
@@ -13,7 +13,7 @@ final class TilesMerged<TTile extends IMergeable<TTile>>
   const TilesMerged(this.produced);
 
   /// The result of each merge with the cell where it ended.
-  final List<(HexCoord, TTile)> produced;
+  final List<(ICoord, TTile)> produced;
 
   @override
   String get name => 'TilesMerged';

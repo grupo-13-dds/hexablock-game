@@ -1,3 +1,4 @@
+import '../../geometry/hex_geometry.dart';
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
@@ -48,11 +49,13 @@ final class FitFactory
   /// other token is an error.
   @override
   IBoardBuilder<PieceId> createBoardBuilder() => FixedBoardBuilder<PieceId>(
+    const HexGeometry(),
     (token) => throw FormatException(
       'A Fit figure has only "." cells and "-" holes',
       token,
     ),
-  ).fromLayout(level.layout);
+    level.layout,
+  );
 
   @override
   IPieceSource<Piece<PieceId>> createPieceSource() => _pieceSource();

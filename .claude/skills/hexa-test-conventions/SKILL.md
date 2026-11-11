@@ -28,13 +28,13 @@ The team writes the tests. This skill sets how they're written and how Claude re
 
 ## How to write them
 
-- **Layout.** `test/` mirrors `lib/`: `lib/geometry/hex_board.dart` is tested in `test/geometry/hex_board_test.dart`. Group a file's tests by the type under test:
+- **Layout.** `test/` mirrors `lib/`: `lib/geometry/board.dart` is tested in `test/geometry/board_test.dart`. Group a file's tests by the type under test:
 
   ```dart
-  group('HexBoard', () {
+  group('Board', () {
     test('should_return_six_neighbors_when_cell_is_inside_the_board', () {
       // Arrange
-      final board = StandardBoardBuilder<FakeCell>(radius: 2).build();
+      final board = HexagonBoardBuilder<FakeCell>(radius: 2).build();
 
       // Act
       final neighbors = board.neighbors(HexCoord.origin);

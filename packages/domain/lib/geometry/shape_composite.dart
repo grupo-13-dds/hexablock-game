@@ -1,45 +1,45 @@
-import 'hex_coord.dart';
-import 'i_hex_shape.dart';
+import 'i_coord.dart';
+import 'i_shape.dart';
 
 /// A shape made of child shapes; its cells are the union of theirs.
 ///
 /// Composite pattern: the composite. Children may be leaves or other
 /// composites, so any figure (hexagon, parallelogram, a piece) is one type.
-final class HexShapeComposite implements IHexShape {
+final class ShapeComposite implements IShape {
   /// Creates a shape from [children]; the list is copied.
-  HexShapeComposite(List<IHexShape> children)
+  ShapeComposite(List<IShape> children)
     : children = List.unmodifiable(children),
       cells = Set.unmodifiable({for (final c in children) ...c.cells});
 
   /// The components this shape is made of.
-  final List<IHexShape> children;
+  final List<IShape> children;
 
   @override
-  final Set<HexCoord> cells;
+  final Set<ICoord> cells;
 
   @override
   int get size => cells.length;
 
   @override
-  bool contains(HexCoord coord) => cells.contains(coord);
+  bool contains(ICoord coord) => cells.contains(coord);
 
   @override
-  HexShapeComposite translated(HexCoord offset) =>
-      HexShapeComposite([for (final c in children) c.translated(offset)]);
+  ShapeComposite translated(ICoord offset) =>
+      ShapeComposite([for (final c in children) c.translated(offset)]);
 
   @override
-  HexShapeComposite rotated(int steps) =>
-      HexShapeComposite([for (final c in children) c.rotated(steps)]);
+  ShapeComposite rotated(int steps) =>
+      ShapeComposite([for (final c in children) c.rotated(steps)]);
 
   /// Returns a new composite whose children are clones of these ones.
   @override
-  HexShapeComposite clone() =>
-      HexShapeComposite([for (final c in children) c.clone()]);
+  ShapeComposite clone() =>
+      ShapeComposite([for (final c in children) c.clone()]);
 
   /// Equal to any shape that covers the same coordinates.
   @override
   bool operator ==(Object other) =>
-      other is IHexShape && other.size == size && cells.every(other.contains);
+      other is IShape && other.size == size && cells.every(other.contains);
 
   @override
   int get hashCode => Object.hashAllUnordered(cells);

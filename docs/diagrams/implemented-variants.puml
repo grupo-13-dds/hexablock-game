@@ -108,13 +108,13 @@ note bottom of LinesFactory
   Scoring: BonusMultiplierScoring(LinesScoring)
   doubles the points while the streak is 2 or more.
   History: NoHistory (the Null Object, no undo).
-  Board: StandardBoardBuilder(radius: 4).
+  Board: HexagonBoardBuilder(radius: 4).
 end note
 note bottom of MergeFactory
   Scoring: MergeScoring, no decorator.
   Rules: MergeRules.standard(target 2048).
   History: CommandHistory(maxDepth: 1).
-  Board: StandardBoardBuilder(radius: 2).
+  Board: HexagonBoardBuilder(radius: 2).
 end note
 note bottom of FitFactory
   Scoring: TimedScoring(FitScoring), stars from

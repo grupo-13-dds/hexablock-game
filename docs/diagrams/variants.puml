@@ -27,7 +27,7 @@ abstract class "TurnTemplate<TCell, TMove, TState>" as TurnTemplate {
 }
 
 interface "IGameState<TCell, TState>" as IGameState {
-  +board HexBoard<TCell>
+  +board Board<TCell>
   +score int
 }
 

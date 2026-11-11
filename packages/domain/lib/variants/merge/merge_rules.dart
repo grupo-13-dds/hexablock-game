@@ -6,6 +6,7 @@ import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
 import '../../geometry/hex_axis.dart';
 import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
 import 'merge_tile.dart';
@@ -133,8 +134,8 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     // line when sliding along the step and at its start otherwise, so the line
     // is reversed in the first case to begin at the leading edge.
     final towardEnd = direction == axis.step;
-    final cells = <(HexCoord, TTile?)>[];
-    final produced = <(HexCoord, TTile)>[];
+    final cells = <(ICoord, TTile?)>[];
+    final produced = <(ICoord, TTile)>[];
     var changed = false;
     final lines = state.board.axisLines([axis]);
     while (lines.hasNext()) {
@@ -175,7 +176,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
 final class _Slide<TTile> {
   _Slide(this.cells, this.produced, this.changed);
 
-  final List<(HexCoord, TTile?)> cells;
-  final List<(HexCoord, TTile)> produced;
+  final List<(ICoord, TTile?)> cells;
+  final List<(ICoord, TTile)> produced;
   final bool changed;
 }

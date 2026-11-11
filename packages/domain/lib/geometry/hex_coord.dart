@@ -10,11 +10,12 @@ final class HexCoord implements ICoord {
   const HexCoord(this.q, this.r);
 
   /// The hexagonal coordinate with the components of [other]. This is the
-  /// only place that reads a coordinate's components by position.
+  /// only place that reads a coordinate's components by position; code that
+  /// draws a hexagonal board uses it to get a cell's column and row.
   ///
   /// Throws [ArgumentError] when [other] does not have exactly two
   /// components, that is when it comes from another kind of grid.
-  factory HexCoord._from(ICoord other) {
+  factory HexCoord.from(ICoord other) {
     final parts = other.components;
     if (parts.length != 2) {
       throw ArgumentError.value(
@@ -56,21 +57,21 @@ final class HexCoord implements ICoord {
   /// The coordinate-wise sum.
   @override
   HexCoord operator +(ICoord other) {
-    final hex = HexCoord._from(other);
+    final hex = HexCoord.from(other);
     return HexCoord(q + hex.q, r + hex.r);
   }
 
   /// The coordinate-wise difference.
   @override
   HexCoord operator -(ICoord other) {
-    final hex = HexCoord._from(other);
+    final hex = HexCoord.from(other);
     return HexCoord(q - hex.q, r - hex.r);
   }
 
   /// Orders by column, then by row.
   @override
   int compareTo(ICoord other) {
-    final hex = HexCoord._from(other);
+    final hex = HexCoord.from(other);
     return q != hex.q ? q.compareTo(hex.q) : r.compareTo(hex.r);
   }
 

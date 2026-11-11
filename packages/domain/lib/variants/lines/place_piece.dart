@@ -1,4 +1,4 @@
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 
 /// The only move of Hexa Lines: put the tray piece in [slot] on the board with
 /// its footprint's origin on [anchor].
@@ -13,7 +13,7 @@ final class PlacePiece {
   final int slot;
 
   /// Board coordinate the piece's footprint is translated to.
-  final HexCoord anchor;
+  final ICoord anchor;
 
   @override
   bool operator ==(Object other) =>

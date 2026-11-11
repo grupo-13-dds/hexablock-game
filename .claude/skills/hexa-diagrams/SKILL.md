@@ -23,7 +23,7 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
 
 - **One question per diagram, about 12–15 classes at most.** Split a diagram that grows past that. The full class diagram is the one exception: it is the reference, grouped into one package per area.
 - **Members only on the classes the diagram is about.** Classes from other areas appear as plain name boxes. No private fields in overview diagrams. Full parameter lists only where the signature is the point.
-- **Generics in UML template notation** (`class HexBoard<TCell>`). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate<Color, PlacePiece, LinesState>`, so it is visible how each variant instantiates the engine (§4.1).
+- **Generics in UML template notation** (`class Board<TCell>`). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate<Color, PlacePiece, LinesState>`, so it is visible how each variant instantiates the engine (§4.1).
 - **One shared style file,** `docs/diagrams/style.iuml`, included with `!include style.iuml`. It holds one colour per Clean Architecture layer with the legend, `hide empty members`, the font, the arrow style and the 2x resolution (`skinparam dpi 192`):
 
   | Layer | Fill |
@@ -42,7 +42,7 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
 - **Diagrams.** `overview.puml` (packages and key interfaces, no members), one per area (for example the engine, the variant abstractions, the board and geometry), one per variant, and `class-diagram.puml` with everything.
 - **Content.** The main classes of every layer: entities, use cases, ports, repositories, services, presenters. Leave out individual widgets.
 - **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps.
-- **Patterns.** Put the pattern role in a note, `note top of HexBoard : Iterator: aggregate`, using the same role names as the code's doc comments.
+- **Patterns.** Put the pattern role in a note, `note top of Board : Iterator: aggregate`, using the same role names as the code's doc comments.
 - **Layers.** Group classes with `package` blocks; colour them with the style's layer colours.
 
 ## Mode: layers (DIA-02 = ARC-06, §4.2)

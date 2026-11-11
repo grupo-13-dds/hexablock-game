@@ -20,7 +20,7 @@ package "Frameworks and main (planned: no Flutter app yet)" as Frameworks #E3EEF
       package "Domain: entities and the generic engine (packages/domain, built)" as Domain #FFF9DB;line:7A6A00;line.bold {
         rectangle "Engine: IGameEngine, GameEngine, IMatchContext,\nmatch states, IMatchAction, commands and history,\ndomain events, MatchTimer, MoveCounter" as Engine #FFF2B3;line:7A6A00
         rectangle "Variant abstractions: IGameVariantFactory, IGameRules,\nTurnTemplate, IGameState, IScoringPolicy and its\ndecorators, IPieceSource, IProgressModel" as Shared #FFF2B3;line:7A6A00
-        rectangle "Board and geometry: HexBoard, IHexIterator,\nIBoardBuilder, IHexShape, HexCoord" as Board #FFF2B3;line:7A6A00
+        rectangle "Board and geometry: Board, IBoardIterator,\nIBoardBuilder, IShape, HexCoord" as Board #FFF2B3;line:7A6A00
         rectangle "Domain ports: IClock, IRandomSource" as DomainPorts #FFF2B3;line:7A6A00
         rectangle "Variants: LinesFactory, MergeFactory, FitFactory\n(Sort not built)" as Variants #FFF2B3;line:7A6A00
       }

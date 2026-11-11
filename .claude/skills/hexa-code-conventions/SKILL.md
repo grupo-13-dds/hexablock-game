@@ -15,11 +15,11 @@ The defense grades whether the team can explain its generics, patterns and layer
 
 | What | Convention | Source |
 |---|---|---|
-| Interfaces | `I` prefix: `IHexShape`, `IGameRules`, `IUseCase` | team decision |
+| Interfaces | `I` prefix: `IShape`, `IGameRules`, `IUseCase` | team decision |
 | Type parameters | `T` plus the role: `TCell`, `TMove`, `TState`, `TPiece`, `TInput`, `TOutput` | team decision |
 | Classes, enums, extension types | UpperCamelCase | Effective Dart |
 | Members, variables, parameters | lowerCamelCase | Effective Dart |
-| Files and folders | snake_case, named after the main type: `IHexShape` → `i_shape.dart`, `HexBoard<TCell>` → `hex_board.dart` | Effective Dart, the `file_names` lint |
+| Files and folders | snake_case, named after the main type: `IShape` → `i_shape.dart`, `Board<TCell>` → `board.dart` | Effective Dart, the `file_names` lint |
 | Identifiers and comments | English | Course rule (README and commits in English, §6) |
 
 Snake_case file names are Dart's convention, not a compiler rule. Effective Dart asks for them because some file systems ignore case while import URIs don't, and the `file_names` lint in `package:lints` (which the domain's `analysis_options.yaml` uses) flags anything else. Classes stay UpperCamelCase inside those files.
@@ -53,7 +53,7 @@ Snake_case file names are Dart's convention, not a compiler rule. Effective Dart
   ///
   /// Composite pattern: the component. Leaves and composites answer the same
   /// questions, so callers never ask which kind of shape they hold.
-  abstract interface class IHexShape {
+  abstract interface class IShape {
   ```
 
   `hexa-design-docs` links the README's pattern table to these comments, so the pattern and role names must match the names in the assignment's §3.3.

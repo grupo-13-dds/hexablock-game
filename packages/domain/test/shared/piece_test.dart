@@ -1,7 +1,7 @@
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import '../support/test_shapes.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:test/test.dart';
@@ -86,7 +86,7 @@ void main() {
       final copy = piece.clone();
 
       // Assert
-      final copied = copy.footprint as HexShapeComposite;
+      final copied = copy.footprint as ShapeComposite;
       expect(copied.cells, footprint.cells);
       expect(identical(copied, footprint), isFalse);
       for (var i = 0; i < footprint.children.length; i++) {
@@ -122,36 +122,36 @@ void main() {
     });
   });
 
-  group('IHexShape', () {
+  group('IShape', () {
     test('should_be_equal_when_the_cells_match_however_they_are_grouped', () {
       // Arrange
-      const a = HexShapeCell(HexCoord(0, 0));
-      const b = HexShapeCell(HexCoord(1, 0));
+      const a = ShapeCell(HexCoord(0, 0));
+      const b = ShapeCell(HexCoord(1, 0));
 
       // Act
-      final flat = HexShapeComposite([a, b]);
-      final nested = HexShapeComposite([
-        HexShapeComposite([a]),
+      final flat = ShapeComposite([a, b]);
+      final nested = ShapeComposite([
+        ShapeComposite([a]),
         b,
       ]);
 
       // Assert
       expect(flat, nested);
       expect(flat.hashCode, nested.hashCode);
-      expect(HexShapeComposite([a]), a);
-      expect(a, HexShapeComposite([a]));
+      expect(ShapeComposite([a]), a);
+      expect(a, ShapeComposite([a]));
     });
 
     test('should_differ_when_the_cells_differ', () {
       // Arrange
-      const a = HexShapeCell(HexCoord(0, 0));
+      const a = ShapeCell(HexCoord(0, 0));
 
       // Act
       final shifted = a.translated(const HexCoord(1, 0));
 
       // Assert
       expect(shifted, isNot(a));
-      expect(HexShapeComposite([a]), isNot(HexShapeComposite([shifted])));
+      expect(ShapeComposite([a]), isNot(ShapeComposite([shifted])));
     });
   });
 }

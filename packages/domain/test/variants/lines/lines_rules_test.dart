@@ -1,5 +1,6 @@
+import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/engine/outcome.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
+import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
@@ -37,6 +38,7 @@ void main() {
     WeightedPieceSource([(single, 1)]),
     const LinesScoring(),
     SeededRandom(1),
+    HexAxis.values,
   );
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
@@ -299,7 +301,7 @@ void main() {
       // Rule: LIN-09.
       // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
       // on a radius-1 board every fitting anchor lies outside the outline.
-      const farPiece = Piece<Color>(HexShapeCell(HexCoord(3, 0)), Color.blue);
+      const farPiece = Piece<Color>(ShapeCell(HexCoord(3, 0)), Color.blue);
       final state = stateWith(radius: 1, tray: [farPiece]);
 
       // Act
@@ -416,6 +418,7 @@ void main() {
         WeightedPieceSource([(single, 1), (twoInLine, 1)]),
         const LinesScoring(),
         random,
+        HexAxis.values,
       );
       final expected = random.clone().nextUint32();
 

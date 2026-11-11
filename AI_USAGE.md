@@ -999,6 +999,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member corrected the plan several times before approving it: `ICoord` must not be generic; shapes stay plain sets of coordinates; the hexagon region does not belong on the geometry; each factory chooses its geometry.
 - **Lessons or limitations:** (draft) "Both coordinates belong to the same grid" is a runtime check, not a compile-time fact; two grids with the same number of components would not trip it.
 
+### 75. The board, shapes and iterators hold ICoord, and each factory chooses the geometry (2026-11-11, César Sánchez)
+
+- **Task:** The second step of the geometry refactor: the renames the member approved and the switch from `HexCoord` to `ICoord` everywhere a coordinate is only stored, compared or passed.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "names lose Hex and the implementations get them back", "names approved (use the second one for the iterator interface), hexagonboardbuilder, fixedboardbuilder", "Agreer each factory is supposed to choose", "Agree on the geometry-aware parser".
+- **Result:**
+  - Renamed: `IHexShape` to `IShape`, `HexShapeCell` to `ShapeCell`, `HexShapeComposite` to `ShapeComposite`, `HexBoard` to `Board`, `IHexIterator` to `IBoardIterator`, `StandardBoardBuilder` to `HexagonBoardBuilder`, with their files.
+  - `Board(outline, geometry)` keys its cells by `ICoord` and asks the geometry how a ring is walked; `axisLines` takes the axes to walk, so `LinesRules` receives the grid's axes from its factory. Shapes, pieces, moves and events hold `ICoord`.
+  - `FixedBoardBuilder(geometry, parseCell, layout)` takes its layout in the constructor and asks the geometry which cell each text position is; its "no layout yet" state and `fromLayout` are gone, with the three tests of that state. `HexagonBoardBuilder` receives the geometry its board uses.
+  - Each factory passes `const HexGeometry()`. `HexCoord.from(coord)`, the one place that reads a coordinate's components, is public so the terminal tool can draw a cell's column and row.
+  - No behaviour change. 398 domain tests and 13 CLI tests pass.
+- **Team changes:** The member decided that shapes stay plain sets of coordinates and that the hexagon rule stays in its builder, against two designs Claude Code proposed (a hexagon method on the geometry, and a separate hexagon shape class).
+- **Lessons or limitations:** (draft) The terminal tool is hex-specific: it converts each coordinate with `HexCoord.from` to draw it. `HexCoord.from` and the tool's use of it were not named in the approved plan.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

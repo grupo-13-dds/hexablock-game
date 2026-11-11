@@ -1,3 +1,5 @@
+import 'package:domain/geometry/hex_axis.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/no_history.dart';
@@ -7,7 +9,7 @@ import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/match_actions.dart';
-import 'package:domain/board/hex_board.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -43,6 +45,7 @@ IGameRules<Color, PlacePiece, LinesState> _rulesOver(
   WeightedPieceSource([(piece, 1)]),
   const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
   random,
+  HexAxis.values,
 );
 
 /// A start state on a hexagon of [radius] dealing only [piece].
@@ -52,7 +55,7 @@ LinesState _startOver(
   int radius = 2,
   int traySize = 3,
 }) => LinesState.initial(
-  board: HexBoard<Color>(TestShapes.hexagon(radius)),
+  board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
   pieces: WeightedPieceSource([(piece, 1)]),
   random: random,
   traySize: traySize,

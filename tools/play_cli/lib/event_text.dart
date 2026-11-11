@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -42,9 +43,9 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   FitPiecePlaced(:final slot, :final cells) =>
     'placed tray piece $slot on ${_coords(cells)}',
   TilesMerged<MergeTile>(:final produced) =>
-    'merged: ${produced.map((p) => '${p.$2.value} at (${p.$1.q}, ${p.$1.r})').join(', ')}',
+    'merged: ${produced.map((p) => '${p.$2.value} at ${_coord(p.$1)}').join(', ')}',
   TileSpawned<MergeTile>(:final at, :final tile) =>
-    'spawned ${tile.value} at (${at.q}, ${at.r})',
+    'spawned ${tile.value} at ${_coord(at)}',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
   MatchWon(:final score) => 'VICTORY with $score points',
@@ -52,5 +53,9 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   _ => null,
 };
 
-String _coords(List<HexCoord> cells) =>
-    cells.map((c) => '(${c.q}, ${c.r})').join(' ');
+String _coords(List<ICoord> cells) => cells.map(_coord).join(' ');
+
+String _coord(ICoord cell) {
+  final c = HexCoord.from(cell);
+  return '(${c.q}, ${c.r})';
+}

@@ -1,7 +1,7 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/piece_id.dart';
@@ -54,8 +54,6 @@ const HexCoord _r = HexCoord(0, 1);
 
 /// A straight piece [id] of [length] cells from the origin along [step].
 Piece<PieceId> _along(int id, int length, HexCoord step) => Piece<PieceId>(
-  HexShapeComposite([
-    for (var i = 0; i < length; i++) HexShapeCell(step.scaled(i)),
-  ]),
+  ShapeComposite([for (var i = 0; i < length; i++) ShapeCell(step.scaled(i))]),
   PieceId(id),
 );

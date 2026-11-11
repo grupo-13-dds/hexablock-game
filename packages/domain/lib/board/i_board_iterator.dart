@@ -6,7 +6,7 @@
 /// `while (it.hasNext()) { final x = it.next(); }`. It walks a copy of the
 /// board cells and its outline, never the board, so changing the board while
 /// iterating is safe.
-abstract interface class IHexIterator<T> {
+abstract interface class IBoardIterator<T> {
   /// Whether [next] has an element left to return.
   bool hasNext();
 

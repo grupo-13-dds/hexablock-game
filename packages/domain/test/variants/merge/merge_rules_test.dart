@@ -1,4 +1,5 @@
-import 'package:domain/board/hex_board.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/contracts/i_mergeable.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -402,9 +403,10 @@ void main() {
           SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
-        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
-          ..place(const HexCoord(-1, 0), _FakeIdentityTile(4))
-          ..place(const HexCoord(0, 0), _FakeIdentityTile(4));
+        final board =
+            Board<_FakeIdentityTile>(TestShapes.hexagon(2), const HexGeometry())
+              ..place(const HexCoord(-1, 0), _FakeIdentityTile(4))
+              ..place(const HexCoord(0, 0), _FakeIdentityTile(4));
         final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
@@ -427,8 +429,10 @@ void main() {
           SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
-        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
-          ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
+        final board = Board<_FakeIdentityTile>(
+          TestShapes.hexagon(2),
+          const HexGeometry(),
+        )..place(const HexCoord(2, 0), _FakeIdentityTile(2));
         final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
@@ -451,9 +455,10 @@ void main() {
           SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
-        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
-          ..place(const HexCoord(1, 0), _FakeIdentityTile(2))
-          ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
+        final board =
+            Board<_FakeIdentityTile>(TestShapes.hexagon(2), const HexGeometry())
+              ..place(const HexCoord(1, 0), _FakeIdentityTile(2))
+              ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
         final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
@@ -476,8 +481,10 @@ void main() {
           SeededRandom(1),
           isTarget: (tile) => tile.value == 8,
         );
-        final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(2))
-          ..place(const HexCoord(1, 0), _FakeIdentityTile(2));
+        final board = Board<_FakeIdentityTile>(
+          TestShapes.hexagon(2),
+          const HexGeometry(),
+        )..place(const HexCoord(1, 0), _FakeIdentityTile(2));
         final state = MergeState<_FakeIdentityTile>(board: board);
 
         // Act
@@ -498,7 +505,10 @@ void main() {
         SeededRandom(1),
         isTarget: (tile) => tile.value == 2048,
       );
-      final board = HexBoard<_FakeIdentityTile>(TestShapes.hexagon(1));
+      final board = Board<_FakeIdentityTile>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
       _blockedRadiusOne.forEach(
         (coord, value) => board.place(coord, _FakeIdentityTile(value)),
       );

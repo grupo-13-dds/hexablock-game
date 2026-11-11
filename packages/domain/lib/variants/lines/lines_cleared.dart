@@ -1,5 +1,5 @@
 import '../../engine/events/i_domain_event.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 
 /// One or more complete lines were removed from the board in one turn.
 ///
@@ -13,7 +13,7 @@ final class LinesCleared implements IDomainEvent {
   final int lineCount;
 
   /// The cleared coordinates; a cell shared by two lines appears once.
-  final List<HexCoord> cells;
+  final List<ICoord> cells;
 
   @override
   String get name => 'LinesCleared';

@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -152,14 +153,14 @@ final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites axial coordinates in an event [line] as rows and positions, and
 /// tray slots from the domain's 0-based numbers to the player's 1-based ones.
-String _explain(String line, Set<HexCoord> cells) {
+String _explain(String line, Set<ICoord> cells) {
   if (line.startsWith('REJECTED:') && line.endsWith('is outside the board')) {
     return 'REJECTED: the piece would stick out of the figure';
   }
   return _readable(line, cells);
 }
 
-String _readable(String line, Set<HexCoord> cells) => line
+String _readable(String line, Set<ICoord> cells) => line
     .replaceAllMapped(_coordPattern, (m) {
       final at = positionOf(
         cells,

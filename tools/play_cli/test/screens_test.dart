@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:domain/geometry/hex_axis.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/i_board_builder.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
@@ -15,11 +17,11 @@ import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
-import 'package:domain/board/standard_board_builder.dart';
+import 'package:domain/board/hexagon_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -37,9 +39,9 @@ import 'package:play_cli/lines_screen.dart';
 import 'package:play_cli/merge_screen.dart';
 import 'package:test/test.dart';
 
-const _single = Piece<Color>(HexShapeCell(HexCoord(0, 0)), Color.red);
+const _single = Piece<Color>(ShapeCell(HexCoord(0, 0)), Color.red);
 final _five = Piece<Color>(
-  HexShapeComposite([for (var q = 0; q < 5; q++) HexShapeCell(HexCoord(q, 0))]),
+  ShapeComposite([for (var q = 0; q < 5; q++) ShapeCell(HexCoord(q, 0))]),
   Color.blue,
 );
 
@@ -51,9 +53,10 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
     WeightedPieceSource([(_single, 1)]),
     const LinesScoring(),
     random,
+    HexAxis.values,
   ),
   state: (_) => LinesState(
-    board: StandardBoardBuilder<Color>(radius: 1).build(),
+    board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: tray,
   ),
 );
@@ -69,7 +72,10 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
     target: 4,
   ),
   state: (_) {
-    final board = StandardBoardBuilder<MergeTile>(radius: 1).build();
+    final board = HexagonBoardBuilder<MergeTile>(
+      const HexGeometry(),
+      radius: 1,
+    ).build();
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
     return MergeState<MergeTile>(board: board);
   },

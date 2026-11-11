@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -103,7 +104,7 @@ final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites the axial coordinates in an event [line] as rows and positions,
 /// and says which cell of the piece a rejection is about.
-String _explain(String line, Set<HexCoord> cells, String anchorText) {
+String _explain(String line, Set<ICoord> cells, String anchorText) {
   String where(HexCoord c) {
     final at = positionOf(cells, c);
     return at == null

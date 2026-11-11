@@ -56,32 +56,32 @@ package geometry {
     s
     +step HexCoord
   }
-  interface IHexShape {
+  interface IShape {
     +cells Set<HexCoord>
     +size int
     +contains(HexCoord coord) bool
-    +translated(HexCoord offset) IHexShape
+    +translated(HexCoord offset) IShape
   }
-  class HexShapeCell {
+  class ShapeCell {
     +at HexCoord
   }
-  class HexShapeComposite {
-    +children List<IHexShape>
+  class ShapeComposite {
+    +children List<IShape>
   }
 }
 
 package board {
-  class "HexBoard<TCell>" as HexBoard {
-    +outline IHexShape
+  class "Board<TCell>" as Board {
+    +outline IShape
     +place(HexCoord coord, TCell cell) void
     +remove(HexCoord coord) TCell?
     +isEmpty(HexCoord coord) bool
     +emptyCoords List<HexCoord>
-    +axisLines(List<HexAxis> axes) IHexIterator<List<(HexCoord, TCell?)>>
-    +ring(HexCoord center, int distance) IHexIterator<(HexCoord, TCell?)>
-    +clone() HexBoard<TCell>
+    +axisLines(List<HexAxis> axes) IBoardIterator<List<(HexCoord, TCell?)>>
+    +ring(HexCoord center, int distance) IBoardIterator<(HexCoord, TCell?)>
+    +clone() Board<TCell>
   }
-  interface "IHexIterator<T>" as IHexIterator {
+  interface "IBoardIterator<T>" as IBoardIterator {
     +hasNext() bool
     +next() T
   }
@@ -89,11 +89,11 @@ package board {
   class "RingIterator<TCell>" as RingIterator
   interface "IBoardBuilder<TCell>" as IBoardBuilder {
     +place(HexCoord coord, TCell cell) IBoardBuilder<TCell>
-    +build() HexBoard<TCell>
+    +build() Board<TCell>
   }
-  class "StandardBoardBuilder<TCell>" as StandardBoardBuilder {
-    +StandardBoardBuilder({int radius})
-    +scatter(int count, TCell Function() nextCell, IRandomSource random) StandardBoardBuilder<TCell>
+  class "HexagonBoardBuilder<TCell>" as HexagonBoardBuilder {
+    +HexagonBoardBuilder({int radius})
+    +scatter(int count, TCell Function() nextCell, IRandomSource random) HexagonBoardBuilder<TCell>
   }
   class "FixedBoardBuilder<TCell>" as FixedBoardBuilder {
     +fromLayout(String layout) FixedBoardBuilder<TCell>
@@ -102,7 +102,7 @@ package board {
 
 package engine {
   interface "IGameState<TCell, TState>" as IGameState {
-    +board HexBoard<TCell>
+    +board Board<TCell>
     +score int
   }
   interface "IGameRules<TCell, TMove, TState>" as IGameRules {
@@ -274,7 +274,7 @@ package engine.decorators {
 
 package shared {
   class "Piece<TCell>" as Piece {
-    +footprint IHexShape
+    +footprint IShape
     +fill TCell
     +cellsAt(HexCoord anchor) Iterable<HexCoord>
   }
@@ -416,32 +416,32 @@ package variants.fit {
 
 ' contracts and capabilities
 IClonable <|-- IMergeable
-IRotatable <|-- IHexShape
-IClonable <|-- IHexShape
+IRotatable <|-- IShape
+IClonable <|-- IShape
 
 ' geometry: Composite
-IHexShape <|.. HexShapeCell
-IHexShape <|.. HexShapeComposite
-HexShapeComposite o-- "1..*" IHexShape : children
-HexShapeCell *-- HexCoord : at
+IShape <|.. ShapeCell
+IShape <|.. ShapeComposite
+ShapeComposite o-- "1..*" IShape : children
+ShapeCell *-- HexCoord : at
 HexAxis *-- HexCoord : step
 
 ' board: Iterator and Builder
-IClonable <|.. HexBoard
-HexBoard *-- IHexShape : outline
-HexBoard ..> AxisLineIterator : creates
-HexBoard ..> RingIterator : creates
-IHexIterator <|.. AxisLineIterator : <List<(HexCoord, TCell?)>>
-IHexIterator <|.. RingIterator : <(HexCoord, TCell?)>
+IClonable <|.. Board
+Board *-- IShape : outline
+Board ..> AxisLineIterator : creates
+Board ..> RingIterator : creates
+IBoardIterator <|.. AxisLineIterator : <List<(HexCoord, TCell?)>>
+IBoardIterator <|.. RingIterator : <(HexCoord, TCell?)>
 AxisLineIterator ..> HexAxis : axes
-IBoardBuilder <|.. StandardBoardBuilder
+IBoardBuilder <|.. HexagonBoardBuilder
 IBoardBuilder <|.. FixedBoardBuilder
-StandardBoardBuilder ..> IRandomSource : scatter
-IBoardBuilder ..> HexBoard : builds
+HexagonBoardBuilder ..> IRandomSource : scatter
+IBoardBuilder ..> Board : builds
 
 ' engine
 IClonable <|-- IGameState : <TState>
-IGameState *-- HexBoard : board
+IGameState *-- Board : board
 IGameRules <|.. TurnTemplate
 TurnTemplate o-- IScoringPolicy : scoring
 IGameRules ..> TurnResult : returns
@@ -516,7 +516,7 @@ TimedScoring --> ITimed : time
 ' shared: Strategy, Prototype, Abstract Factory
 IRotatable <|.. Piece
 IClonable <|.. Piece
-Piece *-- IHexShape : footprint
+Piece *-- IShape : footprint
 IPieceSource <|.. WeightedPieceSource
 IPieceSource <|.. FixedPieceSource
 IClonable <|.. FixedPieceSource
@@ -549,7 +549,7 @@ IPieceSource <|.. LinesPieceSource : <Piece<Color>>
 LinesPieceSource *-- WeightedPieceSource : delegates
 LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring
 LinesFactory ..> NoHistory : createHistory
-LinesFactory ..> StandardBoardBuilder : radius 4
+LinesFactory ..> HexagonBoardBuilder : radius 4
 IDomainEvent <|.. PiecePlaced
 IDomainEvent <|.. LinesCleared
 IDomainEvent <|.. TrayRefilled
@@ -566,7 +566,7 @@ IGameVariantFactory <|.. MergeFactory : <MergeTile, SlideMove, MergeTile, MergeS
 IPieceSource <|.. MergeTileSource : <MergeTile>
 MergeTileSource *-- WeightedPieceSource : delegates
 MergeFactory ..> CommandHistory : maxDepth 1
-MergeFactory ..> StandardBoardBuilder : radius 2
+MergeFactory ..> HexagonBoardBuilder : radius 2
 IDomainEvent <|.. TilesMerged
 IDomainEvent <|.. TileSpawned
 
@@ -590,9 +590,9 @@ FitFactory ..> CommandHistory : unlimited
 IDomainEvent <|.. FitPiecePlaced
 
 ' pattern roles (same names as the doc comments)
-note top of HexBoard : Iterator: the aggregate. Prototype.
-note top of IHexIterator : Iterator: the iterator, written by hand (hasNext, next);\nnot dart:core's Iterator.
-note top of IHexShape : Composite: the component; HexShapeCell = leaf,\nHexShapeComposite = composite
+note top of Board : Iterator: the aggregate. Prototype.
+note top of IBoardIterator : Iterator: the iterator, written by hand (hasNext, next);\nnot dart:core's Iterator.
+note top of IShape : Composite: the component; ShapeCell = leaf,\nShapeComposite = composite
 note top of IBoardBuilder : Builder: the builder
 note top of TurnTemplate : Template Method: the template
 note top of GameEngine : State: the context. Command: the receiver.\nMemento: the originator. Observer: the concrete subject.

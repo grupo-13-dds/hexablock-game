@@ -1,4 +1,4 @@
-import '../../board/hex_board.dart';
+import '../../board/board.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
@@ -23,7 +23,7 @@ final class LinesState implements IGameState<Color, LinesState> {
   /// Creates the starting state on [board]: [traySize] pieces dealt from
   /// [pieces] with [random], no score and no streak.
   factory LinesState.initial({
-    required HexBoard<Color> board,
+    required Board<Color> board,
     required IPieceSource<Piece<Color>> pieces,
     required IRandomSource random,
     required int traySize,
@@ -33,7 +33,7 @@ final class LinesState implements IGameState<Color, LinesState> {
   );
 
   @override
-  final HexBoard<Color> board;
+  final Board<Color> board;
 
   /// The offered pieces; null marks a slot already played.
   final List<Piece<Color>?> tray;

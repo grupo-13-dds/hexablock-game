@@ -15,7 +15,7 @@ description: Writes and checks the README's Generic Engine section and docs/EXTE
 
 ## README: Generic Engine section
 
-1. **The generic types**, one line each: `HexBoard<TCell>`, `IGameRules<TCell, TMove, TState>`, `GameEngine<TCell, TMove, TState>`, `IPieceSource<TPiece>`, `IScoringPolicy<TState>`, `IProgressModel` and `IGameVariantFactory<TCell, TMove, TPiece, TState>`, as named in the code.
+1. **The generic types**, one line each: `Board<TCell>`, `IGameRules<TCell, TMove, TState>`, `GameEngine<TCell, TMove, TState>`, `IPieceSource<TPiece>`, `IScoringPolicy<TState>`, `IProgressModel` and `IGameVariantFactory<TCell, TMove, TPiece, TState>`, as named in the code.
 2. **What each type parameter means:** the content of a cell, a move, a match's state, a level's data, a piece.
 3. **Every bound and why (GEN-06).** §3.1 requires the README to justify each bound. For each one, say which capability the engine needs from the type and where it uses it. For example: `TState extends IGameState<TCell, TState>` because the engine clones states and reads their board and score. Check every type parameter for a reason it should *not* be bounded, as the team asked. Diagrams can't show bounds, so this section is where they're explained.
 4. **How each variant instantiates the engine:** a table with one row per variant giving its `TCell`, `TMove`, `TPiece`, `TState`, rules, scoring, piece source and factory, checked against the code.
@@ -45,7 +45,7 @@ Use this outline:
 ```
 
 - **Adding a fifth variant (GEN-07).** Use the assignment's own example, Hexa Fill ("paint cells with constraints"), and give the files in creation order: the domain folder for the variant; its cell, move and state types (the state implements `IGameState<TCell>`); its rules, extending `TurnTemplate`; its scoring policy and progress model, or a reuse of existing ones; its factory implementing `IGameVariantFactory`; its level reader and level files if it has levels; its screens and presenters; and the one place in `main` that registers the factory.
-- **What you don't touch.** At least `GameEngine`, `HexBoard`, the generic use cases, the other variants and the shared screens. If adding a variant really does require editing one of these, the document must not hide it. Report it to the team as a design problem.
+- **What you don't touch.** At least `GameEngine`, `Board`, the generic use cases, the other variants and the shared screens. If adding a variant really does require editing one of these, the document must not hide it. Report it to the team as a design problem.
 - **Small rule changes (GEN-08).** Cover the three the jury may propose: a new board size (configuration or level data), a different scoring policy (a new `IScoringPolicy` or a decorator over one) and a new piece shape (the piece catalog or level file). Each row names the class or file that changes.
 - **Walk it before delivery.** Follow the steps against the code, or try them on a throwaway branch, and fix the document wherever reality differs.
 

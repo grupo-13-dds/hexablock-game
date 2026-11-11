@@ -1,9 +1,10 @@
 import '../contracts/i_clonable.dart';
-import '../geometry/hex_axis.dart';
-import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape.dart';
+import '../geometry/i_axis.dart';
+import '../geometry/i_coord.dart';
+import '../geometry/i_grid_geometry.dart';
+import '../geometry/i_shape.dart';
 import 'axis_line_iterator.dart';
-import 'i_hex_iterator.dart';
+import 'i_board_iterator.dart';
 import 'ring_iterator.dart';
 
 /// The cells placed on an outline.
@@ -12,23 +13,27 @@ import 'ring_iterator.dart';
 /// its cells, so a board changed mid-walk never breaks a walk. Prototype
 /// pattern: implements [IClonable]. The board is
 /// mutable; its outline is an immutable shape, so any shape can back a board.
-final class HexBoard<TCell extends IClonable<TCell>>
-    implements IClonable<HexBoard<TCell>> {
-  /// Creates an empty board on [outline].
-  HexBoard(this.outline);
+/// It knows no kind of grid: it holds coordinates as [ICoord] and asks the
+/// [IGridGeometry] it was built with how a ring is walked.
+final class Board<TCell extends IClonable<TCell>>
+    implements IClonable<Board<TCell>> {
+  /// Creates an empty board on [outline], on the grid [_geometry] describes.
+  Board(this.outline, this._geometry);
 
   /// The shape of the board; only its coordinates can hold cells.
-  final IHexShape outline;
+  final IShape outline;
 
-  final Map<HexCoord, TCell> _cells = {};
+  final IGridGeometry _geometry;
+
+  final Map<ICoord, TCell> _cells = {};
 
   /// The cell at [coord], or null when empty or outside the outline.
-  TCell? operator [](HexCoord coord) => _cells[coord];
+  TCell? operator [](ICoord coord) => _cells[coord];
 
   /// Puts [cell] at [coord], replacing any cell there.
   ///
   /// Throws [ArgumentError] when [coord] is outside the outline.
-  void place(HexCoord coord, TCell cell) {
+  void place(ICoord coord, TCell cell) {
     if (!outline.contains(coord)) {
       throw ArgumentError.value(coord, 'coord', 'is outside the outline');
     }
@@ -36,17 +41,17 @@ final class HexBoard<TCell extends IClonable<TCell>>
   }
 
   /// Takes out and returns the cell at [coord], or null when there was none.
-  TCell? remove(HexCoord coord) => _cells.remove(coord);
+  TCell? remove(ICoord coord) => _cells.remove(coord);
 
   /// Whether [coord] is inside the outline and holds no cell.
-  bool isEmpty(HexCoord coord) =>
+  bool isEmpty(ICoord coord) =>
       outline.contains(coord) && !_cells.containsKey(coord);
 
   /// Whether [coord] is inside the outline.
-  bool contains(HexCoord coord) => outline.contains(coord);
+  bool contains(ICoord coord) => outline.contains(coord);
 
   /// The outline coordinates that hold no cell.
-  List<HexCoord> get emptyCoords => [
+  List<ICoord> get emptyCoords => [
     for (final coord in outline.cells)
       if (!_cells.containsKey(coord)) coord,
   ];
@@ -55,21 +60,23 @@ final class HexBoard<TCell extends IClonable<TCell>>
   int get cellCount => _cells.length;
 
   /// Walks every line along [axes] over a copy of this board.
-  IHexIterator<List<(HexCoord, TCell?)>> axisLines([
-    List<HexAxis> axes = HexAxis.values,
-  ]) => AxisLineIterator<TCell>(outline, _cells, axes);
+  IBoardIterator<List<(ICoord, TCell?)>> axisLines(List<IAxis> axes) =>
+      AxisLineIterator<TCell>(outline, _cells, axes);
 
-  /// Walks the cells at [distance] from [center] over a copy of this board.
-  IHexIterator<(HexCoord, TCell?)> ring(HexCoord center, int distance) =>
-      RingIterator<TCell>(outline, _cells, center, distance);
+  /// Walks the cells at [distance] from [center] over a copy of this board,
+  /// in the order the grid's geometry walks a ring.
+  ///
+  /// Throws [ArgumentError] when [distance] is negative.
+  IBoardIterator<(ICoord, TCell?)> ring(ICoord center, int distance) =>
+      RingIterator<TCell>(outline, _cells, _geometry.ring(center, distance));
 
   /// Returns an independent board on a copy of the outline.
   ///
   /// Every cell is cloned through the `TCell extends IClonable<TCell>` bound,
   /// because a mutable cell shared between two boards would change in both.
   @override
-  HexBoard<TCell> clone() {
-    final copy = HexBoard<TCell>(outline.clone());
+  Board<TCell> clone() {
+    final copy = Board<TCell>(outline.clone(), _geometry);
     for (final entry in _cells.entries) {
       copy._cells[entry.key] = entry.value.clone();
     }
