@@ -57,6 +57,7 @@ GameEngine<FakeCell, int, FakeState> _engineTimedBy(IMatchTimer timer) =>
       moveCounter: MoveCounter(),
       timer: timer,
       history: const NoHistory(),
+      initial: const MenuState(),
     );
 
 /// The reasons of the `MoveRejected` events in [events].

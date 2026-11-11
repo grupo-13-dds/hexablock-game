@@ -949,6 +949,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the split of responsibilities Claude Code proposed.
 - **Lessons or limitations:** (draft) None yet.
 
+### 71. The engine names no concrete state (2026-11-10, César Sánchez)
+
+- **Task:** Remove the engine's last dependency on a concrete match state.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Is it good to call the initial state directly from the engine? does that not make it break DIP?", then "fix 1".
+- **Result:**
+  - `GameEngine`'s `initial` is now a required `IMatchState`: no nullable parameter and no `MenuState` default inside the engine (DIP; hard rule 8). The CLI screens and the tests pass `const MenuState()`.
+  - The engine and class diagrams show the new signature. 392 domain tests and 13 CLI tests pass.
+- **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
+- **Lessons or limitations:** (draft) None yet.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

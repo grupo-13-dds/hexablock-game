@@ -22,7 +22,7 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
 }
 
 class "GameEngine<TCell, TMove, TState>" as GameEngine {
-  +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
+  +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState initial})
   +dispatch(IMatchAction<TMove> action) ActionResult
   +subscribe(IDomainEventListener listener) void
   +unsubscribe(IDomainEventListener listener) void

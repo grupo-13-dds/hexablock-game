@@ -1,3 +1,4 @@
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
@@ -42,6 +43,7 @@ GameEngine<FakeCell, int, FakeState> _engine({
     moveCounter: MoveCounter(),
     timer: MatchTimer(clock ?? FakeClock()),
     history: history,
+    initial: const MenuState(),
   );
 }
 

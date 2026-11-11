@@ -1,3 +1,4 @@
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
@@ -56,6 +57,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
     history: const MergeFactory().createHistory(),
+    initial: const MenuState(),
   )..dispatch(const StartMatch());
 }
 
@@ -80,6 +82,7 @@ _Engine _engineWith(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    initial: const MenuState(),
   )..dispatch(const StartMatch());
 }
 
@@ -155,6 +158,7 @@ void main() {
         moveCounter: counter,
         timer: timer,
         history: factory.createHistory(),
+        initial: const MenuState(),
       )..dispatch(const StartMatch());
       final recorder = _FakeRecorder();
       engine

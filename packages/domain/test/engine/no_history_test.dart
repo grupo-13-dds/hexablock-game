@@ -1,3 +1,4 @@
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -21,6 +22,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: history,
+        initial: const MenuState(),
       );
 
       // Act
@@ -42,6 +44,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: history,
+        initial: const MenuState(),
       );
 
       // Act
@@ -63,6 +66,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: history,
+        initial: const MenuState(),
       );
       history.run(MoveCommand<FakeCell, int, FakeState>(engine, 3));
 

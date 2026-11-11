@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -54,6 +55,7 @@ void playMerge(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    initial: const MenuState(),
   );
   final log = TurnLog();
   engine

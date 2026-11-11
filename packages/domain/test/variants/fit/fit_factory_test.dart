@@ -1,3 +1,4 @@
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
@@ -36,6 +37,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    initial: const MenuState(),
   );
   if (listener != null) engine.subscribe(listener);
   return engine..dispatch(const StartMatch());

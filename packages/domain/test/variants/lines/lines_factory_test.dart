@@ -1,3 +1,4 @@
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
@@ -73,6 +74,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
     history: const LinesFactory().createHistory(),
+    initial: const MenuState(),
   )..subscribe(recorder);
   engine.dispatch(const StartMatch());
   return engine;
@@ -259,6 +261,7 @@ void main() {
           moveCounter: counter,
           timer: timer,
           history: factory.createHistory(),
+          initial: const MenuState(),
         )..subscribe(recorder);
         engine.dispatch(const StartMatch());
         engine.dispatch(const PlayMove(PlacePiece(0, HexCoord(0, 0))));

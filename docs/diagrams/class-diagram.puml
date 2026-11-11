@@ -151,7 +151,7 @@ package engine {
     +reject(String reason) ActionResult
   }
   class "GameEngine<TCell, TMove, TState>" as GameEngine {
-    +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState? initial})
+    +GameEngine(IGameRules rules, TState initialState, {SeededRandom random, MoveCounter moveCounter, IMatchTimer timer, ICommandHistory history, IMatchState initial})
   }
   interface IMatchTimer {
     +pause() void

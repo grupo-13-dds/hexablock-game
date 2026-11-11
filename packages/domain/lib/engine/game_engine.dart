@@ -12,7 +12,6 @@ import 'i_match_context.dart';
 import 'i_match_timer.dart';
 import 'move_counter.dart';
 import 'states/i_match_state.dart';
-import 'states/menu_state.dart';
 import 'states/action_result.dart';
 import 'states/match_actions.dart';
 import 'states/match_phase.dart';
@@ -56,7 +55,8 @@ final class GameEngine<
         IGameEngine<TCell, TMove, TState>,
         IMatchContext<TCell, TMove, TState> {
   /// Creates the engine for a match that starts from [initialState]
-  /// (copied), in the match state [initial], or in the menu when it is null.
+  /// (copied), in the match state [initial]. A match normally starts in
+  /// `MenuState`; the caller passes it, so the engine names no concrete state.
   ///
   /// The engine runs a match; it does not assemble one. Its caller (the
   /// composition root: today the CLI screens, later the generic start-game
@@ -77,13 +77,13 @@ final class GameEngine<
     required MoveCounter moveCounter,
     required IMatchTimer timer,
     required ICommandHistory history,
-    IMatchState<TCell, TMove, TState>? initial,
+    required IMatchState<TCell, TMove, TState> initial,
   }) : _state = initialState.clone(),
        _random = random,
        _moveCounter = moveCounter,
        _timer = timer,
        _history = history,
-       _matchState = initial ?? MenuState<TCell, TMove, TState>();
+       _matchState = initial;
 
   final IGameRules<TCell, TMove, TState> _rules;
   final SeededRandom _random;
