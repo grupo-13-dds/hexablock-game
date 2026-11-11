@@ -972,6 +972,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected Claude Code's first proposal (a `when` callback, in effect an Either) as too convoluted and chose an always-present reason.
 - **Lessons or limitations:** (draft) The word `'accepted'` carries no information; it exists only so the field is never null.
 
+*Note (2026-11-10):* the review of this change found that Claude Code had replaced a reason check in a Lines test with a duplicate of the line above it, so the test no longer checked the reason; the next commit restores it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

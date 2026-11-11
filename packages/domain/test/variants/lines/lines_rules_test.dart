@@ -175,7 +175,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.accepted, isFalse);
+      expect(result.reason, contains('outside the board'));
       expect(result.events, isEmpty);
       expect(result.state.board.cellCount, 0);
     });
