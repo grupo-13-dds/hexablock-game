@@ -4,6 +4,8 @@ import 'package:domain/board/board.dart';
 import 'package:domain/contracts/i_mergeable.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
@@ -17,6 +19,7 @@ import 'package:test/test.dart';
 
 import '../../support/test_shapes.dart';
 import 'merge_test_support.dart';
+import '../../geometry/fake_square_grid.dart';
 
 // Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
 // the edge, equal tiles merge into their double, a new tile after each valid
@@ -568,6 +571,208 @@ void main() {
 
       // Assert
       expect(random.nextUint32(), expected);
+    });
+  });
+
+  group('MergeRules on a square grid', () {
+    final squareRules = MergeRules.standard(
+      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
+      MergeScoring<MergeTile>((tile) => tile.value),
+      SeededRandom(1),
+      const FakeSquareGeometry().directions,
+    );
+
+    /// A [size] by [size] square board holding the given [tiles].
+    MergeState<MergeTile> squareState(
+      Map<FakeSquareCoord, int> tiles, {
+      int size = 4,
+    }) {
+      final board = Board<MergeTile>(
+        ShapeComposite([
+          for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++) ShapeCell(FakeSquareCoord(x, y)),
+        ]),
+        const FakeSquareGeometry(),
+      );
+      tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
+      return MergeState<MergeTile>(board: board);
+    }
+
+    // Where a tile on (1, 1) of a 4 by 4 board ends when it slides.
+    const edges = {
+      FakeSquareDirection.east: FakeSquareCoord(3, 1),
+      FakeSquareDirection.north: FakeSquareCoord(1, 3),
+      FakeSquareDirection.west: FakeSquareCoord(0, 1),
+      FakeSquareDirection.south: FakeSquareCoord(1, 0),
+    };
+    const start = FakeSquareCoord(1, 1);
+
+    for (final direction in FakeSquareDirection.values) {
+      test(
+        'should_slide_a_tile_to_the_edge_when_sliding_${direction.name}',
+        () {
+          // Rule: MRG-03.
+          // Arrange
+          final state = squareState({start: 2});
+
+          // Act
+          final result = squareRules.takeTurn(state, SlideMove(direction));
+
+          // Assert
+          expect(result.accepted, isTrue);
+          expect(result.state.board.at(edges[direction]!).value, 2);
+          expect(result.state.board.isEmpty(start), isTrue);
+          expect(result.state.board.cellCount, 2); // the slid tile + the spawn
+          expect(
+            result.events.whereType<TileSpawned<MergeTile>>(),
+            hasLength(1),
+          );
+        },
+      );
+
+      test(
+        'should_merge_at_the_edge_when_two_equal_tiles_slide_${direction.name}',
+        () {
+          // Rule: MRG-04.
+          // Arrange
+          final next = start + direction.step;
+          final state = squareState({start: 2, next: 2});
+
+          // Act
+          final result = squareRules.takeTurn(state, SlideMove(direction));
+
+          // Assert: both tiles meet at the edge as a single 4.
+          final edge = edges[direction]!;
+          expect(result.state.board.at(edge).value, 4);
+          expect(result.points, 4);
+          expect(result.state.score, 4);
+          final merged = result.events
+              .whereType<TilesMerged<MergeTile>>()
+              .single;
+          expect(merged.cells, {edge: MergeTile(4)});
+        },
+      );
+    }
+
+    test('should_merge_each_pair_once_when_four_equal_tiles_slide_east', () {
+      // Rule: MRG-04.
+      // Arrange
+      final state = squareState({
+        const FakeSquareCoord(0, 0): 2,
+        const FakeSquareCoord(1, 0): 2,
+        const FakeSquareCoord(2, 0): 2,
+        const FakeSquareCoord(3, 0): 2,
+      });
+
+      // Act
+      final result = squareRules.takeTurn(
+        state,
+        const SlideMove(FakeSquareDirection.east),
+      );
+
+      // Assert: 2 2 2 2 becomes _ _ 4 4, not _ _ _ 8.
+      expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 4);
+      expect(result.state.board.at(const FakeSquareCoord(2, 0)).value, 4);
+      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      expect(merged.cells, {
+        const FakeSquareCoord(3, 0): MergeTile(4),
+        const FakeSquareCoord(2, 0): MergeTile(4),
+      });
+      expect(result.points, 8);
+    });
+
+    test('should_not_merge_when_the_tiles_differ', () {
+      // Rule: MRG-02.
+      // Arrange
+      final state = squareState({
+        const FakeSquareCoord(0, 0): 2,
+        const FakeSquareCoord(1, 0): 4,
+      });
+
+      // Act
+      final result = squareRules.takeTurn(
+        state,
+        const SlideMove(FakeSquareDirection.east),
+      );
+
+      // Assert
+      expect(result.state.board.at(const FakeSquareCoord(2, 0)).value, 2);
+      expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 4);
+      expect(result.events.whereType<TilesMerged<MergeTile>>(), isEmpty);
+      expect(result.points, 0);
+    });
+
+    test('should_reject_the_slide_when_nothing_would_move', () {
+      // Rule: MRG-03.
+      // Arrange
+      final state = squareState({const FakeSquareCoord(3, 0): 2});
+
+      // Act
+      final result = squareRules.takeTurn(
+        state,
+        const SlideMove(FakeSquareDirection.east),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.reason, 'nothing moves');
+      expect(result.state.board.cellCount, 1);
+      expect(result.events, isEmpty);
+      expect(result.points, 0);
+    });
+
+    test('should_win_when_two_tiles_merge_into_the_target', () {
+      // Rule: MRG-08.
+      // Arrange
+      final state = squareState({
+        const FakeSquareCoord(0, 0): 1024,
+        const FakeSquareCoord(1, 0): 1024,
+      });
+
+      // Act
+      final result = squareRules.takeTurn(
+        state,
+        const SlideMove(FakeSquareDirection.east),
+      );
+
+      // Assert
+      expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 2048);
+      expect(result.points, 2048);
+      expect(result.outcome, Outcome.won);
+    });
+
+    test('should_lose_when_no_direction_changes_the_board', () {
+      // Rule: MRG-09.
+      // Arrange
+      final state = squareState({
+        const FakeSquareCoord(0, 0): 2,
+        const FakeSquareCoord(1, 0): 4,
+        const FakeSquareCoord(0, 1): 4,
+        const FakeSquareCoord(1, 1): 2,
+      }, size: 2);
+
+      // Act
+      final outcome = squareRules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.lost);
+    });
+
+    test('should_keep_playing_when_a_full_board_has_equal_neighbors', () {
+      // Rule: MRG-09.
+      // Arrange
+      final state = squareState({
+        const FakeSquareCoord(0, 0): 2,
+        const FakeSquareCoord(1, 0): 2,
+        const FakeSquareCoord(0, 1): 4,
+        const FakeSquareCoord(1, 1): 8,
+      }, size: 2);
+
+      // Act
+      final outcome = squareRules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.playing);
     });
   });
 }

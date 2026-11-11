@@ -2,6 +2,7 @@ import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
+import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/board/i_board_iterator.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/geometry/shape_composite.dart';
@@ -11,6 +12,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import '../support/test_shapes.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
+import '../geometry/fake_square_grid.dart';
 
 /// A mutable fake cell, so cloning can be observed.
 final class _FakeCounter implements IClonable<_FakeCounter> {
@@ -456,6 +458,169 @@ void main() {
 
       // Assert
       expect(ring.hasNext(), isFalse);
+    });
+  });
+
+  group('Board on a square grid', () {
+    const geometry = FakeSquareGeometry();
+    FakeTagCell parse(String token) => FakeTagCell(token);
+
+    test(
+      'should_place_every_token_on_its_square_cell_when_built_from_text',
+      () {
+        // Rule: GEN-01.
+        // Arrange
+        const layout = '''
+        a b c
+        d . f
+        g h i
+      ''';
+
+        // Act
+        final board = FixedBoardBuilder<FakeTagCell>(
+          geometry,
+          parse,
+          layout,
+        ).build();
+
+        // Assert
+        expect(board.outline.size, 9);
+        expect(board.cellCount, 8);
+        expect(board.at(const FakeSquareCoord(0, 0)), const FakeTagCell('a'));
+        expect(board.at(const FakeSquareCoord(2, 1)), const FakeTagCell('f'));
+        expect(board.at(const FakeSquareCoord(1, 2)), const FakeTagCell('h'));
+        expect(board.isEmpty(const FakeSquareCoord(1, 1)), isTrue);
+      },
+    );
+
+    test('should_walk_rows_and_columns_when_both_axes_are_iterated', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b c\nd e f',
+      ).build();
+
+      // Act
+      final rows = _drain(board.axisLines([FakeSquareAxis.horizontal]));
+      final columns = _drain(board.axisLines([FakeSquareAxis.vertical]));
+
+      // Assert
+      expect(rows, const [
+        [FakeSquareCoord(0, 0), FakeSquareCoord(1, 0), FakeSquareCoord(2, 0)],
+        [FakeSquareCoord(0, 1), FakeSquareCoord(1, 1), FakeSquareCoord(2, 1)],
+      ]);
+      expect(columns, const [
+        [FakeSquareCoord(0, 0), FakeSquareCoord(0, 1)],
+        [FakeSquareCoord(1, 0), FakeSquareCoord(1, 1)],
+        [FakeSquareCoord(2, 0), FakeSquareCoord(2, 1)],
+      ]);
+    });
+
+    test('should_split_a_line_in_two_when_a_hole_interrupts_it', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b c\nd - f\ng h i',
+      ).build();
+
+      // Act
+      final rows = _drain(board.axisLines([FakeSquareAxis.horizontal]));
+
+      // Assert
+      expect(rows, const [
+        [FakeSquareCoord(0, 0), FakeSquareCoord(1, 0), FakeSquareCoord(2, 0)],
+        [FakeSquareCoord(0, 1)],
+        [FakeSquareCoord(2, 1)],
+        [FakeSquareCoord(0, 2), FakeSquareCoord(1, 2), FakeSquareCoord(2, 2)],
+      ]);
+    });
+
+    test('should_walk_the_eight_neighbors_when_the_ring_is_at_distance_1', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b c\nd e f\ng h i',
+      ).build();
+
+      // Act
+      final ring = _drainRing(board.ring(const FakeSquareCoord(1, 1), 1));
+
+      // Assert
+      expect(ring, const [
+        FakeSquareCoord(0, 0),
+        FakeSquareCoord(1, 0),
+        FakeSquareCoord(2, 0),
+        FakeSquareCoord(2, 1),
+        FakeSquareCoord(2, 2),
+        FakeSquareCoord(1, 2),
+        FakeSquareCoord(0, 2),
+        FakeSquareCoord(0, 1),
+      ]);
+    });
+
+    test('should_skip_cells_outside_the_outline_when_the_ring_overhangs', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b c\nd e f\ng h i',
+      ).build();
+
+      // Act
+      final ring = _drainRing(board.ring(const FakeSquareCoord(0, 0), 1));
+
+      // Assert
+      expect(ring, const [
+        FakeSquareCoord(1, 0),
+        FakeSquareCoord(1, 1),
+        FakeSquareCoord(0, 1),
+      ]);
+    });
+
+    test('should_copy_the_cells_when_a_square_board_is_cloned', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b\nc d',
+      ).build();
+
+      // Act
+      final copy = board.clone()..remove(const FakeSquareCoord(0, 0));
+
+      // Assert
+      expect(board.cellCount, 4);
+      expect(copy.cellCount, 3);
+      expect(
+        _drainRing(copy.ring(const FakeSquareCoord(0, 0), 1)),
+        hasLength(3),
+      );
+    });
+
+    test('should_refuse_a_cell_when_it_is_outside_the_square_outline', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = FixedBoardBuilder<FakeTagCell>(
+        geometry,
+        parse,
+        'a b\nc d',
+      ).build();
+
+      // Act
+      void place() =>
+          board.place(const FakeSquareCoord(2, 0), const FakeTagCell('x'));
+
+      // Assert
+      expect(place, throwsArgumentError);
+      expect(board.cellCount, 4);
     });
   });
 }

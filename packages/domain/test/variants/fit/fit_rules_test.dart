@@ -1,4 +1,9 @@
 import 'package:domain/engine/outcome.dart';
+import 'package:domain/board/fixed_board_builder.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/shared/piece.dart';
+import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/shared/seeded_random.dart';
@@ -12,6 +17,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
+import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
 
 FitRules _rules() =>
@@ -288,6 +294,181 @@ void main() {
       // Assert
       expect(state.usedSlots, {1, 2});
       expect(copy.usedSlots, {2});
+    });
+  });
+
+  group('FitRules on a square grid', () {
+    // A 3 by 2 rectangle, built from text with the square geometry.
+    const figure = '''
+      . . .
+      . . .
+    ''';
+    Piece<PieceId> domino(int id) => Piece<PieceId>(
+      ShapeComposite([
+        const ShapeCell(FakeSquareCoord(0, 0)),
+        const ShapeCell(FakeSquareCoord(1, 0)),
+      ]),
+      PieceId(id),
+    );
+    final level = FitLevel(
+      id: 'square-1',
+      layout: figure,
+      pieces: [domino(0), domino(1), domino(2)],
+      minimumMoves: 3,
+      secondMoveLimit: 5,
+      firstTimeLimit: const Duration(seconds: 30),
+      secondTimeLimit: const Duration(seconds: 60),
+    );
+    final rules = FitRules(
+      FitScoring(level, FakeMoveCounter()),
+      SeededRandom(1),
+    );
+
+    FitState start() => FitState.initial(
+      board: FixedBoardBuilder<PieceId>(
+        const FakeSquareGeometry(),
+        (token) => throw FormatException('only empty cells', token),
+        level.layout,
+      ).build(),
+      pieces: FixedPieceSource<Piece<PieceId>>(level.pieces),
+      traySize: FitRules.traySize,
+      random: SeededRandom(1),
+    );
+
+    // The three placements that fill the rectangle: a horizontal domino on
+    // the bottom row, a domino turned one 90-degree step standing on the
+    // right column, and a horizontal domino on the top row.
+    const moves = [
+      FitPlacement(0, FakeSquareCoord(0, 0)),
+      FitPlacement(1, FakeSquareCoord(2, 0), rotation: 1),
+      FitPlacement(2, FakeSquareCoord(0, 1)),
+    ];
+
+    test('should_build_the_figure_from_text_when_the_grid_is_square', () {
+      // Rule: FIT-01.
+      // Arrange
+      // Act
+      final state = start();
+
+      // Assert
+      expect(state.board.outline.size, 6);
+      expect(state.board.cellCount, 0);
+      expect(state.tray, hasLength(3));
+    });
+
+    test('should_fill_the_cells_when_a_piece_fits_inside_the_figure', () {
+      // Rule: FIT-05.
+      // Arrange
+      final state = start();
+
+      // Act
+      final result = rules.takeTurn(state, moves[0]);
+
+      // Assert
+      expect(result.accepted, isTrue);
+      final placed = result.events.whereType<FitPiecePlaced>().single;
+      expect(placed.cells, const [
+        FakeSquareCoord(0, 0),
+        FakeSquareCoord(1, 0),
+      ]);
+      for (final cell in placed.cells) {
+        expect(result.state.board.at(cell), const PieceId(0));
+      }
+      expect(result.outcome, Outcome.playing);
+    });
+
+    test('should_turn_the_piece_a_quarter_when_it_is_placed_rotated', () {
+      // Rule: FIT-06.
+      // Arrange
+      final state = start();
+
+      // Act
+      final result = rules.takeTurn(state, moves[1]);
+
+      // Assert: the horizontal domino stands on the right column.
+      expect(result.accepted, isTrue);
+      final placed = result.events.whereType<FitPiecePlaced>().single;
+      expect(placed.cells.toSet(), {
+        const FakeSquareCoord(2, 0),
+        const FakeSquareCoord(2, 1),
+      });
+    });
+
+    test('should_place_the_piece_unturned_when_rotated_four_quarter_turns', () {
+      // Rule: FIT-06.
+      // Arrange
+      final state = start();
+
+      // Act
+      final result = rules.takeTurn(
+        state,
+        const FitPlacement(0, FakeSquareCoord(0, 0), rotation: 4),
+      );
+
+      // Assert
+      final placed = result.events.whereType<FitPiecePlaced>().single;
+      expect(placed.cells, const [
+        FakeSquareCoord(0, 0),
+        FakeSquareCoord(1, 0),
+      ]);
+    });
+
+    test('should_reject_the_placement_when_a_cell_is_off_the_figure', () {
+      // Rule: FIT-05.
+      // Arrange
+      final state = start();
+
+      // Act
+      final result = rules.takeTurn(
+        state,
+        const FitPlacement(0, FakeSquareCoord(2, 0)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.state.board.cellCount, 0);
+      expect(result.events, isEmpty);
+    });
+
+    test('should_reject_the_placement_when_a_cell_is_already_filled', () {
+      // Rule: FIT-05.
+      // Arrange
+      final afterFirst = rules.takeTurn(start(), moves[0]).state;
+
+      // Act
+      final result = rules.takeTurn(
+        afterFirst,
+        const FitPlacement(1, FakeSquareCoord(1, 0)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.state.board.cellCount, 2);
+    });
+
+    test('should_win_when_every_piece_is_placed_and_the_figure_is_full', () {
+      // Rule: FIT-07.
+      // Arrange
+      var state = start();
+      final outcomes = <Outcome>[];
+      final points = <int>[];
+
+      // Act
+      for (final move in moves) {
+        final result = rules.takeTurn(state, move);
+        state = result.state;
+        outcomes.add(result.outcome);
+        points.add(result.points);
+      }
+
+      // Assert: the level is won exactly on the last placement, which earns
+      // the stars (3: it took the minimum of 3 moves).
+      expect(outcomes, [Outcome.playing, Outcome.playing, Outcome.won]);
+      expect(points, [0, 0, 3]);
+      expect(state.board.cellCount, 6);
+      expect(state.board.emptyCoords, isEmpty);
+      expect(state.isComplete, isTrue);
+      expect(state.score, 3);
     });
   });
 }

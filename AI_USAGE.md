@@ -1160,6 +1160,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** Claude Code had proposed a named position-and-tile class; the member asked why one was needed, and a map made it unnecessary. The member also first asked for a result without a level to earn no stars, then corrected it to keep counting them; that change was reverted before the commit.
 - **Lessons or limitations:** (draft) This partly reverses entry 77, where the event lost its tiles and the scoring read the board instead.
 
+### 87. A square grid proves the geometry is extensible (2026-11-11, César Sánchez)
+
+- **Task:** Check, with tests and fakes, that every game runs on a grid that is not hexagonal.
+- **Tool:** Claude Code; `claude-opus-5-5` planned and checked the work, and a `claude-sonnet-5-5` subagent at medium effort wrote the fakes and the tests.
+- **Prompt:** "Check with some tests and fakes the use of every type of level with now square grid in order to check true extensibility in geometry".
+- **Result:**
+  - New test file `test/geometry/fake_square_grid.dart` with the four names the member approved: `FakeSquareCoord` (turns 90 degrees per step), `FakeSquareAxis`, `FakeSquareDirection` and `FakeSquareGeometry` (rings as square outlines).
+  - 48 new tests in existing files: the square geometry itself, a `Board` built from text with `FixedBoardBuilder`, and Lines, Merge and Fit played on square boards (clearing a row and a column, slides and merges in four directions and a Merge win, a Fit figure completed with a piece turned a quarter).
+  - Nothing under `packages/domain/lib` changed: the rules take their axes and directions as parameters, so they ran on the square grid as they are.
+  - The parts still tied to hexagons are `LinesPieceSource`'s piece catalog, `HexagonBoardBuilder` and each factory's choice of `HexGeometry`; a square variant would supply its own. Q-7 in `docs/requirements.md` says so.
+  - 462 domain tests pass.
+- **Team changes:** The member approved the fake names; the subagent added the tests to existing files so no other name was needed.
+- **Lessons or limitations:** (draft) The doc comments of `IRotatable` and `FitPlacement` still say a rotation step is 60 degrees, which is true only of the hexagonal grid.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
