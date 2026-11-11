@@ -4,7 +4,7 @@ This guide says how to add a fifth variant, which files it creates, which files 
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](diagrams/extensibility-diagram.png)
 
-Editable source: [diagrams/extensibility-diagram.puml](diagrams/extensibility-diagram.puml). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
+Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
 
 ## What a variant is
 

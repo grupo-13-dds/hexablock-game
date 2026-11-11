@@ -1,0 +1,79 @@
+---
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-11
+---
+flowchart TB
+    subgraph FW["Frameworks and main - planned, no Flutter app yet"]
+        direction TB
+        FlutterApp["Flutter screens and widgets<br/>planned"]
+        Main["main: chooses the variant's factory<br/>planned"]
+        ClockAdapter["IClock adapter, real time<br/>planned"]
+        Cli["tools/play_cli: temporary terminal tool<br/>stands in for main today, see docs/TEMPORARY.md"]
+
+        subgraph AD["Interface adapters - planned, packages/adapters is empty"]
+            direction TB
+            Presenters["Presenters and view models<br/>planned"]
+            Repos["Repository implementations<br/>local storage, REST, planned"]
+            Mappers["Mappers: state to JSON<br/>planned"]
+
+            subgraph AP["Application - planned, packages/application is empty"]
+                direction TB
+                StartGame["StartGameUseCase: builds a match from a factory<br/>planned, implements IUseCase"]
+                UseCases["ApplyMove, UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]
+                Ports["Ports declared by the use cases<br/>for example IProgressRepository, planned"]
+
+                subgraph DM["Domain - packages/domain, built"]
+                    direction TB
+                    Engine["Engine: IGameEngine, GameEngine, IMatchContext,<br/>match states, commands and history, domain events"]
+                    Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource"]
+                    Board["Board and geometry: Board, IBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
+                    DomainPorts["Domain ports: IClock, IRandomSource"]
+                    Variants["Variants: LinesFactory, MergeFactory, FitFactory"]
+                end
+            end
+        end
+    end
+
+    FlutterApp -.-> Presenters
+    Main -.-> StartGame
+    Main -.->|chooses the factory| Variants
+    Main -.-> Repos
+    ClockAdapter -.->|implements IClock| DomainPorts
+    Presenters -.-> UseCases
+    Presenters -.-> StartGame
+    Repos -.->|implements| Ports
+    Mappers -.-> Shared
+    StartGame -.->|IGameVariantFactory| Shared
+    StartGame -.->|builds GameEngine| Engine
+    UseCases -.-> Ports
+    UseCases -.->|IGameEngine| Engine
+    Engine --> Board
+    Engine --> DomainPorts
+    Shared --> Engine
+    Variants --> Shared
+    Cli --> Variants
+    Cli --> Engine
+    Cli -->|StopwatchClock implements IClock| DomainPorts
+
+    classDef domain fill:#FFF2B3,stroke:#7A6A00,color:#222
+    classDef application fill:#F8C6C6,stroke:#AA3333,color:#222
+    classDef adapters fill:#C9EBC9,stroke:#3A7A3A,color:#222
+    classDef frameworks fill:#C6DDF8,stroke:#2A5A9A,color:#222
+    classDef planned stroke-dasharray:6 4
+    class Engine,Shared,Board,DomainPorts,Variants domain
+    class StartGame,UseCases,Ports application
+    class Presenters,Repos,Mappers adapters
+    class FlutterApp,Main,ClockAdapter,Cli frameworks
+    class FlutterApp,Main,ClockAdapter,StartGame,UseCases,Ports,Presenters,Repos,Mappers planned
+    style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
+    style AP fill:#FCE3E3,stroke:#AA3333,stroke-dasharray:6 4
+    style AD fill:#E6F6E6,stroke:#3A7A3A,stroke-dasharray:6 4
+    style FW fill:#E3EEFB,stroke:#2A5A9A,stroke-dasharray:6 4
+
+    subgraph LG["Legend"]
+        direction LR
+        L1["Domain"]:::domain
+        L2["Application"]:::application
+        L3["Interface adapters"]:::adapters
+        L4["Frameworks and main"]:::frameworks
+        L5["Dashed: planned, not built"]:::planned
+    end

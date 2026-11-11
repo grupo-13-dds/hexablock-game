@@ -65,7 +65,7 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 ![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/diagrams/layers-diagram.puml](docs/diagrams/layers-diagram.puml). Dashed boxes and arrows are **planned**: only the domain exists today.
+Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Dashed boxes and arrows are **planned**: only the domain exists today.
 
 ### The domain, one diagram per area
 
@@ -75,37 +75,59 @@ Six smaller diagrams split the domain by the question each one answers. Each sho
 
 ![Engine diagram: GameEngine, IGameEngine, IMatchContext and the parts the engine receives](docs/diagrams/engine.png)
 
-Editable source: [docs/diagrams/engine.puml](docs/diagrams/engine.puml).
+Editable source: [docs/diagrams/engine.mmd](docs/diagrams/engine.mmd).
 
 **Variants.** The abstractions every variant implements: `IGameVariantFactory`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`.
 
 ![Variants diagram: the abstract factory and the abstractions it creates](docs/diagrams/variants.png)
 
-Editable source: [docs/diagrams/variants.puml](docs/diagrams/variants.puml).
+Editable source: [docs/diagrams/variants.mmd](docs/diagrams/variants.mmd).
 
 **States.** `IMatchState`, the six states, the `transitionTo` and `reject` they call on `IMatchContext`, and the phase changes they cause.
 
 ![States diagram: the six match states and the transitions between them](docs/diagrams/states.png)
 
-Editable source: [docs/diagrams/states.puml](docs/diagrams/states.puml).
+Editable source: [docs/diagrams/states.mmd](docs/diagrams/states.mmd).
 
 **Rules.** `TurnTemplate` and the three rules classes that extend it, with the type each one binds to `TCell`, `TMove` and `TState`.
 
 ![Rules diagram: TurnTemplate and LinesRules, MergeRules and FitRules with their generic bindings](docs/diagrams/rules.png)
 
-Editable source: [docs/diagrams/rules.puml](docs/diagrams/rules.puml).
+Editable source: [docs/diagrams/rules.mmd](docs/diagrams/rules.mmd).
 
 **Moves.** The actions a match accepts (`IMatchAction<TMove>` and the six classes implementing it), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
 
 ![Moves diagram: IMatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
 
-Editable source: [docs/diagrams/moves.puml](docs/diagrams/moves.puml).
+Editable source: [docs/diagrams/moves.mmd](docs/diagrams/moves.mmd).
 
-**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit side by side, each with its factory and the types it binds to the engine's generics.
+**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit, one diagram each, with its factory and the types it binds to the engine's generics.
 
-![Implemented variants diagram: Lines, Merge and Fit with their factories](docs/diagrams/implemented-variants.png)
+![Hexa Lines: its factory and the types it binds to the engine's generics](docs/diagrams/lines.png)
 
-Editable source: [docs/diagrams/implemented-variants.puml](docs/diagrams/implemented-variants.puml).
+Editable source: [docs/diagrams/lines.mmd](docs/diagrams/lines.mmd).
+
+![Hexa Merge: its factory and the types it binds to the engine's generics](docs/diagrams/merge.png)
+
+Editable source: [docs/diagrams/merge.mmd](docs/diagrams/merge.mmd).
+
+![Hexa Fit: its factory and the types it binds to the engine's generics](docs/diagrams/fit.png)
+
+Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
+
+**Sequence diagrams.** One per game. Each shows creating that game's match, one valid move, and the next move that ends it: a win for Merge and Fit, game over for Lines, which is endless.
+
+![Lines sequence: creating the match, a valid move and the move that ends it](docs/diagrams/lines-sequence.png)
+
+Editable source: [docs/diagrams/lines-sequence.mmd](docs/diagrams/lines-sequence.mmd).
+
+![Merge sequence: creating the match, a valid move and the winning move](docs/diagrams/merge-sequence.png)
+
+Editable source: [docs/diagrams/merge-sequence.mmd](docs/diagrams/merge-sequence.mmd).
+
+![Fit sequence: creating the match, a valid move and the winning move](docs/diagrams/fit-sequence.png)
+
+Editable source: [docs/diagrams/fit-sequence.mmd](docs/diagrams/fit-sequence.mmd).
 
 ### The full class diagram
 
@@ -118,9 +140,9 @@ The class diagram draws every main class of the domain in one package per area, 
 
 </details>
 
-Editable source: [docs/diagrams/class-diagram.puml](docs/diagrams/class-diagram.puml). Every diagram is PlantUML, in [docs/diagrams/](docs/diagrams/), and shares the style in [style.iuml](docs/diagrams/style.iuml); `bash tools/render-diagrams` renders them all.
+Editable source: [docs/diagrams/class-diagram.mmd](docs/diagrams/class-diagram.mmd). Every diagram is Mermaid, in [docs/diagrams/](docs/diagrams/), and shares the config in [mermaid-config.json](docs/diagrams/mermaid-config.json); `bash tools/render-diagrams` renders them all.
 
-The team moved the diagrams from Mermaid to PlantUML on 2026-11-09. PlantUML draws generics in UML template notation (`Board<TCell>`), as §4.1 asks, where Mermaid could only write `Board~TCell~` in the class name; one tool draws the class, layer and extensibility diagrams; and the sources stay text, reviewed in pull requests like code. Mermaid renders on GitHub without a tool, but its layout of the full class diagram had to be read zoomed in; draw.io was not chosen because its files can't be reviewed as text. The cost: rendering needs Java and a pinned PlantUML jar (the `hexa-diagrams` skill says where to get it), and each PNG is committed beside its source.
+On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Mermaid CLI 12.0.0 through `bash tools/render-diagrams` (it needs Node.js; the first run downloads the CLI and a headless Chrome), with the shared config [docs/diagrams/mermaid-config.json](docs/diagrams/mermaid-config.json). Generics render as `Board<TCell>` (written `Board~TCell~` in the source). The reason: the team preferred Mermaid's look, and the sources stay text, reviewed in pull requests like code. The PNG is committed beside each source.
 
 ### The layers
 
@@ -263,7 +285,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.puml](docs/diagrams/extensibility-diagram.puml). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
 
 
 ## Design Patterns

@@ -52,7 +52,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
 | ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
 | ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
-| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/diagrams/layers-diagram.puml`/`.png` embedded in the README; every layer except the domain is drawn dashed as planned) |
+| ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/diagrams/layers-diagram.mmd`/`.png` embedded in the README; every layer except the domain is drawn dashed as planned) |
 
 ## AOP (§3.5)
 
@@ -77,10 +77,10 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/diagrams/class-diagram.puml`/`.png`, in PlantUML template notation, covers all 112 public domain types, redrawn on 2026-11-10; six smaller diagrams split it by area: engine, variants, states, rules, moves and implemented variants; other layers not built yet) |
+| DIA-01 | Class diagram: main classes, generics in UML template notation and how each variant instantiates them, every relationship kind, the layer of each class, the patterns | Partial (`docs/diagrams/class-diagram.mmd`/`.png`, in Mermaid since 2026-11-11, generics rendered as `Board<TCell>`, about 165 domain types in one namespace per folder, with some realization edges replaced by notes so it stays legible; five smaller diagrams split it by area (engine, variants, states, rules, moves), one per implemented variant (lines, merge, fit), and three sequence diagrams show each game's match from creation to its end; other layers not built yet) |
 | DIA-02 | Layer diagram (same deliverable as ARC-06) | Partial (see ARC-06) |
-| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/diagrams/extensibility-diagram.puml`/`.png`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
-| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all nine diagrams have a PlantUML source and a 2x PNG in `docs/diagrams/`, rendered by `tools/render-diagrams`, with dated titles; all are embedded in the README, the full class diagram collapsed; the class diagram covers only the domain) |
+| DIA-03 | Extensibility diagram: engine at the center, variants as extensions, extension points highlighted; accompanies `EXTENSIBILITY.md` | Done (`docs/diagrams/extensibility-diagram.mmd`/`.png`, embedded in the README and `EXTENSIBILITY.md`; Fit drawn as built; Sort and Hexa Fill drawn dashed as planned) |
+| DIA-04 | Each diagram as a high-resolution image in the README plus an editable source (`.drawio`, `.puml`, …) in `/docs` | Done (all fourteen diagrams have a Mermaid source and a PNG at twice its natural size in `docs/diagrams/`, rendered by `tools/render-diagrams` with the pinned Mermaid CLI since 2026-11-11, with dated titles; all are embedded in the README, the full class diagram collapsed; the class diagram covers only the domain) |
 
 ## App features (§5.1)
 

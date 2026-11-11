@@ -1,0 +1,102 @@
+---
+title: Hexa Fit - updated 2026-11-11
+---
+classDiagram
+    direction LR
+    class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+        <<interface>>
+    }
+    class TurnTemplate~TCell, TMove, TState~ {
+        <<abstract>>
+    }
+    class IGameState~TCell, TState~ {
+        <<interface>>
+    }
+    class IScoringPolicy~TState~ {
+        <<interface>>
+    }
+    class IPieceSource~TPiece~ {
+        <<interface>>
+    }
+    class ICommandHistory {
+        <<interface>>
+    }
+    class IProgressModel {
+        <<interface>>
+    }
+    class IDomainEvent {
+        <<interface>>
+    }
+    class ScoringPolicyDecorator~TState~ {
+        <<abstract>>
+    }
+    class FitFactory {
+        <<factory>>
+        +FitLevel level
+        +createScoringPolicy(moves, time) IScoringPolicy~FitState~
+        +createHistory() ICommandHistory
+        +createBoardBuilder() IBoardBuilder~PieceId~
+    }
+    class FitRules
+    class FitState {
+        +Board~PieceId~ board
+        +List~Piece~PieceId~~ tray
+        +Set~int~ usedSlots
+        +FixedPieceSource pieces
+        +FitLevel level
+        +bool isComplete
+    }
+    class FitPlacement {
+        +int slot
+        +ICoord anchor
+        +int rotation
+    }
+    class FitLevel {
+        +String id
+        +String layout
+        +List~Piece~PieceId~~ pieces
+    }
+    class FitScoring
+    class TimedScoring~FitState~
+    class FixedPieceSource~TPiece~
+    class FixedBoardBuilder~PieceId~
+    class CommandHistory
+    class LevelStarsProgress
+    class Progress {
+        +Map~LevelId, int~ starsByLevel
+    }
+    class LevelId
+    class PieceId
+    class FitPiecePlaced
+
+    IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState
+    TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
+    IGameState <|.. FitState : PieceId, FitState
+    IScoringPolicy <|.. FitScoring : FitState
+    ScoringPolicyDecorator <|-- TimedScoring
+    TimedScoring o-- FitScoring : inner
+    IPieceSource <|.. FixedPieceSource
+    ICommandHistory <|.. CommandHistory
+    IProgressModel <|.. LevelStarsProgress
+    IDomainEvent <|.. FitPiecePlaced
+
+    FitFactory o-- FitLevel : level
+    FitFactory ..> FitRules : creates
+    FitFactory ..> FitState : creates
+    FitFactory ..> TimedScoring : creates
+    FitFactory ..> FixedPieceSource : creates
+    FitFactory ..> CommandHistory : creates, unlimited
+    FitFactory ..> LevelStarsProgress : creates
+    FitFactory ..> FixedBoardBuilder : creates, from the level layout
+    FitScoring --> FitLevel : level
+    FitRules ..> FitPlacement : plays
+    FitState *-- PieceId : board cells
+    FitState o-- FitLevel : level
+    FitState o-- FixedPieceSource : pieces
+    Progress --> LevelId
+    LevelStarsProgress ..> Progress : updates
+
+    note for FitFactory "Pattern: Abstract Factory, one factory per level"
+    note for TimedScoring "Pattern: Decorator, stars lost to time"
+    note for CommandHistory "Pattern: Command and Memento, unlimited undo"
+    note for FitRules "Pattern: Template Method, fixed order of a turn"

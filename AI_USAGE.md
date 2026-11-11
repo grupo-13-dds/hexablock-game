@@ -1174,6 +1174,31 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the fake names; the subagent added the tests to existing files so no other name was needed.
 - **Lessons or limitations:** (draft) The doc comments of `IRotatable` and `FitPlacement` still say a rotation step is 60 degrees, which is true only of the hexagonal grid.
 
+### 88. The diagrams move back to Mermaid, with a sequence diagram per game (2026-11-11, César Sánchez)
+
+- **Task:** Redraw every diagram in the style of the team's target-design artifact, up to date with the code, and add a sequence diagram per game.
+- **Tool:** Claude Code; `claude-opus-5-5` planned the work, set up the renderer and checked the images, and three `claude-sonnet-5-5` subagents at medium effort wrote the diagrams in parallel.
+- **Prompt:** "Check the provided artifacts updated propositions for diagrams, not all of them", "I need you to update them since you are running the newer build", "I need you to either complement the current design of diagrams you hold with that artifacts style or just change back to mermaid in order to make it look good, doesn't matter that generics would be represented like class<T>, it looks better on mermaid" and "Finally complement by making a Sequence Diagram of the Creation of each of the games, making a valid move, and the winning exactly on the next move."
+- **Result:**
+  - Fourteen Mermaid sources in `docs/diagrams/`, each with its PNG: the full class diagram, engine, variants, states, rules, moves, one diagram per variant (`lines`, `fit`, `merge`, replacing `implemented-variants`), the layer and extensibility diagrams, and `lines-sequence`, `merge-sequence` and `fit-sequence`. The PlantUML sources and `style.iuml` are gone.
+  - Each sequence diagram shows the terminal tool assembling the match from the factory, one valid move through `PlayingState`, `ResolvingState`, `MoveCommand` and the rules, and the next move ending it: a win for Merge and Fit, and game over for Lines, which is endless.
+  - `tools/render-diagrams` runs the pinned Mermaid CLI 12.0.0 through `npx` with the shared `mermaid-config.json`. It renders an SVG first to read each diagram's natural width, so a wide diagram is not shrunk to the CLI's 800px page.
+  - The README, `docs/EXTENSIBILITY.md`, `docs/requirements.md` (DIA-01, DIA-03, DIA-04, ARC-06) and the `hexa-diagrams`, `hexa-design-docs` and `hexa-generic-engine-docs` skills point to the new files; the README explains the move back to Mermaid.
+- **Team changes:** The member chose Mermaid with the pinned CLI over restyling PlantUML, approved every file name, and chose game over as the end of the Lines sequence.
+- **Lessons or limitations:** (draft) The first renders were shrunk to about 2,350px wide, which left the full class diagram unreadable; a subagent worked around it by hand for one file, and Claude Code fixed the script for every file instead. The full class diagram keeps about 85 of its relationships and replaces the rest with notes, so it stays legible.
+
+### 89. Pattern audit and branch status before the upper layers (2026-11-11, César Sánchez)
+
+- **Task:** Check that the core patterns are implemented correctly, and how complete the branch is before the application layer starts.
+- **Tool:** Claude Code; two `claude-sonnet-5-5` subagents at medium effort, read-only; `claude-opus-5-5` checked their main claims against the code.
+- **Prompt:** "Evaluate each core pattern and confirm they are implemented correctly (no stateful factories, no OCP breaking states and no weird implementations of the moveCommands and the history)" and "After check branch completion level (teammate will handle leaderboaard and player beacause they will do the backend) so i can finally begin work on some upper layers (in order to deprecate the CLI with at least one use case, one viewmodel and one UI model)".
+- **Result:**
+  - No factory keeps state, no state holds fields, and undo and redo only restore snapshots, never running the rules again.
+  - Smells reported to the member, not fixed: `WeightedPieceSource` uses positional records read with `$1` and `$2` (against hard rule 7); `MoveCommand` keeps its snapshots in nullable fields; the states pick actions with a type-pattern `switch`; a rejected move announces two phase changes.
+  - The domain blocks no use case. `packages/application` and `packages/adapters` are empty, and `IUseCase` does not exist yet.
+- **Team changes:** None yet; the fixes and the names for the upper layers wait for the member.
+- **Lessons or limitations:** (draft) The audit called `ResolvingState` "not a real state"; that is the design the team agreed earlier (playing hands moves to resolving), not a defect.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

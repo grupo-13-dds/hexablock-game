@@ -1,0 +1,93 @@
+---
+title: Hexa Lines - updated 2026-11-11
+---
+classDiagram
+    direction LR
+    class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+        <<interface>>
+    }
+    class TurnTemplate~TCell, TMove, TState~ {
+        <<abstract>>
+    }
+    class IGameState~TCell, TState~ {
+        <<interface>>
+    }
+    class IScoringPolicy~TState~ {
+        <<interface>>
+    }
+    class IPieceSource~TPiece~ {
+        <<interface>>
+    }
+    class ICommandHistory {
+        <<interface>>
+    }
+    class IProgressModel {
+        <<interface>>
+    }
+    class IDomainEvent {
+        <<interface>>
+    }
+    class ScoringPolicyDecorator~TState~ {
+        <<abstract>>
+    }
+    class LinesFactory {
+        <<factory>>
+        +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
+        +createHistory() ICommandHistory
+        +createBoardBuilder() IBoardBuilder~Color~
+    }
+    class LinesRules
+    class LinesState {
+        +Board~Color~ board
+        +List~Piece~Color~~ tray
+        +Set~int~ usedSlots
+        +int score
+        +int streak
+    }
+    class PlacePiece {
+        +int slot
+        +ICoord anchor
+    }
+    class LinesScoring
+    class BonusMultiplierScoring~LinesState~
+    class LinesPieceSource
+    class NoHistory
+    class HighScoreProgress
+    class HexagonBoardBuilder~Color~
+    class HexGeometry
+    class Color {
+        <<enumeration>>
+    }
+    class PiecePlaced
+    class LinesCleared
+    class TrayRefilled
+
+    IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece of Color, LinesState
+    TurnTemplate <|-- LinesRules : Color, PlacePiece, LinesState
+    IGameState <|.. LinesState : Color, LinesState
+    IScoringPolicy <|.. LinesScoring : LinesState
+    ScoringPolicyDecorator <|-- BonusMultiplierScoring
+    BonusMultiplierScoring o-- LinesScoring : inner
+    IPieceSource <|.. LinesPieceSource : Piece of Color
+    ICommandHistory <|.. NoHistory
+    IProgressModel <|.. HighScoreProgress
+    IDomainEvent <|.. PiecePlaced
+    IDomainEvent <|.. LinesCleared
+    IDomainEvent <|.. TrayRefilled
+
+    LinesFactory ..> LinesRules : creates
+    LinesFactory ..> LinesState : creates
+    LinesFactory ..> BonusMultiplierScoring : creates
+    LinesFactory ..> LinesPieceSource : creates
+    LinesFactory ..> NoHistory : creates
+    LinesFactory ..> HighScoreProgress : creates
+    LinesFactory ..> HexagonBoardBuilder : creates, radius 4
+    HexagonBoardBuilder --> HexGeometry
+    LinesRules ..> PlacePiece : plays
+    LinesRules ..> LinesPieceSource : deals from
+    LinesState *-- Color : board cells
+
+    note for LinesFactory "Pattern: Abstract Factory, creates every part of a match"
+    note for BonusMultiplierScoring "Pattern: Decorator, doubles the points while the streak is 2 or more"
+    note for NoHistory "Pattern: Null Object, Lines has no undo"
+    note for LinesRules "Pattern: Template Method, fixed order of a turn"

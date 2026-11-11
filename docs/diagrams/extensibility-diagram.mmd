@@ -1,0 +1,75 @@
+---
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-11
+---
+flowchart LR
+    subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
+        direction TB
+        GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>runs a match, never sees the factory"]
+        Machinery["Match states, MoveCommand,<br/>CommandHistory, NoHistory"]
+        Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>fixed order of a turn"]
+        Decorators["ScoringPolicyDecorator<br/>BonusMultiplierScoring, TimedScoring"]
+        Board["Board&lt;TCell&gt;, IShape, IBoardIterator"]
+
+        subgraph POINTS["Extension points: what a variant supplies"]
+            direction TB
+            Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState&gt;"]:::ext
+            Rules["IGameRules&lt;TCell, TMove, TState&gt;<br/>through TurnTemplate"]:::ext
+            State["IGameState&lt;TCell, TState&gt;"]:::ext
+            Pieces["IPieceSource&lt;TPiece&gt;"]:::ext
+            Scoring["IScoringPolicy&lt;TState&gt;"]:::ext
+            Progress["IProgressModel"]:::ext
+            Builder["IBoardBuilder&lt;TCell&gt;"]:::ext
+            History["ICommandHistory<br/>CommandHistory or NoHistory"]:::ext
+            Cell["TCell bound: IClonable&lt;TCell&gt;<br/>IMergeable&lt;T&gt; to merge"]:::ext
+            Events["IDomainEvent, optional"]:::ext
+            Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>HexGeometry today, another grid shape later"]:::ext
+        end
+    end
+
+    Root["Composition root: the CLI screens today,<br/>StartGameUseCase planned.<br/>Asks the factory for the parts, then builds GameEngine"]:::planned
+
+    Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
+    Merge["Hexa Merge<br/>MergeFactory, MergeRules&lt;TTile&gt;, MergeState&lt;TTile&gt;,<br/>MergeScoring&lt;TTile&gt;, MergeTileSource"]:::built
+    Fit["Hexa Fit<br/>FitFactory, FitRules, FitState,<br/>FitScoring, FitLevel"]:::built
+    Sort["Hexa Sort<br/>planned, not built"]:::planned
+    Fill["Hexa Fill, example fifth variant<br/>planned in docs/EXTENSIBILITY.md"]:::planned
+
+    GameEngine --> Rules
+    GameEngine --> State
+    GameEngine --> History
+    GameEngine --> Machinery
+    Template -.->|implements| Rules
+    Template -->|asks for points| Scoring
+    Decorators -.->|wrap| Scoring
+    Factory -->|creates| Rules
+    Factory -->|creates| State
+    Factory -->|creates| Pieces
+    Factory -->|creates| Scoring
+    Factory -->|creates| Progress
+    Factory -->|creates| Builder
+    Factory -->|creates| History
+    Builder -->|builds| Board
+    Board -->|walks rings with| Geometry
+    Factory -->|chooses| Geometry
+
+    Root -.->|createScoringPolicy, createRules,<br/>createInitialState, createHistory| Factory
+    Root -.->|constructs| GameEngine
+
+    Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, NoHistory| POINTS
+    Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable| POINTS
+    Fit -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>FixedPieceSource, IProgressModel| POINTS
+    Sort -.->|same interfaces| POINTS
+    Fill -.->|same interfaces| POINTS
+
+    classDef ext fill:#FFD27F,stroke:#C25A00,stroke-width:4px,color:#222
+    classDef built fill:#FFF2B3,stroke:#7A6A00,color:#222
+    classDef planned fill:#FFFFFF,stroke:#7A6A00,stroke-dasharray:6 4,color:#222
+    style CORE fill:#FFFBEA,stroke:#7A6A00
+    style POINTS fill:#FFF3DC,stroke:#C25A00,stroke-width:3px
+
+    subgraph LG["Legend"]
+        direction TB
+        K1["Orange, thick border: an extension point"]:::ext
+        K2["Yellow: engine code or a variant that exists"]:::built
+        K3["White, dashed: not built, or a role played by temporary code"]:::planned
+    end

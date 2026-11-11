@@ -1,19 +1,39 @@
 #!/usr/bin/env bash
-# Renders every PlantUML diagram in docs/diagrams to a PNG next to its source.
+# Renders every Mermaid diagram in docs/diagrams to a PNG next to its source.
 #
-# Needs Java and the pinned PlantUML jar in tools/plantuml (git-ignored); the
-# hexa-diagrams skill gives its download URL. Run it from anywhere:
-#   bash tools/render-diagrams
+# Needs Node.js. The first run downloads the pinned Mermaid CLI and a headless
+# Chrome through npx. Run it from anywhere:
+#   bash tools/render-diagrams            # every diagram
+#   bash tools/render-diagrams engine     # only docs/diagrams/engine.mmd
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-jar="$root/tools/plantuml/plantuml-1.2024.7.jar"
+dir="$root/docs/diagrams"
+config="$dir/mermaid-config.json"
+cli="@mermaid-js/mermaid-cli@12.0.0"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
-if [[ ! -f "$jar" ]]; then
-  echo "Missing $jar. Download it as the hexa-diagrams skill explains." >&2
-  exit 1
+if [[ $# -gt 0 ]]; then
+  sources=()
+  for name in "$@"; do sources+=("$dir/$name.mmd"); done
+else
+  sources=("$dir"/*.mmd)
 fi
 
-# The limit lets the full class diagram render without being clipped.
-java -DPLANTUML_LIMIT_SIZE=32768 -jar "$jar" -tpng -charset UTF-8 \
-  "$root"/docs/diagrams/*.puml
+for source in "${sources[@]}"; do
+  echo "rendering $(basename "$source")"
+  # The CLI fits a PNG to an 800px page, which shrinks a wide diagram until
+  # its text can't be read. An SVG keeps the diagram's natural size, so it is
+  # rendered first to read that width, and the PNG is drawn at that width.
+  svg="$work/$(basename "${source%.mmd}").svg"
+  npx --yes "$cli" -q -i "$source" -o "$svg" -c "$config" -b white
+  width="$(node -e '
+    const svg = require("fs").readFileSync(process.argv[1], "utf8");
+    const box = svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
+    console.log(Math.ceil(Math.max(Number(box[1]), Number(box[2]))));
+  ' "$svg")"
+  # Scale 2 keeps the text sharp when the README shows the image zoomed.
+  npx --yes "$cli" -q -i "$source" -o "${source%.mmd}.png" -c "$config" \
+    -b white -s 2 --size "$width"
+done

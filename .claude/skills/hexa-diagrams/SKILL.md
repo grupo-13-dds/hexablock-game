@@ -1,19 +1,19 @@
 ---
 name: hexa-diagrams
-description: Produces HexaBlock Suite's required diagrams (assignment §4) as PlantUML sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area and one per variant, with generics in UML template notation, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram" or to "update/render the diagrams", even if PlantUML isn't mentioned.
+description: Produces HexaBlock Suite's required diagrams (assignment §4) as Mermaid sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area, one per variant and one sequence diagram per game, with generics written Name~T~, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram", "the sequence diagram" or to "update/render the diagrams", even if Mermaid isn't mentioned.
 ---
 
 # hexa-diagrams
 
-§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). On 2026-11-09 the team replaced D-21 (Mermaid and SVG) with PlantUML sources and PNG images; the README's Architecture section gives the reasons, and `AI_USAGE.md` entry 51 records the change. This skill writes the sources, renders them and checks them; the owners of the README sections embed them.
+§4 asks for three diagrams, each as a high-resolution image in the README and as an editable source in `/docs` (DIA-01…04). On 2026-11-11 the team moved back to Mermaid sources with PNG images rendered by the pinned Mermaid CLI; the README's Architecture section gives the reasons. This skill writes the sources, renders them and checks them; the owners of the README sections embed them.
 
-Everything lives in `docs/diagrams/`: each `<name>.puml` has its `<name>.png` beside it, and every source includes `style.iuml`.
+Everything lives in `docs/diagrams/`: each `<name>.mmd` has its `<name>.png` beside it, and every render uses the shared config `mermaid-config.json`.
 
 | Mode | Sources | Embedded by |
 |---|---|---|
-| class | `class-diagram.puml` (full reference), `overview.puml`, the per-area diagrams, one per variant | `hexa-design-docs` (Architecture) |
-| layers | `layers-diagram.puml` | `hexa-design-docs` (Architecture) |
-| extensibility | `extensibility-diagram.puml` | `hexa-generic-engine-docs` (Generic Engine and `docs/EXTENSIBILITY.md`) |
+| class | `class-diagram.mmd` (full reference), `engine`, `variants`, `states`, `rules`, `moves`, one per variant (`lines`, `fit`, `merge`) and one sequence diagram per game (`lines-sequence`, `merge-sequence`, `fit-sequence`) | `hexa-design-docs` (Architecture) |
+| layers | `layers-diagram.mmd` | `hexa-design-docs` (Architecture) |
+| extensibility | `extensibility-diagram.mmd` | `hexa-generic-engine-docs` (Generic Engine and `docs/EXTENSIBILITY.md`) |
 
 ## Why draw from the code
 
@@ -23,8 +23,8 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
 
 - **One question per diagram, about 12–15 classes at most.** Split a diagram that grows past that. The full class diagram is the one exception: it is the reference, grouped into one package per area.
 - **Members only on the classes the diagram is about.** Classes from other areas appear as plain name boxes. No private fields in overview diagrams. Full parameter lists only where the signature is the point.
-- **Generics in UML template notation** (`class Board<TCell>`). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate<Color, PlacePiece, LinesState>`, so it is visible how each variant instantiates the engine (§4.1).
-- **One shared style file,** `docs/diagrams/style.iuml`, included with `!include style.iuml`. It holds one colour per Clean Architecture layer with the legend, `hide empty members`, the font, the arrow style and the 2x resolution (`skinparam dpi 192`):
+- **Generics as `Name~T~`** (`class Board~TCell~`), which Mermaid renders as `Board<TCell>` in class diagrams. In a flowchart label write `&lt;TCell&gt;` instead, because `~` is not converted there, and avoid `~` in edge labels (write "Piece of Color"). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate~Color, PlacePiece, LinesState~`, so it is visible how each variant instantiates the engine (§4.1).
+- **One shared config,** `docs/diagrams/mermaid-config.json`, passed to the Mermaid CLI by the render script. It holds the base theme in the domain yellow, the font and the layout. Do not copy styling into a source, except the layer colours of the layers and extensibility diagrams, which the source applies with `classDef`:
 
   | Layer | Fill |
   |---|---|
@@ -33,40 +33,40 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
   | Interface adapters | `#C9EBC9` |
   | Frameworks and main | `#C6DDF8` |
 
-- **Every title carries the last-updated date,** for example `title Engine and context - updated 2026-11-09`.
+- **Every title carries the last-updated date,** in the front matter: `---
+title: Engine and context - updated 2026-11-11
+---`.
 - **Names exactly as in the code**, including the `I` prefix and the `T` type parameters.
-- **Avoid `skinparam linetype ortho` on large diagrams.** If Graphviz fails on a large diagram (a `DotPath` error in the PNG), use `!pragma layout elk`.
 
 ## Mode: class (DIA-01, §4.1)
 
-- **Diagrams.** `overview.puml` (packages and key interfaces, no members), one per area (for example the engine, the variant abstractions, the board and geometry), one per variant, and `class-diagram.puml` with everything.
+- **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`), one per variant (`lines`, `fit`, `merge`), one sequence diagram per game (`lines-sequence`, `merge-sequence`, `fit-sequence`: create the match, one valid move, the next move that ends it; game over for Lines) and `class-diagram.mmd` with everything.
 - **Content.** The main classes of every layer: entities, use cases, ports, repositories, services, presenters. Leave out individual widgets.
-- **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps.
-- **Patterns.** Put the pattern role in a note, `note top of Board : Iterator: aggregate`, using the same role names as the code's doc comments.
-- **Layers.** Group classes with `package` blocks; colour them with the style's layer colours.
+- **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps. Mark stereotypes with `<<interface>>`, `<<abstract>>` and `<<factory>>` inside the class body.
+- **Patterns.** Put the pattern role in a note, `note for Board "Iterator: aggregate"`, using the same role names as the code's doc comments.
+- **Layers.** Group classes with `namespace` blocks; colour them with the layer colours (`cssClass`/`classDef`).
 
 ## Mode: layers (DIA-02 = ARC-06, §4.2)
 
-Nest packages from the outside in: frameworks and main, interface adapters, application, domain. Inside each ring, show the main components. Draw the ports (interfaces) in the application ring, with the adapters that implement them in the adapters ring. Every dependency arrow points inward, toward the domain.
+Draw a `flowchart` with nested `subgraph` blocks, from the outside in: frameworks and main, interface adapters, application, domain. Inside each ring, show the main components. Draw the ports (interfaces) in the application ring, with the adapters that implement them in the adapters ring. Every dependency arrow points inward, toward the domain.
 
 ## Mode: extensibility (DIA-03, §4.3)
 
-Put `GameEngine` and its generic interfaces at the center and each variant as an extension around it. Label each edge with the interfaces the variant implements. Highlight the extension points a fifth variant would implement (the style's `$EXTENSION` colour with a bold border), and keep them consistent with `docs/EXTENSIBILITY.md`.
+Put `GameEngine` and its generic interfaces at the center and each variant as an extension around it. Label each edge with the interfaces the variant implements. Highlight the extension points a fifth variant would implement (`classDef` with fill `#FFD27F` and a thick border), and keep them consistent with `docs/EXTENSIBILITY.md`.
 
 ## Rendering
 
-Rendering needs Java and the pinned PlantUML jar, which includes the Graphviz part it needs. The jar is a documentation tool, not a code dependency, and is git-ignored:
+Rendering needs Node.js. The pinned Mermaid CLI (`@mermaid-js/mermaid-cli@12.0.0`) is run through `npx`; the first run downloads it and a headless Chrome. It is a documentation tool, not a code dependency.
 
-1. Download `plantuml-1.2024.7.jar` from https://github.com/plantuml/plantuml/releases/download/v1.2024.7/plantuml-1.2024.7.jar into `tools/plantuml/`.
-2. From the repository root, run `bash tools/render-diagrams`. It renders every `docs/diagrams/*.puml` to a PNG beside it, with `-DPLANTUML_LIMIT_SIZE=32768` so the full class diagram isn't clipped.
+From the repository root, run `bash tools/render-diagrams` for every `docs/diagrams/*.mmd`, or name some, for example `bash tools/render-diagrams lines layers-diagram`. Each PNG lands beside its source, rendered with `mermaid-config.json`. The CLI fits a PNG to an 800px page, which would shrink a wide diagram until its text can't be read, so the script first renders an SVG to read the diagram's natural width and then draws the PNG at that width, at scale 2. Every image therefore has the same text size, and the full class diagram comes out about 22,000px wide.
 
-The version is pinned so every member renders the same way; change it only on purpose, for every diagram and in the script.
+The version is pinned so every member renders the same way; change it only on purpose, in the script.
 
 Then check the result:
 
 1. Open each PNG and confirm it rendered: an error renders as an image of a stack trace, not as a diagram. Every class or node is present, labels are readable and generics are shown.
 2. Confirm every class in a diagram exists in the code, and every main class in the code appears in the full class diagram.
-3. Commit each `.puml` together with its `.png`, in the same commit as any change that affects the diagram, so the source and the image never disagree.
+3. Commit each `.mmd` together with its `.png`, in the same commit as any change that affects the diagram, so the source and the image never disagree.
 
 ## Scope
 
