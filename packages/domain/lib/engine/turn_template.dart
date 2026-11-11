@@ -33,10 +33,9 @@ abstract base class TurnTemplate<
   TurnResult<TState> takeTurn(TState state, TMove move) {
     final validation = validate(state, move);
     if (!validation.isAccepted) {
-      final reason = validation.reason ?? 'move rejected';
-      return TurnResult<TState>(
+      return TurnResult<TState>.rejected(
+        validation.reason,
         state: state,
-        rejection: reason,
         outcome: evaluate(state),
       );
     }
@@ -46,7 +45,7 @@ abstract base class TurnTemplate<
     resolve(next, events);
     final points = _scoring.pointsFor(state, next, events);
     next.score += points;
-    return TurnResult<TState>(
+    return TurnResult<TState>.accepted(
       state: next,
       events: events,
       points: points,

@@ -21,13 +21,13 @@ class "TurnResult<TState>" as TurnResult {
   +state TState
   +events List<IDomainEvent>
   +points int
-  +rejection String?
+  +reason String
   +outcome Outcome
   +accepted bool
 }
 
 class Validation {
-  +reason String?
+  +reason String
   +isAccepted bool
 }
 
@@ -98,7 +98,7 @@ FitRules --> IRandomSource : random
 note top of TurnTemplate
   Template Method: the template. takeTurn runs validate, clone the state,
   apply, resolve, score, add the points to the score and evaluate, in that order.
-  A rejected move returns the unchanged state with its rejection.
+  A rejected move returns the unchanged state with its reason.
 end note
 note top of IGameRules : Strategy: the strategy.\nThe engine plays any variant through it.
 note bottom of TilePredicate

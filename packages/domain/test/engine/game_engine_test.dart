@@ -71,9 +71,9 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
     // rewound.
     final result = _inner.takeTurn(state, move);
     return _expired
-        ? TurnResult<FakeState>(
+        ? TurnResult<FakeState>.rejected(
+            'expired',
             state: state,
-            rejection: 'expired',
             outcome: Outcome.lost,
           )
         : result;

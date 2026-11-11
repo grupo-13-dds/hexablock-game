@@ -80,7 +80,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'HexCoord(3, 1) is outside the board');
+      expect(result.reason, 'HexCoord(3, 1) is outside the board');
       expect(result.state, same(state));
       expect(state.board.cellCount, 0);
     });
@@ -99,7 +99,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'HexCoord(0, 1) is already filled');
+      expect(result.reason, 'HexCoord(0, 1) is already filled');
     });
 
     test('should_place_the_turned_piece_when_the_move_carries_a_rotation', () {
@@ -179,7 +179,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'slot 1 is empty');
+      expect(result.reason, 'slot 1 is empty');
     });
 
     test('should_report_playing_when_not_every_piece_is_placed', () {

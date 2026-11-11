@@ -175,7 +175,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, isNotNull);
+      expect(result.accepted, isFalse);
       expect(result.events, isEmpty);
       expect(result.state.board.cellCount, 0);
     });
@@ -190,7 +190,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, contains('already filled'));
+      expect(result.reason, contains('already filled'));
     });
 
     test('should_reject_the_move_when_the_slot_was_used', () {

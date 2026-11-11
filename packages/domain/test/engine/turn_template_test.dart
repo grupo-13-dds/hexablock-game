@@ -20,6 +20,19 @@ void main() {
       expect(log, ['validate', 'apply', 'resolve', 'score', 'evaluate']);
     });
 
+    test('should_say_accepted_as_its_reason_when_a_move_is_accepted', () {
+      // Rule: PAT-13.
+      // Arrange
+      final rules = FakeRules();
+
+      // Act
+      final result = rules.takeTurn(FakeState(), 3);
+
+      // Assert: the reason is never null; an accepted turn says so.
+      expect(result.accepted, isTrue);
+      expect(result.reason, 'accepted');
+    });
+
     test('should_leave_original_state_untouched_when_a_move_is_accepted', () {
       // Rule: PAT-04.
       // Arrange
@@ -103,8 +116,8 @@ void main() {
       expect(result.state, same(state));
       expect(result.state.score, 4);
       expect(result.points, 0);
-      expect(result.rejection, 'zero is not a move');
-      // The rejection travels only in `rejection`; the engine announces it.
+      expect(result.reason, 'zero is not a move');
+      // The rejection travels only in `reason`; the engine announces it.
       expect(result.events, isEmpty);
     });
 

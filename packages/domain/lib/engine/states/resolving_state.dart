@@ -60,10 +60,9 @@ final class ResolvingState<
       final command = MoveCommand<TCell, TMove, TState>(ctx, move);
       ctx.history.run(command);
       final result = command.result!;
-      final rejection = result.rejection;
-      if (rejection != null) {
+      if (!result.accepted) {
         ctx.transitionTo(PlayingState<TCell, TMove, TState>());
-        return ctx.reject(rejection);
+        return ctx.reject(result.reason);
       }
       return _leaveResolving(ctx, result.outcome, [
         ...result.events,

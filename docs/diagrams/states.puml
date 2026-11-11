@@ -27,7 +27,7 @@ interface "IMatchContext<TCell, TMove, TState>" as IMatchContext {
 
 class ActionResult {
   +accepted bool
-  +reason String?
+  +reason String
   +ActionResult.accepted()
   +ActionResult.rejected(String reason)
 }

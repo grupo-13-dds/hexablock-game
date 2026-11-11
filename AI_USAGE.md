@@ -960,6 +960,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
 - **Lessons or limitations:** (draft) None yet.
 
+### 72. Results always carry a reason (2026-11-10, César Sánchez)
+
+- **Task:** Remove the nullable reasons from the domain's three result types (hard rule 7).
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Implement the simple solution in 3 if it does not break SOLID and/or Clean Architecture and best practices", with "Rename to reason" for `TurnResult` and "\"accepted\" everywhere" for the text.
+- **Result:**
+  - `ActionResult.reason`, `Validation.reason` and `TurnResult.reason` are non-null: `'accepted'` when accepted, the refusal's reason otherwise. Callers branch on `accepted` or `isAccepted`, never on the text.
+  - `TurnResult.rejection` is renamed `reason`, and `TurnResult` gets the `accepted` and `rejected` constructors that `ActionResult` and `Validation` already had, so a refused turn cannot be built without its reason. `TurnTemplate` no longer needs a `?? 'move rejected'` fallback.
+  - Two tests pin that an accepted result says `'accepted'`. The class, rules and states diagrams show the non-null fields. 393 domain tests and 13 CLI tests pass.
+- **Team changes:** The member rejected Claude Code's first proposal (a `when` callback, in effect an Either) as too convoluted and chose an always-present reason.
+- **Lessons or limitations:** (draft) The word `'accepted'` carries no information; it exists only so the field is never null.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

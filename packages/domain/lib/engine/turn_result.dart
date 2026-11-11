@@ -3,7 +3,7 @@ import 'outcome.dart';
 
 /// What one turn produced: the new state, its events, the points it earned
 /// and how the match stands after it. A rejected turn carries the original
-/// state, no points, no events, its [rejection] reason and the outcome of the
+/// state, no points, no events, its [reason] and the outcome of the
 /// unchanged state.
 ///
 /// The points are already in the state's score: the turn template adds the
@@ -11,17 +11,28 @@ import 'outcome.dart';
 /// state, so [outcome] always sees the final score.
 ///
 /// One channel per fact: the rules report a refusal only through
-/// [rejection]; the engine is the one that announces it to listeners as a
+/// [reason]; the engine is the one that announces it to listeners as a
 /// `MoveRejected` event, the same way it announces refusals of its own.
 final class TurnResult<TState> {
-  /// Creates the result of a turn.
-  const TurnResult({
+  /// The result of an accepted turn: the new [state], its [events], the
+  /// [points] it earned and the [outcome] of the new state.
+  const TurnResult.accepted({
     required this.state,
     this.events = const [],
     this.points = 0,
-    this.rejection,
     required this.outcome,
-  });
+  }) : accepted = true,
+       reason = 'accepted';
+
+  /// The result of a refused turn: the unchanged [state], the [reason] it was
+  /// refused and the [outcome] of that state; no events and no points.
+  const TurnResult.rejected(
+    this.reason, {
+    required this.state,
+    required this.outcome,
+  }) : accepted = false,
+       events = const [],
+       points = 0;
 
   /// The state after the turn (the original one when rejected).
   final TState state;
@@ -32,12 +43,13 @@ final class TurnResult<TState> {
   /// The points the turn earned.
   final int points;
 
-  /// Why the move was refused; null when accepted.
-  final String? rejection;
+  /// Whether the rules accepted the move.
+  final bool accepted;
+
+  /// Why the move was refused, or `'accepted'` when it was accepted. Never
+  /// null; callers branch on [accepted], never on the text.
+  final String reason;
 
   /// How the match stands in [state]: the template's evaluate step.
   final Outcome outcome;
-
-  /// Whether the rules accepted the move.
-  bool get accepted => rejection == null;
 }

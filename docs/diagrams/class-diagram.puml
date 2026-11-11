@@ -120,12 +120,12 @@ package engine {
     +state TState
     +events List<IDomainEvent>
     +points int
-    +rejection String?
+    +reason String
     +outcome Outcome
     +accepted bool
   }
   class Validation {
-    +reason String?
+    +reason String
     +isAccepted bool
   }
   enum Outcome {
@@ -183,7 +183,7 @@ package engine.states {
   class "GameOverState<TCell, TMove, TState>" as GameOverState
   class ActionResult {
     +accepted bool
-    +reason String?
+    +reason String
   }
   enum MatchPhase {
     menu

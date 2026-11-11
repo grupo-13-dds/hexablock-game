@@ -90,6 +90,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
+      expect(result.reason, 'accepted');
       expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
       expect(_phases(ctx.events), [MatchPhase.playing]);
       expect(ctx.events.last, isA<MatchStarted>());

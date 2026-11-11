@@ -216,7 +216,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isFalse);
-      expect(result.rejection, 'nothing moves');
+      expect(result.reason, 'nothing moves');
       expect(result.events, isEmpty);
       expect(numbersOn(result.state.board), {const HexCoord(2, 0): 2});
     });
