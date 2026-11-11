@@ -135,7 +135,7 @@ void main() {
       expect(engine.phase, MatchPhase.victory);
       expect(engine.moves, 2);
       expect(engine.copyState().score, 10);
-      expect(engine.copyState().board[HexCoord.origin], isA<FakeCell>());
+      expect(engine.copyState().board.at(HexCoord.origin), isA<FakeCell>());
     });
 
     test('should_be_in_menu_state_when_created', () {

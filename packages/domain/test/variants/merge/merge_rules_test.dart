@@ -44,7 +44,7 @@ void main() {
           // Assert
           final edge = direction.step.scaled(2);
           expect(result.accepted, isTrue);
-          expect(result.state.board[edge]?.value, 2);
+          expect(result.state.board.at(edge).value, 2);
           expect(result.state.board.cellCount, 2); // the slid tile + the spawn
         },
       );
@@ -61,10 +61,10 @@ void main() {
 
         // Assert: both tiles meet at the edge as a single 4
         final edge = direction.step.scaled(2);
-        expect(result.state.board[edge]?.value, 4);
+        expect(result.state.board.at(edge).value, 4);
         expect(result.points, 4);
-        final merged = result.events.whereType<TilesMerged<dynamic>>().single;
-        expect(merged.produced, hasLength(1));
+        final merged = result.events.whereType<TilesMerged>().single;
+        expect(merged.cells, [edge]);
       });
     }
 
@@ -81,8 +81,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(1, 0)], isNull);
+      expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
+      expect(result.state.board.isEmpty(const HexCoord(1, 0)), isTrue);
     });
 
     test('should_report_the_edge_cell_and_value_when_tiles_merge', () {
@@ -98,8 +98,9 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
-      expect(merged.produced, [(const HexCoord(2, 0), MergeTile(4))]);
+      final merged = result.events.whereType<TilesMerged>().single;
+      expect(merged.cells, const [HexCoord(2, 0)]);
+      expect(result.state.board.at(const HexCoord(2, 0)), MergeTile(4));
     });
 
     test('should_merge_only_the_leading_pair_when_three_equal_tiles_slide', () {
@@ -116,8 +117,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert: [2,2,2] from the leading edge -> [4,2]
-      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(1, 0)]?.value, 2);
+      expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
+      expect(result.state.board.at(const HexCoord(1, 0)).value, 2);
       expect(result.points, 4);
     });
 
@@ -135,8 +136,8 @@ void main() {
       final result = rules.takeTurn(state, _left);
 
       // Assert: the leading edge is now q = -2, so the pair nearest to it merges
-      expect(result.state.board[const HexCoord(-2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(-1, 0)]?.value, 2);
+      expect(result.state.board.at(const HexCoord(-2, 0)).value, 4);
+      expect(result.state.board.at(const HexCoord(-1, 0)).value, 2);
     });
 
     test('should_make_two_fours_when_four_equal_tiles_slide', () {
@@ -149,8 +150,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert: [2,2,2,2] -> [4,4], never an 8
-      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(1, 0)]?.value, 4);
+      expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
+      expect(result.state.board.at(const HexCoord(1, 0)).value, 4);
       expect(result.points, 8);
     });
 
@@ -168,8 +169,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert: 2+2 gives a 4 that leaves the other 4 alone
-      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(1, 0)]?.value, 4);
+      expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
+      expect(result.state.board.at(const HexCoord(1, 0)).value, 4);
       expect(result.points, 4);
     });
 
@@ -188,8 +189,8 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert: row r=0 ends at q=2, row r=1 ends at q=1
-      expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
-      expect(result.state.board[const HexCoord(1, 1)]?.value, 8);
+      expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
+      expect(result.state.board.at(const HexCoord(1, 1)).value, 8);
     });
 
     test('should_not_change_the_given_state_when_taking_a_turn', () {
@@ -250,7 +251,7 @@ void main() {
       // Assert
       final spawned = result.events.whereType<TileSpawned<dynamic>>().single;
       expect(spawned.tile.value, 2);
-      expect(result.state.board[spawned.at]?.value, 2);
+      expect(result.state.board.at(spawned.at).value, 2);
       expect(result.state.board.cellCount, 2);
     });
 
@@ -457,7 +458,7 @@ void main() {
 
         // Assert
         expect(result.accepted, isTrue);
-        expect(result.state.board[const HexCoord(2, 0)]?.value, 4);
+        expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
       },
     );
 
@@ -484,7 +485,7 @@ void main() {
 
         // Assert
         expect(result.accepted, isTrue);
-        expect(result.state.board[const HexCoord(2, 0)]?.value, 2);
+        expect(result.state.board.at(const HexCoord(2, 0)).value, 2);
       },
     );
 

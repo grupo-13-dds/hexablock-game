@@ -523,7 +523,7 @@ The decorators wrap the scoring policy (Lines' streak doubles the points), so th
 
 ### Iterator
 
-The board creates iterators over a copy of its cells, so walking and changing the board at once cannot break a walk. The iterator is the GoF one, written by hand: it uses no language iterator protocol.
+The board's iterators walk positions worked out from the outline when they are created, so walking and changing the board at once cannot break a walk; a caller reads what a position holds from the board. The iterator is the GoF one, written by hand: it uses no language iterator protocol.
 
 ```dart
 abstract interface class IBoardIterator<T> {
@@ -539,9 +539,9 @@ abstract interface class IBoardIterator<T> {
     final lines = state.board.axisLines(_axes);
     while (lines.hasNext()) {
       final line = lines.next();
-      if (line.every((entry) => entry.$2 != null)) {
+      if (line.every((at) => !state.board.isEmpty(at))) {
         lineCount++;
-        cleared.addAll(line.map((entry) => entry.$1));
+        cleared.addAll(line);
       }
     }
 ```

@@ -1,3 +1,4 @@
+import '../../board/board.dart';
 import '../../contracts/i_mergeable.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
@@ -69,7 +70,8 @@ final class MergeRules<TTile extends IMergeable<TTile>>
 
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
-    if (!_slide(state, move.direction).changed) {
+    // The slide is tried on a copy: only whether it changes anything matters.
+    if (!_slideOn(state.clone().board, move.direction, [])) {
       return const Validation.rejected('nothing moves');
     }
     return const Validation.accepted();
@@ -81,17 +83,9 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     SlideMove move,
     List<IDomainEvent> events,
   ) {
-    final slide = _slide(state, move.direction);
-    for (final (coord, tile) in slide.cells) {
-      if (tile == null) {
-        state.board.remove(coord);
-      } else {
-        state.board.place(coord, tile);
-      }
-    }
-    if (slide.produced.isNotEmpty) {
-      events.add(TilesMerged<TTile>(slide.produced));
-    }
+    final merged = <ICoord>[];
+    _slideOn(state.board, move.direction, merged);
+    if (merged.isNotEmpty) events.add(TilesMerged(merged));
   }
 
   @override
@@ -107,38 +101,37 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   @override
   Outcome evaluate(MergeState<TTile> state) {
     for (final coord in state.board.outline.cells) {
-      final tile = state.board[coord];
-      if (tile != null && _isTarget(tile)) return Outcome.won;
+      if (!state.board.isEmpty(coord) && _isTarget(state.board.at(coord))) {
+        return Outcome.won;
+      }
     }
     for (final direction in _directions) {
-      if (_slide(state, direction).changed) return Outcome.playing;
+      if (_slideOn(state.clone().board, direction, [])) return Outcome.playing;
     }
     return Outcome.lost;
   }
 
-  /// Slides every line toward [direction] without touching the board. It
-  /// holds no state between calls: on a board of 19 cells, recomputing is
-  /// cheaper and simpler than remembering earlier boards.
-  _Slide<TTile> _slide(MergeState<TTile> state, IDirection direction) {
-    // Lines come ordered along the axis step. Tiles pile up at the end of the
-    // line when sliding along the step and at its start otherwise, so the line
-    // is reversed in the first case to begin at the leading edge.
-    final towardEnd = direction.alongStep;
-    final cells = <(ICoord, TTile?)>[];
-    final produced = <(ICoord, TTile)>[];
+  /// Slides every tile of [board] toward [direction], adds to [merged] the
+  /// position of each merged tile, and returns whether anything moved or
+  /// merged. To ask only whether a slide would change the board, a caller
+  /// passes a copy of it.
+  bool _slideOn(Board<TTile> board, IDirection direction, List<ICoord> merged) {
     var changed = false;
-    final lines = state.board.axisLines([direction.axis]);
+    final lines = board.axisLines([direction.axis]);
     while (lines.hasNext()) {
+      // Lines come ordered along the axis step. Tiles pile up at the end of
+      // the line when sliding along the step and at its start otherwise, so
+      // the line is reversed in the first case to begin at the leading edge.
       final walked = lines.next();
-      final line = towardEnd ? walked.reversed.toList() : walked;
+      final line = direction.alongStep ? walked.reversed.toList() : walked;
       // The tiles packed toward the leading edge, in order. The line changed
       // when a merge happens or when a tile is written to an index other
       // than the one it was read from; tiles are never compared with ==.
       final kept = <TTile>[];
       final mergedAt = <int>{};
       for (var read = 0; read < line.length; read++) {
-        final (_, tile) = line[read];
-        if (tile == null) continue;
+        if (board.isEmpty(line[read])) continue;
+        final tile = board.at(line[read]);
         final last = kept.length - 1;
         if (last >= 0 &&
             !mergedAt.contains(last) &&
@@ -152,21 +145,14 @@ final class MergeRules<TTile extends IMergeable<TTile>>
         }
       }
       for (var i = 0; i < line.length; i++) {
-        final (coord, _) = line[i];
-        cells.add((coord, i < kept.length ? kept[i] : null));
-        if (mergedAt.contains(i)) produced.add((coord, kept[i]));
+        if (i < kept.length) {
+          board.place(line[i], kept[i]);
+        } else {
+          board.remove(line[i]);
+        }
+        if (mergedAt.contains(i)) merged.add(line[i]);
       }
     }
-    return _Slide<TTile>(cells, produced, changed);
+    return changed;
   }
-}
-
-/// The result of sliding every line: the final content of each cell, the
-/// tiles the merges produced and whether anything changed.
-final class _Slide<TTile> {
-  _Slide(this.cells, this.produced, this.changed);
-
-  final List<(ICoord, TTile?)> cells;
-  final List<(ICoord, TTile)> produced;
-  final bool changed;
 }

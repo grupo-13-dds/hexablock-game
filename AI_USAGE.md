@@ -1026,6 +1026,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for the direction abstraction instead of the smaller fix Claude Code first proposed (a check in `validate` and a throwing lookup).
 - **Lessons or limitations:** (draft) `SlideMove` accepts any `IDirection`, so a direction of another grid would compile; a match has one grid, so none exists to pass.
 
+### 77. The board gives a cell or says it is empty (2026-11-11, César Sánchez)
+
+- **Task:** Item D of the approved cleanup: remove the nullable cell read and the positional records from the board, its iterators and Merge.
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Approved, implement along with the other stashed appovals, names lose Hex and the implementations get them back", then, for the terminal tool, "read the state on the CLI".
+- **Result:**
+  - `Board.at` returns a cell and throws a `StateError` on an empty position; callers ask `isEmpty` first. `remove` returns nothing.
+  - `AxisLineIterator` and `RingIterator` return positions only, so they no longer copy cells or pair a position with a nullable cell.
+  - `MergeRules` slides on a board: on the state's own board in `apply`, and on a clone in `validate` and `evaluate`. The private `_Slide` class is removed.
+  - `TilesMerged` carries the positions where tiles merged and is no longer generic. `MergeScoring` reads the merged tiles from the state after the move.
+  - The terminal tool describes a turn's events after the move, so its Merge line reads the merged values from the board.
+  - 398 domain tests and 13 CLI tests pass, with the same game results as before.
+- **Team changes:** The member chose to read the merged values from the state in the terminal tool instead of keeping them on the event.
+- **Lessons or limitations:** (draft) A search-and-replace Claude Code ran over the tests turned one assertion into its opposite; the test run caught it. `validate` and `evaluate` now clone the whole state to try a slide, which costs more than the old read-only pass on a large board.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

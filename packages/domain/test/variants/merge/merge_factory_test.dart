@@ -273,9 +273,9 @@ void main() {
         const HexCoord(0, 1): 8,
       });
       expect(afterFifth.score, 56);
-      expect(afterFifth.board[const HexCoord(1, 0)], MergeTile(16));
-      expect(afterFifth.board[const HexCoord(0, 1)], MergeTile(16));
-      expect(afterFifth.board[const HexCoord(0, 0)], MergeTile(2));
+      expect(afterFifth.board.at(const HexCoord(1, 0)), MergeTile(16));
+      expect(afterFifth.board.at(const HexCoord(0, 1)), MergeTile(16));
+      expect(afterFifth.board.at(const HexCoord(0, 0)), MergeTile(2));
       expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.last, isA<MatchWon>());
     });
@@ -434,7 +434,7 @@ void main() {
       engine.dispatch(PlayMove(_right));
 
       // Assert: the 8 sits at the edge (1,0) and scores 8
-      expect(engine.state.board[const HexCoord(1, 0)], MergeTile(8));
+      expect(engine.state.board.at(const HexCoord(1, 0)), MergeTile(8));
       expect(engine.state.score, 8);
       expect(engine.phase, MatchPhase.victory);
       expect(recorder.events.whereType<MatchWon>().single.score, 8);
@@ -462,8 +462,8 @@ void main() {
 
       // Assert
       expect(engine.state.board.cellCount, 7);
-      expect(engine.state.board[const HexCoord(-1, 0)], MergeTile(2));
-      expect(engine.state.board[HexCoord.origin], MergeTile(8));
+      expect(engine.state.board.at(const HexCoord(-1, 0)), MergeTile(2));
+      expect(engine.state.board.at(HexCoord.origin), MergeTile(8));
       expect(engine.phase, MatchPhase.gameOver);
       expect(recorder.events.last, isA<MatchLost>());
     });

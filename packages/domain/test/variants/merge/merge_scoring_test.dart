@@ -15,16 +15,17 @@ void main() {
 
     test('should_sum_the_values_produced_when_tiles_merged', () {
       // Rule: MRG-07.
-      // Arrange
+      // Arrange: the board after the move holds the merged tiles.
+      final after = stateOf({
+        const HexCoord(2, 0): 4,
+        const HexCoord(1, 1): 16,
+      });
       final events = [
-        TilesMerged<MergeTile>([
-          (HexCoord(2, 0), MergeTile(4)),
-          (HexCoord(1, 1), MergeTile(16)),
-        ]),
+        const TilesMerged([HexCoord(2, 0), HexCoord(1, 1)]),
       ];
 
       // Act
-      final points = scoring.pointsFor(state, state, events);
+      final points = scoring.pointsFor(state, after, events);
 
       // Assert
       expect(points, 20);
@@ -48,13 +49,14 @@ void main() {
     test('should_ignore_other_events_when_scoring', () {
       // Rule: MRG-07.
       // Arrange
+      final after = stateOf({const HexCoord(0, 1): 8});
       final events = [
         TileSpawned<MergeTile>(HexCoord.origin, MergeTile(4)),
-        TilesMerged<MergeTile>([(HexCoord(0, 1), MergeTile(8))]),
+        const TilesMerged([HexCoord(0, 1)]),
       ];
 
       // Act
-      final points = scoring.pointsFor(state, state, events);
+      final points = scoring.pointsFor(state, after, events);
 
       // Assert
       expect(points, 8);

@@ -407,7 +407,7 @@ void main() {
       final result = rules.takeTurn(state, const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert
-      expect(result.state.board[const HexCoord(0, 0)], Color.red);
+      expect(result.state.board.at(const HexCoord(0, 0)), Color.red);
     });
 
     test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {

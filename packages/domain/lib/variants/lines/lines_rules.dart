@@ -94,9 +94,9 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     final lines = state.board.axisLines(_axes);
     while (lines.hasNext()) {
       final line = lines.next();
-      if (line.every((entry) => entry.$2 != null)) {
+      if (line.every((at) => !state.board.isEmpty(at))) {
         lineCount++;
-        cleared.addAll(line.map((entry) => entry.$1));
+        cleared.addAll(line);
       }
     }
     if (lineCount == 0) {

@@ -63,7 +63,7 @@ void main() {
         HexCoord(2, 1),
       ]);
       for (final cell in placed.cells) {
-        expect(result.state.board[cell], const PieceId(0));
+        expect(result.state.board.at(cell), const PieceId(0));
       }
     });
 
@@ -116,8 +116,8 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(result.state.board[const HexCoord(2, 0)], const PieceId(1));
-      expect(result.state.board[const HexCoord(1, 0)], const PieceId(1));
+      expect(result.state.board.at(const HexCoord(2, 0)), const PieceId(1));
+      expect(result.state.board.at(const HexCoord(1, 0)), const PieceId(1));
     });
 
     test('should_turn_the_other_way_when_the_rotation_is_negative', () {
@@ -134,8 +134,8 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(result.state.board[const HexCoord(1, 0)], const PieceId(1));
-      expect(result.state.board[const HexCoord(1, 1)], const PieceId(1));
+      expect(result.state.board.at(const HexCoord(1, 0)), const PieceId(1));
+      expect(result.state.board.at(const HexCoord(1, 1)), const PieceId(1));
     });
 
     test('should_refill_the_slot_at_once_when_its_piece_is_placed', () {

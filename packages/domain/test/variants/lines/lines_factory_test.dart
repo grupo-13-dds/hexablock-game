@@ -173,7 +173,7 @@ void main() {
       expect(state.score, 38);
       expect(state.streak, 0);
       expect(state.board.cellCount, 1);
-      expect(state.board[const HexCoord(0, 0)], Color.red);
+      expect(state.board.at(const HexCoord(0, 0)), Color.red);
       expect(recorder.events.whereType<MatchLost>(), isEmpty);
     });
   });

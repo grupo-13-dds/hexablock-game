@@ -1,19 +1,16 @@
-import '../../contracts/i_mergeable.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../geometry/i_coord.dart';
 
-/// Told once per move that merged tiles: the tiles the merges produced and
-/// where they ended up.
+/// One slide merged tiles: [cells] are the positions that now hold a merged
+/// tile, one per merge. A listener reads each new tile from the board.
 ///
-/// Observer pattern: the event. The scoring policy reads it to add up the
-/// values produced.
-final class TilesMerged<TTile extends IMergeable<TTile>>
-    implements IDomainEvent {
-  /// Creates the event for the tiles [produced], each with its cell.
-  const TilesMerged(this.produced);
+/// Observer pattern: a concrete event.
+final class TilesMerged implements IDomainEvent {
+  /// Creates the event for the merges that ended on [cells].
+  const TilesMerged(this.cells);
 
-  /// The result of each merge with the cell where it ended.
-  final List<(ICoord, TTile)> produced;
+  /// The positions of the merged tiles.
+  final List<ICoord> cells;
 
   @override
   String get name => 'TilesMerged';

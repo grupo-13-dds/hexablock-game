@@ -34,7 +34,7 @@ void main() {
       board.place(HexCoord.origin, const FakeTagCell('a'));
 
       // Assert
-      expect(board[HexCoord.origin], const FakeTagCell('a'));
+      expect(board.at(HexCoord.origin), const FakeTagCell('a'));
       expect(board.cellCount, 1);
       expect(board.isEmpty(HexCoord.origin), isFalse);
     });
@@ -53,7 +53,7 @@ void main() {
       );
     });
 
-    test('should_return_removed_cell_when_removed', () {
+    test('should_empty_the_position_when_its_cell_is_removed', () {
       // Arrange
       final board = Board<FakeTagCell>(
         TestShapes.hexagon(1),
@@ -61,11 +61,44 @@ void main() {
       )..place(HexCoord.origin, const FakeTagCell('a'));
 
       // Act
-      final removed = board.remove(HexCoord.origin);
+      board
+        ..remove(HexCoord.origin)
+        ..remove(HexCoord.origin);
+
+      // Assert: removing again changes nothing.
+      expect(board.isEmpty(HexCoord.origin), isTrue);
+      expect(board.cellCount, 0);
+    });
+
+    test('should_give_the_cell_when_the_position_holds_one', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      )..place(HexCoord.origin, const FakeTagCell('a'));
+
+      // Act
+      final cell = board.at(HexCoord.origin);
 
       // Assert
-      expect(removed, const FakeTagCell('a'));
+      expect(cell, const FakeTagCell('a'));
+    });
+
+    test('should_throw_state_error_when_reading_an_empty_position', () {
+      // Rule: GEN-01.
+      // Arrange
+      final board = Board<FakeTagCell>(
+        TestShapes.hexagon(1),
+        const HexGeometry(),
+      );
+
+      // Act
+      FakeTagCell read() => board.at(HexCoord.origin);
+
+      // Assert: a caller asks isEmpty first; there is no null to give.
       expect(board.isEmpty(HexCoord.origin), isTrue);
+      expect(read, throwsStateError);
     });
 
     test(
@@ -99,7 +132,7 @@ void main() {
       // Assert
       expect(board.contains(outside), isFalse);
       expect(board.isEmpty(outside), isFalse);
-      expect(board[outside], isNull);
+      expect(() => board.at(outside), throwsStateError);
     });
 
     test('should_not_affect_original_when_clone_is_changed', () {
@@ -127,10 +160,10 @@ void main() {
 
       // Act
       final copy = board.clone();
-      copy[HexCoord.origin]!.value = 99;
+      copy.at(HexCoord.origin).value = 99;
 
       // Assert
-      expect(board[HexCoord.origin]!.value, 1);
+      expect(board.at(HexCoord.origin).value, 1);
     });
 
     test('should_copy_the_outline_when_board_is_cloned', () {
@@ -176,27 +209,28 @@ void main() {
       expect(lines, hasLength(9));
     });
 
-    test(
-      'should_include_cells_and_nulls_in_axis_order_when_walking_a_line',
-      () {
-        // Arrange
-        final board = Board<FakeTagCell>(
-          TestShapes.parallelogram(3, 1),
-          const HexGeometry(),
-        )..place(const HexCoord(1, 0), const FakeTagCell('x'));
+    test('should_list_the_positions_in_axis_order_when_walking_a_line', () {
+      // Arrange
+      final board = Board<FakeTagCell>(
+        TestShapes.parallelogram(3, 1),
+        const HexGeometry(),
+      )..place(const HexCoord(1, 0), const FakeTagCell('x'));
 
-        // Act
-        final lines = _drain(board.axisLines(const [HexAxis.q]));
+      // Act
+      final lines = _drain(board.axisLines(const [HexAxis.q]));
 
-        // Assert
-        expect(lines, hasLength(1));
-        expect(lines.first, [
-          (const HexCoord(0, 0), null),
-          (const HexCoord(1, 0), const FakeTagCell('x')),
-          (const HexCoord(2, 0), null),
-        ]);
-      },
-    );
+      // Assert
+      expect(lines, hasLength(1));
+      expect(lines.first, const [
+        HexCoord(0, 0),
+        HexCoord(1, 0),
+        HexCoord(2, 0),
+      ]);
+      expect(
+        [for (final at in lines.first) board.isEmpty(at)],
+        [true, false, true],
+      );
+    });
 
     test(
       'should_split_runs_into_separate_lines_when_outline_is_not_convex',
@@ -214,7 +248,7 @@ void main() {
 
         // Assert
         expect(full, hasLength(1));
-        expect(split.map((line) => line.map((e) => e.$1).toList()), [
+        expect(split, [
           [const HexCoord(0, 0), const HexCoord(1, 0)],
           [const HexCoord(3, 0), const HexCoord(4, 0)],
         ]);
@@ -230,27 +264,6 @@ void main() {
 
       // Act / Assert
       expect(() => board.ring(HexCoord.origin, -1), throwsArgumentError);
-    });
-
-    test('should_yield_copies_when_iterators_walk_mutable_cells', () {
-      // Arrange
-      final board = Board<_FakeCounter>(
-        TestShapes.hexagon(1),
-        const HexGeometry(),
-      )..place(HexCoord.origin, _FakeCounter(1));
-
-      // Act
-      final ringCell = board.ring(HexCoord.origin, 0);
-      final lineIterator = board.axisLines(const [HexAxis.q]);
-      ringCell.next().$2!.value = 99;
-      final lineCells = <_FakeCounter>[];
-      while (lineIterator.hasNext()) {
-        lineCells.addAll(lineIterator.next().map((e) => e.$2).nonNulls);
-      }
-      lineCells.single.value = 77;
-
-      // Assert
-      expect(board[HexCoord.origin]!.value, 1);
     });
 
     test('should_yield_six_cells_when_ring_is_around_an_interior_cell', () {
@@ -293,7 +306,7 @@ void main() {
       final ring = _drainRing(board.ring(const HexCoord(1, 0), 0));
 
       // Assert
-      expect(ring.map((e) => e.$1), [const HexCoord(1, 0)]);
+      expect(ring, [const HexCoord(1, 0)]);
     });
 
     test(
@@ -312,14 +325,15 @@ void main() {
         expect(ring, hasLength(12));
         expect(
           ring.every(
-            (e) => HexCoord.from(e.$1).distanceTo(HexCoord.origin) == 2,
+            (at) => HexCoord.from(at).distanceTo(HexCoord.origin) == 2,
           ),
           isTrue,
         );
       },
     );
 
-    test('should_not_see_later_changes_when_board_changes_after_iterator', () {
+    test('should_walk_the_same_positions_when_the_board_changes_mid_walk', () {
+      // Rule: PAT-14.
       // Arrange
       final board = Board<FakeTagCell>(
         TestShapes.hexagon(1),
@@ -331,28 +345,28 @@ void main() {
       board.place(HexCoord.origin, const FakeTagCell('late'));
       final seen = _drainRing(ring);
 
-      // Assert
-      expect(seen.single.$2, isNull);
+      // Assert: the walk is unchanged; the board answers what is there now.
+      expect(seen, [HexCoord.origin]);
+      expect(board.at(seen.single), const FakeTagCell('late'));
     });
 
-    test(
-      'should_not_see_later_changes_when_lines_iterator_was_created_first',
-      () {
-        // Arrange
-        final board = Board<FakeTagCell>(
-          TestShapes.parallelogram(2, 1),
-          const HexGeometry(),
-        );
-        final lines = board.axisLines(const [HexAxis.q]);
+    test('should_walk_the_same_lines_when_the_board_changes_mid_walk', () {
+      // Arrange
+      final board = Board<FakeTagCell>(
+        TestShapes.parallelogram(2, 1),
+        const HexGeometry(),
+      );
+      final lines = board.axisLines(const [HexAxis.q]);
 
-        // Act
-        board.place(const HexCoord(0, 0), const FakeTagCell('late'));
-        final seen = _drain(lines);
+      // Act
+      board.place(const HexCoord(0, 0), const FakeTagCell('late'));
+      final seen = _drain(lines);
 
-        // Assert
-        expect(seen.single.every((e) => e.$2 == null), isTrue);
-      },
-    );
+      // Assert
+      expect(seen, const [
+        [HexCoord(0, 0), HexCoord(1, 0)],
+      ]);
+    });
 
     test(
       'should_throw_state_error_when_next_is_called_after_the_last_cell',
@@ -421,14 +435,12 @@ void main() {
       final walked = _drainRing(ring);
 
       // Assert
-      expect(walked.map((e) => e.$1).toSet(), {
+      expect(walked.toSet(), {
         for (final direction in HexDirection.values)
           HexCoord.origin + direction.step,
       });
       expect(walked, hasLength(6));
-      expect(walked.where((e) => e.$2 != null), [
-        (const HexCoord(1, 0), const FakeTagCell('a')),
-      ]);
+      expect(walked.where((at) => !board.isEmpty(at)), [const HexCoord(1, 0)]);
     });
 
     test('should_have_no_next_when_the_outline_has_no_cell_on_the_ring', () {
@@ -448,20 +460,16 @@ void main() {
   });
 }
 
-List<List<(ICoord, FakeTagCell?)>> _drain(
-  IBoardIterator<List<(ICoord, FakeTagCell?)>> it,
-) {
-  final out = <List<(ICoord, FakeTagCell?)>>[];
+List<List<ICoord>> _drain(IBoardIterator<List<ICoord>> it) {
+  final out = <List<ICoord>>[];
   while (it.hasNext()) {
     out.add(it.next());
   }
   return out;
 }
 
-List<(ICoord, FakeTagCell?)> _drainRing(
-  IBoardIterator<(ICoord, FakeTagCell?)> it,
-) {
-  final out = <(ICoord, FakeTagCell?)>[];
+List<ICoord> _drainRing(IBoardIterator<ICoord> it) {
+  final out = <ICoord>[];
   while (it.hasNext()) {
     out.add(it.next());
   }

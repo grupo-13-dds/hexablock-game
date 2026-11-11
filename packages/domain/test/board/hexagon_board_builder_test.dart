@@ -63,7 +63,7 @@ void main() {
           .build();
 
       // Assert
-      expect(board[const HexCoord(1, 0)], const FakeTagCell('a'));
+      expect(board.at(const HexCoord(1, 0)), const FakeTagCell('a'));
     });
 
     test('should_throw_when_the_placed_cell_is_outside_the_hexagon', () {
@@ -96,7 +96,7 @@ void main() {
 
         // Assert: the pre-placed cell stays, 5 more land elsewhere
         expect(board.cellCount, 6);
-        expect(board[HexCoord.origin], const FakeTagCell('fixed'));
+        expect(board.at(HexCoord.origin), const FakeTagCell('fixed'));
       },
     );
 

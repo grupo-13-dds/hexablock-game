@@ -9,8 +9,10 @@ import 'ring_iterator.dart';
 
 /// The cells placed on an outline.
 ///
-/// Iterator pattern: the aggregate, which creates its iterators over a copy of
-/// its cells, so a board changed mid-walk never breaks a walk. Prototype
+/// Iterator pattern: the aggregate. Its iterators walk positions worked out
+/// from the outline when they are created, so a board changed mid-walk never
+/// breaks a walk; a caller reads what a position holds with [isEmpty] and
+/// [at]. Prototype
 /// pattern: implements [IClonable]. The board is
 /// mutable; its outline is an immutable shape, so any shape can back a board.
 /// It knows no kind of grid: it holds coordinates as [ICoord] and asks the
@@ -27,8 +29,12 @@ final class Board<TCell extends IClonable<TCell>>
 
   final Map<ICoord, TCell> _cells = {};
 
-  /// The cell at [coord], or null when empty or outside the outline.
-  TCell? operator [](ICoord coord) => _cells[coord];
+  /// The cell at [coord]. Ask [isEmpty] first: an empty position has no
+  /// cell to give.
+  ///
+  /// Throws [StateError] when [coord] holds no cell.
+  TCell at(ICoord coord) =>
+      _cells[coord] ?? (throw StateError('$coord holds no cell.'));
 
   /// Puts [cell] at [coord], replacing any cell there.
   ///
@@ -40,8 +46,10 @@ final class Board<TCell extends IClonable<TCell>>
     _cells[coord] = cell;
   }
 
-  /// Takes out and returns the cell at [coord], or null when there was none.
-  TCell? remove(ICoord coord) => _cells.remove(coord);
+  /// Takes out the cell at [coord]; nothing happens when there was none.
+  void remove(ICoord coord) {
+    _cells.remove(coord);
+  }
 
   /// Whether [coord] is inside the outline and holds no cell.
   bool isEmpty(ICoord coord) =>
@@ -59,16 +67,16 @@ final class Board<TCell extends IClonable<TCell>>
   /// The number of placed cells.
   int get cellCount => _cells.length;
 
-  /// Walks every line along [axes] over a copy of this board.
-  IBoardIterator<List<(ICoord, TCell?)>> axisLines(List<IAxis> axes) =>
-      AxisLineIterator<TCell>(outline, _cells, axes);
+  /// Walks the positions of every line of the outline along [axes].
+  IBoardIterator<List<ICoord>> axisLines(List<IAxis> axes) =>
+      AxisLineIterator(outline, axes);
 
-  /// Walks the cells at [distance] from [center] over a copy of this board,
-  /// in the order the grid's geometry walks a ring.
+  /// Walks the positions of the outline at [distance] from [center], in the
+  /// order the grid's geometry walks a ring.
   ///
   /// Throws [ArgumentError] when [distance] is negative.
-  IBoardIterator<(ICoord, TCell?)> ring(ICoord center, int distance) =>
-      RingIterator<TCell>(outline, _cells, _geometry.ring(center, distance));
+  IBoardIterator<ICoord> ring(ICoord center, int distance) =>
+      RingIterator(outline, _geometry.ring(center, distance));
 
   /// Returns an independent board on a copy of the outline.
   ///

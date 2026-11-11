@@ -36,5 +36,5 @@ MergeRules<MergeTile> rulesWithTarget([int target = 2048, int seed = 1]) =>
 /// The numbers on the board, by coordinate.
 Map<ICoord, int> numbersOn(Board<MergeTile> board) => {
   for (final coord in board.outline.cells)
-    if (board[coord] case final tile?) coord: tile.value,
+    if (!board.isEmpty(coord)) coord: board.at(coord).value,
 };

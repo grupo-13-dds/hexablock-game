@@ -247,7 +247,7 @@ void main() {
       engine.dispatch(PlayMove(const FitPlacement(1, HexCoord(1, 0))));
 
       // Assert
-      expect(engine.state.board[const HexCoord(2, 0)], const PieceId(1));
+      expect(engine.state.board.at(const HexCoord(2, 0)), const PieceId(1));
     });
   });
 }

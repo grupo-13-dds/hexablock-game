@@ -45,9 +45,9 @@ void main() {
       // Assert
       expect(board.outline.size, 4);
       expect(board.contains(const HexCoord(0, 0)), isFalse);
-      expect(board[const HexCoord(1, 0)], const FakeTagCell('2'));
+      expect(board.at(const HexCoord(1, 0)), const FakeTagCell('2'));
       expect(board.isEmpty(const HexCoord(2, 0)), isTrue);
-      expect(board[const HexCoord(0, 1)], const FakeTagCell('4'));
+      expect(board.at(const HexCoord(0, 1)), const FakeTagCell('4'));
       expect(board.contains(const HexCoord(2, 1)), isFalse);
     });
 
@@ -64,7 +64,7 @@ void main() {
 
       // Assert
       expect(board.outline.size, 4);
-      expect(board[const HexCoord(0, 1)], const FakeTagCell('1'));
+      expect(board.at(const HexCoord(0, 1)), const FakeTagCell('1'));
     });
 
     test('should_ask_the_geometry_for_each_cell_when_layout_is_read', () {
@@ -80,7 +80,7 @@ void main() {
       ).build();
 
       // Assert: the reader holds no rule of its own about positions.
-      expect(board[const HexCoord(10, 0)], const FakeTagCell('1'));
+      expect(board.at(const HexCoord(10, 0)), const FakeTagCell('1'));
       expect(board.isEmpty(const HexCoord(11, 0)), isTrue);
       expect(board.contains(const HexCoord(0, 0)), isFalse);
     });
@@ -97,7 +97,7 @@ void main() {
       final board = builder.build();
 
       // Assert
-      expect(board[const HexCoord(1, 0)], const FakeTagCell('7'));
+      expect(board.at(const HexCoord(1, 0)), const FakeTagCell('7'));
     });
 
     test(
@@ -134,13 +134,19 @@ void main() {
       final second = builder.build();
 
       // Assert
-      expect(identical(first[const HexCoord(1, 0)], placed), isFalse);
+      expect(identical(first.at(const HexCoord(1, 0)), placed), isFalse);
       expect(
-        identical(first[const HexCoord(1, 0)], second[const HexCoord(1, 0)]),
+        identical(
+          first.at(const HexCoord(1, 0)),
+          second.at(const HexCoord(1, 0)),
+        ),
         isFalse,
       );
       expect(
-        identical(first[const HexCoord(0, 0)], second[const HexCoord(0, 0)]),
+        identical(
+          first.at(const HexCoord(0, 0)),
+          second.at(const HexCoord(0, 0)),
+        ),
         isFalse,
       );
     });
@@ -161,8 +167,8 @@ void main() {
       final second = builder.build();
 
       // Assert
-      expect(first[const HexCoord(0, 0)], const FakeTagCell('9'));
-      expect(second[const HexCoord(0, 0)], const FakeTagCell('1'));
+      expect(first.at(const HexCoord(0, 0)), const FakeTagCell('9'));
+      expect(second.at(const HexCoord(0, 0)), const FakeTagCell('1'));
       expect(second.isEmpty(const HexCoord(1, 0)), isTrue);
     });
   });

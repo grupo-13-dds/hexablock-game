@@ -95,10 +95,11 @@ String renderBoard<TCell extends IClonable<TCell>>(
   Board<TCell> board,
   String Function(TCell cell) label, {
   int minLabelWidth = 1,
-}) => renderGrid(board.outline.cells, (c) {
-  final cell = board[c];
-  return cell == null ? '.' : label(cell);
-}, minLabelWidth: minLabelWidth);
+}) => renderGrid(
+  board.outline.cells,
+  (c) => board.isEmpty(c) ? '.' : label(board.at(c)),
+  minLabelWidth: minLabelWidth,
+);
 
 /// Draws the footprint [cells] of a piece around its anchor `(0, 0)`: `#` for
 /// a covered cell and `@` for the anchor when the piece covers it.
