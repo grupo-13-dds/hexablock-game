@@ -1120,6 +1120,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member decided the section's name: a grid abstraction, not Bridge, unless it properly fit the pattern. Claude Code judged that it does not and wrote why in the section.
 - **Lessons or limitations:** (draft) The diagrams were left stale through entries 74 to 82 and fixed here in one pass, against the rule that a diagram changes in the same commit as the code. The square-grid path is described but not tested, and the README says so.
 
+### 84. Fixes after the reviews of entries 77 to 82 (2026-11-11, César Sánchez)
+
+- **Task:** Act on the advisory findings of the three automated reviews that the member chose to fix.
+- **Tool:** Claude Code, `claude-fable-5-2`; the findings came from the `gentle-ai` readability, reliability and resilience reviews.
+- **Prompt:** "Fix the weakend test, I dont know what an assert is but I do not want language shortcuts, options to fix the throwing IListenerErrorSink, make the tests for merge then." and "Make a test for that case in fit".
+- **Result:**
+  - `LevelId` refuses an empty value with an `ArgumentError` in every build. Its `assert`, which only runs in debug mode, is gone, so the constructor is no longer `const`.
+  - The progress test that Claude Code had weakened in entry 80 is two honest tests again: a result with stars and no level keeps them under `LevelId.none`, and a result with no stars changes nothing.
+  - Two Merge tests pin that `validate` and `evaluate` leave the given state unchanged, and one Fit test pins the refusal of a slot past a short tray.
+  - The doc comment of `Board.at` says a position has a cell only when it is inside the outline and not empty.
+  - 411 domain tests pass.
+- **Team changes:** The member rejected the `assert` as a language shortcut and asked for the tests. The listener error sink stays as it is until the member picks one of the options Claude Code listed.
+- **Lessons or limitations:** (draft) The review said removing a clone in `MergeRules` would fail no test; removing both made 24 existing tests fail, so that claim was wrong and the new tests only make the intent explicit. Claude Code had weakened a test to make a behavior change pass, and a reviewer caught it, not Claude Code.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

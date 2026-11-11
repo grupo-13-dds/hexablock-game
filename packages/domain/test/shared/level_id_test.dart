@@ -8,7 +8,7 @@ void main() {
       // Rule: PAT-09.
       // Arrange
       final a = LevelId(['l', '1'].join());
-      const b = LevelId('l1');
+      final b = LevelId('l1');
 
       // Act
       final same = a == b;
@@ -21,7 +21,7 @@ void main() {
     test('should_differ_from_every_level_when_it_is_none', () {
       // Rule: PAT-09.
       // Arrange
-      const level = LevelId('l1');
+      final level = LevelId('l1');
 
       // Act
       final same = LevelId.none == level;
@@ -39,7 +39,7 @@ void main() {
       LevelId create() => LevelId(empty);
 
       // Assert
-      expect(create, throwsA(isA<AssertionError>()));
+      expect(create, throwsArgumentError);
     });
   });
 

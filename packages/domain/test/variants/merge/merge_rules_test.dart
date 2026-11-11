@@ -515,6 +515,42 @@ void main() {
       expect(outcome, Outcome.lost);
     });
 
+    test('should_not_change_the_given_state_when_a_slide_is_validated', () {
+      // Rule: MRG-03.
+      // Arrange: two equal tiles a slide east would move and merge.
+      final rules = rulesWithTarget();
+      final state = stateOf({HexCoord.origin: 2, const HexCoord(-1, 0): 2});
+
+      // Act
+      final validation = rules.validate(state, _right);
+
+      // Assert
+      expect(validation.isAccepted, isTrue);
+      expect(numbersOn(state.board), {
+        HexCoord.origin: 2,
+        const HexCoord(-1, 0): 2,
+      });
+      expect(state.score, 0);
+    });
+
+    test('should_not_change_the_given_state_when_the_match_is_evaluated', () {
+      // Rule: MRG-09.
+      // Arrange: tiles that every direction would move.
+      final rules = rulesWithTarget();
+      final state = stateOf({HexCoord.origin: 2, const HexCoord(-1, 0): 2});
+
+      // Act
+      final outcome = rules.evaluate(state);
+
+      // Assert
+      expect(outcome, Outcome.playing);
+      expect(numbersOn(state.board), {
+        HexCoord.origin: 2,
+        const HexCoord(-1, 0): 2,
+      });
+      expect(state.score, 0);
+    });
+
     test('should_leave_the_next_draw_unchanged_when_a_slide_is_validated', () {
       // Rule: MRG-03, MRG-11.
       // Arrange

@@ -5,9 +5,18 @@
 /// endless game), so a result always has a level id and no reader handles a
 /// missing one.
 final class LevelId {
-  /// Creates the id of the level named [value], which must not be empty.
-  const LevelId(this.value)
-    : assert(value != '', 'A level id must not be empty; use LevelId.none.');
+  /// Creates the id of the level named [value].
+  ///
+  /// Throws [ArgumentError] when [value] is empty: only [none] has no name.
+  LevelId(this.value) {
+    if (value.isEmpty) {
+      throw ArgumentError.value(
+        value,
+        'value',
+        'must not be empty; use LevelId.none',
+      );
+    }
+  }
 
   const LevelId._none() : value = '';
 

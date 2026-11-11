@@ -29,8 +29,9 @@ final class Board<TCell extends IClonable<TCell>>
 
   final Map<ICoord, TCell> _cells = {};
 
-  /// The cell at [coord]. Ask [isEmpty] first: an empty position has no
-  /// cell to give.
+  /// The cell at [coord]. A position has a cell only when it is inside the
+  /// outline and not empty, so ask [contains] and [isEmpty] first: outside
+  /// the outline [isEmpty] is false too, and there is still no cell.
   ///
   /// Throws [StateError] when [coord] holds no cell.
   TCell at(ICoord coord) =>

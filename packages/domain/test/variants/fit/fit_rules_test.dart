@@ -250,6 +250,32 @@ void main() {
       expect(state.isComplete, isFalse);
     });
 
+    test(
+      'should_refuse_a_slot_past_the_tray_when_the_level_has_fewer_pieces',
+      () {
+        // Rule: FIT-04.
+        // Arrange: a level of two pieces has a tray of two slots.
+        final start = _start();
+        final state = FitState.initial(
+          board: start.board,
+          pieces: FixedPieceSource([start.tray[0], start.tray[1]]),
+          traySize: FitRules.traySize,
+          random: SeededRandom(1),
+        );
+
+        // Act
+        final result = _rules().takeTurn(
+          state,
+          const FitPlacement(2, HexCoord(1, 2)),
+        );
+
+        // Assert
+        expect(result.accepted, isFalse);
+        expect(result.reason, 'slot 2 is not in the tray');
+        expect(state.board.cellCount, start.board.cellCount);
+      },
+    );
+
     test('should_not_share_the_used_slots_when_cloned', () {
       // Rule: FIT-04.
       // Arrange
