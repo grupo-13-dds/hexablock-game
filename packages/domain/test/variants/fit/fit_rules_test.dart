@@ -319,10 +319,10 @@ void main() {
       firstTimeLimit: const Duration(seconds: 30),
       secondTimeLimit: const Duration(seconds: 60),
     );
-    final rules = FitRules(
-      FitScoring(level, FakeMoveCounter()),
-      SeededRandom(1),
-    );
+
+    /// Fresh rules, counter and generator for each test.
+    FitRules rules() =>
+        FitRules(FitScoring(level, FakeMoveCounter()), SeededRandom(1));
 
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(
@@ -362,7 +362,7 @@ void main() {
       final state = start();
 
       // Act
-      final result = rules.takeTurn(state, moves[0]);
+      final result = rules().takeTurn(state, moves[0]);
 
       // Assert
       expect(result.accepted, isTrue);
@@ -383,7 +383,7 @@ void main() {
       final state = start();
 
       // Act
-      final result = rules.takeTurn(state, moves[1]);
+      final result = rules().takeTurn(state, moves[1]);
 
       // Assert: the horizontal domino stands on the right column.
       expect(result.accepted, isTrue);
@@ -400,7 +400,7 @@ void main() {
       final state = start();
 
       // Act
-      final result = rules.takeTurn(
+      final result = rules().takeTurn(
         state,
         const FitPlacement(0, FakeSquareCoord(0, 0), rotation: 4),
       );
@@ -419,7 +419,7 @@ void main() {
       final state = start();
 
       // Act
-      final result = rules.takeTurn(
+      final result = rules().takeTurn(
         state,
         const FitPlacement(0, FakeSquareCoord(2, 0)),
       );
@@ -433,10 +433,10 @@ void main() {
     test('should_reject_the_placement_when_a_cell_is_already_filled', () {
       // Rule: FIT-05.
       // Arrange
-      final afterFirst = rules.takeTurn(start(), moves[0]).state;
+      final afterFirst = rules().takeTurn(start(), moves[0]).state;
 
       // Act
-      final result = rules.takeTurn(
+      final result = rules().takeTurn(
         afterFirst,
         const FitPlacement(1, FakeSquareCoord(1, 0)),
       );
@@ -455,7 +455,7 @@ void main() {
 
       // Act
       for (final move in moves) {
-        final result = rules.takeTurn(state, move);
+        final result = rules().takeTurn(state, move);
         state = result.state;
         outcomes.add(result.outcome);
         points.add(result.points);

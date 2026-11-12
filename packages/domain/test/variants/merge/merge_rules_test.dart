@@ -575,7 +575,9 @@ void main() {
   });
 
   group('MergeRules on a square grid', () {
-    final squareRules = MergeRules.standard(
+    /// Fresh rules for each test, so no test draws from another's
+    /// generator.
+    MergeRules<MergeTile> squareRules() => MergeRules.standard(
       WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
       MergeScoring<MergeTile>((tile) => tile.value),
       SeededRandom(1),
@@ -616,7 +618,7 @@ void main() {
           final state = squareState({start: 2});
 
           // Act
-          final result = squareRules.takeTurn(state, SlideMove(direction));
+          final result = squareRules().takeTurn(state, SlideMove(direction));
 
           // Assert
           expect(result.accepted, isTrue);
@@ -639,7 +641,7 @@ void main() {
           final state = squareState({start: 2, next: 2});
 
           // Act
-          final result = squareRules.takeTurn(state, SlideMove(direction));
+          final result = squareRules().takeTurn(state, SlideMove(direction));
 
           // Assert: both tiles meet at the edge as a single 4.
           final edge = edges[direction]!;
@@ -665,7 +667,7 @@ void main() {
       });
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const SlideMove(FakeSquareDirection.east),
       );
@@ -690,7 +692,7 @@ void main() {
       });
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const SlideMove(FakeSquareDirection.east),
       );
@@ -708,7 +710,7 @@ void main() {
       final state = squareState({const FakeSquareCoord(3, 0): 2});
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const SlideMove(FakeSquareDirection.east),
       );
@@ -730,7 +732,7 @@ void main() {
       });
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const SlideMove(FakeSquareDirection.east),
       );
@@ -752,7 +754,7 @@ void main() {
       }, size: 2);
 
       // Act
-      final outcome = squareRules.evaluate(state);
+      final outcome = squareRules().evaluate(state);
 
       // Assert
       expect(outcome, Outcome.lost);
@@ -769,7 +771,7 @@ void main() {
       }, size: 2);
 
       // Act
-      final outcome = squareRules.evaluate(state);
+      final outcome = squareRules().evaluate(state);
 
       // Assert
       expect(outcome, Outcome.playing);

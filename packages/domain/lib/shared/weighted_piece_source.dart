@@ -13,7 +13,12 @@ final class WeightedPieceSource<TPiece extends Object>
   /// Throws [ArgumentError] when [weights] is empty or a weight is not
   /// positive.
   WeightedPieceSource(Map<TPiece, int> weights)
-    : _weights = Map.unmodifiable(weights),
+    : this._(Map.unmodifiable(weights));
+
+  /// Reads the total from the copy itself, so the total and the draw always
+  /// walk the same entries, whatever equality the caller's map used.
+  WeightedPieceSource._(Map<TPiece, int> weights)
+    : _weights = weights,
       _total = weights.values.fold(0, (sum, weight) => sum + weight) {
     if (weights.isEmpty) {
       throw ArgumentError.value(weights, 'weights', 'must not be empty');

@@ -253,6 +253,26 @@ void main() {
       expect(text, contains('You won! Final score: 4'));
     });
 
+    test(
+      'should_print_each_merged_tile_and_where_it_ended_when_tiles_merge',
+      () {
+        // Arrange: two 2s on the centre row merge at its east end.
+        final factory = _mergeFactory({
+          const HexCoord(-1, 0): 2,
+          const HexCoord(0, 0): 2,
+        });
+
+        // Act
+        final text = _run(
+          (read, out) => playMerge(0, read, out, factory: factory),
+          ['d'],
+        );
+
+        // Assert: the line is written from the event alone.
+        expect(text, contains('  - merged: 4 at (1, 0)'));
+      },
+    );
+
     test('should_not_announce_a_slide_when_the_engine_rejects_it', () {
       // Arrange: one tile already against the east edge.
       final factory = _mergeFactory({const HexCoord(1, 0): 2});

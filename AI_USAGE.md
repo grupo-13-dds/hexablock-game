@@ -1262,7 +1262,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - No `$1` or `$2` is left in the domain's `lib/`. 462 domain tests and 13 terminal tool tests pass.
 - **Verification:** `dart test` failed first (the changed tests no longer compiled) and then passed: 462 domain tests and 13 terminal tool tests; `dart analyze --fatal-infos` and `dart format` clean; no `$1` or `$2` left in `lib/`. The member skipped the offered review.
 - **Team changes:** The member asked for a fix that touches only this class; the map was Claude Code's answer, and the member approved it.
-- **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, so a repeated piece takes its summed weight. Neither catalog repeats a piece.
+- **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, and a repeated key keeps only its last weight, so a catalog that wants a piece more often lists it once with the summed weight. Neither catalog repeats a piece. (Corrected on 2026-11-11: the first wording said a repeated piece takes its summed weight, which a review showed was wrong.)
 - **Note (2026-11-11):** The member chose to keep `MoveCommand` as it is (it plays its own move; its private snapshots stay nullable and can't be read empty). The full class diagram and the Lines and Merge diagrams now show `WeightedPieceSource(Map<TPiece, int> weights)`.
   
 ### 91. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
@@ -1275,6 +1275,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Documentation only; no code changed, so no tests were run. README headings checked against §6.1 and the skill's skeleton; every new link checked against the files in the tree.
 - **Team changes:** The member decided the backend gets the skeleton directly and this repository a pull request proposing the format, and asked not to copy the other groups' skills or harness, only how they report AI use.
 - **Lessons or limitations:** PENDING (to be written by the member).
+
+### 92. Fixes from the reviews of the merge event, the square grid and the weight map (2026-11-11, César Sánchez)
+
+- **Task:** Act on the non-blocking findings of the two `gentle-ai` reviews of entries 86, 87 and 90 that were worth fixing, while the branch's pull request is open.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez` (its open pull request)
+- **Tool:** Claude Code, `claude-opus-5-5`; the findings came from the `gentle-ai` readability and reliability reviews.
+- **Prompt:** "Fix them on the branch, i already sent the PR but it is not merged yet".
+- **Result:**
+  - The square-grid Lines tests refill the tray with a square single piece instead of the hexagonal one, so the group uses square coordinates only.
+  - The square-grid groups of Lines, Merge and Fit build their rules for each test, so no test draws from another's generator.
+  - A terminal tool test checks the merge line ("merged: 4 at (1, 0)"), which is written from the event alone.
+  - `WeightedPieceSource` reads its total from its own copy of the map, so the total and the draw always walk the same entries.
+  - Doc comments: `TilesMerged` must be created with its tile type, because scoring and listeners find it by that type; the square fake's north points down the page in a text layout.
+  - Entry 90's lesson is corrected (a repeated key keeps its last weight; nothing is summed), and the README's Documentation table now links `docs/diagrams/`, where the diagram sources and their PNGs are.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 462 domain tests and 14 terminal tool tests pass. The new terminal tool test failed when the merge line's case was removed from `event_text.dart`, and passed with it restored.
+- **Team changes:** The member chose to fix the findings on the open pull request's branch.
+- **Lessons or limitations:** (draft) Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
 
 ## Critical evaluation
 

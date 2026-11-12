@@ -773,7 +773,7 @@ TODO: the Flutter app's tests (`flutter test`), and a single command for the who
 | [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant or change a rule without touching the engine |
 | [docs/requirements.md](docs/requirements.md) | Every requirement of the assignment and its status |
 | [docs/specs/](docs/specs/) | One rule spec per game (`lines.md`, `merge.md`, `fit.md`), with the rule IDs the tests cite |
-| [docs/class-diagram.mmd](docs/class-diagram.mmd), [docs/layers-diagram.mmd](docs/layers-diagram.mmd), [docs/extensibility-diagram.mmd](docs/extensibility-diagram.mmd) | Editable sources of the three diagrams, exported as `.svg` next to them |
+| [docs/diagrams/](docs/diagrams/) | The Mermaid source of every diagram (`.mmd`) with its PNG beside it, among them the three §4 asks for: [class-diagram.mmd](docs/diagrams/class-diagram.mmd), [layers-diagram.mmd](docs/diagrams/layers-diagram.mmd) and [extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd) |
 | [AGENTS.md](AGENTS.md) | The rules every coding agent follows in this repository |
 | [AI_USAGE.md](AI_USAGE.md) | How the team used AI tools, entry by entry, and the critical evaluation |
 

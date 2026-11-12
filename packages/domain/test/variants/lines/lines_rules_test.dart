@@ -455,15 +455,18 @@ void main() {
   group('LinesRules on a square grid', () {
     // The pieces are built from square coordinates and the rules take the
     // square axes: nothing in the rules names the hexagonal grid.
-    final squareRules = LinesRules(
-      WeightedPieceSource({single: 1}),
-      const LinesScoring(),
-      SeededRandom(1),
-      const FakeSquareGeometry().axes,
-    );
     const squareSingle = Piece<Color>(
       ShapeCell(FakeSquareCoord(0, 0)),
       Color.red,
+    );
+
+    /// Fresh rules for each test, so no test draws from another's
+    /// generator. The tray refills with square singles.
+    LinesRules squareRules() => LinesRules(
+      WeightedPieceSource({squareSingle: 1}),
+      const LinesScoring(),
+      SeededRandom(1),
+      const FakeSquareGeometry().axes,
     );
     final squareDomino = Piece<Color>(
       ShapeComposite([
@@ -503,7 +506,7 @@ void main() {
       );
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(2, 0)),
       );
@@ -533,7 +536,7 @@ void main() {
       );
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(1, FakeSquareCoord(1, 1)),
       );
@@ -561,7 +564,7 @@ void main() {
       );
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(0, 0)),
       );
@@ -584,7 +587,7 @@ void main() {
       ]);
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(1, 1)),
       );
@@ -610,7 +613,7 @@ void main() {
       ]);
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(2, 2)),
       );
@@ -637,7 +640,7 @@ void main() {
       );
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(0, 0)),
       );
@@ -658,7 +661,7 @@ void main() {
       ]);
 
       // Act
-      final result = squareRules.takeTurn(
+      final result = squareRules().takeTurn(
         state,
         const PlacePiece(0, FakeSquareCoord(0, 0)),
       );
