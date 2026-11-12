@@ -13,6 +13,14 @@ HexaBlock Suite is a mobile app with four hexagonal puzzle games (Lines, Merge, 
 
 The Flutter app (frameworks layer and composition root) doesn't exist yet.
 
+## Method (ODD-lite)
+
+- **Small task** (the `git diff` explains it): do it directly, with its test.
+- **Large task** (several files, or it touches the engine, or it is one phase of a plan): first write `docs/odd/<task>.md` from `docs/odd/_TEMPLATE.md` (Specs, Tasks, Log), and wait for the human's approval before editing code.
+- Before creating something new, search whether it already exists.
+- Design decisions belong to the team. The AI proposes and explains; it does not decide the architecture.
+- Every request carries its acceptance criteria, including the exact text of errors or messages when they matter.
+
 ## Commands
 
 Run these inside a package folder, for example `packages/domain`:
