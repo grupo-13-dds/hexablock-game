@@ -2,6 +2,7 @@
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/piece_id.dart';
@@ -14,7 +15,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 /// Temporary: removed with the rest of the play tool.
 List<FitLevel> sampleFitLevels() => [
   FitLevel(
-    id: 'sample-1',
+    id: LevelId('sample-1'),
     layout: '''
 - . .
 . . .
@@ -27,7 +28,7 @@ List<FitLevel> sampleFitLevels() => [
     secondTimeLimit: const Duration(seconds: 60),
   ),
   FitLevel(
-    id: 'sample-2',
+    id: LevelId('sample-2'),
     layout: '''
 - - . . .
 - . . . .

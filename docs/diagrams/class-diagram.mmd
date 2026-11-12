@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-11
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-12
 ---
 classDiagram
 direction TB
@@ -421,7 +421,7 @@ namespace variants_fit {
     +value int
   }
   class FitLevel {
-    +id String
+    +id LevelId
     +layout String
     +minimumMoves int
   }
@@ -549,6 +549,7 @@ IScoringPolicy <|.. FitScoring
 FitScoring --> FitLevel : level
 IGameVariantFactory <|.. FitFactory
 FitFactory o-- FitLevel : level
+FitLevel --> LevelId : id
 FitFactory ..> TimedScoring : wraps FitScoring
 FitFactory ..> CommandHistory : unlimited
 

@@ -1,3 +1,4 @@
+import 'package:domain/shared/level_id.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:test/test.dart';
 
@@ -39,7 +40,7 @@ void main() {
       // Rule: FIT-02.
       // Act: four pieces need at least four placements.
       FitLevel create() => FitLevel(
-        id: 'bad',
+        id: LevelId('bad'),
         layout: smallFigure,
         pieces: [line(0, 3), line(1, 2), line(2, 1), line(3, 1)],
         minimumMoves: 3,
@@ -56,7 +57,7 @@ void main() {
       // Rule: FIT-01.
       // Act
       FitLevel create() => FitLevel(
-        id: 'bad',
+        id: LevelId('bad'),
         layout: smallFigure,
         pieces: [line(0, 1)],
         minimumMoves: 1,
@@ -73,7 +74,7 @@ void main() {
       // Rule: FIT-01.
       // Act
       FitLevel create() => FitLevel(
-        id: 'bad',
+        id: LevelId('bad'),
         layout: smallFigure,
         pieces: [line(0, 1)],
         minimumMoves: 4,

@@ -1,3 +1,4 @@
+import '../../shared/level_id.dart';
 import '../../shared/piece.dart';
 import 'piece_id.dart';
 
@@ -50,8 +51,9 @@ final class FitLevel {
     }
   }
 
-  /// The level's identifier, recorded with its stars.
-  final String id;
+  /// The level's identifier, recorded with its stars: the same [LevelId] a
+  /// finished play of this level reports in its result.
+  final LevelId id;
 
   /// The figure to fill.
   final String layout;

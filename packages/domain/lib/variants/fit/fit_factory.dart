@@ -102,7 +102,7 @@ final class FitFactory
     }
     if (area != board.outline.size) {
       throw ArgumentError(
-        'Level ${level.id}: the pieces cover $area cells but the figure has '
+        'Level ${level.id.value}: the pieces cover $area cells but the figure has '
         '${board.outline.size}.',
       );
     }

@@ -2,6 +2,7 @@ import 'package:domain/engine/outcome.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -311,7 +312,7 @@ void main() {
       PieceId(id),
     );
     final level = FitLevel(
-      id: 'square-1',
+      id: LevelId('square-1'),
       layout: figure,
       pieces: [domino(0), domino(1), domino(2)],
       minimumMoves: 3,

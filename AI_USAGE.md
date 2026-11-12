@@ -1413,6 +1413,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member agreed to the comment before it was written. The audit's findings wait for the member's decisions; none was applied.
 - **Lessons or limitations:** (draft) The random-play script first passed `const MenuState()` from a generic function and failed at run time, which is how the first finding was found: the analyzer accepts it. The audit read every file of `lib/` but only sampled the tests (names, rule citations, coverage and the script above), and it checked the four diagrams the member named plus class names in the others. Fit was not played by the script.
 
+### 101. Fit's level id becomes a LevelId; stale diagrams and README text fixed (2026-11-12, César Sánchez)
+
+- **Task:** Apply two findings of the audit in entry 100: give `FitLevel` the same `LevelId` type a result reports, and correct the documents the audit found out of date.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2`, with Engram.
+- **Prompt:** "Fix the diagrams and the issue with FitLevel.id Hold on for now on the Score OV"
+- **Result:**
+  - `FitLevel.id` is a `LevelId`, no longer a `String`, so a level and the `GameResult.levelId` of a play of it are the same type. `FitFactory`'s error message prints `level.id.value`. The Fit tests and the CLI's sample levels build their ids with `LevelId(...)`.
+  - `docs/diagrams/moves.mmd`: the `StateMemento` note says the memento keeps the generator's position, not a copy of the generator.
+  - `docs/diagrams/fit.mmd`: `FitState` no longer shows a `level` field or an aggregation to `FitLevel`, which the code does not have (found while editing; entry 100 had only matched class names in this diagram); `FitLevel.id` is a `LevelId`, with its association.
+  - `docs/diagrams/class-diagram.mmd`: `FitLevel.id` is a `LevelId`, with its association.
+  - README: the `MergeRules.standard` snippet has its `directions` parameter again, and the grid section says the tests run the board, its iterators and the three games' rules on a test square grid. `docs/EXTENSIBILITY.md` says the same in its table of small rule changes.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports no violation. The three diagrams were rendered with `bash tools/render-diagrams fit moves class-diagram`; `fit.png` and `moves.png` were opened and show the changes, and `class-diagram.png` was checked to be a PNG of 24,376 by 12,196 pixels, too large to open here. No new test was written: the change is a type, and a wrong id type no longer compiles.
+- **Team changes:** The member chose these two fixes and put the `Score` value object on hold.
+- **Lessons or limitations:** (draft) A check of class names alone did not catch a field the diagram showed and the code lacked; a diagram check has to compare members too. `FitLevel` still accepts `LevelId.none` as its id; whether a level may have that id was not decided.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

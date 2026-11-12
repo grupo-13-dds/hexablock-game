@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-11-11
+title: Hexa Fit - updated 2026-11-12
 ---
 classDiagram
     direction LR
@@ -43,7 +43,6 @@ classDiagram
         +List~Piece~PieceId~~ tray
         +Set~int~ usedSlots
         +FixedPieceSource pieces
-        +FitLevel level
         +bool isComplete
     }
     class FitPlacement {
@@ -52,7 +51,7 @@ classDiagram
         +int rotation
     }
     class FitLevel {
-        +String id
+        +LevelId id
         +String layout
         +List~Piece~PieceId~~ pieces
     }
@@ -91,8 +90,8 @@ classDiagram
     FitScoring --> FitLevel : level
     FitRules ..> FitPlacement : plays
     FitState *-- PieceId : board cells
-    FitState o-- FitLevel : level
     FitState o-- FixedPieceSource : pieces
+    FitLevel --> LevelId : id
     Progress --> LevelId
     LevelStarsProgress ..> Progress : updates
 

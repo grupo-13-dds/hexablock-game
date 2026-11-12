@@ -1,5 +1,5 @@
 ---
-title: Moves - the actions, the move command and its history - updated 2026-11-11
+title: Moves - the actions, the move command and its history - updated 2026-11-12
 ---
 classDiagram
 direction TB
@@ -79,6 +79,6 @@ NoHistory ..> ICommand : keeps none
 
 note for IMatchAction "State: the requests the context hands to<br/>its current state. Open, not sealed: a new<br/>action is a new class, and only the states<br/>that accept it change. StartMatch,<br/>PauseMatch, ResumeMatch, UndoMove and<br/>RedoMove carry no move"
 note for MoveCommand "Command: the concrete command, shared by<br/>every variant. Memento: a caretaker.<br/>execute captures before, runs takeTurn,<br/>commits and captures after. undo restores<br/>before, redo restores after: the rules<br/>never run again"
-note for StateMemento "Memento: the memento. A clone of the state<br/>and a copy of the generator. The engine is<br/>the originator"
+note for StateMemento "Memento: the memento. A clone of the state<br/>and the generator's position. The engine<br/>is the originator"
 note for CommandHistory "Command: the history of done commands.<br/>ResolvingState is the invoker. Fit uses<br/>CommandHistory(), unlimited. Merge uses<br/>CommandHistory.limited(1). A new record<br/>clears redo"
 note for NoHistory "Null Object: answers what an empty history<br/>answers and records nothing. Lines uses it"

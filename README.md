@@ -294,7 +294,7 @@ A variant on a square grid would add a coordinate, its axes, its directions and 
 
 This is not listed as a GoF pattern. It is close to Bridge, because the board works through a geometry it is given, but the board has no family of its own that varies apart from the grid, so the team calls it what it is: the board depends on an abstraction of the grid (DIP), and the factory picks the implementation.
 
-The trade-off: "both coordinates belong to the same grid" is checked when the program runs, not when it compiles. `HexCoord.from` is the one place that reads another coordinate's numbers, and it throws an `ArgumentError` when their count is not two. A match has one grid, chosen once by its factory, so a coordinate of another grid has no way in. The alternative, a coordinate type parameter, was rejected: it would add a parameter to the board, the engine, the rules, the states and every variant to prevent a mix that cannot happen. No second grid is built, so the square-grid path above is the design's claim, not a tested one.
+The trade-off: "both coordinates belong to the same grid" is checked when the program runs, not when it compiles. `HexCoord.from` is the one place that reads another coordinate's numbers, and it throws an `ArgumentError` when their count is not two. A match has one grid, chosen once by its factory, so a coordinate of another grid has no way in. The alternative, a coordinate type parameter, was rejected: it would add a parameter to the board, the engine, the rules, the states and every variant to prevent a mix that cannot happen. No second grid is built in `lib/`, and no variant is played on one. The tests do run `Board`, its iterators and the rules of the three games on a small square grid written for them ([`fake_square_grid.dart`](packages/domain/test/geometry/fake_square_grid.dart)), so the path is tested with a test grid, not with a real variant.
 
 ### Adding a variant
 
@@ -672,12 +672,14 @@ Hexa Merge works with any tile type that keeps the `IMergeable` contract, even o
   static MergeRules<MergeTile> standard(
     IPieceSource<MergeTile> pieces,
     IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random, {
+    IRandomSource random,
+    List<IDirection> directions, {
     int target = 2048,
   }) => MergeRules<MergeTile>(
     pieces,
     scoring,
     random,
+    directions,
     isTarget: (tile) => tile.value == target,
   );
 ```
