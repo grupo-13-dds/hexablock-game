@@ -320,7 +320,8 @@ void main() {
       secondTimeLimit: const Duration(seconds: 60),
     );
 
-    /// Fresh rules, counter and generator for each test.
+    /// Fresh rules, counter and generator for each match; a test that plays
+    /// several moves binds one match for all of them.
     FitRules rules() =>
         FitRules(FitScoring(level, FakeMoveCounter()), SeededRandom(1));
 
@@ -432,11 +433,12 @@ void main() {
 
     test('should_reject_the_placement_when_a_cell_is_already_filled', () {
       // Rule: FIT-05.
-      // Arrange
-      final afterFirst = rules().takeTurn(start(), moves[0]).state;
+      // Arrange: one match, so both placements share its rules.
+      final match = rules();
+      final afterFirst = match.takeTurn(start(), moves[0]).state;
 
       // Act
-      final result = rules().takeTurn(
+      final result = match.takeTurn(
         afterFirst,
         const FitPlacement(1, FakeSquareCoord(1, 0)),
       );
@@ -448,14 +450,16 @@ void main() {
 
     test('should_win_when_every_piece_is_placed_and_the_figure_is_full', () {
       // Rule: FIT-07.
-      // Arrange
+      // Arrange: one match, so every placement shares its rules, counter
+      // and generator.
+      final match = rules();
       var state = start();
       final outcomes = <Outcome>[];
       final points = <int>[];
 
       // Act
       for (final move in moves) {
-        final result = rules().takeTurn(state, move);
+        final result = match.takeTurn(state, move);
         state = result.state;
         outcomes.add(result.outcome);
         points.add(result.points);

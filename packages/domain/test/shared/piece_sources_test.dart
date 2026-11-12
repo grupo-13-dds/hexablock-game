@@ -73,6 +73,29 @@ void main() {
       expect(random.asked, [5]);
     });
 
+    test(
+      'should_draw_below_the_weights_it_keeps_when_the_map_compares_keys_by_identity',
+      () {
+        // Arrange: two equal pieces that an identity map keeps apart; the
+        // source's own copy compares by value, so it keeps one, with the last
+        // weight.
+        final first = Duration(seconds: 1);
+        final second = Duration(seconds: 1);
+        final weights = Map<Duration, int>.identity()
+          ..[first] = 1
+          ..[second] = 3;
+        final source = WeightedPieceSource<Duration>(weights);
+        final random = _FakeScriptedRandom([2]);
+
+        // Act
+        final pick = source.next(random);
+
+        // Assert: the draw is out of 3, the weight the copy keeps, not 4.
+        expect(random.asked, [3]);
+        expect(pick, const Duration(seconds: 1));
+      },
+    );
+
     test('should_reject_an_empty_map_when_created', () {
       // Arrange / Act / Assert
       expect(() => WeightedPieceSource<String>({}), throwsArgumentError);
