@@ -114,50 +114,49 @@ void main() {
       expect(() => random.nextInt(0), throwsArgumentError);
     });
 
-    test('should_repeat_the_next_draws_when_restored_from_a_saved_copy', () {
-      // Rule: MRG-10.
-      // Arrange
-      final random = SeededRandom(7);
-      random.nextInt(100);
-      final saved = random.clone();
-      final drawn = [random.nextInt(100), random.nextInt(100)];
-
-      // Act
-      random.restoreFrom(saved);
-
-      // Assert
-      expect([random.nextInt(100), random.nextInt(100)], drawn);
-    });
-
     test(
-      'should_keep_the_saved_copy_unchanged_when_the_restored_one_draws',
+      'should_repeat_the_next_draws_when_moved_back_to_a_saved_position',
       () {
         // Rule: MRG-10.
         // Arrange
         final random = SeededRandom(7);
-        final saved = random.clone();
-        final expected = saved.clone().nextInt(100);
-        random.restoreFrom(saved);
+        random.nextInt(100);
+        final saved = random.position;
+        final drawn = [random.nextInt(100), random.nextInt(100)];
 
         // Act
-        random.nextInt(100);
+        random.moveTo(saved);
 
         // Assert
-        expect(saved.nextInt(100), expected);
+        expect([random.nextInt(100), random.nextInt(100)], drawn);
       },
     );
 
-    test('should_reject_a_copy_of_another_seed_when_restoring', () {
+    test('should_change_its_position_when_it_draws', () {
       // Rule: MRG-11.
       // Arrange
       final random = SeededRandom(7);
-      final other = SeededRandom(8);
+      final before = random.position;
 
       // Act
-      void restore() => random.restoreFrom(other);
+      random.nextInt(100);
 
       // Assert
-      expect(restore, throwsArgumentError);
+      expect(random.position, isNot(before));
+    });
+
+    test('should_refuse_a_position_outside_32_bits_when_moving', () {
+      // Rule: MRG-11.
+      // Arrange
+      final random = SeededRandom(7);
+
+      // Act
+      void below() => random.moveTo(-1);
+      void above() => random.moveTo(0x100000000);
+
+      // Assert
+      expect(below, throwsArgumentError);
+      expect(above, throwsArgumentError);
     });
   });
 }

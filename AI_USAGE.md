@@ -1308,6 +1308,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member named the interface. Of the other two findings, the member chose to keep `IScoringPolicy` in `shared/` ("shared is implied to work in many places") and asked why `SeededRandom` needs a new interface before deciding.
 - **Lessons or limitations:** (draft) The engine still names `SeededRandom` until the member decides how the generator is saved and put back.
 
+### 94. The engine holds its random generator through IRestorableRandom (2026-11-11, César Sánchez)
+
+- **Task:** Stop `GameEngine` and `StateMemento` from naming the concrete `SeededRandom`, the main import mistake the member found.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Why is the engine using a SeededRandom instead of the IRandomSource interface?? check for other import mistakes", then, after asking why not add `clone` and `restoreFrom` to `IRandomSource`, "I approve, it should be with the other similar ones", and "for the tests, EVERY random source should be repeatable, that is a requierement from the project".
+- **Result:**
+  - New interface `IRestorableRandom` in `engine/`, next to `IMatchTimer` and `IMoveCounter`: it extends `IRandomSource` and `IRandomSeeded` with `position` and `moveTo(position)`. The rules and piece sources still draw through `IRandomSource`; only the engine can save and put back where the sequence is.
+  - `SeededRandom` implements it: its position is its 32-bit state, and `moveTo` refuses a number outside 32 bits. `restoreFrom` is gone. A snapshot keeps the position, a number, instead of a copy of the generator, so no cast is needed.
+  - The engine imports nothing concrete from `shared/`; only `IScoringPolicy`, which the member chose to keep in `shared/`, is still imported from there.
+  - The README's "Random, yet repeatable" paragraph, the engine diagram and the full class diagram name the interface.
+  - Every random source the tests use is repeatable: `SeededRandom` with fixed seeds, or scripted fakes; nothing reads `dart:math`'s `Random` or the clock.
+- **Verification:** The three new `SeededRandom` tests failed first (no `position` or `moveTo`) and then passed; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
+- **Team changes:** The member asked why the counter has two interfaces and whether rewinding was any different from holding the history before approving the separate interface, and placed it with the engine's other control interfaces.
+- **Lessons or limitations:** (draft) `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

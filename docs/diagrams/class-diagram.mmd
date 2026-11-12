@@ -203,6 +203,11 @@ namespace engine {
     +resume() void
   }
   class MatchTimer
+  class IRestorableRandom {
+    <<interface>>
+    +position int
+    +moveTo(int position) void
+  }
   class IMoveCounter {
     <<interface>>
     +increment() void
@@ -330,9 +335,7 @@ namespace shared {
   class FixedPieceSource~TPiece~ {
     +isExhausted bool
   }
-  class SeededRandom {
-    +restoreFrom(SeededRandom other) void
-  }
+  class SeededRandom
   class IScoringPolicy~TState~ {
     <<interface>>
     +pointsFor(TState before, TState after, List events) int
@@ -475,7 +478,10 @@ GameEngine o-- IMatchTimer : timer
 GameEngine o-- IMoveCounter : moveCounter
 IMoveCounted <|-- IMoveCounter
 IMoveCounter <|.. MoveCounter
-GameEngine o-- SeededRandom : random
+GameEngine o-- IRestorableRandom : random
+IRandomSource <|-- IRestorableRandom
+IRandomSeeded <|-- IRestorableRandom
+IRestorableRandom <|.. SeededRandom
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine o-- IListenerErrorSink : listenerErrors
 IMatchTimer <|.. MatchTimer
