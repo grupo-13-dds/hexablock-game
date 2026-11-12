@@ -1,3 +1,5 @@
+import 'package:domain/geometry/hex_axis.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/no_history.dart';
@@ -7,7 +9,7 @@ import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/states/match_actions.dart';
-import 'package:domain/board/hex_board.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
@@ -40,9 +42,10 @@ IGameRules<Color, PlacePiece, LinesState> _rulesOver(
   Piece<Color> piece,
   IRandomSource random,
 ) => LinesRules(
-  WeightedPieceSource([(piece, 1)]),
+  WeightedPieceSource({piece: 1}),
   const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
   random,
+  HexAxis.values,
 );
 
 /// A start state on a hexagon of [radius] dealing only [piece].
@@ -52,8 +55,8 @@ LinesState _startOver(
   int radius = 2,
   int traySize = 3,
 }) => LinesState.initial(
-  board: HexBoard<Color>(TestShapes.hexagon(radius)),
-  pieces: WeightedPieceSource([(piece, 1)]),
+  board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
+  pieces: WeightedPieceSource({piece: 1}),
   random: random,
   traySize: traySize,
 );
@@ -74,6 +77,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
     moveCounter: MoveCounter(),
     timer: MatchTimer(FakeClock()),
     history: const LinesFactory().createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   )..subscribe(recorder);
   engine.dispatch(const StartMatch());
@@ -118,7 +122,7 @@ void main() {
       expect(state.board.outline.size, 61);
       expect(state.board.cellCount, 0);
       expect(state.tray, hasLength(LinesRules.traySize));
-      expect(state.tray.every((piece) => piece != null), isTrue);
+      expect(state.usedSlots, isEmpty);
     });
 
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
@@ -132,8 +136,8 @@ void main() {
 
       // Assert
       expect(
-        [for (final p in a.tray) p!.fill],
-        [for (final p in b.tray) p!.fill],
+        [for (final p in a.tray) p.fill],
+        [for (final p in b.tray) p.fill],
       );
     });
   });
@@ -170,7 +174,7 @@ void main() {
       expect(state.score, 38);
       expect(state.streak, 0);
       expect(state.board.cellCount, 1);
-      expect(state.board[const HexCoord(0, 0)], Color.red);
+      expect(state.board.at(const HexCoord(0, 0)), Color.red);
       expect(recorder.events.whereType<MatchLost>(), isEmpty);
     });
   });
@@ -206,7 +210,7 @@ void main() {
       expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
       expect(state.board.cellCount, 1);
-      expect(state.tray.where((piece) => piece == null), hasLength(1));
+      expect(state.usedSlots, hasLength(1));
     });
 
     test('should_end_the_match_and_refuse_every_move_when_nothing_fits', () {
@@ -261,6 +265,7 @@ void main() {
           moveCounter: counter,
           timer: timer,
           history: factory.createHistory(),
+          listenerErrors: FakeListenerErrorSink.expectingNone(),
           initial: const MenuState(),
         )..subscribe(recorder);
         engine.dispatch(const StartMatch());

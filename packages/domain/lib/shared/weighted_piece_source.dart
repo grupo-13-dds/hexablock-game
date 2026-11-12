@@ -6,35 +6,39 @@ import '../contracts/i_random_source.dart';
 /// Strategy pattern: a concrete strategy.
 final class WeightedPieceSource<TPiece extends Object>
     implements IPieceSource<TPiece> {
-  /// Creates the source from `(piece, weight)` pairs; the list is copied.
+  /// Creates the source from the weight of each piece. The map is copied,
+  /// and its order is the order the draw walks the pieces in. Each piece is
+  /// one key: pieces that are equal share one entry, with one weight.
   ///
-  /// Throws [ArgumentError] when [weighted] is empty or a weight is not
+  /// Throws [ArgumentError] when [weights] is empty or a weight is not
   /// positive.
-  WeightedPieceSource(List<(TPiece, int)> weighted)
-    : _weighted = List.unmodifiable(weighted),
-      _total = weighted.fold(0, (sum, entry) => sum + entry.$2) {
-    if (weighted.isEmpty) {
-      throw ArgumentError.value(weighted, 'weighted', 'must not be empty');
+  WeightedPieceSource(Map<TPiece, int> weights)
+    : this._(Map.unmodifiable(weights));
+
+  /// Reads the total from the copy itself, so the total and the draw always
+  /// walk the same entries, whatever equality the caller's map used.
+  WeightedPieceSource._(Map<TPiece, int> weights)
+    : _weights = weights,
+      _total = weights.values.fold(0, (sum, weight) => sum + weight) {
+    if (weights.isEmpty) {
+      throw ArgumentError.value(weights, 'weights', 'must not be empty');
     }
-    if (weighted.any((entry) => entry.$2 <= 0)) {
-      throw ArgumentError.value(
-        weighted,
-        'weighted',
-        'weights must be positive',
-      );
+    if (weights.values.any((weight) => weight <= 0)) {
+      throw ArgumentError.value(weights, 'weights', 'weights must be positive');
     }
   }
 
-  final List<(TPiece, int)> _weighted;
+  /// Each piece and its weight, in drawing order.
+  final Map<TPiece, int> _weights;
   final int _total;
 
   @override
   TPiece next(IRandomSource random) {
     var pick = random.nextInt(_total);
-    for (final (piece, weight) in _weighted) {
-      if (pick < weight) return piece;
-      pick -= weight;
+    for (final entry in _weights.entries) {
+      if (pick < entry.value) return entry.key;
+      pick -= entry.value;
     }
-    return _weighted.last.$1;
+    return _weights.keys.last;
   }
 }

@@ -1,11 +1,12 @@
+import '../../board/board.dart';
 import '../../contracts/i_mergeable.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
-import '../../geometry/hex_axis.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
+import '../../geometry/i_direction.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
 import 'merge_tile.dart';
@@ -32,11 +33,13 @@ final class MergeRules<TTile extends IMergeable<TTile>>
 
   /// Creates the rules that end in victory when a tile satisfying [isTarget]
   /// appears, spawning from [_pieces] with [_random] and scoring with
-  /// [scoring].
+  /// [scoring]. [_directions] are the directions of the board's grid: the
+  /// match is lost when a slide in none of them changes the board.
   MergeRules(
     this._pieces,
     IScoringPolicy<MergeState<TTile>> scoring,
-    this._random, {
+    this._random,
+    this._directions, {
     required TilePredicate<TTile> isTarget,
   }) : _isTarget = isTarget,
        super(scoring);
@@ -46,16 +49,19 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   static MergeRules<MergeTile> standard(
     IPieceSource<MergeTile> pieces,
     IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random, {
+    IRandomSource random,
+    List<IDirection> directions, {
     int target = 2048,
   }) => MergeRules<MergeTile>(
     pieces,
     scoring,
     random,
+    directions,
     isTarget: (tile) => tile.value == target,
   );
 
   final TilePredicate<TTile> _isTarget;
+  final List<IDirection> _directions;
   final IPieceSource<TTile> _pieces;
 
   /// The engine's generator: the engine restores it in place on undo and
@@ -64,11 +70,10 @@ final class MergeRules<TTile extends IMergeable<TTile>>
 
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
-    final slide = _slide(state, move.direction);
-    if (slide == null) {
-      return const Validation.rejected('the direction is not one of the six');
+    // The slide is tried on a copy: only whether it changes anything matters.
+    if (!_slideOn(state.clone().board, move.direction, {})) {
+      return const Validation.rejected('nothing moves');
     }
-    if (!slide.changed) return const Validation.rejected('nothing moves');
     return const Validation.accepted();
   }
 
@@ -78,20 +83,9 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     SlideMove move,
     List<IDomainEvent> events,
   ) {
-    final slide = _slide(state, move.direction);
-    if (slide == null) {
-      throw ArgumentError.value(move, 'move', 'is not a unit direction');
-    }
-    for (final (coord, tile) in slide.cells) {
-      if (tile == null) {
-        state.board.remove(coord);
-      } else {
-        state.board.place(coord, tile);
-      }
-    }
-    if (slide.produced.isNotEmpty) {
-      events.add(TilesMerged<TTile>(slide.produced));
-    }
+    final merged = <ICoord, TTile>{};
+    _slideOn(state.board, move.direction, merged);
+    if (merged.isNotEmpty) events.add(TilesMerged<TTile>(merged));
   }
 
   @override
@@ -107,47 +101,41 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   @override
   Outcome evaluate(MergeState<TTile> state) {
     for (final coord in state.board.outline.cells) {
-      final tile = state.board[coord];
-      if (tile != null && _isTarget(tile)) return Outcome.won;
+      if (!state.board.isEmpty(coord) && _isTarget(state.board.at(coord))) {
+        return Outcome.won;
+      }
     }
-    for (final direction in HexCoord.directions) {
-      if (_slide(state, direction)!.changed) return Outcome.playing;
+    for (final direction in _directions) {
+      if (_slideOn(state.clone().board, direction, {})) return Outcome.playing;
     }
     return Outcome.lost;
   }
 
-  /// Slides every line toward [direction] without touching the board, or
-  /// returns null when [direction] is not a unit direction. It holds no state
-  /// between calls: on a board of 19 cells, recomputing is cheaper and simpler
-  /// than remembering earlier boards.
-  _Slide<TTile>? _slide(MergeState<TTile> state, HexCoord direction) {
-    final negated = HexCoord.origin - direction;
-    HexAxis? axis;
-    for (final candidate in HexAxis.values) {
-      if (candidate.step == direction || candidate.step == negated) {
-        axis = candidate;
-      }
-    }
-    if (axis == null) return null;
-    // Lines come ordered along the axis step. Tiles pile up at the end of the
-    // line when sliding along the step and at its start otherwise, so the line
-    // is reversed in the first case to begin at the leading edge.
-    final towardEnd = direction == axis.step;
-    final cells = <(HexCoord, TTile?)>[];
-    final produced = <(HexCoord, TTile)>[];
+  /// Slides every tile of [board] toward [direction], adds to [merged] each
+  /// merged tile under its position, and returns whether anything moved or
+  /// merged. To ask only whether a slide would change the board, a caller
+  /// passes a copy of it.
+  bool _slideOn(
+    Board<TTile> board,
+    IDirection direction,
+    Map<ICoord, TTile> merged,
+  ) {
     var changed = false;
-    final lines = state.board.axisLines([axis]);
+    final lines = board.axisLines([direction.axis]);
     while (lines.hasNext()) {
+      // Lines come ordered along the axis step. Tiles pile up at the end of
+      // the line when sliding along the step and at its start otherwise, so
+      // the line is reversed in the first case to begin at the leading edge.
       final walked = lines.next();
-      final line = towardEnd ? walked.reversed.toList() : walked;
+      final line = direction.alongStep ? walked.reversed.toList() : walked;
       // The tiles packed toward the leading edge, in order. The line changed
       // when a merge happens or when a tile is written to an index other
       // than the one it was read from; tiles are never compared with ==.
       final kept = <TTile>[];
       final mergedAt = <int>{};
       for (var read = 0; read < line.length; read++) {
-        final (_, tile) = line[read];
-        if (tile == null) continue;
+        if (board.isEmpty(line[read])) continue;
+        final tile = board.at(line[read]);
         final last = kept.length - 1;
         if (last >= 0 &&
             !mergedAt.contains(last) &&
@@ -161,21 +149,14 @@ final class MergeRules<TTile extends IMergeable<TTile>>
         }
       }
       for (var i = 0; i < line.length; i++) {
-        final (coord, _) = line[i];
-        cells.add((coord, i < kept.length ? kept[i] : null));
-        if (mergedAt.contains(i)) produced.add((coord, kept[i]));
+        if (i < kept.length) {
+          board.place(line[i], kept[i]);
+        } else {
+          board.remove(line[i]);
+        }
+        if (mergedAt.contains(i)) merged[line[i]] = kept[i];
       }
     }
-    return _Slide<TTile>(cells, produced, changed);
+    return changed;
   }
-}
-
-/// The result of sliding every line: the final content of each cell, the
-/// tiles the merges produced and whether anything changed.
-final class _Slide<TTile> {
-  _Slide(this.cells, this.produced, this.changed);
-
-  final List<(HexCoord, TTile?)> cells;
-  final List<(HexCoord, TTile)> produced;
-  final bool changed;
 }

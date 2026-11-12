@@ -1,4 +1,4 @@
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 
 /// The only move of Hexa Fit: put the tray piece in [slot], turned by
 /// [rotation] sixths of a turn, on the board with its footprint's origin on
@@ -18,7 +18,7 @@ final class FitPlacement {
   final int slot;
 
   /// Board coordinate the turned piece's footprint is translated to.
-  final HexCoord anchor;
+  final ICoord anchor;
 
   /// Steps of 60 degrees the piece is turned before it is placed.
   final int rotation;

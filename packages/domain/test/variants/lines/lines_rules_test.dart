@@ -1,5 +1,8 @@
+import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/engine/outcome.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
@@ -17,6 +20,7 @@ import 'package:domain/variants/lines/tray_refilled.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
+import '../../geometry/fake_square_grid.dart';
 import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
@@ -34,9 +38,10 @@ IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
 
 void main() {
   final rules = LinesRules(
-    WeightedPieceSource([(single, 1)]),
+    WeightedPieceSource({single: 1}),
     const LinesScoring(),
     SeededRandom(1),
+    HexAxis.values,
   );
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
@@ -196,7 +201,7 @@ void main() {
     test('should_reject_the_move_when_the_slot_was_used', () {
       // Rule: LIN-04.
       // Arrange
-      final state = stateWith(tray: [null, single, single]);
+      final state = stateWith(usedSlots: {0});
 
       // Act
       final validation = rules.validate(
@@ -233,13 +238,13 @@ void main() {
 
       // Assert
       expect(state.board.cellCount, 0);
-      expect(state.tray[0], isNotNull);
+      expect(state.usedSlots, isEmpty);
     });
 
     test('should_refill_the_whole_tray_when_the_last_slot_is_played', () {
       // Rule: LIN-02.
       // Arrange
-      final state = stateWith(tray: [null, null, single]);
+      final state = stateWith(usedSlots: {0, 1});
 
       // Act
       final result = rules.takeTurn(state, const PlacePiece(2, HexCoord(0, 0)));
@@ -247,19 +252,24 @@ void main() {
       // Assert
       expect(result.events.whereType<PiecePlaced>(), hasLength(1));
       expect(result.events.whereType<TrayRefilled>(), hasLength(1));
-      expect(result.state.tray.every((piece) => piece != null), isTrue);
+      expect(result.state.tray, hasLength(3));
+      expect(result.state.usedSlots, isEmpty);
     });
 
     test('should_keep_the_slot_empty_when_other_slots_remain', () {
       // Rule: LIN-02.
       // Arrange
-      final state = stateWith();
+      final state = stateWith(tray: [single, twoInLine, single]);
 
       // Act
       final result = rules.takeTurn(state, const PlacePiece(1, HexCoord(0, 0)));
 
-      // Assert
-      expect(result.state.tray[1], isNull);
+      // Assert: the other pieces stay in their slots.
+      expect(result.state.usedSlots, {1});
+      expect(
+        [for (final piece in result.state.tray) piece.footprint.size],
+        [1, 2, 1],
+      );
       expect(result.events.whereType<TrayRefilled>(), isEmpty);
     });
 
@@ -269,7 +279,8 @@ void main() {
       final state = stateWith(
         radius: 1,
         filled: crowded,
-        tray: [twoInLine, null],
+        tray: [twoInLine, single],
+        usedSlots: {1},
       );
 
       // Act
@@ -299,7 +310,7 @@ void main() {
       // Rule: LIN-09.
       // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
       // on a radius-1 board every fitting anchor lies outside the outline.
-      const farPiece = Piece<Color>(HexShapeCell(HexCoord(3, 0)), Color.blue);
+      const farPiece = Piece<Color>(ShapeCell(HexCoord(3, 0)), Color.blue);
       final state = stateWith(radius: 1, tray: [farPiece]);
 
       // Act
@@ -405,7 +416,7 @@ void main() {
       final result = rules.takeTurn(state, const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert
-      expect(result.state.board[const HexCoord(0, 0)], Color.red);
+      expect(result.state.board.at(const HexCoord(0, 0)), Color.red);
     });
 
     test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
@@ -413,9 +424,10 @@ void main() {
       // Arrange
       final random = SeededRandom(7);
       final rules = LinesRules(
-        WeightedPieceSource([(single, 1), (twoInLine, 1)]),
+        WeightedPieceSource({single: 1, twoInLine: 1}),
         const LinesScoring(),
         random,
+        HexAxis.values,
       );
       final expected = random.clone().nextUint32();
 
@@ -424,6 +436,238 @@ void main() {
 
       // Assert
       expect(random.nextUint32(), expected);
+    });
+
+    test('should_not_share_the_used_slots_when_cloned', () {
+      // Rule: LIN-02.
+      // Arrange
+      final state = stateWith(usedSlots: {0});
+
+      // Act
+      final copy = state.clone()..usedSlots.add(1);
+
+      // Assert
+      expect(state.usedSlots, {0});
+      expect(copy.usedSlots, {0, 1});
+    });
+  });
+
+  group('LinesRules on a square grid', () {
+    // The pieces are built from square coordinates and the rules take the
+    // square axes: nothing in the rules names the hexagonal grid.
+    const squareSingle = Piece<Color>(
+      ShapeCell(FakeSquareCoord(0, 0)),
+      Color.red,
+    );
+
+    /// Fresh rules for each test, so no test draws from another's
+    /// generator. The tray refills with square singles.
+    LinesRules squareRules() => LinesRules(
+      WeightedPieceSource({squareSingle: 1}),
+      const LinesScoring(),
+      SeededRandom(1),
+      const FakeSquareGeometry().axes,
+    );
+    final squareDomino = Piece<Color>(
+      ShapeComposite([
+        const ShapeCell(FakeSquareCoord(0, 0)),
+        const ShapeCell(FakeSquareCoord(1, 0)),
+      ]),
+      Color.blue,
+    );
+
+    /// A [size] by [size] square board with [filled] cells and the tray
+    /// [tray].
+    LinesState squareState(
+      int size,
+      List<FakeSquareCoord> filled,
+      List<Piece<Color>> tray,
+    ) {
+      final board = Board<Color>(
+        ShapeComposite([
+          for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++) ShapeCell(FakeSquareCoord(x, y)),
+        ]),
+        const FakeSquareGeometry(),
+      );
+      for (final coord in filled) {
+        board.place(coord, Color.green);
+      }
+      return LinesState(board: board, tray: tray);
+    }
+
+    test('should_clear_the_row_when_a_placement_completes_it', () {
+      // Rule: LIN-05.
+      // Arrange
+      final state = squareState(
+        3,
+        [const FakeSquareCoord(0, 0), const FakeSquareCoord(1, 0)],
+        [squareSingle, squareSingle, squareSingle],
+      );
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(2, 0)),
+      );
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(result.state.board.cellCount, 0);
+      final cleared = result.events.whereType<LinesCleared>().single;
+      expect(cleared.lineCount, 1);
+      expect(cleared.cells.toSet(), {
+        const FakeSquareCoord(0, 0),
+        const FakeSquareCoord(1, 0),
+        const FakeSquareCoord(2, 0),
+      });
+      expect(result.state.streak, 1);
+      // 1 cell placed + 10 for one line.
+      expect(result.points, 11);
+    });
+
+    test('should_clear_the_column_when_a_placement_completes_it', () {
+      // Rule: LIN-05.
+      // Arrange
+      final state = squareState(
+        3,
+        [const FakeSquareCoord(1, 0), const FakeSquareCoord(1, 2)],
+        [squareSingle, squareSingle, squareSingle],
+      );
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(1, FakeSquareCoord(1, 1)),
+      );
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(result.state.board.cellCount, 0);
+      expect(result.events.whereType<LinesCleared>().single.lineCount, 1);
+      expect(result.state.usedSlots, {1});
+    });
+
+    test('should_clear_the_shared_cell_once_when_a_row_and_a_column_cross', () {
+      // Rule: LIN-05.
+      // Arrange: row 0 and column 0 are filled except for their corner.
+      final state = squareState(
+        3,
+        [
+          const FakeSquareCoord(1, 0),
+          const FakeSquareCoord(2, 0),
+          const FakeSquareCoord(0, 1),
+          const FakeSquareCoord(0, 2),
+          const FakeSquareCoord(2, 2),
+        ],
+        [squareSingle, squareSingle, squareSingle],
+      );
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(0, 0)),
+      );
+
+      // Assert: five distinct cells leave, and only the unrelated one stays.
+      final cleared = result.events.whereType<LinesCleared>().single;
+      expect(cleared.lineCount, 2);
+      expect(cleared.cells, hasLength(5));
+      expect(result.state.board.cellCount, 1);
+      expect(result.state.board.isEmpty(const FakeSquareCoord(2, 2)), isFalse);
+    });
+
+    test('should_place_a_two_cell_piece_when_both_cells_are_empty', () {
+      // Rule: LIN-04.
+      // Arrange
+      final state = squareState(3, const [], [
+        squareDomino,
+        squareSingle,
+        squareSingle,
+      ]);
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(1, 1)),
+      );
+
+      // Assert: no line is full, so nothing clears.
+      expect(result.accepted, isTrue);
+      final placed = result.events.whereType<PiecePlaced>().single;
+      expect(placed.cells.toSet(), {
+        const FakeSquareCoord(1, 1),
+        const FakeSquareCoord(2, 1),
+      });
+      expect(result.state.board.cellCount, 2);
+      expect(result.state.streak, 0);
+    });
+
+    test('should_reject_a_placement_when_a_cell_is_off_the_square_board', () {
+      // Rule: LIN-04.
+      // Arrange
+      final state = squareState(3, const [], [
+        squareDomino,
+        squareSingle,
+        squareSingle,
+      ]);
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(2, 2)),
+      );
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(result.state.board.cellCount, 0);
+      expect(result.events, isEmpty);
+    });
+
+    test('should_end_the_game_when_no_remaining_piece_fits', () {
+      // Rule: LIN-09.
+      // Arrange: after the single lands at (0, 0) the empty cells are
+      // (2, 0), (1, 1), (0, 2) and (2, 2), none with an empty right neighbor.
+      final state = squareState(
+        3,
+        [
+          const FakeSquareCoord(1, 0),
+          const FakeSquareCoord(0, 1),
+          const FakeSquareCoord(2, 1),
+          const FakeSquareCoord(1, 2),
+        ],
+        [squareSingle, squareDomino, squareDomino],
+      );
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(0, 0)),
+      );
+
+      // Assert
+      expect(result.accepted, isTrue);
+      expect(result.events.whereType<LinesCleared>(), isEmpty);
+      expect(result.outcome, Outcome.lost);
+    });
+
+    test('should_keep_playing_when_a_remaining_piece_still_fits', () {
+      // Rule: LIN-09.
+      // Arrange
+      final state = squareState(3, const [], [
+        squareSingle,
+        squareDomino,
+        squareDomino,
+      ]);
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(0, 0)),
+      );
+
+      // Assert
+      expect(result.outcome, Outcome.playing);
     });
   });
 }

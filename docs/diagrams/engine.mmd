@@ -1,0 +1,112 @@
+---
+title: Engine - GameEngine and the parts it runs a match with - updated 2026-11-11
+---
+classDiagram
+direction TB
+
+class IGameEngine~TCell, TMove, TState~ {
+  <<interface>>
+  +dispatch(IMatchAction action) ActionResult
+  +phase MatchPhase
+  +canUndo bool
+  +canRedo bool
+  +copyState() TState
+}
+class IMatchContext~TCell, TMove, TState~ {
+  <<interface>>
+  +state TState
+  +rules IGameRules
+  +history ICommandHistory
+  +capture() StateMemento
+  +restore(StateMemento memento) void
+  +commit(TurnResult result) void
+  +transitionTo(IMatchState next, events) ActionResult
+  +reject(String reason) ActionResult
+}
+class GameEngine~TCell, TMove, TState~ {
+  +GameEngine(rules, initialState, random, moveCounter, timer, history, listenerErrors, initial)
+  +dispatch(IMatchAction action) ActionResult
+  +subscribe(IDomainEventListener listener) void
+  +unsubscribe(IDomainEventListener listener) void
+}
+class IDomainEventPublisher {
+  <<interface>>
+  +subscribe(IDomainEventListener listener) void
+  +unsubscribe(IDomainEventListener listener) void
+}
+class IDomainEventListener {
+  <<interface>>
+}
+class IListenerErrorSink {
+  <<interface>>
+  +report(Object error, StackTrace trace, IDomainEvent event) void
+}
+class IMoveCounted {
+  <<interface>>
+  +moves int
+}
+class ITimed {
+  <<interface>>
+  +elapsed Duration
+}
+class IMatchTimer {
+  <<interface>>
+  +pause() void
+  +resume() void
+}
+class MatchTimer
+class IClock {
+  <<interface>>
+  +now() Duration
+}
+class MoveCounter {
+  +increment() void
+}
+class SeededRandom {
+  +seed int
+  +nextInt(int max) int
+  +clone() SeededRandom
+  +restoreFrom(SeededRandom other) void
+}
+class ICommandHistory {
+  <<interface>>
+  +record(ICommand command) void
+}
+class IGameRules~TCell, TMove, TState~ {
+  <<interface>>
+}
+class IMatchState~TCell, TMove, TState~ {
+  <<interface>>
+}
+class MatchPhase {
+  <<enumeration>>
+}
+
+IDomainEventPublisher <|-- IGameEngine
+IMoveCounted <|-- IGameEngine
+ITimed <|-- IGameEngine
+IGameEngine <|.. GameEngine
+IMatchContext <|.. GameEngine
+
+GameEngine --> IGameRules : rules
+GameEngine --> IMatchState : current state
+GameEngine o-- SeededRandom : random
+GameEngine o-- MoveCounter : moveCounter
+GameEngine o-- IMatchTimer : timer
+GameEngine o-- ICommandHistory : history
+GameEngine o-- IListenerErrorSink : listenerErrors
+GameEngine o-- "0..*" IDomainEventListener : listeners
+GameEngine ..> MatchPhase : reports
+
+ITimed <|-- IMatchTimer
+IMatchTimer <|.. MatchTimer
+MatchTimer --> IClock : clock
+IMoveCounted <|.. MoveCounter
+
+note for GameEngine "State: the context. Command: the receiver<br/>of each MoveCommand, through<br/>IMatchContext. Memento: the originator.<br/>Observer: the concrete subject, with its<br/>own listener list"
+note for IMatchContext "State: the face of the context that its<br/>states see. Command: the receiver that<br/>MoveCommand acts on. Memento: capture and<br/>restore"
+note for IGameEngine "The face the outer layers hold. Observer:<br/>the subject, through IDomainEventPublisher"
+note for ICommandHistory "Command: the history of done commands.<br/>NoHistory is its Null Object"
+note for MoveCounter "Only commit adds to it"
+note for IGameRules "Strategy: the strategy"
+note for SeededRandom "The only generator of the engine. A<br/>memento keeps a copy; restoreFrom puts it<br/>back"

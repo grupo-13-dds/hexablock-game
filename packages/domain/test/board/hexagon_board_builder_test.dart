@@ -1,4 +1,6 @@
-import 'package:domain/board/standard_board_builder.dart';
+import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/board/hexagon_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/seeded_random.dart';
 import 'package:test/test.dart';
@@ -6,10 +8,13 @@ import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
 void main() {
-  group('StandardBoardBuilder', () {
+  group('HexagonBoardBuilder', () {
     test('should_build_61_cells_when_the_radius_is_4', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 4);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 4,
+      );
 
       // Act
       final board = builder.build();
@@ -21,7 +26,10 @@ void main() {
 
     test('should_build_19_cells_when_the_radius_is_2', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 2);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 2,
+      );
 
       // Act
       final board = builder.build();
@@ -33,18 +41,21 @@ void main() {
     test('should_reject_the_radius_when_it_is_below_1', () {
       // Arrange / Act / Assert
       expect(
-        () => StandardBoardBuilder<FakeTagCell>(radius: 0),
+        () => HexagonBoardBuilder<FakeTagCell>(const HexGeometry(), radius: 0),
         throwsArgumentError,
       );
       expect(
-        () => StandardBoardBuilder<FakeTagCell>(radius: -1),
+        () => HexagonBoardBuilder<FakeTagCell>(const HexGeometry(), radius: -1),
         throwsArgumentError,
       );
     });
 
     test('should_put_the_cell_at_the_coordinate_when_place_is_called', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 1,
+      );
 
       // Act
       final board = builder
@@ -52,12 +63,15 @@ void main() {
           .build();
 
       // Assert
-      expect(board[const HexCoord(1, 0)], const FakeTagCell('a'));
+      expect(board.at(const HexCoord(1, 0)), const FakeTagCell('a'));
     });
 
     test('should_throw_when_the_placed_cell_is_outside_the_hexagon', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 1,
+      );
 
       // Act / Assert
       expect(
@@ -70,8 +84,10 @@ void main() {
       'should_place_exactly_n_cells_on_empty_coordinates_when_scattering',
       () {
         // Arrange
-        final builder = StandardBoardBuilder<FakeTagCell>(radius: 2)
-          ..place(HexCoord.origin, const FakeTagCell('fixed'));
+        final builder = HexagonBoardBuilder<FakeTagCell>(
+          const HexGeometry(),
+          radius: 2,
+        )..place(HexCoord.origin, const FakeTagCell('fixed'));
 
         // Act
         final board = builder
@@ -80,14 +96,15 @@ void main() {
 
         // Assert: the pre-placed cell stays, 5 more land elsewhere
         expect(board.cellCount, 6);
-        expect(board[HexCoord.origin], const FakeTagCell('fixed'));
+        expect(board.at(HexCoord.origin), const FakeTagCell('fixed'));
       },
     );
 
     test('should_scatter_the_same_cells_when_the_seed_is_the_same', () {
       // Arrange
-      Set<HexCoord> scattered(int seed) {
-        final board = StandardBoardBuilder<FakeTagCell>(
+      Set<ICoord> scattered(int seed) {
+        final board = HexagonBoardBuilder<FakeTagCell>(
+          const HexGeometry(),
           radius: 2,
         ).scatter(4, () => const FakeTagCell('s'), SeededRandom(seed)).build();
         return {
@@ -103,7 +120,10 @@ void main() {
 
     test('should_reject_scattering_when_count_exceeds_the_empty_cells', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 1,
+      );
 
       // Act / Assert
       expect(
@@ -114,7 +134,10 @@ void main() {
 
     test('should_fill_the_board_when_count_equals_the_empty_cells', () {
       // Arrange
-      final builder = StandardBoardBuilder<FakeTagCell>(radius: 1);
+      final builder = HexagonBoardBuilder<FakeTagCell>(
+        const HexGeometry(),
+        radius: 1,
+      );
 
       // Act
       final board = builder

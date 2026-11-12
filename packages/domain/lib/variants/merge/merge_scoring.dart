@@ -25,7 +25,7 @@ final class MergeScoring<TTile extends IMergeable<TTile>>
   ) {
     var points = 0;
     for (final event in events.whereType<TilesMerged<TTile>>()) {
-      for (final (_, tile) in event.produced) {
+      for (final tile in event.cells.values) {
         points += valueOf(tile);
       }
     }

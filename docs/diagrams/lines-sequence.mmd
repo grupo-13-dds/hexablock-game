@@ -1,0 +1,101 @@
+---
+title: Lines - create a match, play a move, then end it - updated 2026-11-11
+---
+sequenceDiagram
+    participant Screen as Screen (composition root)
+    participant Factory as LinesFactory
+    participant Engine as GameEngine
+    participant Menu as MenuState
+    participant Playing as PlayingState
+    participant Resolving as ResolvingState
+    participant Cmd as MoveCommand
+    participant History as NoHistory
+    participant Rules as LinesRules
+    participant Scoring as BonusMultiplierScoring
+    participant Log as TurnLog (listener)
+
+    Note over Screen,Log: Part 1 - create the match. Today the CLI screen assembles it, the planned StartGameUseCase will take this role
+    rect rgb(255, 248, 214)
+        Screen->>Screen: MoveCounter(), MatchTimer(clock), SeededRandom(seed)
+        Screen->>Factory: createScoringPolicy(counter, timer)
+        Factory-->>Screen: BonusMultiplierScoring over LinesScoring
+        Screen->>Factory: createRules(scoring, counter, timer, random)
+        Factory->>Factory: createPieceSource()
+        Factory-->>Screen: LinesRules
+        Screen->>Factory: createInitialState(random)
+        Factory->>Factory: createBoardBuilder().build() and createPieceSource()
+        Factory-->>Screen: LinesState with the first tray dealt
+        Screen->>Factory: createHistory()
+        Factory-->>Screen: NoHistory (Null Object, Lines has no undo)
+        Screen->>Engine: GameEngine(rules, state, random, moveCounter, timer, history, listenerErrors, initial: MenuState)
+        Screen->>Engine: subscribe(log)
+        Screen->>Engine: dispatch(StartMatch)
+        Engine->>Menu: handle(this, StartMatch)
+        Menu->>Engine: transitionTo(PlayingState, events: MatchStarted)
+        Note over Engine: the clock resumes, because PlayingState.clockRuns
+        Engine-->>Log: onEvent(MatchStateChanged playing)
+        Engine-->>Log: onEvent(MatchStarted)
+        Engine-->>Screen: ActionResult.accepted
+    end
+
+    Note over Screen,Log: Part 2 - one valid move: a tray piece that clears nothing, the match goes on
+    rect rgb(235, 245, 255)
+        Screen->>Engine: dispatch(PlayMove(PlacePiece(slot, anchor)))
+        Engine->>Playing: handle(this, PlayMove)
+        Playing->>Resolving: resolvePlay(ctx, move)
+        Resolving->>Engine: transitionTo(this)
+        Engine-->>Log: onEvent(MatchStateChanged resolving)
+        Resolving->>Cmd: MoveCommand(ctx, move).execute()
+        Cmd->>Engine: capture()
+        Cmd->>Rules: takeTurn(state, move)
+        Note over Rules: TurnTemplate.takeTurn, fixed order
+        Rules->>Rules: validate(state, move)
+        Rules->>Rules: state.clone()
+        Rules->>Rules: apply(next, move, events) places the piece, PiecePlaced
+        Rules->>Rules: resolve(next, events) no complete line, streak = 0
+        Rules->>Scoring: pointsFor(state, next, events)
+        Scoring-->>Rules: points
+        Rules->>Rules: evaluate(next) a tray piece still fits, Outcome.playing
+        Rules-->>Cmd: TurnResult.accepted
+        Cmd->>Engine: commit(result) state replaced, moves + 1
+        Cmd->>Engine: capture()
+        Cmd-->>Resolving: TurnResult
+        Resolving->>History: record(command) keeps nothing
+        Resolving->>Engine: transitionTo(PlayingState, events: PiecePlaced, PointsScored if points not 0)
+        Engine-->>Log: onEvent(MatchStateChanged playing)
+        Engine-->>Log: onEvent(PiecePlaced)
+        Engine-->>Log: onEvent(PointsScored) only when points are not 0
+        Engine-->>Screen: ActionResult.accepted
+    end
+
+    Note over Screen,Log: Part 3 - the very next move ends the match: no tray piece fits anywhere. Lines cannot be won, so it ends in game over
+    rect rgb(255, 236, 232)
+        Screen->>Engine: dispatch(PlayMove(PlacePiece(slot, anchor)))
+        Engine->>Playing: handle(this, PlayMove)
+        Playing->>Resolving: resolvePlay(ctx, move)
+        Resolving->>Engine: transitionTo(this)
+        Engine-->>Log: onEvent(MatchStateChanged resolving)
+        Resolving->>Cmd: MoveCommand(ctx, move).execute()
+        Cmd->>Engine: capture()
+        Cmd->>Rules: takeTurn(state, move)
+        Rules->>Rules: validate(state, move)
+        Rules->>Rules: state.clone()
+        Rules->>Rules: apply(next, move, events) places the piece, PiecePlaced
+        Rules->>Rules: resolve(next, events) may clear lines, LinesCleared
+        Rules->>Scoring: pointsFor(state, next, events)
+        Scoring-->>Rules: points
+        Rules->>Rules: evaluate(next) no unused tray piece fits, Outcome.lost
+        Rules-->>Cmd: TurnResult.accepted with Outcome.lost
+        Cmd->>Engine: commit(result)
+        Cmd->>Engine: capture()
+        Cmd-->>Resolving: TurnResult
+        Resolving->>History: record(command) keeps nothing
+        Resolving->>Engine: transitionTo(GameOverState, events: PiecePlaced, PointsScored, MatchLost)
+        Note over Engine: the clock pauses, because GameOverState.clockRuns is false
+        Engine-->>Log: onEvent(MatchStateChanged gameOver)
+        Engine-->>Log: onEvent(PiecePlaced)
+        Engine-->>Log: onEvent(PointsScored) only when points are not 0
+        Engine-->>Log: onEvent(MatchLost score)
+        Engine-->>Screen: ActionResult.accepted
+        Note over Screen: engine.phase is gameOver, the screen prints the final score
+    end

@@ -3,7 +3,8 @@ import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_axis.dart';
+import '../../geometry/i_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
@@ -31,10 +32,17 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// The streak length from which the streak multiplier applies.
   static const int streakThreshold = 2;
 
-  /// Creates the rules, dealing new trays from [_pieces] with [_random] and
-  /// scoring with [scoring].
-  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring, this._random)
-    : super(scoring);
+  /// Creates the rules, dealing new trays from [_pieces] with [_random],
+  /// clearing the complete lines along [_axes] and scoring with [scoring].
+  LinesRules(
+    this._pieces,
+    IScoringPolicy<LinesState> scoring,
+    this._random,
+    this._axes,
+  ) : super(scoring);
+
+  /// The axes of the board's grid: a line along any of them clears.
+  final List<IAxis> _axes;
 
   final IPieceSource<Piece<Color>> _pieces;
 
@@ -47,11 +55,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     if (move.slot < 0 || move.slot >= state.tray.length) {
       return Validation.rejected('slot ${move.slot} is not in the tray');
     }
-    final piece = state.tray[move.slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(move.slot)) {
       return Validation.rejected('slot ${move.slot} was already used');
     }
-    for (final coord in piece.cellsAt(move.anchor)) {
+    for (final coord in state.tray[move.slot].cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
         return Validation.rejected('$coord is outside the board');
       }
@@ -64,17 +71,18 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
 
   @override
   void apply(LinesState state, PlacePiece move, List<IDomainEvent> events) {
-    final piece = state.tray[move.slot]!;
+    final piece = state.tray[move.slot];
     final cells = piece.cellsAt(move.anchor).toList();
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.tray[move.slot] = null;
+    state.usedSlots.add(move.slot);
     events.add(PiecePlaced(move.slot, cells));
-    if (state.tray.every((slot) => slot == null)) {
+    if (state.usedSlots.length == state.tray.length) {
       for (var i = 0; i < state.tray.length; i++) {
         state.tray[i] = _pieces.next(_random);
       }
+      state.usedSlots.clear();
       events.add(const TrayRefilled());
     }
   }
@@ -82,13 +90,13 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   @override
   void resolve(LinesState state, List<IDomainEvent> events) {
     var lineCount = 0;
-    final cleared = <HexCoord>{};
-    final lines = state.board.axisLines();
+    final cleared = <ICoord>{};
+    final lines = state.board.axisLines(_axes);
     while (lines.hasNext()) {
       final line = lines.next();
-      if (line.every((entry) => entry.$2 != null)) {
+      if (line.every((at) => !state.board.isEmpty(at))) {
         lineCount++;
-        cleared.addAll(line.map((entry) => entry.$1));
+        cleared.addAll(line);
       }
     }
     if (lineCount == 0) {
@@ -102,8 +110,9 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
 
   @override
   Outcome evaluate(LinesState state) {
-    for (final piece in state.tray) {
-      if (piece != null && _fitsSomewhere(state, piece)) return Outcome.playing;
+    for (var slot = 0; slot < state.tray.length; slot++) {
+      if (state.usedSlots.contains(slot)) continue;
+      if (_fitsSomewhere(state, state.tray[slot])) return Outcome.playing;
     }
     return Outcome.lost;
   }

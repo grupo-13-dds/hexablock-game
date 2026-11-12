@@ -84,7 +84,7 @@ void main() {
     test('should_drop_the_oldest_when_depth_is_exceeded', () {
       // Arrange
       final log = <String>[];
-      final history = CommandHistory(maxDepth: 2)
+      final history = CommandHistory.limited(2)
         ..record(_FakeCommand(log, 'a'))
         ..record(_FakeCommand(log, 'b'))
         ..record(_FakeCommand(log, 'c'));
@@ -98,11 +98,11 @@ void main() {
       expect(log, ['undo c', 'undo b']);
     });
 
-    test('should_redo_the_one_kept_command_when_max_depth_is_one', () {
+    test('should_redo_the_one_kept_command_when_limited_to_one', () {
       // Rule: MRG-10.
       // Arrange
       final log = <String>[];
-      final history = CommandHistory(maxDepth: 1)
+      final history = CommandHistory.limited(1)
         ..record(_FakeCommand(log, 'a'))
         ..record(_FakeCommand(log, 'b'))
         ..undo();
@@ -118,7 +118,7 @@ void main() {
 
     test('should_reject_a_depth_below_one_when_created', () {
       // Arrange / Act / Assert
-      expect(() => CommandHistory(maxDepth: 0), throwsArgumentError);
+      expect(() => CommandHistory.limited(0), throwsArgumentError);
     });
 
     test('should_report_nothing_done_when_empty', () {

@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -16,6 +17,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 import 'ascii_board.dart';
 import 'event_text.dart';
 import 'fit_levels.dart';
+import 'printing_listener_error_sink.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Fit level: asks which level, reads moves, calls the engine,
@@ -49,6 +51,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: PrintingListenerErrorSink(out),
     initial: const MenuState(),
   );
   final log = TurnLog();
@@ -140,7 +143,7 @@ int? _slot(String text, FitState state, StringSink out) {
     out.writeln('Slot $text is not in the tray (1..${state.tray.length}).');
     return null;
   }
-  if (state.tray[slot - 1] == null) {
+  if (state.usedSlots.contains(slot - 1)) {
     out.writeln('Slot $slot is empty.');
     return null;
   }
@@ -152,14 +155,14 @@ final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites axial coordinates in an event [line] as rows and positions, and
 /// tray slots from the domain's 0-based numbers to the player's 1-based ones.
-String _explain(String line, Set<HexCoord> cells) {
+String _explain(String line, Set<ICoord> cells) {
   if (line.startsWith('REJECTED:') && line.endsWith('is outside the board')) {
     return 'REJECTED: the piece would stick out of the figure';
   }
   return _readable(line, cells);
 }
 
-String _readable(String line, Set<HexCoord> cells) => line
+String _readable(String line, Set<ICoord> cells) => line
     .replaceAllMapped(_coordPattern, (m) {
       final at = positionOf(
         cells,
@@ -180,11 +183,11 @@ void _draw(FitState state, List<int> turns, StringSink out) {
     ..writeln(renderBoard<PieceId>(state.board, _letter))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    final piece = state.tray[slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(slot)) {
       out.writeln('  [${slot + 1}] empty');
       continue;
     }
+    final piece = state.tray[slot];
     final turned = turns[slot] == 0 ? piece : piece.rotated(turns[slot]);
     out.writeln('  [${slot + 1}] piece ${_letter(piece.fill)}');
     for (final line in renderFootprint(turned.footprint.cells).split('\n')) {

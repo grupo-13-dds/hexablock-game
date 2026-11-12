@@ -1,68 +1,67 @@
 import '../contracts/i_clonable.dart';
-import '../geometry/hex_shape_composite.dart';
-import '../geometry/hex_shape_cell.dart';
-import '../geometry/hex_coord.dart';
-import '../geometry/i_hex_shape.dart';
-import 'hex_board.dart';
+import '../geometry/i_coord.dart';
+import '../geometry/i_grid_geometry.dart';
+import '../geometry/i_shape.dart';
+import '../geometry/shape_cell.dart';
+import '../geometry/shape_composite.dart';
+import 'board.dart';
 import 'i_board_builder.dart';
 
 /// Builds a board from fixed sources: a text layout, not tied to any variant.
 ///
 /// Builder pattern: a concrete builder, used for level figures such as Fit's.
-/// The layout has one line per row `r` and whitespace-separated tokens per
-/// column `q`. A token `-` is outside the board, `.` is an empty cell and any
+/// The layout has one line per row and whitespace-separated tokens per
+/// column. A token `-` is outside the board, `.` is an empty cell and any
 /// other token is converted into a cell by the injected function. Blank lines
-/// are ignored and each line is trimmed. Reading a layout from a file belongs
-/// to the adapters, not the domain.
+/// are ignored and each line is trimmed. The grid's geometry says which cell
+/// a column and a row stand for, so the same reader serves any kind of grid.
+/// Reading a layout from a file belongs to the adapters, not the domain.
 ///
-/// Like `StandardBoardBuilder`, it checks every placed coordinate against the
+/// Like `HexagonBoardBuilder`, it checks every placed coordinate against the
 /// outline at once and gives each built board its own copies of the cells, so
 /// a board never shares a cell with the builder or with another build.
 final class FixedBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
-  /// Creates a builder that turns layout tokens into cells with [parseCell].
-  FixedBoardBuilder(this._parseCell);
-
-  final TCell Function(String token) _parseCell;
-  IHexShape? _outline;
-  final Map<HexCoord, TCell> _placed = {};
-
-  /// Reads [layout]: its non-hole tokens become the outline and its cell
-  /// tokens the placed cells. Calling it again replaces the outline and the
-  /// placed cells with the new layout's, so nothing of an earlier layout stays.
-  FixedBoardBuilder<TCell> fromLayout(String layout) {
-    _placed.clear();
-    final shape = <HexShapeCell>[];
-    var r = 0;
+  /// Creates a builder from [layout], read on the grid [geometry] describes:
+  /// its non-hole tokens become the outline, and [parseCell] turns its cell
+  /// tokens into the placed cells.
+  factory FixedBoardBuilder(
+    IGridGeometry geometry,
+    TCell Function(String token) parseCell,
+    String layout,
+  ) {
+    final placed = <ICoord, TCell>{};
+    final shape = <ShapeCell>[];
+    var row = 0;
     for (final line in layout.split('\n')) {
       final trimmed = line.trim();
       if (trimmed.isEmpty) continue;
       final tokens = trimmed.split(RegExp(r'\s+'));
-      for (var q = 0; q < tokens.length; q++) {
-        final token = tokens[q];
+      for (var column = 0; column < tokens.length; column++) {
+        final token = tokens[column];
         if (token == '-') continue;
-        final coord = HexCoord(q, r);
-        shape.add(HexShapeCell(coord));
-        if (token != '.') _placed[coord] = _parseCell(token);
+        final coord = geometry.cellAt(column, row);
+        shape.add(ShapeCell(coord));
+        if (token != '.') placed[coord] = parseCell(token);
       }
-      r++;
+      row++;
     }
-    _outline = HexShapeComposite(shape);
-    return this;
+    return FixedBoardBuilder._(geometry, ShapeComposite(shape), placed);
   }
+
+  FixedBoardBuilder._(this._geometry, this._outline, this._placed);
+
+  final IGridGeometry _geometry;
+  final IShape _outline;
+  final Map<ICoord, TCell> _placed;
 
   /// Puts [cell] at [coord] on the board being built, replacing any cell
   /// there.
   ///
-  /// Throws [StateError] when no layout has been read, and [ArgumentError]
-  /// when [coord] is outside the layout's outline.
+  /// Throws [ArgumentError] when [coord] is outside the layout's outline.
   @override
-  FixedBoardBuilder<TCell> place(HexCoord coord, TCell cell) {
-    final outline = _outline;
-    if (outline == null) {
-      throw StateError('A board needs a layout.');
-    }
-    if (!outline.contains(coord)) {
+  FixedBoardBuilder<TCell> place(ICoord coord, TCell cell) {
+    if (!_outline.contains(coord)) {
       throw ArgumentError.value(coord, 'coord', 'is outside the outline');
     }
     _placed[coord] = cell;
@@ -70,15 +69,9 @@ final class FixedBoardBuilder<TCell extends IClonable<TCell>>
   }
 
   /// Returns a new board with a copy of every placed cell.
-  ///
-  /// Throws [StateError] when no layout has been read.
   @override
-  HexBoard<TCell> build() {
-    final outline = _outline;
-    if (outline == null) {
-      throw StateError('A board needs a layout.');
-    }
-    final board = HexBoard<TCell>(outline);
+  Board<TCell> build() {
+    final board = Board<TCell>(_outline, _geometry);
     _placed.forEach((coord, cell) => board.place(coord, cell.clone()));
     return board;
   }

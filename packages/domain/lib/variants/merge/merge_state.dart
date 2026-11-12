@@ -1,4 +1,4 @@
-import '../../board/hex_board.dart';
+import '../../board/board.dart';
 import '../../contracts/i_mergeable.dart';
 import '../../engine/i_game_state.dart';
 
@@ -13,7 +13,7 @@ final class MergeState<TTile extends IMergeable<TTile>>
   MergeState({required this.board, this.score = 0});
 
   @override
-  final HexBoard<TTile> board;
+  final Board<TTile> board;
 
   @override
   int score;

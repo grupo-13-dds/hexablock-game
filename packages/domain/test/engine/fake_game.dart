@@ -1,10 +1,12 @@
-import 'package:domain/board/hex_board.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/board/board.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
+import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/outcome.dart';
@@ -12,6 +14,8 @@ import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
+import 'package:test/test.dart';
+
 import '../support/test_shapes.dart';
 
 /// A neutral fake game for engine tests: a counter that wins at 10 and loses
@@ -25,8 +29,9 @@ final class FakeCell implements IClonable<FakeCell> {
 }
 
 final class FakeState implements IGameState<FakeCell, FakeState> {
-  FakeState({this.counter = 0, this.score = 0, HexBoard<FakeCell>? board})
-    : board = board ?? HexBoard<FakeCell>(TestShapes.hexagon(1));
+  FakeState({this.counter = 0, this.score = 0, Board<FakeCell>? board})
+    : board =
+          board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
 
   int counter;
 
@@ -34,7 +39,7 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   int score;
 
   @override
-  final HexBoard<FakeCell> board;
+  final Board<FakeCell> board;
 
   @override
   FakeState clone() =>
@@ -145,5 +150,30 @@ final class FakeRecordingListener implements IDomainEventListener {
   void onEvent(IDomainEvent event) {
     events.add(event);
     onEachEvent?.call(event);
+  }
+}
+
+/// A sink that collects what the engine reports: each listener error in
+/// [errors] and the event it was thrown on, at the same index, in [events].
+final class FakeListenerErrorSink implements IListenerErrorSink {
+  /// A sink the test reads itself.
+  FakeListenerErrorSink();
+
+  /// A sink for a test in which no listener may fail. The test fails at its
+  /// end when anything was reported, so an error thrown inside a listener (a
+  /// failed `expect` included) is never lost.
+  factory FakeListenerErrorSink.expectingNone() {
+    final sink = FakeListenerErrorSink();
+    addTearDown(() => expect(sink.errors, isEmpty));
+    return sink;
+  }
+
+  final List<Object> errors = [];
+  final List<IDomainEvent> events = [];
+
+  @override
+  void report(Object error, StackTrace trace, IDomainEvent event) {
+    errors.add(error);
+    events.add(event);
   }
 }

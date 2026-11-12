@@ -1,5 +1,5 @@
 import '../../engine/events/i_domain_event.dart';
-import '../../geometry/hex_coord.dart';
+import '../../geometry/i_coord.dart';
 
 /// A piece was put on the board.
 ///
@@ -13,7 +13,7 @@ final class PiecePlaced implements IDomainEvent {
   final int slot;
 
   /// Board coordinates the piece now occupies.
-  final List<HexCoord> cells;
+  final List<ICoord> cells;
 
   @override
   String get name => 'PiecePlaced';

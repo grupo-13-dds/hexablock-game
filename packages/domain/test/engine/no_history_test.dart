@@ -22,6 +22,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: history,
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
         initial: const MenuState(),
       );
 
@@ -46,6 +47,7 @@ void main() {
         moveCounter: MoveCounter(),
         timer: MatchTimer(FakeClock()),
         history: history,
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
         initial: const MenuState(),
       );
       history.record(

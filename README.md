@@ -82,7 +82,7 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 ![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/diagrams/layers-diagram.puml](docs/diagrams/layers-diagram.puml). Dashed boxes and arrows are **planned**: only the domain exists today.
+Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Dashed boxes and arrows are **planned**: only the domain exists today.
 
 ### The domain, one diagram per area
 
@@ -92,37 +92,59 @@ Six smaller diagrams split the domain by the question each one answers. Each sho
 
 ![Engine diagram: GameEngine, IGameEngine, IMatchContext and the parts the engine receives](docs/diagrams/engine.png)
 
-Editable source: [docs/diagrams/engine.puml](docs/diagrams/engine.puml).
+Editable source: [docs/diagrams/engine.mmd](docs/diagrams/engine.mmd).
 
 **Variants.** The abstractions every variant implements: `IGameVariantFactory`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`.
 
 ![Variants diagram: the abstract factory and the abstractions it creates](docs/diagrams/variants.png)
 
-Editable source: [docs/diagrams/variants.puml](docs/diagrams/variants.puml).
+Editable source: [docs/diagrams/variants.mmd](docs/diagrams/variants.mmd).
 
 **States.** `IMatchState`, the six states, the `transitionTo` and `reject` they call on `IMatchContext`, and the phase changes they cause.
 
 ![States diagram: the six match states and the transitions between them](docs/diagrams/states.png)
 
-Editable source: [docs/diagrams/states.puml](docs/diagrams/states.puml).
+Editable source: [docs/diagrams/states.mmd](docs/diagrams/states.mmd).
 
 **Rules.** `TurnTemplate` and the three rules classes that extend it, with the type each one binds to `TCell`, `TMove` and `TState`.
 
 ![Rules diagram: TurnTemplate and LinesRules, MergeRules and FitRules with their generic bindings](docs/diagrams/rules.png)
 
-Editable source: [docs/diagrams/rules.puml](docs/diagrams/rules.puml).
+Editable source: [docs/diagrams/rules.mmd](docs/diagrams/rules.mmd).
 
 **Moves.** The actions a match accepts (`IMatchAction<TMove>` and the six classes implementing it), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
 
 ![Moves diagram: IMatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
 
-Editable source: [docs/diagrams/moves.puml](docs/diagrams/moves.puml).
+Editable source: [docs/diagrams/moves.mmd](docs/diagrams/moves.mmd).
 
-**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit side by side, each with its factory and the types it binds to the engine's generics.
+**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit, one diagram each, with its factory and the types it binds to the engine's generics.
 
-![Implemented variants diagram: Lines, Merge and Fit with their factories](docs/diagrams/implemented-variants.png)
+![Hexa Lines: its factory and the types it binds to the engine's generics](docs/diagrams/lines.png)
 
-Editable source: [docs/diagrams/implemented-variants.puml](docs/diagrams/implemented-variants.puml).
+Editable source: [docs/diagrams/lines.mmd](docs/diagrams/lines.mmd).
+
+![Hexa Merge: its factory and the types it binds to the engine's generics](docs/diagrams/merge.png)
+
+Editable source: [docs/diagrams/merge.mmd](docs/diagrams/merge.mmd).
+
+![Hexa Fit: its factory and the types it binds to the engine's generics](docs/diagrams/fit.png)
+
+Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
+
+**Sequence diagrams.** One per game. Each shows creating that game's match, one valid move, and the next move that ends it: a win for Merge and Fit, game over for Lines, which is endless.
+
+![Lines sequence: creating the match, a valid move and the move that ends it](docs/diagrams/lines-sequence.png)
+
+Editable source: [docs/diagrams/lines-sequence.mmd](docs/diagrams/lines-sequence.mmd).
+
+![Merge sequence: creating the match, a valid move and the winning move](docs/diagrams/merge-sequence.png)
+
+Editable source: [docs/diagrams/merge-sequence.mmd](docs/diagrams/merge-sequence.mmd).
+
+![Fit sequence: creating the match, a valid move and the winning move](docs/diagrams/fit-sequence.png)
+
+Editable source: [docs/diagrams/fit-sequence.mmd](docs/diagrams/fit-sequence.mmd).
 
 ### The full class diagram
 
@@ -135,9 +157,9 @@ The class diagram draws every main class of the domain in one package per area, 
 
 </details>
 
-Editable source: [docs/diagrams/class-diagram.puml](docs/diagrams/class-diagram.puml). Every diagram is PlantUML, in [docs/diagrams/](docs/diagrams/), and shares the style in [style.iuml](docs/diagrams/style.iuml); `bash tools/render-diagrams` renders them all.
+Editable source: [docs/diagrams/class-diagram.mmd](docs/diagrams/class-diagram.mmd). Every diagram is Mermaid, in [docs/diagrams/](docs/diagrams/), and shares the config in [mermaid-config.json](docs/diagrams/mermaid-config.json); `bash tools/render-diagrams` renders them all.
 
-The team moved the diagrams from Mermaid to PlantUML on 2026-11-09. PlantUML draws generics in UML template notation (`HexBoard<TCell>`), as §4.1 asks, where Mermaid could only write `HexBoard~TCell~` in the class name; one tool draws the class, layer and extensibility diagrams; and the sources stay text, reviewed in pull requests like code. Mermaid renders on GitHub without a tool, but its layout of the full class diagram had to be read zoomed in; draw.io was not chosen because its files can't be reviewed as text. The cost: rendering needs Java and a pinned PlantUML jar (the `hexa-diagrams` skill says where to get it), and each PNG is committed beside its source.
+On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Mermaid CLI 12.0.0 through `bash tools/render-diagrams` (it needs Node.js; the first run downloads the CLI and a headless Chrome), with the shared config [docs/diagrams/mermaid-config.json](docs/diagrams/mermaid-config.json). Generics render as `Board<TCell>` (written `Board~TCell~` in the source). The reason: the team preferred Mermaid's look, and the sources stay text, reviewed in pull requests like code. The PNG is committed beside each source.
 
 ### The layers
 
@@ -205,17 +227,19 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` uses only what the bound promises: it merges tiles through `canMergeWith` and `mergeWith`, and never compares two tiles with `==`. The win is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) (`isTarget`), and a slide counts as a change when a merge happens or a tile ends at another position, so a tile type that keeps Dart's default identity `==` still plays correctly. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
-| `T` in `IClonable`, `IMergeable`, `IRotatable`, `IHexIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
+| `T` in `IClonable`, `IMergeable`, `IRotatable`, `IBoardIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
+
+The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages/domain/lib/geometry/i_coord.dart), an interface, so a grid shape does not add a fifth parameter to the engine, the rules and every variant. [The grid abstraction](#the-grid-abstraction) gives the cost of that choice.
 
 ### The generic types
 
 | Type | What it is |
 |---|---|
-| [`HexBoard<TCell>`](packages/domain/lib/board/hex_board.dart) | The board: axial coordinates on any [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart) outline, with neighbors, axis walks, rings and rotation. One class for every variant |
+| [`Board<TCell>`](packages/domain/lib/board/board.dart) | The board: cells addressed by [`ICoord`](packages/domain/lib/geometry/i_coord.dart) on any [`IShape`](packages/domain/lib/geometry/i_shape.dart) outline, with axis walks and rings. One class for every variant and every grid shape; see [The grid abstraction](#the-grid-abstraction) |
 | [`IGameRules<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_rules.dart) | The rules of a variant: validate a move, take a turn, evaluate the match |
 | [`TurnTemplate<TCell, TMove, TState>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board and a score, and a typed `clone()` |
-| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant from ready-made parts (rules, start state, history, timer, move counter, generator): plays moves through the rules, keeps the state, and publishes events. It never sees the factory |
+| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant from ready-made parts (rules, start state, history, timer, move counter, generator, listener error sink): plays moves through the rules, keeps the state, and publishes events. It never sees the factory |
 | [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the outer layers see it: `dispatch` an action, read `phase`, `canUndo`, `canRedo`, `copyState()`, the moves and the time, and listen to events |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
@@ -233,12 +257,44 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`) | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`) | not built |
 | Scoring | `LinesScoring`, wrapped in `BonusMultiplierScoring` | `MergeScoring` | `FitScoring` (stars), wrapped in `TimedScoring` | not built |
 | Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | not built |
-| Board builder | `StandardBoardBuilder`, radius 4 | `StandardBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
+| Grid | `HexGeometry` | `HexGeometry` | `HexGeometry` | not built |
+| Board builder | `HexagonBoardBuilder`, radius 4 | `HexagonBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
 | Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | not built |
-| History | `NoHistory()`, the Null Object: records nothing | `CommandHistory(maxDepth: 1)` | `CommandHistory()`, unlimited | not built |
+| History | `NoHistory()`, the Null Object: records nothing | `CommandHistory.limited(1)` | `CommandHistory()`, unlimited | not built |
 | Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | not built |
 
 All three variants run in the same `GameEngine`; they differ only through what their factory produces.
+
+### The grid abstraction
+
+The three games are played on hexagons, but the board, the shapes, the iterators, the pieces and the moves do not know it. They hold four interfaces from [`geometry/`](packages/domain/lib/geometry), and only the hexagonal classes know what the numbers mean:
+
+| Interface | What it is | Hexagonal implementation |
+|---|---|---|
+| [`ICoord`](packages/domain/lib/geometry/i_coord.dart) | One cell address: it adds, subtracts, rotates and has an order | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart), axial `(q, r)` |
+| [`IAxis`](packages/domain/lib/geometry/i_axis.dart) | A line direction: the step from one cell of a line to the next | [`HexAxis`](packages/domain/lib/geometry/hex_axis.dart), three values |
+| [`IDirection`](packages/domain/lib/geometry/i_direction.dart) | One way to move: its step, its axis, and which end of the line it heads for | [`HexDirection`](packages/domain/lib/geometry/hex_direction.dart), six values |
+| [`IGridGeometry`](packages/domain/lib/geometry/i_grid_geometry.dart) | What a kind of grid has: its directions, its axes, how a text layout becomes cells, and how a ring is walked | [`HexGeometry`](packages/domain/lib/geometry/hex_geometry.dart) |
+
+```dart
+abstract interface class IGridGeometry {
+  List<IDirection> get directions;
+
+  List<IAxis> get axes;
+
+  ICoord cellAt(int column, int row);
+
+  List<ICoord> ring(ICoord center, int distance);
+}
+```
+
+[`i_grid_geometry.dart`](packages/domain/lib/geometry/i_grid_geometry.dart), without its comments. Each variant's factory chooses the geometry and hands it on: `LinesFactory` gives `const HexGeometry().axes` to `LinesRules`, `MergeFactory` gives `const HexGeometry().directions` to `MergeRules`, and all three pass `const HexGeometry()` to their board builder. A slide in Merge is a `SlideMove(IDirection)`, so a move can only name a direction of the grid (MRG-03).
+
+A variant on a square grid would add a coordinate, its axes, its directions and a geometry, and have its factory choose them. `Board`, `IShape`, the iterators, `Piece`, `FixedBoardBuilder` (it places cells through `cellAt`) and the engine would not change. `HexagonBoardBuilder` would not serve it: it builds a hexagon out of `HexCoord`s, so that variant would use `FixedBoardBuilder` or its own `IBoardBuilder`.
+
+This is not listed as a GoF pattern. It is close to Bridge, because the board works through a geometry it is given, but the board has no family of its own that varies apart from the grid, so the team calls it what it is: the board depends on an abstraction of the grid (DIP), and the factory picks the implementation.
+
+The trade-off: "both coordinates belong to the same grid" is checked when the program runs, not when it compiles. `HexCoord.from` is the one place that reads another coordinate's numbers, and it throws an `ArgumentError` when their count is not two. A match has one grid, chosen once by its factory, so a coordinate of another grid has no way in. The alternative, a coordinate type parameter, was rejected: it would add a parameter to the board, the engine, the rules, the states and every variant to prevent a mix that cannot happen. No second grid is built, so the square-grid path above is the design's claim, not a tested one.
 
 ### Adding a variant
 
@@ -246,7 +302,7 @@ All three variants run in the same `GameEngine`; they differ only through what t
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.puml](docs/diagrams/extensibility-diagram.puml). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
 
 
 ## Design Patterns
@@ -257,17 +313,17 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 |---|---|---|---|
 | Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds |
 | Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, history and progress model |
-| Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`StandardBoardBuilder`](packages/domain/lib/board/standard_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
-| Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`HexBoard`](packages/domain/lib/board/hex_board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
-| Composite | Structural | [`IHexShape`](packages/domain/lib/geometry/i_hex_shape.dart), [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart), [`HexShapeComposite`](packages/domain/lib/geometry/hex_shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
+| Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`HexagonBoardBuilder`](packages/domain/lib/board/hexagon_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
+| Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`Board`](packages/domain/lib/board/board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
+| Composite | Structural | [`IShape`](packages/domain/lib/geometry/i_shape.dart), [`ShapeCell`](packages/domain/lib/geometry/shape_cell.dart), [`ShapeComposite`](packages/domain/lib/geometry/shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
 | Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) | A bonus or a time penalty is added to any scoring policy without editing it |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameEngine`](packages/domain/lib/engine/game_engine.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so the engine has no `if` chains on the phase to decide what an action does |
 | Null Object | Behavioral | [`NoHistory`](packages/domain/lib/engine/commands/no_history.dart), made by [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | Lines has no undo, yet every factory produces a history: the empty one keeps the engine free of null and type checks |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
-| Iterator | Behavioral | [`IHexIterator`](packages/domain/lib/board/i_hex_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`HexBoard`](packages/domain/lib/board/hex_board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
-| Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart), [`GameId`](packages/domain/lib/shared/game_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up |
+| Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
+| Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) (behind [`ICoord`](packages/domain/lib/geometry/i_coord.dart)), [`GameId`](packages/domain/lib/shared/game_id.dart), [`LevelId`](packages/domain/lib/shared/level_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up. `LevelId.none` is a Special Case: the level of a match outside any level, so a `GameResult` always has one and no reader handles a missing level |
 
 ### Pending or not applied
 
@@ -341,13 +397,13 @@ A board is assembled step by step through an interface, so a plain hexagon and a
 
 ```dart
 abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
-  IBoardBuilder<TCell> place(HexCoord coord, TCell cell);
+  IBoardBuilder<TCell> place(ICoord coord, TCell cell);
   // ...
-  HexBoard<TCell> build();
+  Board<TCell> build();
 }
 ```
 
-[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `StandardBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` calls `fromLayout(level.layout)`).
+[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `HexagonBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` gives it the geometry and `level.layout`; the builder asks the geometry which cell each position of the text is).
 
 ### Prototype
 
@@ -359,20 +415,20 @@ abstract interface class IClonable<T> {
 }
 ```
 
-[`i_clonable.dart`](packages/domain/lib/contracts/i_clonable.dart). `HexBoard`, `IGameState`, `Piece`, `SeededRandom` and `FixedPieceSource` implement it.
+[`i_clonable.dart`](packages/domain/lib/contracts/i_clonable.dart). `Board`, `IGameState`, `Piece`, `SeededRandom` and `FixedPieceSource` implement it.
 
 ### Composite
 
-Every figure is an `IHexShape`: a leaf is one cell, a composite is a list of shapes. Callers never ask which one they hold.
+Every figure is an `IShape`: a leaf is one cell, a composite is a list of shapes. Callers never ask which one they hold.
 
 ```dart
-final class HexShapeComposite implements IHexShape {
-  HexShapeComposite(List<IHexShape> children)
+final class ShapeComposite implements IShape {
+  ShapeComposite(List<IShape> children)
     : children = List.unmodifiable(children),
       cells = Set.unmodifiable({for (final c in children) ...c.cells});
 ```
 
-[`hex_shape_composite.dart`](packages/domain/lib/geometry/hex_shape_composite.dart), first lines. [`HexShapeCell`](packages/domain/lib/geometry/hex_shape_cell.dart) is the leaf.
+[`shape_composite.dart`](packages/domain/lib/geometry/shape_composite.dart), first lines. [`ShapeCell`](packages/domain/lib/geometry/shape_cell.dart) is the leaf.
 
 ### Decorator
 
@@ -407,7 +463,7 @@ abstract interface class IDomainEventListener {
 
 [`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). The only listeners today are in tests and in `tools/play_cli`; the UI, audio and analytics listeners are planned.
 
-The engine is the subject itself, with its own listener list. A separate event bus (a change manager between the engine and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the engine also owns the listener list and guards it, so a listener that acts during an announcement is refused, and a listener's exception reaches the caller only after every listener has heard the event.
+The engine is the subject itself, with its own listener list. A separate event bus (a change manager between the engine and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the engine also owns the listener list and guards it, so a listener that acts during an announcement is refused, and a listener's error never reaches the caller of `dispatch`: the engine reports it to the [`IListenerErrorSink`](packages/domain/lib/engine/events/i_listener_error_sink.dart) it was created with and goes on, so every listener still hears every event and the action returns what the match decided. Whoever assembles the match chooses what a report does; the terminal tool prints it. A sink that throws breaks its contract, and the engine does not hide it: it still announces the whole action to every listener and keeps what the action did, then `dispatch` throws the sink's first error.
 
 ### Command and Memento
 
@@ -540,25 +596,25 @@ The decorators wrap the scoring policy (Lines' streak doubles the points), so th
 
 ### Iterator
 
-The board creates iterators over a copy of its cells, so walking and changing the board at once cannot break a walk. The iterator is the GoF one, written by hand: it uses no language iterator protocol.
+The board's iterators walk positions worked out from the outline when they are created, so walking and changing the board at once cannot break a walk; a caller reads what a position holds from the board. The iterator is the GoF one, written by hand: it uses no language iterator protocol.
 
 ```dart
-abstract interface class IHexIterator<T> {
+abstract interface class IBoardIterator<T> {
   bool hasNext();
 
   T next();
 }
 ```
 
-[`i_hex_iterator.dart`](packages/domain/lib/board/i_hex_iterator.dart), without its comments. [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart) walks every line along the given axes and [`RingIterator`](packages/domain/lib/board/ring_iterator.dart) the cells at a distance from a center. `HexBoard.axisLines` and `HexBoard.ring` return them typed as `IHexIterator`, so callers depend on the interface, not on the concrete class. `next()` past the end throws a `StateError`. `LinesRules` walks every line to find the complete ones:
+[`i_board_iterator.dart`](packages/domain/lib/board/i_board_iterator.dart), without its comments. [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart) walks every line along the given axes and [`RingIterator`](packages/domain/lib/board/ring_iterator.dart) the cells at a distance from a center. `Board.axisLines` and `Board.ring` return them typed as `IBoardIterator`, so callers depend on the interface, not on the concrete class. `next()` past the end throws a `StateError`. `LinesRules` walks every line to find the complete ones:
 
 ```dart
-    final lines = state.board.axisLines();
+    final lines = state.board.axisLines(_axes);
     while (lines.hasNext()) {
       final line = lines.next();
-      if (line.every((entry) => entry.$2 != null)) {
+      if (line.every((at) => !state.board.isEmpty(at))) {
         lineCount++;
-        cleared.addAll(line.map((entry) => entry.$1));
+        cleared.addAll(line);
       }
     }
 ```
@@ -573,7 +629,7 @@ Each example is real code from `packages/domain`. Where a principle will also ap
 
 ### Single Responsibility (SRP)
 
-Each class has one reason to change. In Hexa Lines, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart) only computes points, [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) only plays a turn, [`LinesPieceSource`](packages/domain/lib/variants/lines/lines_piece_source.dart) only decides which piece comes next, and [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) only makes them. `GameEngine` runs a match; it does not assemble one: turning a factory into the match's parts is the composition root's job, so a change in how a variant is put together never touches the engine. The geometry ([`HexCoord`](packages/domain/lib/geometry/hex_coord.dart)) and the board ([`HexBoard`](packages/domain/lib/board/hex_board.dart)) know nothing about any game. Changing the scoring touches one file, and the rules do not change.
+Each class has one reason to change. In Hexa Lines, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart) only computes points, [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) only plays a turn, [`LinesPieceSource`](packages/domain/lib/variants/lines/lines_piece_source.dart) only decides which piece comes next, and [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) only makes them. `GameEngine` runs a match; it does not assemble one: turning a factory into the match's parts is the composition root's job, so a change in how a variant is put together never touches the engine. The geometry and the board ([`Board`](packages/domain/lib/board/board.dart)) know nothing about any game, and they are split the same way: a coordinate ([`HexCoord`](packages/domain/lib/geometry/hex_coord.dart)) does the arithmetic, the geometry ([`HexGeometry`](packages/domain/lib/geometry/hex_geometry.dart)) lists what a grid has, the board holds what is on each cell, and the iterators give positions. Changing the scoring touches one file, and the rules do not change.
 
 ```dart
 final class LinesScoring implements IScoringPolicy<LinesState> {
@@ -583,7 +639,7 @@ final class LinesScoring implements IScoringPolicy<LinesState> {
 
 ### Open/Closed (OCP)
 
-A new variant is new classes; `GameEngine` and `HexBoard` do not change. The engine depends only on `IGameRules`, and the order of a turn is fixed in `TurnTemplate`, so a variant extends the turn by filling in steps. Merge was added next to Lines without editing the engine. Adding Fit did edit it at the time (the state interface, the engine and the history); the guide keeps that record, and the refactor of 2026-11-09 removed the cause: the match states now receive one `IMatchContext` instead of each service as a separate parameter. [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) lists what a new variant adds and checks that it changes no engine file.
+A new variant is new classes; `GameEngine` and `Board` do not change. The engine depends only on `IGameRules`, and the order of a turn is fixed in `TurnTemplate`, so a variant extends the turn by filling in steps. A variant on another grid shape adds a geometry next to `HexGeometry`; the board, the shapes and the iterators hold `ICoord` and do not change (see [The grid abstraction](#the-grid-abstraction)). Merge was added next to Lines without editing the engine. Adding Fit did edit it at the time (the state interface, the engine and the history); the guide keeps that record, and the refactor of 2026-11-09 removed the cause: the match states now receive one `IMatchContext` instead of each service as a separate parameter. [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) lists what a new variant adds and checks that it changes no engine file.
 
 ```dart
 final class GameEngine<
@@ -637,7 +693,7 @@ Capabilities are small, separate interfaces, so a type implements only what it c
   ICommandHistory createHistory() => const NoHistory();
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory(maxDepth: 1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory.limited(1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
 
 Two alternatives were rejected:
 
@@ -648,17 +704,20 @@ The trade-off accepted: the concrete `GameEngine` exposes the `IMatchContext` me
 
 ### Dependency Inversion (DIP)
 
-High-level code depends on abstractions. `LinesRules` receives an `IPieceSource`, an `IScoringPolicy` (passed on to `TurnTemplate`) and an `IRandomSource`, never a concrete class, and `GameEngine` receives an `IGameRules`, an `IMatchTimer` and an `ICommandHistory`, made by whoever assembles the match; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
+High-level code depends on abstractions. `LinesRules` receives an `IPieceSource`, an `IScoringPolicy` (passed on to `TurnTemplate`) and an `IRandomSource`, never a concrete class, and `GameEngine` receives an `IGameRules`, an `IMatchTimer`, an `ICommandHistory` and an `IListenerErrorSink`, made by whoever assembles the match; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
 ```dart
-  LinesRules(this._pieces, IScoringPolicy<LinesState> scoring, this._random)
-    : super(scoring);
+  LinesRules(
+    this._pieces,
+    IScoringPolicy<LinesState> scoring,
+    this._random,
+    this._axes,
+  ) : super(scoring);
 
-  final IPieceSource<Piece<Color>> _pieces;
-  final IRandomSource _random;
+  final List<IAxis> _axes;
 ```
 
-[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart). The planned use cases will depend on ports such as `IProgressRepository`, declared in the application layer, in the same way; that layer does not exist yet.
+[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The planned use cases will depend on ports such as `IProgressRepository`, declared in the application layer, in the same way; that layer does not exist yet.
 
 ## AOP
 
@@ -714,7 +773,7 @@ TODO: the Flutter app's tests (`flutter test`), and a single command for the who
 | [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) | How to add a fifth variant or change a rule without touching the engine |
 | [docs/requirements.md](docs/requirements.md) | Every requirement of the assignment and its status |
 | [docs/specs/](docs/specs/) | One rule spec per game (`lines.md`, `merge.md`, `fit.md`), with the rule IDs the tests cite |
-| [docs/class-diagram.mmd](docs/class-diagram.mmd), [docs/layers-diagram.mmd](docs/layers-diagram.mmd), [docs/extensibility-diagram.mmd](docs/extensibility-diagram.mmd) | Editable sources of the three diagrams, exported as `.svg` next to them |
+| [docs/diagrams/](docs/diagrams/) | The Mermaid source of every diagram (`.mmd`) with its PNG beside it, among them the three §4 asks for: [class-diagram.mmd](docs/diagrams/class-diagram.mmd), [layers-diagram.mmd](docs/diagrams/layers-diagram.mmd) and [extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd) |
 | [AGENTS.md](AGENTS.md) | The rules every coding agent follows in this repository |
 | [AI_USAGE.md](AI_USAGE.md) | How the team used AI tools, entry by entry, and the critical evaluation |
 
@@ -726,14 +785,14 @@ The team uses Claude Code (model `claude-opus-5-5`) and Claude projects on claud
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), written in English. For example:
 
-- `feat(engine): add generic HexBoard with axial coordinates`
+- `feat(engine): add generic Board with axial coordinates`
 - `test(engine): add unit tests for GameEngine with fake cell type`
 - `docs(readme): add extensibility guide`
 
 On every pull request, CI checks each commit message with [commitlint](https://commitlint.js.org) (`commitlint.config.mjs`). To check a message locally, run `npm ci` once, then:
 
 ```bash
-echo "feat(engine): add generic HexBoard" | npx commitlint
+echo "feat(engine): add generic Board" | npx commitlint
 ```
 
 Every change reaches `main` through a pull request; nobody pushes to `main` directly. Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`, `ci/…`.

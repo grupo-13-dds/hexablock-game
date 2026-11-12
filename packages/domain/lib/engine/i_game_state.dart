@@ -1,4 +1,4 @@
-import '../board/hex_board.dart';
+import '../board/board.dart';
 import '../contracts/i_clonable.dart';
 
 /// What every game state has: a board and a score.
@@ -8,7 +8,7 @@ import '../contracts/i_clonable.dart';
 abstract interface class IGameState<TCell extends IClonable<TCell>, TState>
     implements IClonable<TState> {
   /// The board of the match.
-  HexBoard<TCell> get board;
+  Board<TCell> get board;
 
   /// The points earned so far.
   int get score;

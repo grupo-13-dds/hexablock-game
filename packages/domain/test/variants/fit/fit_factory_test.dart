@@ -37,6 +37,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: FakeListenerErrorSink.expectingNone(),
     initial: const MenuState(),
   );
   if (listener != null) engine.subscribe(listener);
@@ -247,7 +248,7 @@ void main() {
       engine.dispatch(PlayMove(const FitPlacement(1, HexCoord(1, 0))));
 
       // Assert
-      expect(engine.state.board[const HexCoord(2, 0)], const PieceId(1));
+      expect(engine.state.board.at(const HexCoord(2, 0)), const PieceId(1));
     });
   });
 }

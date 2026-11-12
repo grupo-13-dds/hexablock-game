@@ -1,0 +1,99 @@
+---
+title: Variants - the abstractions every variant implements - updated 2026-11-11
+---
+classDiagram
+direction TB
+
+class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+  <<interface>>
+  +gameId GameId
+  +createBoardBuilder() IBoardBuilder~TCell~
+  +createPieceSource() IPieceSource~TPiece~
+  +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy~TState~
+  +createRules(scoring, moves, time, random) IGameRules
+  +createInitialState(IRandomSource random) TState
+  +createHistory() ICommandHistory
+  +createProgressModel() IProgressModel
+}
+class IGameRules~TCell, TMove, TState~ {
+  <<interface>>
+  +validate(TState state, TMove move) Validation
+  +takeTurn(TState state, TMove move) TurnResult~TState~
+  +evaluate(TState state) Outcome
+}
+class TurnTemplate~TCell, TMove, TState~ {
+  <<abstract>>
+  +takeTurn(TState state, TMove move) TurnResult~TState~
+  +apply(TState state, TMove move, List events) void
+  +resolve(TState state, List events) void
+}
+class IGameState~TCell, TState~ {
+  <<interface>>
+  +board Board~TCell~
+  +score int
+}
+class IClonable~T~ {
+  <<interface>>
+  +clone() T
+}
+class IScoringPolicy~TState~ {
+  <<interface>>
+  +pointsFor(TState before, TState after, List events) int
+}
+class ScoringPolicyDecorator~TState~ {
+  <<abstract>>
+  +inner IScoringPolicy
+}
+class BonusMultiplierScoring~TState~ {
+  +factor int
+}
+class TimedScoring~TState~ {
+  +adjust(int points, Duration elapsed) int
+}
+class IPieceSource~TPiece~ {
+  <<interface>>
+  +next(IRandomSource random) TPiece
+}
+class IProgressModel {
+  <<interface>>
+  +record(Progress saved, GameResult result) Progress
+}
+class IBoardBuilder~TCell~ {
+  <<interface>>
+}
+class ICommandHistory {
+  <<interface>>
+}
+class ITimed {
+  <<interface>>
+}
+class GameId
+
+IGameVariantFactory --> GameId : gameId
+IGameVariantFactory ..> IBoardBuilder : creates
+IGameVariantFactory ..> IPieceSource : creates
+IGameVariantFactory ..> IScoringPolicy : creates
+IGameVariantFactory ..> IGameRules : creates
+IGameVariantFactory ..> IGameState : creates the initial state
+IGameVariantFactory ..> ICommandHistory : creates
+IGameVariantFactory ..> IProgressModel : creates
+
+IGameRules <|.. TurnTemplate
+TurnTemplate o-- IScoringPolicy : scoring
+IGameRules ..> IGameState : reads and plays on
+IClonable <|-- IGameState
+
+IScoringPolicy <|.. ScoringPolicyDecorator
+ScoringPolicyDecorator o-- IScoringPolicy : inner
+ScoringPolicyDecorator <|-- BonusMultiplierScoring
+ScoringPolicyDecorator <|-- TimedScoring
+TimedScoring --> ITimed : time
+
+note for IGameVariantFactory "Abstract Factory: the abstract factory.<br/>The only entry point of a variant. Lines<br/>returns NoHistory, the Null Object, from<br/>createHistory, so whoever assembles a<br/>match never checks for undo"
+note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points and<br/>evaluate"
+note for IGameRules "Strategy: the strategy"
+note for IScoringPolicy "Strategy: the strategy"
+note for ScoringPolicyDecorator "Decorator: the base decorator. Lines wraps<br/>its scoring in a bonus, Fit in a timed one"
+note for IPieceSource "Strategy: the strategy"
+note for IProgressModel "Strategy: the strategy"
+note for IClonable "Prototype: the prototype"

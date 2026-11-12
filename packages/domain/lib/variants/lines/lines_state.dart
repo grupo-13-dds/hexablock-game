@@ -1,4 +1,4 @@
-import '../../board/hex_board.dart';
+import '../../board/board.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
@@ -9,21 +9,23 @@ import 'color.dart';
 /// score and the streak. The generator that deals the next tray is the
 /// engine's, not part of the state; the engine's snapshots copy it.
 ///
-/// Prototype pattern: [clone] deep-copies the board and the tray, so undo,
-/// previews and replays never share state.
+/// Prototype pattern: [clone] deep-copies the board, the tray and the used
+/// slots, so undo, previews and replays never share state.
 final class LinesState implements IGameState<Color, LinesState> {
-  /// Creates a state; [tray] is copied, a null slot meaning a used piece.
+  /// Creates a state; [tray] and [usedSlots] are copied.
   LinesState({
     required this.board,
-    required List<Piece<Color>?> tray,
+    required List<Piece<Color>> tray,
+    Set<int> usedSlots = const {},
     this.score = 0,
     this.streak = 0,
-  }) : tray = List<Piece<Color>?>.of(tray);
+  }) : tray = List<Piece<Color>>.of(tray),
+       usedSlots = Set<int>.of(usedSlots);
 
   /// Creates the starting state on [board]: [traySize] pieces dealt from
   /// [pieces] with [random], no score and no streak.
   factory LinesState.initial({
-    required HexBoard<Color> board,
+    required Board<Color> board,
     required IPieceSource<Piece<Color>> pieces,
     required IRandomSource random,
     required int traySize,
@@ -33,10 +35,15 @@ final class LinesState implements IGameState<Color, LinesState> {
   );
 
   @override
-  final HexBoard<Color> board;
+  final Board<Color> board;
 
-  /// The offered pieces; null marks a slot already played.
-  final List<Piece<Color>?> tray;
+  /// The pieces dealt to the tray, by slot. Every slot holds a piece; a slot
+  /// in [usedSlots] holds the one already played from it.
+  final List<Piece<Color>> tray;
+
+  /// The slots already played since the tray was last dealt. A slot keeps
+  /// its number, so the other pieces never move.
+  final Set<int> usedSlots;
 
   @override
   int score;
@@ -47,7 +54,8 @@ final class LinesState implements IGameState<Color, LinesState> {
   @override
   LinesState clone() => LinesState(
     board: board.clone(),
-    tray: [for (final piece in tray) piece?.clone()],
+    tray: [for (final piece in tray) piece.clone()],
+    usedSlots: usedSlots,
     score: score,
     streak: streak,
   );

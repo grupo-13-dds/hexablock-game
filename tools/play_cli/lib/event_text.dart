@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -16,20 +17,17 @@ import 'package:domain/variants/merge/tiles_merged.dart';
 
 /// Collects the events of a turn as printable lines.
 final class TurnLog implements IDomainEventListener {
-  final List<String> _lines = [];
+  final List<IDomainEvent> _events = [];
 
-  /// The lines collected since the last [take].
+  /// The lines for the events collected since the last [take].
   List<String> take() {
-    final lines = List<String>.of(_lines);
-    _lines.clear();
+    final lines = [for (final event in _events) ?describeEvent(event)];
+    _events.clear();
     return lines;
   }
 
   @override
-  void onEvent(IDomainEvent event) {
-    final text = describeEvent(event);
-    if (text != null) _lines.add(text);
-  }
+  void onEvent(IDomainEvent event) => _events.add(event);
 }
 
 /// A one-line description of [event], or null when it is not worth printing.
@@ -41,10 +39,10 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   TrayRefilled() => 'tray refilled',
   FitPiecePlaced(:final slot, :final cells) =>
     'placed tray piece $slot on ${_coords(cells)}',
-  TilesMerged<MergeTile>(:final produced) =>
-    'merged: ${produced.map((p) => '${p.$2.value} at (${p.$1.q}, ${p.$1.r})').join(', ')}',
   TileSpawned<MergeTile>(:final at, :final tile) =>
-    'spawned ${tile.value} at (${at.q}, ${at.r})',
+    'spawned ${tile.value} at ${_coord(at)}',
+  TilesMerged<MergeTile>(:final cells) =>
+    'merged: ${cells.entries.map((e) => '${e.value.value} at ${_coord(e.key)}').join(', ')}',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
   MatchWon(:final score) => 'VICTORY with $score points',
@@ -52,5 +50,9 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   _ => null,
 };
 
-String _coords(List<HexCoord> cells) =>
-    cells.map((c) => '(${c.q}, ${c.r})').join(' ');
+String _coords(List<ICoord> cells) => cells.map(_coord).join(' ');
+
+String _coord(ICoord cell) {
+  final c = HexCoord.from(cell);
+  return '(${c.q}, ${c.r})';
+}

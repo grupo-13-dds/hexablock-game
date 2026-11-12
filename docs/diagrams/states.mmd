@@ -1,0 +1,73 @@
+---
+title: States - the phases of a match and how an action moves between them - updated 2026-11-11
+---
+classDiagram
+direction TB
+
+class IMatchState~TCell, TMove, TState~ {
+  <<interface>>
+  +phase MatchPhase
+  +clockRuns bool
+  +handle(IMatchContext ctx, IMatchAction action) ActionResult
+}
+class MenuState
+class PlayingState
+class ResolvingState {
+  +resolvePlay(IMatchContext ctx, TMove move) ActionResult
+  +resolveUndo(IMatchContext ctx) ActionResult
+  +resolveRedo(IMatchContext ctx) ActionResult
+}
+class PausedState
+class VictoryState
+class GameOverState
+class IMatchContext~TCell, TMove, TState~ {
+  <<interface>>
+  +transitionTo(IMatchState next, events) ActionResult
+  +reject(String reason) ActionResult
+}
+class ActionResult {
+  +accepted bool
+  +reason String
+  +ActionResult.accepted()
+  +ActionResult.rejected(String reason)
+}
+class MatchPhase {
+  <<enumeration>>
+  menu
+  playing
+  paused
+  resolving
+  victory
+  gameOver
+}
+class IMatchAction~TMove~ {
+  <<interface>>
+}
+
+IMatchState <|.. MenuState
+IMatchState <|.. PlayingState
+IMatchState <|.. ResolvingState
+IMatchState <|.. PausedState
+IMatchState <|.. VictoryState
+IMatchState <|.. GameOverState
+
+IMatchState ..> IMatchAction : handles
+IMatchState ..> IMatchContext : transitionTo, reject
+IMatchState ..> ActionResult : returns
+IMatchState ..> MatchPhase : phase
+
+MenuState ..> PlayingState : StartMatch
+PlayingState ..> PausedState : PauseMatch
+PausedState ..> PlayingState : ResumeMatch
+PlayingState ..> ResolvingState : PlayMove, and UndoMove or RedoMove when the history can
+ResolvingState ..> PlayingState : still playing, move rejected or rules threw
+ResolvingState ..> VictoryState : Outcome.won
+ResolvingState ..> GameOverState : Outcome.lost
+
+note for IMatchState "State: the state. The engine, the context,<br/>passes each action to the current state.<br/>handle switches on the actions it accepts,<br/>changes the context with transitionTo and<br/>refuses the rest in one default branch<br/>with reject. States are const and have no<br/>fields"
+note for IMatchContext "State: the face of the context for its<br/>states. transitionTo announces<br/>MatchStateChanged, and resumes the clock<br/>if next.clockRuns, otherwise pauses it.<br/>reject announces MoveRejected"
+note for ResolvingState "Runs the move as a MoveCommand through the<br/>history, so the rules take the turn once,<br/>or walks the history and emits<br/>StateRestored. Refuses every action while<br/>it resolves"
+note for VictoryState "Final: refuses every action"
+note for GameOverState "Final: refuses every action"
+note for MatchPhase "State: the typed name of each concrete<br/>state"
+note for IMatchAction "State: the requests the context hands to<br/>its current state. An open interface, not<br/>sealed: StartMatch, PlayMove, UndoMove,<br/>RedoMove, PauseMatch, ResumeMatch"

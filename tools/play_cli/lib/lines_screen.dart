@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -15,6 +16,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 
 import 'ascii_board.dart';
 import 'event_text.dart';
+import 'printing_listener_error_sink.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
@@ -45,6 +47,7 @@ void playLines(
     moveCounter: counter,
     timer: timer,
     history: factory.createHistory(),
+    listenerErrors: PrintingListenerErrorSink(out),
     initial: const MenuState(),
   );
   final log = TurnLog();
@@ -103,7 +106,7 @@ final _coordPattern = RegExp(r'(?:HexCoord)?\((-?\d+), (-?\d+)\)');
 
 /// Rewrites the axial coordinates in an event [line] as rows and positions,
 /// and says which cell of the piece a rejection is about.
-String _explain(String line, Set<HexCoord> cells, String anchorText) {
+String _explain(String line, Set<ICoord> cells, String anchorText) {
   String where(HexCoord c) {
     final at = positionOf(cells, c);
     return at == null
@@ -140,11 +143,11 @@ void _draw(LinesState state, StringSink out) {
     ..writeln(renderBoard<Color>(state.board, (c) => c.name[0].toUpperCase()))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    final piece = state.tray[slot];
-    if (piece == null) {
+    if (state.usedSlots.contains(slot)) {
       out.writeln('  [${slot + 1}] used');
       continue;
     }
+    final piece = state.tray[slot];
     out.writeln('  [${slot + 1}] ${piece.fill.name}');
     for (final line in renderFootprint(piece.footprint.cells).split('\n')) {
       out.writeln('      $line');

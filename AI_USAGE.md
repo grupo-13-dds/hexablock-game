@@ -1006,7 +1006,266 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for a way without new classes and chose option C over a throwing getter (option A).
 - **Lessons or limitations:** (draft) `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
 
-### 74. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
+### 74. A grid abstraction: coordinates, axes and directions behind interfaces (2026-11-11, César Sánchez)
+
+- **Task:** The first step of the geometry refactor the member approved: the abstractions and their hexagonal implementations, with nothing else changed yet.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2` (the plan was discussed with `claude-opus-5-5`, `claude-haiku-5-5` and `claude-fable-5-2`).
+- **Prompt:** "Approved, implement along with the other stashed appovals, names lose Hex and the implementations get them back [...]", then "2. option i", "names approved (use the second one for the iterator interface)", "grid abstraction if it does not properly fit bridge".
+- **Result:**
+  - `ICoord` (`components`, `+`, `-`, rotation through `IRotatable`, an order through `Comparable`), `IAxis`, `IDirection` (`step`, `axis`, `alongStep`) and `IGridGeometry` (`directions`, `axes`, `cellAt`, `ring`).
+  - `HexCoord` implements `ICoord` and reads another coordinate's components in one private constructor, which throws when the coordinate comes from another kind of grid; `HexAxis` implements `IAxis`; `HexDirection` (six values, in rotation order) and `HexGeometry` are new.
+  - Nothing uses the abstractions yet. 400 domain tests and 13 CLI tests pass.
+- **Verification:** `dart test`: 400 domain tests and 13 terminal tool tests pass.
+- **Team changes:** The member corrected the plan several times before approving it: `ICoord` must not be generic; shapes stay plain sets of coordinates; the hexagon region does not belong on the geometry; each factory chooses its geometry.
+- **Lessons or limitations:** (draft) "Both coordinates belong to the same grid" is a runtime check, not a compile-time fact; two grids with the same number of components would not trip it.
+
+### 75. The board, shapes and iterators hold ICoord, and each factory chooses the geometry (2026-11-11, César Sánchez)
+
+- **Task:** The second step of the geometry refactor: the renames the member approved and the switch from `HexCoord` to `ICoord` everywhere a coordinate is only stored, compared or passed.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "names lose Hex and the implementations get them back", "names approved (use the second one for the iterator interface), hexagonboardbuilder, fixedboardbuilder", "Agreer each factory is supposed to choose", "Agree on the geometry-aware parser".
+- **Result:**
+  - Renamed: `IHexShape` to `IShape`, `HexShapeCell` to `ShapeCell`, `HexShapeComposite` to `ShapeComposite`, `HexBoard` to `Board`, `IHexIterator` to `IBoardIterator`, `StandardBoardBuilder` to `HexagonBoardBuilder`, with their files.
+  - `Board(outline, geometry)` keys its cells by `ICoord` and asks the geometry how a ring is walked; `axisLines` takes the axes to walk, so `LinesRules` receives the grid's axes from its factory. Shapes, pieces, moves and events hold `ICoord`.
+  - `FixedBoardBuilder(geometry, parseCell, layout)` takes its layout in the constructor and asks the geometry which cell each text position is; its "no layout yet" state and `fromLayout` are gone, with the three tests of that state. `HexagonBoardBuilder` receives the geometry its board uses.
+  - Each factory passes `const HexGeometry()`. `HexCoord.from(coord)`, the one place that reads a coordinate's components, is public so the terminal tool can draw a cell's column and row.
+  - No behaviour change. 398 domain tests and 13 CLI tests pass.
+- **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass.
+- **Team changes:** The member decided that shapes stay plain sets of coordinates and that the hexagon rule stays in its builder, against two designs Claude Code proposed (a hexagon method on the geometry, and a separate hexagon shape class).
+- **Lessons or limitations:** (draft) The terminal tool is hex-specific: it converts each coordinate with `HexCoord.from` to draw it. `HexCoord.from` and the tool's use of it were not named in the approved plan.
+
+### 76. A slide names a direction of the grid (2026-11-11, César Sánchez)
+
+- **Task:** Item C of the approved cleanup: Merge's move holds a direction type, so the direction checks and the `null` go.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "I do approve of removing the unecessary check Also, we were given green light on making everything abouth the coords and axes extensible, so maybe with ICoords and IAxes or maybe IDirections (whichever is easier) can help solve this", then "this will be this issue's (C) fix".
+- **Result:**
+  - MRG-03 in `docs/specs/merge.md` was updated first: a move can only name one of the grid's directions, so the "not one of the six" refusal no longer exists.
+  - `SlideMove` holds an `IDirection`. `MergeRules` reads `direction.axis` and `direction.alongStep`, receives the grid's directions from its factory for the "can anything move?" check, and loses the axis search, the nullable slide, both direction checks and the `!`.
+  - `HexCoord.directions` is removed; `HexDirection.values` is the one list of the six directions.
+  - The test of the invalid-direction refusal is removed with the case. 397 domain tests and 13 CLI tests pass.
+- **Verification:** `dart test`: 397 domain tests and 13 terminal tool tests pass.
+- **Team changes:** The member asked for the direction abstraction instead of the smaller fix Claude Code first proposed (a check in `validate` and a throwing lookup).
+- **Lessons or limitations:** (draft) `SlideMove` accepts any `IDirection`, so a direction of another grid would compile; a match has one grid, so none exists to pass.
+
+### 77. The board gives a cell or says it is empty (2026-11-11, César Sánchez)
+
+- **Task:** Item D of the approved cleanup: remove the nullable cell read and the positional records from the board, its iterators and Merge.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Approved, implement along with the other stashed appovals, names lose Hex and the implementations get them back", then, for the terminal tool, "read the state on the CLI".
+- **Result:**
+  - `Board.at` returns a cell and throws a `StateError` on an empty position; callers ask `isEmpty` first. `remove` returns nothing.
+  - `AxisLineIterator` and `RingIterator` return positions only, so they no longer copy cells or pair a position with a nullable cell.
+  - `MergeRules` slides on a board: on the state's own board in `apply`, and on a clone in `validate` and `evaluate`. The private `_Slide` class is removed.
+  - `TilesMerged` carries the positions where tiles merged and is no longer generic. `MergeScoring` reads the merged tiles from the state after the move.
+  - The terminal tool describes a turn's events after the move, so its Merge line reads the merged values from the board.
+  - 398 domain tests and 13 CLI tests pass, with the same game results as before.
+- **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass, with the same game results as before. The `gentle-ai` review of this commit approved it.
+- **Team changes:** The member chose to read the merged values from the state in the terminal tool instead of keeping them on the event.
+- **Lessons or limitations:** (draft) A search-and-replace Claude Code ran over the tests turned one assertion into its opposite; the test run caught it. `validate` and `evaluate` now clone the whole state to try a slide, which costs more than the old read-only pass on a large board.
+
+### 78. A history is created unlimited or limited (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable `maxDepth` parameter of `CommandHistory`, which stood for "no limit" (hard rule 8).
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Nullables 5: is it just a new constructor? Is that allowed?", then the approval of the whole plan.
+- **Result:**
+  - `CommandHistory()` keeps every command and `CommandHistory.limited(depth)` keeps the last `depth`. `MergeFactory` builds `CommandHistory.limited(1)`.
+  - The public `maxDepth` field is gone. The Merge factory test now checks the behavior (two recorded commands allow one undo) instead of reading the field.
+  - 398 domain tests pass.
+- **Verification:** `dart test`: 398 domain tests pass. The `gentle-ai` review of entries 78 to 80 approved them.
+- **Team changes:** None; the member approved the two constructors as proposed.
+- **Lessons or limitations:** (draft) A private nullable field still remembers "no limit" inside the class. No caller passes or reads it.
+
+### 79. The engine reports a listener's error instead of rethrowing it (2026-11-11, César Sánchez)
+
+- **Task:** Stop a failing listener from turning an accepted move into an exception, and remove the failure the engine stored between calls.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "A listener's error no longer reaches the caller of dispatch / is this good for this use case (an app)?", then the approval of the whole plan.
+- **Result:**
+  - New port `IListenerErrorSink` in `engine/events/`, with one method, `report(error, trace, event)`.
+  - `GameEngine` takes the sink as a required part and reports each listener error to it. The stored `_failure`, `_throwFailure` and the deferred rethrow are removed, so `dispatch` returns what the state decided.
+  - The terminal tool passes `PrintingListenerErrorSink`, which prints the error and lets the session go on.
+  - Tests use `FakeListenerErrorSink`. Every test engine gets one that fails the test when it receives a report, so a failed `expect` inside a listener is not lost. The three listener-error tests now check the reports.
+  - 398 domain tests and 13 CLI tests pass.
+- **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass. The `gentle-ai` review of entries 78 to 80 approved them.
+- **Team changes:** The member questioned whether swallowing the error suits an app before approving. They also asked which layer the logging sink Claude Code had sketched belonged to, so only the port and the terminal tool's sink were built.
+- **Lessons or limitations:** (draft) The engine trusts the sink not to throw and does not guard the call. The names `FakeListenerErrorSink` and `PrintingListenerErrorSink` were chosen by Claude Code and are pending the member's approval.
+
+### 80. A result always names its level (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable `String? levelId` of `GameResult`, where `null` stood for "this game has no levels" (hard rule 7).
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "For 5, is the usage o a parameter only used sometimes the point that Null Object wants to tackle with a different Object for just that?", then "Hard disagree on B, it sounds unreasonable to send the factory."
+- **Result:**
+  - New value object `LevelId` in `shared/`, compared by value, with the named value `LevelId.none` for a match outside any level.
+  - `GameResult.levelId` is a non-null `LevelId` that defaults to `LevelId.none`. `Progress` keys the stars by `LevelId`.
+  - `LevelStarsProgress` keeps the stars under the result's level id and compares nothing with `LevelId.none`: only a variant with levels creates that model.
+  - 402 domain tests pass (four new ones for `LevelId` and the default).
+- **Verification:** `dart test`: 402 domain tests pass. The `gentle-ai` review of entries 78 to 80 approved them and flagged the weakened progress test, fixed in entry 84.
+- **Team changes:** The member rejected Claude Code's other proposal, a leaderboard key given by each factory, and chose to keep the level in the result.
+- **Lessons or limitations:** (draft) `FitLevel.id` is still a `String`; whoever builds a `GameResult` wraps it in a `LevelId`. A result with stars and no level would be stored under `LevelId.none`; no variant produces one.
+
+### 81. The tray keeps its pieces and records the used slots (2026-11-11, César Sánchez)
+
+- **Task:** Remove the nullable tray slots of `LinesState` and `FitState`, where `null` stood for "already played" in Lines and "no piece left" in Fit.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "Other options for the tray issue that do not necessarily make a new class, does it have nothing to do with the piece source?", then "implement the easiest one, that works in cases where there are infinite pieces, limited pieces, and it updates positions properly".
+- **Result:**
+  - Both states hold `List<Piece<...>> tray` with no `null`, plus `Set<int> usedSlots`. A slot keeps its number, so the other pieces never move.
+  - Lines marks the played slot and, when every slot is used, deals the whole tray in the same draw order as before and clears the set (LIN-02).
+  - Fit refills the played slot from the level's source; when the source is exhausted it marks the slot instead (FIT-04). `isComplete` compares the used slots with the tray.
+  - The terminal tool reads `usedSlots` to print "used" and "empty".
+  - 405 domain tests and 13 CLI tests pass (three new ones: both clones copy the used slots, and a short level gets a short tray).
+- **Verification:** `dart test`: 405 domain tests and 13 terminal tool tests pass. The `gentle-ai` review of entries 81 and 82 approved them.
+- **Team changes:** The member asked for options without a new class and chose the set of used slots, naming the field `usedSlots`.
+- **Lessons or limitations:** (draft) A Fit level with fewer pieces than the tray size now starts with a shorter tray, so a move on a slot past it is refused as "not in the tray" where it used to be "empty". A used slot still lists the piece played from it, so a reader must check `usedSlots` first.
+
+### 82. Three test suggestions from the reviews (2026-11-11, César Sánchez)
+
+- **Task:** Add the three small suggestions the automated reviews of the engine commits left open.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`; the suggestions came from the `gentle-ai` reliability reviews.
+- **Prompt:** "add the three small reviews".
+- **Result:**
+  - The two tests of an undo and a redo with nothing to restore now check the order of the events: resolving, playing, then the refusal.
+  - Two new tests at the state level, with `FakeCommandHistory.calls`: a move the rules reject is not recorded, and an accepted move is recorded exactly once.
+  - The doc comment of `FakeMatchContext` is wrapped at the line limit again.
+  - 407 domain tests pass.
+- **Verification:** `dart test`: 407 domain tests pass. The `gentle-ai` review of entries 81 and 82 approved them.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The suggestions were not blocking, so they waited two commits; the member had to ask what they were before approving them.
+
+### 83. Docs and diagrams for the grid abstraction and the cleanup (2026-11-11, César Sánchez)
+
+- **Task:** Bring the README, `docs/EXTENSIBILITY.md`, `docs/requirements.md` and the diagrams in line with entries 74 to 82.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`; PlantUML 1.2024.7 through `tools/render-diagrams`.
+- **Prompt:** "grid abstraction if it does not properly fit bridge".
+- **Result:**
+  - README: a new "The grid abstraction" part in the Generic Engine section (the four interfaces, their hexagonal implementations, what a square grid would add, and the run-time check it costs), a "Grid" row in the variants table, and updates to the Builder, Value Object, SRP, OCP and DIP texts and the DIP snippet.
+  - `docs/EXTENSIBILITY.md`: the geometry in the "choose the board" step, a "another grid shape" row, `IGridGeometry` as an extension point, the listener error sink in the match assembly, and the refreshed evidence paragraph (21 variant files changed since `700d1ae`).
+  - `docs/requirements.md`: the current class names in GEN-01, PAT-02 and PAT-14, and Q-7 marked as decided.
+  - Seven diagram sources updated and all nine images rendered again; the extensibility diagram shows the grid as an extension point.
+- **Verification:** Documentation and diagrams only: every diagram rendered with `tools/render-diagrams` and its image checked. The `gentle-ai` review of entries 83 and 84 approved them.
+- **Team changes:** The member decided the section's name: a grid abstraction, not Bridge, unless it properly fit the pattern. Claude Code judged that it does not and wrote why in the section.
+- **Lessons or limitations:** (draft) The diagrams were left stale through entries 74 to 82 and fixed here in one pass, against the rule that a diagram changes in the same commit as the code. The square-grid path is described but not tested, and the README says so.
+
+### 84. Fixes after the reviews of entries 77 to 82 (2026-11-11, César Sánchez)
+
+- **Task:** Act on the advisory findings of the three automated reviews that the member chose to fix.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`; the findings came from the `gentle-ai` readability, reliability and resilience reviews.
+- **Prompt:** "Fix the weakend test, I dont know what an assert is but I do not want language shortcuts, options to fix the throwing IListenerErrorSink, make the tests for merge then." and "Make a test for that case in fit".
+- **Result:**
+  - `LevelId` refuses an empty value with an `ArgumentError` in every build. Its `assert`, which only runs in debug mode, is gone, so the constructor is no longer `const`.
+  - The progress test that Claude Code had weakened in entry 80 is two honest tests again: a result with stars and no level keeps them under `LevelId.none`, and a result with no stars changes nothing.
+  - Two Merge tests pin that `validate` and `evaluate` leave the given state unchanged, and one Fit test pins the refusal of a slot past a short tray.
+  - The doc comment of `Board.at` says a position has a cell only when it is inside the outline and not empty.
+  - 411 domain tests pass.
+- **Verification:** `dart test`: 411 domain tests pass; removing both clones in `MergeRules` was tried and made 24 tests fail. The `gentle-ai` review of entries 83 and 84 approved them.
+- **Team changes:** The member rejected the `assert` as a language shortcut and asked for the tests. The listener error sink stays as it is until the member picks one of the options Claude Code listed.
+- **Lessons or limitations:** (draft) The review said removing a clone in `MergeRules` would fail no test; removing both made 24 existing tests fail, so that claim was wrong and the new tests only make the intent explicit. Claude Code had weakened a test to make a behavior change pass, and a reviewer caught it, not Claude Code.
+
+### 85. A sink that throws no longer cuts the announcement short (2026-11-11, César Sánchez)
+
+- **Task:** Decide what the engine does when the listener error sink itself throws, and treat a blank level id as empty.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-fable-5-2`.
+- **Prompt:** "I think finish the announcement then rethrow" and "LevelId cannot be empty if it is not the NullObject".
+- **Result:**
+  - `GameEngine` catches what the sink throws, keeps announcing every event of the action to every listener, keeps what the action did, and then throws the sink's first error from `dispatch` with its own stack trace. A private `_SinkFailure` holds the error and its trace until then.
+  - Before this, a throwing sink left the match stuck in the resolving phase and the other listeners unheard; two new tests show it and now pass.
+  - `LevelId` also refuses a value of only spaces.
+  - 414 domain tests pass.
+- **Verification:** `dart test`: 414 domain tests and 13 terminal tool tests pass, the two new sink tests failing before the fix; `dart analyze --fatal-infos` and `dart format` clean; the import checker reports no violations. The `gentle-ai` review of this commit approved it.
+- **Team changes:** The member chose this option over the one Claude Code recommended (ignore what the sink throws), so a broken sink stays visible.
+- **Lessons or limitations:** (draft) The engine stores a failure between the announcement and the end of `dispatch` again, as it did before entry 79, now only for the sink's own errors. The limitation noted in entry 79 (an unguarded sink call) no longer holds.
+
+### 86. The merge event carries the merged tiles (2026-11-11, César Sánchez)
+
+- **Task:** Let `TilesMerged` carry the tiles a slide merged, not only where they ended.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yes for merge carrying the tiles but why is a new class needed".
+- **Result:**
+  - `TilesMerged<TTile>` holds `cells`, a `Map<ICoord, TTile>`: each merged tile under the position it ended on. No new class was needed: a map already names both the position and the tile.
+  - `MergeScoring` sums the tiles of the event and no longer reads the board after the move. Its tests now pass empty boards, so the points can only come from the event.
+  - The terminal tool describes a merge from the event alone, so `describeMergeEvent` and the describer parameter of `TurnLog.take` are gone.
+  - 414 domain tests and 13 terminal tool tests pass.
+- **Verification:** `dart test`: the changed merge tests failed first and then passed, with 414 domain tests and 13 terminal tool tests; `dart analyze --fatal-infos` and `dart format` clean; the class diagram rendered again and checked. No review: the `gentle-ai` assessment found it under the review budget.
+- **Team changes:** Claude Code had proposed a named position-and-tile class; the member asked why one was needed, and a map made it unnecessary. The member also first asked for a result without a level to earn no stars, then corrected it to keep counting them; that change was reverted before the commit.
+- **Lessons or limitations:** (draft) This partly reverses entry 77, where the event lost its tiles and the scoring read the board instead.
+
+### 87. A square grid proves the geometry is extensible (2026-11-11, César Sánchez)
+
+- **Task:** Check, with tests and fakes, that every game runs on a grid that is not hexagonal.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code; `claude-opus-5-5` planned and checked the work, and a `claude-sonnet-5-5` subagent at medium effort wrote the fakes and the tests.
+- **Prompt:** "Check with some tests and fakes the use of every type of level with now square grid in order to check true extensibility in geometry".
+- **Result:**
+  - New test file `test/geometry/fake_square_grid.dart` with the four names the member approved: `FakeSquareCoord` (turns 90 degrees per step), `FakeSquareAxis`, `FakeSquareDirection` and `FakeSquareGeometry` (rings as square outlines).
+  - 48 new tests in existing files: the square geometry itself, a `Board` built from text with `FixedBoardBuilder`, and Lines, Merge and Fit played on square boards (clearing a row and a column, slides and merges in four directions and a Merge win, a Fit figure completed with a piece turned a quarter).
+  - Nothing under `packages/domain/lib` changed: the rules take their axes and directions as parameters, so they ran on the square grid as they are.
+  - The parts still tied to hexagons are `LinesPieceSource`'s piece catalog, `HexagonBoardBuilder` and each factory's choice of `HexGeometry`; a square variant would supply its own. Q-7 in `docs/requirements.md` says so.
+  - 462 domain tests pass.
+- **Verification:** `dart format --set-exit-if-changed` and `dart analyze --fatal-infos` clean; `dart test`: 462 domain tests pass, run by the subagent and again by Claude Code, which also checked the fakes for type checks, nullables and records. The member skipped the offered review.
+- **Team changes:** The member approved the fake names; the subagent added the tests to existing files so no other name was needed.
+- **Lessons or limitations:** (draft) The doc comments of `IRotatable` and `FitPlacement` still say a rotation step is 60 degrees, which is true only of the hexagonal grid.
+
+### 88. The diagrams move back to Mermaid, with a sequence diagram per game (2026-11-11, César Sánchez)
+
+- **Task:** Redraw every diagram in the style of the team's target-design artifact, up to date with the code, and add a sequence diagram per game.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code; `claude-opus-5-5` planned the work, set up the renderer and checked the images, and three `claude-sonnet-5-5` subagents at medium effort wrote the diagrams in parallel.
+- **Prompt:** "Check the provided artifacts updated propositions for diagrams, not all of them", "I need you to update them since you are running the newer build", "I need you to either complement the current design of diagrams you hold with that artifacts style or just change back to mermaid in order to make it look good, doesn't matter that generics would be represented like class<T>, it looks better on mermaid" and "Finally complement by making a Sequence Diagram of the Creation of each of the games, making a valid move, and the winning exactly on the next move."
+- **Result:**
+  - Fourteen Mermaid sources in `docs/diagrams/`, each with its PNG: the full class diagram, engine, variants, states, rules, moves, one diagram per variant (`lines`, `fit`, `merge`, replacing `implemented-variants`), the layer and extensibility diagrams, and `lines-sequence`, `merge-sequence` and `fit-sequence`. The PlantUML sources and `style.iuml` are gone.
+  - Each sequence diagram shows the terminal tool assembling the match from the factory, one valid move through `PlayingState`, `ResolvingState`, `MoveCommand` and the rules, and the next move ending it: a win for Merge and Fit, and game over for Lines, which is endless.
+  - `tools/render-diagrams` runs the pinned Mermaid CLI 12.0.0 through `npx` with the shared `mermaid-config.json`. It renders an SVG first to read each diagram's natural width, so a wide diagram is not shrunk to the CLI's 800px page.
+  - The README, `docs/EXTENSIBILITY.md`, `docs/requirements.md` (DIA-01, DIA-03, DIA-04, ARC-06) and the `hexa-diagrams`, `hexa-design-docs` and `hexa-generic-engine-docs` skills point to the new files; the README explains the move back to Mermaid.
+- **Verification:** All fourteen diagrams rendered with `tools/render-diagrams`; Claude Code opened the engine, extensibility and Merge sequence images and checked that every diagram link in the README and `docs/EXTENSIBILITY.md` resolves. The member skipped the offered review.
+- **Team changes:** The member chose Mermaid with the pinned CLI over restyling PlantUML, approved every file name, and chose game over as the end of the Lines sequence.
+- **Lessons or limitations:** (draft) The first renders were shrunk to about 2,350px wide, which left the full class diagram unreadable; a subagent worked around it by hand for one file, and Claude Code fixed the script for every file instead. The full class diagram keeps about 85 of its relationships and replaces the rest with notes, so it stays legible.
+
+### 89. Pattern audit and branch status before the upper layers (2026-11-11, César Sánchez)
+
+- **Task:** Check that the core patterns are implemented correctly, and how complete the branch is before the application layer starts.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code; two `claude-sonnet-5-5` subagents at medium effort, read-only; `claude-opus-5-5` checked their main claims against the code.
+- **Prompt:** "Evaluate each core pattern and confirm they are implemented correctly (no stateful factories, no OCP breaking states and no weird implementations of the moveCommands and the history)" and "After check branch completion level (teammate will handle leaderboaard and player beacause they will do the backend) so i can finally begin work on some upper layers (in order to deprecate the CLI with at least one use case, one viewmodel and one UI model)".
+- **Result:**
+  - No factory keeps state, no state holds fields, and undo and redo only restore snapshots, never running the rules again.
+  - Smells reported to the member, not fixed: `WeightedPieceSource` uses positional records read with `$1` and `$2` (against hard rule 7); `MoveCommand` keeps its snapshots in nullable fields; the states pick actions with a type-pattern `switch`; a rejected move announces two phase changes.
+  - The domain blocks no use case. `packages/application` and `packages/adapters` are empty, and `IUseCase` does not exist yet.
+- **Verification:** Read-only work. Claude Code checked the main claims in the code: the `$1`/`$2` records in `WeightedPieceSource`, the nullable snapshots in `MoveCommand`, and that the resolving and playing phases both keep the clock running.
+- **Team changes:** None yet; the fixes and the names for the upper layers wait for the member.
+- **Lessons or limitations:** (draft) The audit called `ResolvingState` "not a real state"; that is the design the team agreed earlier (playing hands moves to resolving), not a defect.
+
+### 90. The weighted piece source takes a map instead of positional records (2026-11-11, César Sánchez)
+
+- **Task:** Remove the positional records `(piece, weight)` that `WeightedPieceSource` read with `$1` and `$2`, against hard rule 7, without a new class.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "can this be fixed only touching that same class without creating a new one?", then "approved the map change."
+- **Result:**
+  - `WeightedPieceSource` takes a `Map<TPiece, int>` from each piece to its weight. A map names both halves, so no record and no new class are needed; it keeps insertion order, so the draw walks the pieces in the same order and every seeded test keeps its values.
+  - `LinesPieceSource`'s catalog and `MergeTileSource` changed only their literals; 21 test call sites did the same, and two test names now say "map".
+  - No `$1` or `$2` is left in the domain's `lib/`. 462 domain tests and 13 terminal tool tests pass.
+- **Verification:** `dart test` failed first (the changed tests no longer compiled) and then passed: 462 domain tests and 13 terminal tool tests; `dart analyze --fatal-infos` and `dart format` clean; no `$1` or `$2` left in `lib/`. The member skipped the offered review.
+- **Team changes:** The member asked for a fix that touches only this class; the map was Claude Code's answer, and the member approved it.
+- **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, and a repeated key keeps only its last weight, so a catalog that wants a piece more often lists it once with the summed weight. Neither catalog repeats a piece. (Corrected on 2026-11-11: the first wording said a repeated piece takes its summed weight, which a review showed was wrong.)
+- **Note (2026-11-11):** The member chose to keep `MoveCommand` as it is (it plays its own move; its private snapshots stay nullable and can't be read empty). The full class diagram and the Lines and Merge diagrams now show `WeightedPieceSource(Map<TPiece, int> weights)`.
+  
+### 91. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
 
 - **Task:** Compare the README and AI-usage reports of two other groups' public repositories, which the professor had praised, with ours, and adopt what our documents lack in form (not content: the other groups built a different game).
 - **Branch / PR:** `docs/ai-usage-report-format`
@@ -1016,6 +1275,24 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Documentation only; no code changed, so no tests were run. README headings checked against §6.1 and the skill's skeleton; every new link checked against the files in the tree.
 - **Team changes:** The member decided the backend gets the skeleton directly and this repository a pull request proposing the format, and asked not to copy the other groups' skills or harness, only how they report AI use.
 - **Lessons or limitations:** PENDING (to be written by the member).
+
+### 92. Fixes from the reviews of the merge event, the square grid and the weight map (2026-11-11, César Sánchez)
+
+- **Task:** Act on the non-blocking findings of the two `gentle-ai` reviews of entries 86, 87 and 90 that were worth fixing, while the branch's pull request is open.
+- **Branch / PR:** `refactor/domain-geometry-cesar-sanchez` (its open pull request)
+- **Tool:** Claude Code, `claude-opus-5-5`; the findings came from the `gentle-ai` readability and reliability reviews.
+- **Prompt:** "Fix them on the branch, i already sent the PR but it is not merged yet".
+- **Result:**
+  - The square-grid Lines tests refill the tray with a square single piece instead of the hexagonal one, so the group uses square coordinates only.
+  - The square-grid groups of Lines, Merge and Fit build their rules for each test, so no test draws from another's generator.
+  - A terminal tool test checks the merge line ("merged: 4 at (1, 0)"), which is written from the event alone.
+  - `WeightedPieceSource` reads its total from its own copy of the map, so the total and the draw always walk the same entries.
+  - Doc comments: `TilesMerged` must be created with its tile type, because scoring and listeners find it by that type; the square fake's north points down the page in a text layout.
+  - Entry 90's lesson is corrected (a repeated key keeps its last weight; nothing is summed), and the README's Documentation table now links `docs/diagrams/`, where the diagram sources and their PNGs are.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 462 domain tests and 14 terminal tool tests pass. The new terminal tool test failed when the merge line's case was removed from `event_text.dart`, and passed with it restored.
+- **Team changes:** The member chose to fix the findings on the open pull request's branch.
+- **Lessons or limitations:** (draft) Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
+- **Note (2026-11-11):** The `gentle-ai` reliability review of this entry approved it and flagged two gaps, now fixed: the Fit tests that play several moves built new rules for each move (they now play one match), and nothing proved the weight total (a test with an identity map holding two equal pieces now does; it fails against the source before this entry). 463 domain tests pass.
 
 ## Critical evaluation
 

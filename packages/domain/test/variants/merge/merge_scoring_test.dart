@@ -15,12 +15,13 @@ void main() {
 
     test('should_sum_the_values_produced_when_tiles_merged', () {
       // Rule: MRG-07.
-      // Arrange
+      // Arrange: the event carries the merged tiles; the boards are empty, so
+      // the points can only come from the event.
       final events = [
-        TilesMerged<MergeTile>([
-          (HexCoord(2, 0), MergeTile(4)),
-          (HexCoord(1, 1), MergeTile(16)),
-        ]),
+        TilesMerged<MergeTile>({
+          const HexCoord(2, 0): MergeTile(4),
+          const HexCoord(1, 1): MergeTile(16),
+        }),
       ];
 
       // Act
@@ -50,7 +51,7 @@ void main() {
       // Arrange
       final events = [
         TileSpawned<MergeTile>(HexCoord.origin, MergeTile(4)),
-        TilesMerged<MergeTile>([(HexCoord(0, 1), MergeTile(8))]),
+        TilesMerged<MergeTile>({const HexCoord(0, 1): MergeTile(8)}),
       ];
 
       // Act

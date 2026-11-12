@@ -1,6 +1,6 @@
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -16,9 +16,7 @@ const String smallFigure = '''
 
 /// A straight piece of [length] cells along q, filled with [id].
 Piece<PieceId> line(int id, int length) => Piece<PieceId>(
-  HexShapeComposite([
-    for (var q = 0; q < length; q++) HexShapeCell(HexCoord(q, 0)),
-  ]),
+  ShapeComposite([for (var q = 0; q < length; q++) ShapeCell(HexCoord(q, 0))]),
   PieceId(id),
 );
 

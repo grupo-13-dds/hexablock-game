@@ -1,6 +1,6 @@
 import '../../contracts/i_random_source.dart';
-import '../../geometry/hex_shape_composite.dart';
-import '../../geometry/hex_shape_cell.dart';
+import '../../geometry/shape_composite.dart';
+import '../../geometry/shape_cell.dart';
 import '../../geometry/hex_coord.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
@@ -21,28 +21,26 @@ final class LinesPieceSource implements IPieceSource<Piece<Color>> {
   @override
   Piece<Color> next(IRandomSource random) => _draw.next(random);
 
-  static List<(Piece<Color>, int)> _catalog() => [
-    (_piece(Color.red, [const HexCoord(0, 0)]), 1),
-    (_piece(Color.orange, _line(2)), 1),
-    (_piece(Color.yellow, _line(3)), 1),
-    (
-      _piece(Color.green, [
-        const HexCoord(0, 0),
-        const HexCoord(1, 0),
-        const HexCoord(0, 1),
-      ]),
-      1,
-    ),
-    (_piece(Color.blue, _line(4)), 1),
-    (_piece(Color.purple, _line(5)), 1),
-  ];
+  /// Each piece and its weight, in drawing order.
+  static Map<Piece<Color>, int> _catalog() => {
+    _piece(Color.red, [const HexCoord(0, 0)]): 1,
+    _piece(Color.orange, _line(2)): 1,
+    _piece(Color.yellow, _line(3)): 1,
+    _piece(Color.green, [
+      const HexCoord(0, 0),
+      const HexCoord(1, 0),
+      const HexCoord(0, 1),
+    ]): 1,
+    _piece(Color.blue, _line(4)): 1,
+    _piece(Color.purple, _line(5)): 1,
+  };
 
   static List<HexCoord> _line(int length) => [
     for (var q = 0; q < length; q++) HexCoord(q, 0),
   ];
 
   static Piece<Color> _piece(Color color, List<HexCoord> cells) => Piece<Color>(
-    HexShapeComposite([for (final c in cells) HexShapeCell(c)]),
+    ShapeComposite([for (final c in cells) ShapeCell(c)]),
     color,
   );
 }

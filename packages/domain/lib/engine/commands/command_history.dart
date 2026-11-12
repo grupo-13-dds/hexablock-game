@@ -10,17 +10,22 @@ import 'i_command_history.dart';
 /// match's rules and is announced. It counts nothing: the engine's move
 /// counter does.
 final class CommandHistory implements ICommandHistory {
-  /// Creates a history; with [maxDepth] it keeps only that many commands and
-  /// forgets the oldest (Merge uses 1). Without it the history is unbounded.
-  CommandHistory({this.maxDepth}) {
-    final depth = maxDepth;
-    if (depth != null && depth < 1) {
-      throw ArgumentError.value(depth, 'maxDepth', 'must be at least 1');
+  /// Creates a history that keeps every command (Fit uses it).
+  CommandHistory() : _limit = null;
+
+  /// Creates a history that keeps only the last [depth] commands and forgets
+  /// the oldest (Merge uses 1).
+  ///
+  /// Throws [ArgumentError] when [depth] is below 1.
+  CommandHistory.limited(int depth) : _limit = depth {
+    if (depth < 1) {
+      throw ArgumentError.value(depth, 'depth', 'must be at least 1');
     }
   }
 
-  /// The most commands kept, or null for no limit.
-  final int? maxDepth;
+  /// The most commands kept; null when created without a limit. Callers
+  /// never pass or read it: they pick a constructor.
+  final int? _limit;
 
   final List<ICommand<Object>> _done = [];
   final List<ICommand<Object>> _undone = [];
@@ -37,7 +42,7 @@ final class CommandHistory implements ICommandHistory {
   bool get canUndo => _done.isNotEmpty;
 
   /// Whether there is a taken-back command to run again. A command that was
-  /// undone can always be redone, whatever [maxDepth] is.
+  /// undone can always be redone, whatever the limit is.
   @override
   bool get canRedo => _undone.isNotEmpty;
 
@@ -63,7 +68,7 @@ final class CommandHistory implements ICommandHistory {
 
   void _remember(ICommand<Object> command) {
     _done.add(command);
-    final depth = maxDepth;
-    if (depth != null && _done.length > depth) _done.removeAt(0);
+    final limit = _limit;
+    if (limit != null && _done.length > limit) _done.removeAt(0);
   }
 }

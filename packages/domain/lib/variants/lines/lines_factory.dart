@@ -1,5 +1,6 @@
+import '../../geometry/hex_geometry.dart';
 import '../../board/i_board_builder.dart';
-import '../../board/standard_board_builder.dart';
+import '../../board/hexagon_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
@@ -40,7 +41,7 @@ final class LinesFactory
 
   @override
   IBoardBuilder<Color> createBoardBuilder() =>
-      StandardBoardBuilder<Color>(radius: _radius);
+      HexagonBoardBuilder<Color>(const HexGeometry(), radius: _radius);
 
   @override
   IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource();
@@ -66,7 +67,12 @@ final class LinesFactory
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => LinesRules(createPieceSource(), scoring, random);
+  ) => LinesRules(
+    createPieceSource(),
+    scoring,
+    random,
+    const HexGeometry().axes,
+  );
 
   /// The empty board and a first tray dealt with [random].
   @override

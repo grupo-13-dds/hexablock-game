@@ -1,0 +1,84 @@
+---
+title: Moves - the actions, the move command and its history - updated 2026-11-11
+---
+classDiagram
+direction TB
+
+class IMatchAction~TMove~ {
+  <<interface>>
+}
+class StartMatch
+class PauseMatch
+class ResumeMatch
+class PlayMove~TMove~ {
+  +move TMove
+}
+class UndoMove
+class RedoMove
+class ICommand~TResult~ {
+  <<interface>>
+  +execute() TResult
+  +undo() void
+  +redo() void
+}
+class MoveCommand~TCell, TMove, TState~ {
+  +MoveCommand(IMatchContext ctx, TMove move)
+  +execute() TurnResult~TState~
+  +undo() void
+  +redo() void
+}
+class StateMemento~TState~
+class IUndoable {
+  <<interface>>
+  +canUndo bool
+  +canRedo bool
+  +undo() bool
+  +redo() bool
+}
+class ICommandHistory {
+  <<interface>>
+  +record(ICommand command) void
+}
+class CommandHistory {
+  +CommandHistory()
+  +CommandHistory.limited(int depth)
+}
+class NoHistory {
+  +record(ICommand command) void
+  +canUndo bool
+  +canRedo bool
+}
+class IMatchContext~TCell, TMove, TState~ {
+  <<interface>>
+  +capture() StateMemento
+  +restore(StateMemento memento) void
+}
+class ResolvingState
+
+IMatchAction <|.. StartMatch
+IMatchAction <|.. PauseMatch
+IMatchAction <|.. ResumeMatch
+IMatchAction <|.. PlayMove
+IMatchAction <|.. UndoMove
+IMatchAction <|.. RedoMove
+
+ResolvingState ..> PlayMove : resolvePlay
+ResolvingState ..> MoveCommand : creates, executes
+ResolvingState ..> ICommandHistory : record, undo, redo
+
+ICommand <|.. MoveCommand
+MoveCommand --> IMatchContext : ctx, the receiver
+MoveCommand *-- "0..2" StateMemento : before, after
+IMatchContext ..> StateMemento : capture, restore
+
+IUndoable <|-- ICommandHistory
+ICommandHistory <|.. CommandHistory
+ICommandHistory <|.. NoHistory
+CommandHistory o-- "0..*" ICommand : done, undone
+NoHistory ..> ICommand : keeps none
+
+note for IMatchAction "State: the requests the context hands to<br/>its current state. Open, not sealed: a new<br/>action is a new class, and only the states<br/>that accept it change. StartMatch,<br/>PauseMatch, ResumeMatch, UndoMove and<br/>RedoMove carry no move"
+note for MoveCommand "Command: the concrete command, shared by<br/>every variant. Memento: a caretaker.<br/>execute captures before, runs takeTurn,<br/>commits and captures after. undo restores<br/>before, redo restores after: the rules<br/>never run again"
+note for StateMemento "Memento: the memento. A clone of the state<br/>and a copy of the generator. The engine is<br/>the originator"
+note for CommandHistory "Command: the history of done commands.<br/>ResolvingState is the invoker. Fit uses<br/>CommandHistory(), unlimited. Merge uses<br/>CommandHistory.limited(1). A new record<br/>clears redo"
+note for NoHistory "Null Object: answers what an empty history<br/>answers and records nothing. Lines uses it"

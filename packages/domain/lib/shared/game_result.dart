@@ -1,3 +1,5 @@
+import 'level_id.dart';
+
 /// The result of one finished play: what the player scored and how it ended.
 final class GameResult {
   /// Creates the result.
@@ -5,7 +7,7 @@ final class GameResult {
     this.score,
     this.won,
     this.elapsed, {
-    this.levelId,
+    this.levelId = LevelId.none,
     this.stars = 0,
   });
 
@@ -18,8 +20,8 @@ final class GameResult {
   /// The playing time.
   final Duration elapsed;
 
-  /// The level played, for variants that have levels.
-  final String? levelId;
+  /// The level played; [LevelId.none] for a variant without levels.
+  final LevelId levelId;
 
   /// The stars earned, for variants that award them.
   final int stars;

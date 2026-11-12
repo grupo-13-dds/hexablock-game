@@ -1,11 +1,12 @@
 import '../../board/i_board_builder.dart';
-import '../../board/standard_board_builder.dart';
+import '../../board/hexagon_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/commands/i_command_history.dart';
 import '../../engine/i_game_rules.dart';
+import '../../geometry/hex_geometry.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
 import '../../shared/i_game_variant_factory.dart';
@@ -63,7 +64,12 @@ final class MergeFactory
     IMoveCounted moves,
     ITimed time,
     IRandomSource random,
-  ) => MergeRules.standard(createPieceSource(), scoring, random);
+  ) => MergeRules.standard(
+    createPieceSource(),
+    scoring,
+    random,
+    const HexGeometry().directions,
+  );
 
   /// The board with its starting tiles, drawn and placed with [random].
   @override
@@ -77,12 +83,12 @@ final class MergeFactory
 
   /// One move of undo, with its redo (MRG-10).
   @override
-  ICommandHistory createHistory() => CommandHistory(maxDepth: 1);
+  ICommandHistory createHistory() => CommandHistory.limited(1);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
 
   /// The concrete builder, because the random start needs its `scatter`.
-  StandardBoardBuilder<MergeTile> _boardBuilder() =>
-      StandardBoardBuilder<MergeTile>(radius: _radius);
+  HexagonBoardBuilder<MergeTile> _boardBuilder() =>
+      HexagonBoardBuilder<MergeTile>(const HexGeometry(), radius: _radius);
 }

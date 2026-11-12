@@ -1,4 +1,5 @@
 import 'hex_coord.dart';
+import 'i_axis.dart';
 
 /// One of the three line directions of a hexagonal grid, given by a unit
 /// step.
@@ -9,8 +10,9 @@ import 'hex_coord.dart';
 /// a line direction is expected. It is an enum because a hexagonal grid has
 /// exactly these three axes: no other step can become an axis, so a step and
 /// its opposite can never be two different axes. Iterators take a list of
-/// axes, so an outline can be walked along one, two or all three.
-enum HexAxis {
+/// axes, so an outline can be walked along one, two or all three. It is the
+/// hexagonal grid's [IAxis].
+enum HexAxis implements IAxis {
   /// The axis along the columns: step (1, 0).
   q(HexCoord(1, 0)),
 
@@ -26,5 +28,6 @@ enum HexAxis {
   const HexAxis(this.step);
 
   /// The unit step along this axis.
+  @override
   final HexCoord step;
 }

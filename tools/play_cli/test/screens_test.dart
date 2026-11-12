@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:domain/geometry/hex_direction.dart';
+import 'package:domain/geometry/hex_axis.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/i_board_builder.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
@@ -15,11 +18,11 @@ import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
-import 'package:domain/board/standard_board_builder.dart';
+import 'package:domain/board/hexagon_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_shape_cell.dart';
-import 'package:domain/geometry/hex_shape_composite.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -37,24 +40,28 @@ import 'package:play_cli/lines_screen.dart';
 import 'package:play_cli/merge_screen.dart';
 import 'package:test/test.dart';
 
-const _single = Piece<Color>(HexShapeCell(HexCoord(0, 0)), Color.red);
+const _single = Piece<Color>(ShapeCell(HexCoord(0, 0)), Color.red);
 final _five = Piece<Color>(
-  HexShapeComposite([for (var q = 0; q < 5; q++) HexShapeCell(HexCoord(q, 0))]),
+  ShapeComposite([for (var q = 0; q < 5; q++) ShapeCell(HexCoord(q, 0))]),
   Color.blue,
 );
 
-/// A radius-1 Lines match whose tray is [tray]; a five-cell piece never fits.
+/// A radius-1 Lines match whose tray is [tray], with the slots in
+/// [usedSlots] already played; a five-cell piece never fits.
 _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
-  List<Piece<Color>?> tray,
-) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
+  List<Piece<Color>> tray, {
+  Set<int> usedSlots = const {},
+}) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
   rules: (scoring, moves, time, random) => LinesRules(
-    WeightedPieceSource([(_single, 1)]),
+    WeightedPieceSource({_single: 1}),
     const LinesScoring(),
     random,
+    HexAxis.values,
   ),
   state: (_) => LinesState(
-    board: StandardBoardBuilder<Color>(radius: 1).build(),
+    board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: tray,
+    usedSlots: usedSlots,
   ),
 );
 
@@ -63,13 +70,17 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
   Map<HexCoord, int> tiles,
 ) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
   rules: (scoring, moves, time, random) => MergeRules.standard(
-    WeightedPieceSource([(MergeTile(2), 1)]),
+    WeightedPieceSource({MergeTile(2): 1}),
     MergeScoring<MergeTile>((t) => t.value),
     random,
+    HexDirection.values,
     target: 4,
   ),
   state: (_) {
-    final board = StandardBoardBuilder<MergeTile>(radius: 1).build();
+    final board = HexagonBoardBuilder<MergeTile>(
+      const HexGeometry(),
+      radius: 1,
+    ).build();
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
     return MergeState<MergeTile>(board: board);
   },
@@ -209,7 +220,7 @@ void main() {
     test('should_print_the_final_score_and_stop_when_no_piece_fits', () {
       // Arrange: after the single cell is placed only the five-cell piece is
       // left, and it can't fit on a radius-1 board.
-      final factory = _linesFactory([_single, null, _five]);
+      final factory = _linesFactory([_single, _single, _five], usedSlots: {1});
 
       // Act: no "q" is given; the screen must stop on its own.
       final text = _run(
@@ -241,6 +252,26 @@ void main() {
       expect(text, contains('Slid east.'));
       expect(text, contains('You won! Final score: 4'));
     });
+
+    test(
+      'should_print_each_merged_tile_and_where_it_ended_when_tiles_merge',
+      () {
+        // Arrange: two 2s on the centre row merge at its east end.
+        final factory = _mergeFactory({
+          const HexCoord(-1, 0): 2,
+          const HexCoord(0, 0): 2,
+        });
+
+        // Act
+        final text = _run(
+          (read, out) => playMerge(0, read, out, factory: factory),
+          ['d'],
+        );
+
+        // Assert: the line is written from the event alone.
+        expect(text, contains('  - merged: 4 at (1, 0)'));
+      },
+    );
 
     test('should_not_announce_a_slide_when_the_engine_rejects_it', () {
       // Arrange: one tile already against the east edge.
