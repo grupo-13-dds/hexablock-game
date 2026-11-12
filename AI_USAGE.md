@@ -1210,6 +1210,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - No `$1` or `$2` is left in the domain's `lib/`. 462 domain tests and 13 terminal tool tests pass.
 - **Team changes:** The member asked for a fix that touches only this class; the map was Claude Code's answer, and the member approved it.
 - **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, so a repeated piece takes its summed weight. Neither catalog repeats a piece.
+- **Note (2026-11-11):** The member chose to keep `MoveCommand` as it is (it plays its own move; its private snapshots stay nullable and can't be read empty). The full class diagram and the Lines and Merge diagrams now show `WeightedPieceSource(Map<TPiece, int> weights)`.
 
 ## Critical evaluation
 

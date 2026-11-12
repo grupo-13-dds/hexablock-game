@@ -50,7 +50,12 @@ classDiagram
     }
     class LinesScoring
     class BonusMultiplierScoring~LinesState~
-    class LinesPieceSource
+    class LinesPieceSource {
+        -catalog()$ Map~Piece, int~
+    }
+    class WeightedPieceSource~TPiece~ {
+        +WeightedPieceSource(Map~TPiece, int~ weights)
+    }
     class NoHistory
     class HighScoreProgress
     class HexagonBoardBuilder~Color~
@@ -79,6 +84,7 @@ classDiagram
     LinesFactory ..> LinesState : creates
     LinesFactory ..> BonusMultiplierScoring : creates
     LinesFactory ..> LinesPieceSource : creates
+    LinesPieceSource *-- WeightedPieceSource : draws through
     LinesFactory ..> NoHistory : creates
     LinesFactory ..> HighScoreProgress : creates
     LinesFactory ..> HexagonBoardBuilder : creates, radius 4

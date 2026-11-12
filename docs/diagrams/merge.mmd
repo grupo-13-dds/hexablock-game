@@ -48,6 +48,9 @@ classDiagram
         +int value
     }
     class MergeTileSource
+    class WeightedPieceSource~TPiece~ {
+        +WeightedPieceSource(Map~TPiece, int~ weights)
+    }
     class CommandHistory
     class HighScoreProgress
     class HexagonBoardBuilder~MergeTile~
@@ -72,6 +75,7 @@ classDiagram
     MergeFactory ..> MergeState : creates
     MergeFactory ..> MergeScoring : creates, no decorator
     MergeFactory ..> MergeTileSource : creates
+    MergeTileSource *-- WeightedPieceSource : draws through, 2 weighs 9 and 4 weighs 1
     MergeFactory ..> CommandHistory : creates, CommandHistory.limited(1)
     MergeFactory ..> HighScoreProgress : creates
     MergeFactory ..> HexagonBoardBuilder : creates, radius 2

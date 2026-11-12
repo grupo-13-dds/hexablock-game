@@ -322,7 +322,9 @@ namespace shared {
     <<interface>>
     +next(IRandomSource random) TPiece
   }
-  class WeightedPieceSource~TPiece~
+  class WeightedPieceSource~TPiece~ {
+    +WeightedPieceSource(Map~TPiece, int~ weights)
+  }
   class FixedPieceSource~TPiece~ {
     +isExhausted bool
   }
