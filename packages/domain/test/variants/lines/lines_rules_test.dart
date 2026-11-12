@@ -38,7 +38,7 @@ IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
 
 void main() {
   final rules = LinesRules(
-    WeightedPieceSource([(single, 1)]),
+    WeightedPieceSource({single: 1}),
     const LinesScoring(),
     SeededRandom(1),
     HexAxis.values,
@@ -424,7 +424,7 @@ void main() {
       // Arrange
       final random = SeededRandom(7);
       final rules = LinesRules(
-        WeightedPieceSource([(single, 1), (twoInLine, 1)]),
+        WeightedPieceSource({single: 1, twoInLine: 1}),
         const LinesScoring(),
         random,
         HexAxis.values,
@@ -456,7 +456,7 @@ void main() {
     // The pieces are built from square coordinates and the rules take the
     // square axes: nothing in the rules names the hexagonal grid.
     final squareRules = LinesRules(
-      WeightedPieceSource([(single, 1)]),
+      WeightedPieceSource({single: 1}),
       const LinesScoring(),
       SeededRandom(1),
       const FakeSquareGeometry().axes,

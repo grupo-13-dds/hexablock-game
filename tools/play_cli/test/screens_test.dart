@@ -53,7 +53,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   Set<int> usedSlots = const {},
 }) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
   rules: (scoring, moves, time, random) => LinesRules(
-    WeightedPieceSource([(_single, 1)]),
+    WeightedPieceSource({_single: 1}),
     const LinesScoring(),
     random,
     HexAxis.values,
@@ -70,7 +70,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
   Map<HexCoord, int> tiles,
 ) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
   rules: (scoring, moves, time, random) => MergeRules.standard(
-    WeightedPieceSource([(MergeTile(2), 1)]),
+    WeightedPieceSource({MergeTile(2): 1}),
     MergeScoring<MergeTile>((t) => t.value),
     random,
     HexDirection.values,

@@ -390,7 +390,7 @@ void main() {
         // Rule: MRG-08.
         // Arrange: 4 + 4 makes the target 8
         final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          WeightedPieceSource({_FakeIdentityTile(2): 1}),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
           HexDirection.values,
@@ -417,7 +417,7 @@ void main() {
         // Rule: MRG-03.
         // Arrange: a lone tile already at the right edge
         final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          WeightedPieceSource({_FakeIdentityTile(2): 1}),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
           HexDirection.values,
@@ -444,7 +444,7 @@ void main() {
         // Rule: MRG-03.
         // Arrange: two 2s side by side at the right edge, so nothing slides
         final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          WeightedPieceSource({_FakeIdentityTile(2): 1}),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
           HexDirection.values,
@@ -471,7 +471,7 @@ void main() {
         // Rule: MRG-03.
         // Arrange: a lone tile one step from the right edge
         final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+          WeightedPieceSource({_FakeIdentityTile(2): 1}),
           MergeScoring<_FakeIdentityTile>((tile) => tile.value),
           SeededRandom(1),
           HexDirection.values,
@@ -496,7 +496,7 @@ void main() {
       // Rule: MRG-09.
       // Arrange: the blocked radius-1 board, built from identity tiles
       final rules = MergeRules<_FakeIdentityTile>(
-        WeightedPieceSource([(_FakeIdentityTile(2), 1)]),
+        WeightedPieceSource({_FakeIdentityTile(2): 1}),
         MergeScoring<_FakeIdentityTile>((tile) => tile.value),
         SeededRandom(1),
         HexDirection.values,
@@ -559,7 +559,7 @@ void main() {
       // Arrange
       final random = SeededRandom(7);
       final rules = MergeRules.standard(
-        WeightedPieceSource<MergeTile>([(MergeTile(2), 9), (MergeTile(4), 1)]),
+        WeightedPieceSource<MergeTile>({MergeTile(2): 9, MergeTile(4): 1}),
         MergeScoring<MergeTile>((tile) => tile.value),
         random,
         HexDirection.values,
@@ -576,7 +576,7 @@ void main() {
 
   group('MergeRules on a square grid', () {
     final squareRules = MergeRules.standard(
-      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
+      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
       MergeScoring<MergeTile>((tile) => tile.value),
       SeededRandom(1),
       const FakeSquareGeometry().directions,

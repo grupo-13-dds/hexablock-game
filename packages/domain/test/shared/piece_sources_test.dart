@@ -30,11 +30,11 @@ final class _FakeBox implements IClonable<_FakeBox> {
 
 void main() {
   group('WeightedPieceSource', () {
-    test('should_ignore_later_changes_when_the_caller_mutates_the_list', () {
+    test('should_ignore_later_changes_when_the_caller_mutates_the_map', () {
       // Arrange
-      final input = [('a', 1)];
+      final input = {'a': 1};
       final source = WeightedPieceSource<String>(input);
-      input.add(('b', 100));
+      input['b'] = 100;
       final random = _FakeScriptedRandom([0]);
 
       // Act
@@ -47,7 +47,7 @@ void main() {
 
     test('should_pick_by_cumulative_weight_when_random_is_scripted', () {
       // Arrange
-      final source = WeightedPieceSource<String>([('a', 3), ('b', 1)]);
+      final source = WeightedPieceSource<String>({'a': 3, 'b': 1});
       final random = _FakeScriptedRandom([0, 2, 3]);
 
       // Act
@@ -63,7 +63,7 @@ void main() {
 
     test('should_ask_for_a_number_below_the_total_weight_when_picking', () {
       // Arrange
-      final source = WeightedPieceSource<String>([('a', 3), ('b', 2)]);
+      final source = WeightedPieceSource<String>({'a': 3, 'b': 2});
       final random = _FakeScriptedRandom([0]);
 
       // Act
@@ -73,21 +73,18 @@ void main() {
       expect(random.asked, [5]);
     });
 
-    test('should_reject_an_empty_list_when_created', () {
+    test('should_reject_an_empty_map_when_created', () {
       // Arrange / Act / Assert
-      expect(() => WeightedPieceSource<String>([]), throwsArgumentError);
+      expect(() => WeightedPieceSource<String>({}), throwsArgumentError);
     });
 
     test('should_reject_non_positive_weights_when_created', () {
       // Arrange / Act / Assert
       expect(
-        () => WeightedPieceSource<String>([('a', 1), ('b', 0)]),
+        () => WeightedPieceSource<String>({'a': 1, 'b': 0}),
         throwsArgumentError,
       );
-      expect(
-        () => WeightedPieceSource<String>([('a', -1)]),
-        throwsArgumentError,
-      );
+      expect(() => WeightedPieceSource<String>({'a': -1}), throwsArgumentError);
     });
   });
 

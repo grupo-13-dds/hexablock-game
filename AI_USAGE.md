@@ -1199,6 +1199,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None yet; the fixes and the names for the upper layers wait for the member.
 - **Lessons or limitations:** (draft) The audit called `ResolvingState` "not a real state"; that is the design the team agreed earlier (playing hands moves to resolving), not a defect.
 
+### 90. The weighted piece source takes a map instead of positional records (2026-11-11, César Sánchez)
+
+- **Task:** Remove the positional records `(piece, weight)` that `WeightedPieceSource` read with `$1` and `$2`, against hard rule 7, without a new class.
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "can this be fixed only touching that same class without creating a new one?", then "approved the map change."
+- **Result:**
+  - `WeightedPieceSource` takes a `Map<TPiece, int>` from each piece to its weight. A map names both halves, so no record and no new class are needed; it keeps insertion order, so the draw walks the pieces in the same order and every seeded test keeps its values.
+  - `LinesPieceSource`'s catalog and `MergeTileSource` changed only their literals; 21 test call sites did the same, and two test names now say "map".
+  - No `$1` or `$2` is left in the domain's `lib/`. 462 domain tests and 13 terminal tool tests pass.
+- **Team changes:** The member asked for a fix that touches only this class; the map was Claude Code's answer, and the member approved it.
+- **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, so a repeated piece takes its summed weight. Neither catalog repeats a piece.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

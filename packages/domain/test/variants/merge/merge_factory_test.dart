@@ -60,7 +60,7 @@ _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
   final random = SeededRandom(7);
   return _Engine(
     MergeRules.standard(
-      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
+      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
       MergeScoring<MergeTile>((tile) => tile.value),
       random,
       HexDirection.values,

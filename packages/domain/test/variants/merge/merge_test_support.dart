@@ -26,7 +26,7 @@ MergeState<MergeTile> stateOf(Map<HexCoord, int> tiles, {int radius = 2}) {
 /// spawned tile being a 2, placed with a generator seeded by [seed].
 MergeRules<MergeTile> rulesWithTarget([int target = 2048, int seed = 1]) =>
     MergeRules.standard(
-      WeightedPieceSource<MergeTile>([(MergeTile(2), 1)]),
+      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
       MergeScoring<MergeTile>((tile) => tile.value),
       SeededRandom(seed),
       HexDirection.values,

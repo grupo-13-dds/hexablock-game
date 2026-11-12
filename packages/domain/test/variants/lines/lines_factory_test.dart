@@ -42,7 +42,7 @@ IGameRules<Color, PlacePiece, LinesState> _rulesOver(
   Piece<Color> piece,
   IRandomSource random,
 ) => LinesRules(
-  WeightedPieceSource([(piece, 1)]),
+  WeightedPieceSource({piece: 1}),
   const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
   random,
   HexAxis.values,
@@ -56,7 +56,7 @@ LinesState _startOver(
   int traySize = 3,
 }) => LinesState.initial(
   board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
-  pieces: WeightedPieceSource([(piece, 1)]),
+  pieces: WeightedPieceSource({piece: 1}),
   random: random,
   traySize: traySize,
 );
