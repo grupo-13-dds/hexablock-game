@@ -1340,6 +1340,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** Claude Code recommended keeping the seed off `IRandomSource` (no code reads it through the port, and the scripted stubs have no real seed); the member decided every source must have one, citing §1.4, GEN-04 and §3.6.
 - **Lessons or limitations:** (draft) `IRandomSeeded` now repeats a getter that every random source already has; it stays because §3.2 names it as a separate capability.
 
+### 96. IRandomSeeded is removed (2026-11-11, César Sánchez)
+
+- **Task:** Remove the `IRandomSeeded` capability, which repeated the seed every random source now reports.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "IRandomSeeded seems useless now does it not? i rather remove it."
+- **Result:**
+  - `capabilities/i_random_seeded.dart` is deleted. `IRestorableRandom` implements only `IRandomSource`, which already declares `seed`.
+  - The README's capability list names four interfaces and says a seed is not a capability; the `hexa-design-docs` skill's interface-segregation example notes that §3.2 names `IRandomSeeded` and why the team removed it; the full class diagram drops it.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; the class diagram rendered.
+- **Team changes:** The member removed it; Claude Code had kept it because §3.2 names it.
+- **Lessons or limitations:** (draft) The assignment's interface-segregation example (§3.2) names `IRandomSeeded`; the README now explains why the seed sits on `IRandomSource` instead, in case the jury asks.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -37,10 +37,6 @@ namespace capabilities {
     <<interface>>
     +elapsed Duration
   }
-  class IRandomSeeded {
-    <<interface>>
-    +seed int
-  }
   class IMoveCounted {
     <<interface>>
     +moves int
@@ -481,7 +477,6 @@ IMoveCounted <|-- IMoveCounter
 IMoveCounter <|.. MoveCounter
 GameEngine o-- IRestorableRandom : random
 IRandomSource <|-- IRestorableRandom
-IRandomSeeded <|-- IRestorableRandom
 IRestorableRandom <|.. SeededRandom
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine o-- IListenerErrorSink : listenerErrors

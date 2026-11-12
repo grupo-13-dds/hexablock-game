@@ -1,4 +1,3 @@
-import '../capabilities/i_random_seeded.dart';
 import '../contracts/i_random_source.dart';
 
 /// The match's random generator, with the controls only the engine uses.
@@ -9,8 +8,7 @@ import '../contracts/i_random_source.dart';
 /// [position] before a move, and undo, redo or a refused move put it back
 /// with [moveTo], so the same tiles come again (MRG-10). The saved point is
 /// a number, so the engine never needs to know the generator's class.
-abstract interface class IRestorableRandom
-    implements IRandomSource, IRandomSeeded {
+abstract interface class IRestorableRandom implements IRandomSource {
   /// Where the sequence is now. With the seed, it fixes every later draw.
   int get position;
 
