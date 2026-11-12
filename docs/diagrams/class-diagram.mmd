@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-11
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-12
 ---
 classDiagram
 direction TB
@@ -366,7 +366,7 @@ namespace shared {
     +createBoardBuilder() IBoardBuilder
     +createPieceSource() IPieceSource
     +createScoringPolicy(moves, time) IScoringPolicy
-    +createRules(scoring, moves, time, random) IGameRules
+    +createRules(scoring, random) IGameRules
     +createInitialState(random) TState
     +createHistory() ICommandHistory
     +createProgressModel() IProgressModel

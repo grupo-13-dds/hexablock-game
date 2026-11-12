@@ -1,5 +1,5 @@
 ---
-title: Lines - create a match, play a move, then end it - updated 2026-11-11
+title: Lines - create a match, play a move, then end it - updated 2026-11-12
 ---
 sequenceDiagram
     participant Screen as Screen (composition root)
@@ -19,7 +19,7 @@ sequenceDiagram
         Screen->>Screen: MoveCounter(), MatchTimer(clock), SeededRandom(seed)
         Screen->>Factory: createScoringPolicy(counter, timer)
         Factory-->>Screen: BonusMultiplierScoring over LinesScoring
-        Screen->>Factory: createRules(scoring, counter, timer, random)
+        Screen->>Factory: createRules(scoring, random)
         Factory->>Factory: createPieceSource()
         Factory-->>Screen: LinesRules
         Screen->>Factory: createInitialState(random)

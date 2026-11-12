@@ -52,7 +52,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   List<Piece<Color>> tray, {
   Set<int> usedSlots = const {},
 }) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
-  rules: (scoring, moves, time, random) => LinesRules(
+  rules: (scoring, random) => LinesRules(
     WeightedPieceSource({_single: 1}),
     const LinesScoring(),
     random,
@@ -69,7 +69,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
 _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
   Map<HexCoord, int> tiles,
 ) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-  rules: (scoring, moves, time, random) => MergeRules.standard(
+  rules: (scoring, random) => MergeRules.standard(
     WeightedPieceSource({MergeTile(2): 1}),
     MergeScoring<MergeTile>((t) => t.value),
     random,
@@ -88,7 +88,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
 
 /// A variant factory whose rules and start state a test chooses, so a
 /// screen can play a scripted position. [rules] receive the engine's
-/// scoring, counter, timer and generator; [history] is the history it hands
+/// scoring and generator; [history] is the history it hands
 /// out (`NoHistory` by default); without
 /// [scoring] the factory hands itself over as a policy that must not be
 /// asked for points. The parts the engine never uses throw
@@ -110,8 +110,6 @@ final class _FakeVariantFactory<
 
   final IGameRules<TCell, TMove, TState> Function(
     IScoringPolicy<TState> scoring,
-    IMoveCounted moves,
-    ITimed time,
     IRandomSource random,
   )
   rules;
@@ -127,10 +125,8 @@ final class _FakeVariantFactory<
   @override
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
-    IMoveCounted moves,
-    ITimed time,
     IRandomSource random,
-  ) => rules(scoring, moves, time, random);
+  ) => rules(scoring, random);
 
   @override
   TState createInitialState(IRandomSource random) => state(random);

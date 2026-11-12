@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-10
+**Last updated:** 2026-11-12
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -11,6 +11,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
+| Claude Code (Anthropic) | `claude-fable-5-2` | Auditing a simplification plan for the domain against the code and the team's decisions, and applying the approved part (entry 99), reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
 | Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
@@ -1377,6 +1378,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Documentation only; the rule was read back against the member's wording and the repository map it refers to.
 - **Team changes:** The member set the rule after rejecting a view-model sketch by Claude Code that sent moves straight to the engine.
 - **Lessons or limitations:** (draft) The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
+
+### 99. Domain simplification audit; createRules takes only what it uses (2026-11-12, César Sánchez)
+
+- **Task:** Audit a ten-item plan to simplify the domain against the code, the hard rules, the requirements and a teammate's use-case branch, and apply only what holds.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2`, with Engram.
+- **Prompt:** "Follow the intructions in the domain_simplification_audit_plan.md file, very specialized sub-agents are allowed as long a they follow the ruling of lower-cost and high specificity in prompting […] Make sure to evaluate against possible use cases from upper layers are not disrupted, like the one's on a teammates branch for example […]", then "accept 4 and explain the change on 7, particularly the _random being dropped on lines. the item 5 doc fix is also approved."
+- **Result:**
+  - A verdict per item, with the code line, rule or recorded decision behind it. Claude Code advised against items 1, 2, 3, 5, 6 and 8, found items 9 and 10 need no change, accepted item 4 and proposed a smaller version of item 7.
+  - Item 4: `IGameVariantFactory.createRules(scoring, random)` no longer receives the move count and the playing time, which no factory read. The three factories, the CLI screens, the tests, the README snippet, `docs/EXTENSIBILITY.md` and five diagrams follow.
+  - Item 5, documentation only: the comment on `IGameRules.validate` and step 7 of `docs/EXTENSIBILITY.md` no longer say the playing state calls `validate`.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass). The five diagrams were re-rendered and `variants.png` was opened to confirm the new signature.
+- **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
+- **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
 
 ## Critical evaluation
 

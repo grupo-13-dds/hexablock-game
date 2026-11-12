@@ -257,7 +257,7 @@ void main() {
         final timer = MatchTimer(FakeClock());
         final random = SeededRandom(7);
         final scoring = factory.createScoringPolicy(counter, timer);
-        final rules = factory.createRules(scoring, counter, timer, random);
+        final rules = factory.createRules(scoring, random);
         final engine = GameEngine<Color, PlacePiece, LinesState>(
           rules,
           factory.createInitialState(random),

@@ -31,7 +31,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   final random = SeededRandom(1);
   final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(scoring, counter, timer, random),
+    factory.createRules(scoring, random),
     factory.createInitialState(random),
     random: random,
     moveCounter: counter,
@@ -53,8 +53,6 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   final factory = FitFactory(smallLevel());
   final rules = factory.createRules(
     factory.createScoringPolicy(moves, time),
-    moves,
-    time,
     SeededRandom(1),
   );
   var state = factory.createInitialState(SeededRandom(1));

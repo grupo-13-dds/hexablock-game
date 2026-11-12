@@ -17,8 +17,9 @@ abstract interface class IGameRules<
   /// Checks whether [move] is legal in [state].
   ///
   /// It has no side effects: it draws nothing from the random generator and
-  /// changes nothing, not even [state]. The playing state calls it before
-  /// any snapshot exists, so nothing it did could be rewound.
+  /// changes nothing, not even [state]. The engine never calls it on its
+  /// own: [takeTurn] runs it as its first step, and a caller that only asks
+  /// whether a move is legal can use it without playing the move.
   Validation validate(TState state, TMove move);
 
   /// Plays [move] on a copy of [state] and returns the result; [state] itself
