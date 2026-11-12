@@ -11,7 +11,7 @@ import 'i_game_engine.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'i_match_timer.dart';
-import 'move_counter.dart';
+import 'i_move_counter.dart';
 import 'states/i_match_state.dart';
 import 'states/action_result.dart';
 import 'states/match_actions.dart';
@@ -79,7 +79,7 @@ final class GameEngine<
     this._rules,
     TState initialState, {
     required SeededRandom random,
-    required MoveCounter moveCounter,
+    required IMoveCounter moveCounter,
     required IMatchTimer timer,
     required ICommandHistory history,
     required IListenerErrorSink listenerErrors,
@@ -94,7 +94,7 @@ final class GameEngine<
 
   final IGameRules<TCell, TMove, TState> _rules;
   final SeededRandom _random;
-  final MoveCounter _moveCounter;
+  final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
   final ICommandHistory _history;
   final IListenerErrorSink _listenerErrors;

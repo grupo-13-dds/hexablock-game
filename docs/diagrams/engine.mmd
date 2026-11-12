@@ -59,9 +59,11 @@ class IClock {
   <<interface>>
   +now() Duration
 }
-class MoveCounter {
+class IMoveCounter {
+  <<interface>>
   +increment() void
 }
+class MoveCounter
 class SeededRandom {
   +seed int
   +nextInt(int max) int
@@ -91,7 +93,7 @@ IMatchContext <|.. GameEngine
 GameEngine --> IGameRules : rules
 GameEngine --> IMatchState : current state
 GameEngine o-- SeededRandom : random
-GameEngine o-- MoveCounter : moveCounter
+GameEngine o-- IMoveCounter : moveCounter
 GameEngine o-- IMatchTimer : timer
 GameEngine o-- ICommandHistory : history
 GameEngine o-- IListenerErrorSink : listenerErrors
@@ -101,12 +103,13 @@ GameEngine ..> MatchPhase : reports
 ITimed <|-- IMatchTimer
 IMatchTimer <|.. MatchTimer
 MatchTimer --> IClock : clock
-IMoveCounted <|.. MoveCounter
+IMoveCounted <|-- IMoveCounter
+IMoveCounter <|.. MoveCounter
 
 note for GameEngine "State: the context. Command: the receiver<br/>of each MoveCommand, through<br/>IMatchContext. Memento: the originator.<br/>Observer: the concrete subject, with its<br/>own listener list"
 note for IMatchContext "State: the face of the context that its<br/>states see. Command: the receiver that<br/>MoveCommand acts on. Memento: capture and<br/>restore"
 note for IGameEngine "The face the outer layers hold. Observer:<br/>the subject, through IDomainEventPublisher"
 note for ICommandHistory "Command: the history of done commands.<br/>NoHistory is its Null Object"
-note for MoveCounter "Only commit adds to it"
+note for IMoveCounter "Only the engine holds it; only commit adds to it"
 note for IGameRules "Strategy: the strategy"
 note for SeededRandom "The only generator of the engine. A<br/>memento keeps a copy; restoreFrom puts it<br/>back"

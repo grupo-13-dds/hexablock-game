@@ -1294,6 +1294,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
 - **Note (2026-11-11):** The `gentle-ai` reliability review of this entry approved it and flagged two gaps, now fixed: the Fit tests that play several moves built new rules for each move (they now play one match), and nothing proved the weight total (a test with an identity map holding two equal pieces now does; it fails against the source before this entry). 463 domain tests pass.
 
+### 93. The engine holds its move counter through IMoveCounter (2026-11-11, César Sánchez)
+
+- **Task:** Stop `GameEngine` from naming the concrete `MoveCounter`, one of the import mistakes the member asked Claude Code to look for.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Why is the engine using a SeededRandom instead of the IRandomSource interface?? check for other import mistakes", then "IMoveCounter" as the name.
+- **Result:**
+  - New interface `IMoveCounter` in `engine/`, extending `IMoveCounted` with `increment()`, in the same shape as `IMatchTimer` over `ITimed`. `MoveCounter` implements it, and `GameEngine` takes and holds an `IMoveCounter`.
+  - The README's interface-segregation paragraph names both engine-only interfaces; the engine and full class diagrams show `IMoveCounter`.
+  - No behaviour change.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
+- **Team changes:** The member named the interface. Of the other two findings, the member chose to keep `IScoringPolicy` in `shared/` ("shared is implied to work in many places") and asked why `SeededRandom` needs a new interface before deciding.
+- **Lessons or limitations:** (draft) The engine still names `SeededRandom` until the member decides how the generator is saved and put back.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

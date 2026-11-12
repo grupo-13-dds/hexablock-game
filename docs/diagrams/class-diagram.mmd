@@ -203,9 +203,11 @@ namespace engine {
     +resume() void
   }
   class MatchTimer
-  class MoveCounter {
+  class IMoveCounter {
+    <<interface>>
     +increment() void
   }
+  class MoveCounter
 }
 
 namespace engine_states {
@@ -470,7 +472,9 @@ GameEngine *-- IGameState : state
 GameEngine --> IMatchState : current state
 GameEngine o-- ICommandHistory : history
 GameEngine o-- IMatchTimer : timer
-GameEngine o-- MoveCounter : moveCounter
+GameEngine o-- IMoveCounter : moveCounter
+IMoveCounted <|-- IMoveCounter
+IMoveCounter <|.. MoveCounter
 GameEngine o-- SeededRandom : random
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine o-- IListenerErrorSink : listenerErrors
