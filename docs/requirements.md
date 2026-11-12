@@ -115,11 +115,11 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | REP-01 | GitHub, protected branches, pull requests, a clean semantic commit history | Partial (pull requests and Conventional Commits history; branch protection needs a public repository or a paid GitHub plan) |
 | REP-02 | Every member has significant commits (§9) | — |
-| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections; Architecture, Generic Engine, Design Patterns and SOLID written from the code, AOP states it is not implemented; Demo, test badges, backend link and some Contributing items still TODO) |
+| DOC-01 | README in English with the sections listed in §6.1 | Partial (all 13 sections; Architecture, Generic Engine, Design Patterns and SOLID written from the code, AOP states it is not implemented; plus Contents, Documentation and Team added by the team; Demo, test badges and some Contributing items still TODO) |
 | DOC-02 | Conventional Commits in English; a commitlint pre-commit hook is recommended | Partial (commitlint runs in CI on pull requests; no local hook yet) |
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Partial (log started 2026-11-03; team reflection pending) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Partial (mulberry32 cited in `SeededRandom`) |
-| REP-03 | The backend repository's own deliverables: its README, its `AI_USAGE.md`, CI and its endpoint integration tests (§2, §3.6) | Not started |
+| REP-03 | The backend repository's own deliverables: its README, its `AI_USAGE.md`, CI and its endpoint integration tests (§2, §3.6) | Partial (README skeleton and `AI_USAGE.md` proposed in hexablock-backend PR #1; CI and tests not started) |
 | DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
 
 ## Open questions

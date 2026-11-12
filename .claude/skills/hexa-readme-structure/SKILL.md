@@ -9,11 +9,12 @@ The README is graded section by section against §6.1, in English, in both repos
 
 ## The skeleton
 
-Keep these headings, in this order, with §6.1's names, so a grader can tick them off:
+Keep these headings, in this order, with §6.1's names, so a grader can tick them off. The rows numbered with a letter are the team's additions, placed so they don't break §6.1's order:
 
 | # | Heading | Owner | What §6.1 asks |
 |---|---|---|---|
 | 1 | `# HexaBlock Suite` plus badges | this skill | Project name; badges for the CI build status, the kinds of tests and the license |
+| 1a | `## Contents` | this skill | Team addition, not in §6.1: links to every section below |
 | 2 | `## Description` | this skill | What it is, what it's for, which technologies it uses |
 | 3 | `## Demo / Screenshots` | this skill | Screenshots or a GIF of the variants running (game repository only) |
 | 4 | `## Architecture` | `hexa-design-docs` | Clean Architecture explained, with the layer diagram embedded |
@@ -23,8 +24,10 @@ Keep these headings, in this order, with §6.1's names, so a grader can tick the
 | 8 | `## AOP` | `hexa-design-docs` | The aspects and the SOLID-based strategy behind them |
 | 9 | `## Getting Started` | this skill | Prerequisites, step-by-step install, the command to run locally |
 | 10 | `## Running Tests` | this skill | The commands that run the tests |
+| 10a | `## Documentation` | this skill | Team addition, not in §6.1: a table of the documents in `docs/` and the root files, each with what it holds |
 | 11 | `## AI Usage Documentation` | `hexa-ai-usage-log` | The required summary of AI use, linking `AI_USAGE.md` |
 | 12 | `## Contributing` | this skill | Conventional Commits, the branch workflow, the pull-request process |
+| 12a | `## Team` | this skill | Team addition, not in §6.1: course, NRC and year, and each member with their GitHub account |
 | 13 | `## License` | this skill | The license type |
 
 The three diagrams of §4 must appear in the README as images. The layer and class diagrams go in Architecture, and the extensibility diagram in Generic Engine. `hexa-diagrams` produces them; each section's owner embeds them.
