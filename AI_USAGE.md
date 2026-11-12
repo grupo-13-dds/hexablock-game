@@ -1392,6 +1392,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass). The five diagrams were re-rendered and `variants.png` was opened to confirm the new signature.
 - **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
 - **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
+- **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
 
 ## Critical evaluation
 
@@ -1513,6 +1514,7 @@ Each result was found by one of these:
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |
 | D4 | Proposal diagrams briefly showing classes already dropped | Member (rule: update the diagrams with each fix) | Redrawn each time; titles carry their date |
+| 99 | Claude Code advised dropping the move count and the playing time from `createRules` as unused parameters, before reading `docs/EXTENSIBILITY.md`, which offers them to rules that need them | Claude Code found it while updating that document and told the member | The member chose to keep the extension point; the change was undone and the interface comment now says why the parameters stay |
 
 Lessons the member drew from this log:
 

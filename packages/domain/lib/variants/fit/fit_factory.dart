@@ -78,10 +78,13 @@ final class FitFactory
   );
 
   /// The rules, scoring with [scoring] and refilling the tray with [random].
+  /// The rules need neither [moves] nor [time]: only the scoring reads them.
   /// Fit's fixed piece source draws nothing from [random].
   @override
   IGameRules<PieceId, FitPlacement, FitState> createRules(
     IScoringPolicy<FitState> scoring,
+    IMoveCounted moves,
+    ITimed time,
     IRandomSource random,
   ) => FitRules(scoring, random);
 

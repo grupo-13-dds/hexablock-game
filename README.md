@@ -377,6 +377,8 @@ abstract interface class IGameVariantFactory<
   IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
+    IMoveCounted moves,
+    ITimed time,
     IRandomSource random,
   );
   TState createInitialState(IRandomSource random);

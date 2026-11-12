@@ -87,7 +87,7 @@ _Engine _engineWith(
   final timer = MatchTimer(FakeClock());
   final random = SeededRandom(seed);
   final scoring = factory.createScoringPolicy(counter, timer);
-  final rules = factory.createRules(scoring, random);
+  final rules = factory.createRules(scoring, counter, timer, random);
   final start = factory.createInitialState(random);
   tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
   return _Engine(
@@ -168,7 +168,7 @@ void main() {
       final random = SeededRandom(7);
       final scoring = factory.createScoringPolicy(counter, timer);
       final engine = _Engine(
-        factory.createRules(scoring, random),
+        factory.createRules(scoring, counter, timer, random),
         stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
         random: random,
         moveCounter: counter,

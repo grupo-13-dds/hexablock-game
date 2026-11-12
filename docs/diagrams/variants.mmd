@@ -1,5 +1,5 @@
 ---
-title: Variants - the abstractions every variant implements - updated 2026-11-12
+title: Variants - the abstractions every variant implements - updated 2026-11-11
 ---
 classDiagram
 direction TB
@@ -10,7 +10,7 @@ class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
   +createBoardBuilder() IBoardBuilder~TCell~
   +createPieceSource() IPieceSource~TPiece~
   +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy~TState~
-  +createRules(scoring, random) IGameRules
+  +createRules(scoring, moves, time, random) IGameRules
   +createInitialState(IRandomSource random) TState
   +createHistory() ICommandHistory
   +createProgressModel() IProgressModel

@@ -56,10 +56,13 @@ final class MergeFactory
     ITimed time,
   ) => MergeScoring<MergeTile>((tile) => tile.value);
 
-  /// The rules, scoring with [scoring] and spawning with [random].
+  /// The rules, scoring with [scoring] and spawning with [random]. Merge
+  /// ignores [moves] and [time].
   @override
   IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
     IScoringPolicy<MergeState<MergeTile>> scoring,
+    IMoveCounted moves,
+    ITimed time,
     IRandomSource random,
   ) => MergeRules.standard(
     createPieceSource(),

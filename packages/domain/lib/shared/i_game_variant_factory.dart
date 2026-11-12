@@ -41,13 +41,17 @@ abstract interface class IGameVariantFactory<
   IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
 
   /// The rules of this variant, scoring every turn with [scoring] (the policy
-  /// [createScoringPolicy] made). [random] is the engine's single random
-  /// generator; a variant with no randomness ignores it, the same trade-off
-  /// as above. Rules that draw keep [random] and draw from it: the engine
-  /// restores it in place on undo and redo, so the same draws come back. The
-  /// moves made and the playing time reach only the scoring policy.
+  /// [createScoringPolicy] made). [moves], [time] and [random] are the
+  /// engine's counter, timer and single random generator; a variant that
+  /// needs none of them ignores them, the same trade-off as above. Rules that
+  /// draw keep [random] and draw from it: the engine restores it in place on
+  /// undo and redo, so the same draws come back. No variant's rules read
+  /// [moves] or [time] today; they stay so that rules with a move limit or a
+  /// time limit can be written without changing this interface.
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
+    IMoveCounted moves,
+    ITimed time,
     IRandomSource random,
   );
 

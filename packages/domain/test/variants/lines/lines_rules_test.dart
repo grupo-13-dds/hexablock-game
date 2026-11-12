@@ -30,6 +30,8 @@ IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
   final time = FakeTimed();
   return factory.createRules(
     factory.createScoringPolicy(moves, time),
+    moves,
+    time,
     SeededRandom(1),
   );
 }

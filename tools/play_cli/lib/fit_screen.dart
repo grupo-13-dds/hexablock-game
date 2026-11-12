@@ -45,7 +45,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   final random = SeededRandom(0);
   final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(scoring, random),
+    factory.createRules(scoring, counter, timer, random),
     factory.createInitialState(random),
     random: random,
     moveCounter: counter,

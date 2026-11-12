@@ -60,9 +60,12 @@ final class LinesFactory
   );
 
   /// The rules, scoring with [scoring] and dealing new trays with [random].
+  /// Lines ignores [moves] and [time].
   @override
   IGameRules<Color, PlacePiece, LinesState> createRules(
     IScoringPolicy<LinesState> scoring,
+    IMoveCounted moves,
+    ITimed time,
     IRandomSource random,
   ) => LinesRules(
     createPieceSource(),

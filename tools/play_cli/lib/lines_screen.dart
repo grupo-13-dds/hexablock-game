@@ -41,7 +41,7 @@ void playLines(
   final random = SeededRandom(seed);
   final scoring = factory.createScoringPolicy(counter, timer);
   final engine = GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(scoring, random),
+    factory.createRules(scoring, counter, timer, random),
     factory.createInitialState(random),
     random: random,
     moveCounter: counter,

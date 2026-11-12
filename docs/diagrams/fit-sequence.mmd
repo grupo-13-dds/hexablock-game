@@ -1,5 +1,5 @@
 ---
-title: Fit - create a match, play a move, then end it - updated 2026-11-12
+title: Fit - create a match, play a move, then end it - updated 2026-11-11
 ---
 sequenceDiagram
     participant Screen as Screen (composition root)
@@ -20,7 +20,7 @@ sequenceDiagram
         Screen->>Screen: MoveCounter(), MatchTimer(clock), SeededRandom(0)
         Screen->>Factory: createScoringPolicy(counter, timer)
         Factory-->>Screen: TimedScoring wrapping FitScoring(level, counter)
-        Screen->>Factory: createRules(scoring, random)
+        Screen->>Factory: createRules(scoring, counter, timer, random)
         Factory-->>Screen: FitRules
         Screen->>Factory: createInitialState(random)
         Factory->>Factory: createBoardBuilder().build(), checks the pieces cover the figure
