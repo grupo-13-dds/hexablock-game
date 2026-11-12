@@ -1367,6 +1367,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
 - **Lessons or limitations:** (draft) None.
 
+### 98. AGENTS.md gets the layer-crossing rule (2026-11-12, César Sánchez)
+
+- **Task:** Write down the member's rule for crossing layers before the upper layers start.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "At Compile Time (Imports): An Adapter (Layer 3) is legally allowed to import types from both the Application Layer (Layer 2) and the Domain Layer (Layer 1) / At Runtime (Control Flow): A Driving Adapter (UI Presenter, CLI Controller) should never instantiate or invoke GameEngine directly, bypassing the Application Use Cases. / Although it is HEAVILY encouraged to go only layers one by one please", then "write the rule in agents.md".
+- **Result:** Hard rule 9 in `AGENTS.md`: an adapter may import application and domain types, a driving adapter never creates or calls `GameEngine` and sends every action through a use case, and skipping a layer is discussed with the team first.
+- **Verification:** Documentation only; the rule was read back against the member's wording and the repository map it refers to.
+- **Team changes:** The member set the rule after rejecting a view-model sketch by Claude Code that sent moves straight to the engine.
+- **Lessons or limitations:** (draft) The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
