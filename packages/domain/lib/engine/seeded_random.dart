@@ -1,5 +1,5 @@
 import '../contracts/i_clonable.dart';
-import '../engine/i_restorable_random.dart';
+import 'i_restorable_random.dart';
 
 /// A deterministic random generator: the same seed gives the same sequence.
 ///

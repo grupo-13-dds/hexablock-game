@@ -4,7 +4,7 @@ import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';

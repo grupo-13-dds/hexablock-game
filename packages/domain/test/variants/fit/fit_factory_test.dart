@@ -9,7 +9,7 @@ import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';

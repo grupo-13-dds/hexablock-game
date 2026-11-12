@@ -6,7 +6,7 @@ import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';

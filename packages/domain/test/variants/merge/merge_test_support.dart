@@ -4,7 +4,7 @@ import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../../support/test_shapes.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';

@@ -210,6 +210,7 @@ namespace engine {
     +increment() void
   }
   class MoveCounter
+  class SeededRandom
 }
 
 namespace engine_states {
@@ -332,7 +333,6 @@ namespace shared {
   class FixedPieceSource~TPiece~ {
     +isExhausted bool
   }
-  class SeededRandom
   class IScoringPolicy~TState~ {
     <<interface>>
     +pointsFor(TState before, TState after, List events) int

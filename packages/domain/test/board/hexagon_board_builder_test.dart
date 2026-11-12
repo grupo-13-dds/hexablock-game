@@ -2,7 +2,7 @@ import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/hexagon_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import '../support/tag_cell.dart';

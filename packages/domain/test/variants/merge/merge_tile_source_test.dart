@@ -1,5 +1,5 @@
 import 'package:domain/contracts/i_random_source.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/merge/merge_tile_source.dart';
 import 'package:test/test.dart';
 

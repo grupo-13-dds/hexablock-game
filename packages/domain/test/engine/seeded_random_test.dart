@@ -1,4 +1,4 @@
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 void main() {

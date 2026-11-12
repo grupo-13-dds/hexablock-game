@@ -1353,6 +1353,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member removed it; Claude Code had kept it because §3.2 names it.
 - **Lessons or limitations:** (draft) The assignment's interface-segregation example (§3.2) names `IRandomSeeded`; the README now explains why the seed sits on `IRandomSource` instead, in case the jury asks.
 
+### 97. SeededRandom moves to engine/ (2026-11-12, César Sánchez)
+
+- **Task:** Move `SeededRandom` next to the engine interface it implements, as the last review suggested, so `shared/` no longer imports `engine/` for it.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Explain the warning, and yes move the SeededRandom and explain how it works and how it would be used".
+- **Result:**
+  - `lib/shared/seeded_random.dart` is now `lib/engine/seeded_random.dart`, beside `IRestorableRandom`, `MatchTimer` and `MoveCounter`; its test moved from `test/shared/` to `test/engine/`. Moved with `git mv`, so the history follows the file.
+  - 18 imports (domain tests and the terminal tool's three screens) point to the new path; no file in the domain's `lib/` imports it.
+  - The full class diagram draws it in the engine group.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 464 domain tests and 14 terminal tool tests pass; the import checker finds no violations in 114 files (its two guideline notes are the `IScoringPolicy` imports the member chose to keep); the class diagram rendered.
+- **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
+- **Lessons or limitations:** (draft) None.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
