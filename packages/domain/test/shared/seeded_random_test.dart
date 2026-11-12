@@ -145,6 +145,22 @@ void main() {
       expect(random.position, isNot(before));
     });
 
+    test('should_accept_the_first_and_last_32_bit_positions_when_moving', () {
+      // Rule: MRG-11.
+      // Arrange
+      final random = SeededRandom(7);
+
+      // Act
+      random.moveTo(0);
+      final atFirst = random.position;
+      random.moveTo(0xFFFFFFFF);
+      final atLast = random.position;
+
+      // Assert
+      expect(atFirst, 0);
+      expect(atLast, 0xFFFFFFFF);
+    });
+
     test('should_refuse_a_position_outside_32_bits_when_moving', () {
       // Rule: MRG-11.
       // Arrange

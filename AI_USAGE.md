@@ -1323,6 +1323,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** The three new `SeededRandom` tests failed first (no `position` or `moveTo`) and then passed; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
 - **Team changes:** The member asked why the counter has two interfaces and whether rewinding was any different from holding the history before approving the separate interface, and placed it with the engine's other control interfaces.
 - **Lessons or limitations:** (draft) `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
+- **Note (2026-11-11):** The `gentle-ai` reliability review approved this entry. It flagged the lost seed check as a warning (a snapshot from an engine with another seed would now be put back silently; only misuse reaches it) and suggested a test that `moveTo` accepts the edges 0 and 0xFFFFFFFF, now added: it fails if the range check uses `>=`. 464 domain tests pass.
 
 ## Critical evaluation
 
