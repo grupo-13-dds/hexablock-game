@@ -1325,6 +1325,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
 - **Note (2026-11-11):** The `gentle-ai` reliability review approved this entry. It flagged the lost seed check as a warning (a snapshot from an engine with another seed would now be put back silently; only misuse reaches it) and suggested a test that `moveTo` accepts the edges 0 and 0xFFFFFFFF, now added: it fails if the range check uses `>=`. 464 domain tests pass.
 
+### 95. Every random source reports its seed (2026-11-11, César Sánchez)
+
+- **Task:** Make the seed part of the randomness port, as the member decided after reading the assignment's testing rule.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "seeds are literally named explicitly 3 times in the project", then the assignment's §3.6 line "Usar mocks o stubs para sustituir las dependencias externas (repositorios, servicios de red, generador aleatorio con semilla fija)" and "this is for test, i do believe every IRandomSource needs to have the seed".
+- **Result:**
+  - `IRandomSource` declares `int get seed` next to `nextInt`. It is declared on the port itself, not by extending `IRandomSeeded`, because the folder rules let `contracts/` import only `contracts/`.
+  - The three test stubs (`_FakeScriptedRandom`, two `_FakeEveryValue`) report a fixed seed of 0, as stubs of "a random generator with a fixed seed".
+  - `SeededRandom`'s existing `seed` satisfies the port; `IRestorableRandom` still lists `IRandomSeeded`, the capability §3.2 names.
+  - The README's randomness paragraph and the engine and full class diagrams show the seed on `IRandomSource`.
+- **Verification:** The three stubs failed to compile against the new port first; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; both diagrams rendered.
+- **Team changes:** Claude Code recommended keeping the seed off `IRandomSource` (no code reads it through the port, and the scripted stubs have no real seed); the member decided every source must have one, citing §1.4, GEN-04 and §3.6.
+- **Lessons or limitations:** (draft) `IRandomSeeded` now repeats a getter that every random source already has; it stays because §3.2 names it as a separate capability.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

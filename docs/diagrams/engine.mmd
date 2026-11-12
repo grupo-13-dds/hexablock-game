@@ -71,6 +71,7 @@ class IRestorableRandom {
 }
 class IRandomSource {
   <<interface>>
+  +seed int
   +nextInt(int max) int
 }
 class SeededRandom {

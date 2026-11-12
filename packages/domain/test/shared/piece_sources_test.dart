@@ -5,10 +5,15 @@ import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
-/// A scripted random source: returns the given numbers in order.
+/// A scripted random source with a fixed seed: returns the given numbers in
+/// order.
 final class _FakeScriptedRandom implements IRandomSource {
   _FakeScriptedRandom(this._values);
   final List<int> _values;
+
+  @override
+  int get seed => 0;
+
   final List<int> asked = [];
   int _at = 0;
 
