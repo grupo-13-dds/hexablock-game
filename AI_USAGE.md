@@ -31,6 +31,7 @@ Rules (the full list is in [AGENTS.md](AGENTS.md)):
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
+5. Work follows ODD (Organic Driven Development): each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code, and the member approves it. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced.
 
 ## Usage log
 
@@ -1377,6 +1378,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Documentation only; the rule was read back against the member's wording and the repository map it refers to.
 - **Team changes:** The member set the rule after rejecting a view-model sketch by Claude Code that sent moves straight to the engine.
 - **Lessons or limitations:** (draft) The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
+  
+### 99. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
+
+- **Task:** Explain in this file how the team plans work with ODD, which is used locally and so is not visible in the repository.
+- **Branch / PR:** `docs/odd-in-ai-usage` (its pull request)
+- **Tool:** Claude (claude.ai project thread with Claude Code), Sonnet 5.5.
+- **Prompt:** (paraphrase) "ODD is how we decide whether a task is small or large and, if large, write a task document first. We keep those documents local for now, but the professor should be able to see the method somewhere, in the AI usage declaration."
+- **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/`.
+- **Verification:** Documentation only; no code changed, so no tests were run. Checked that `odd/` is in `.gitignore` of the game repository.
+- **Team changes:** PENDING
+- **Lessons or limitations:** PENDING
 
 ## Critical evaluation
 
