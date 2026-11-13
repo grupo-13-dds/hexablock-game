@@ -11,9 +11,9 @@ import 'lines_turn.dart';
 /// score and the streak, and what decides the next tray: the piece source and
 /// the random generator.
 ///
-/// Prototype pattern: [clone] deep-copies the board, the tray, the piece source and the generator, so a copy of the state also
-/// keeps which pieces come next, and undo, previews and replays never share
-/// state.
+/// Prototype pattern: [clone] deep-copies the board, the tray, the piece
+/// source and the generator, so a copy of the state also keeps which pieces
+/// come next, and undo, previews and replays never share state.
 final class LinesState implements IGameState<Color, LinesState> {
   /// Creates a state.
   LinesState({

@@ -17,7 +17,7 @@ import 'i_board_builder.dart';
 /// a column and a row stand for, so the same reader serves any kind of grid.
 /// Reading a layout from a file belongs to the adapters, not the domain.
 ///
-/// Like `HexagonBoardBuilder`, it checks every placed coordinate against the
+/// Like `RadialBoardBuilder`, it checks every placed coordinate against the
 /// outline at once and gives each built board its own copies of the cells, so
 /// a board never shares a cell with the builder or with another build.
 final class FixedBoardBuilder<TCell extends IClonable<TCell>>

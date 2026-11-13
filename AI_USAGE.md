@@ -1526,6 +1526,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose `RadialBoardBuilder` over keeping `HexagonBoardBuilder` and asked that `LinesPieceSource` depend on `ICoord`.
 - **Lessons or limitations:** (draft) The full class diagram still shows `HexagonBoardBuilder` with `scatter`; the member asked for diagrams to be updated only when instructed.
 
+### 108. Sweep for comments that described the old design (2026-11-12, César Sánchez)
+
+- **Task:** Task T8 of the feature document: search the domain and the CLI for retired names and comments that still described the old wiring.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", under the feature document's task "Sweep for retired names and stale comments".
+- **Result:** Six doc comments corrected: `FixedBoardBuilder` names `RadialBoardBuilder`; `IUndoable`, `IListenerErrorSink`, `MoveRejected` and `ICommand` speak of requests instead of `dispatch` and actions; `LinesState`'s comment rewrapped. A search for `IRestorableRandom`, `moveTo`, `dispatch`, `IMatchAction`, `Validation`, `scatter`, `HexagonBoardBuilder`, `FitPiecePlaced`, `IMoveCounter`, `IMatchTimer` and "engine's generator" finds nothing left in `lib/` or the CLI.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass); comments only, so no test changed.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The diagrams `engine`, `states`, `moves` and `class-diagram` still show the old design; the member asked for diagrams to be updated only when instructed.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

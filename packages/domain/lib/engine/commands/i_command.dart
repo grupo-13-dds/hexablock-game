@@ -4,7 +4,7 @@
 /// keep it, reverse it and repeat it. [TResult] is what doing it produces;
 /// the invoker reads it straight from [execute].
 abstract interface class ICommand<TResult> {
-  /// Does the action and gives back what it produced.
+  /// Does the command's work and gives back what it produced.
   TResult execute();
 
   /// Takes back what [execute] did.
