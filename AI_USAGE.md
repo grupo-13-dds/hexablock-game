@@ -1510,6 +1510,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the names.
 - **Lessons or limitations:** (draft) The cell checks of a placement (inside the board, on empty cells) are still written in both `LinesRules.validate` and `FitRules.validate`.
 
+### 107. Any game on any grid: the factories receive their geometry (2026-11-12, César Sánchez)
+
+- **Task:** Task T7 of the feature document: remove the last dependencies on the hexagonal coordinate outside `geometry/`, so a game can be played on another grid by changing only the `IGridGeometry` it is given.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "If i want to play merge with squares it should be easy to just replace the IGridGeometry form hex to square", "want to make linespiecesource not depend on hexcoord but ICoord", and the approved names `origin` and `RadialBoardBuilder`.
+- **Result:**
+  - `IGridGeometry.origin`, the cell rings are walked around and piece shapes start from.
+  - `RadialBoardBuilder` replaces `HexagonBoardBuilder`: it builds the board from the grid's rings out to a radius (a hexagon on the hexagonal grid, a square on a square grid) and names no coordinate class. It sorts the cells in the grid's order, which on the hexagonal grid is exactly the order the old builder produced, so seeded games pick the same cells.
+  - `LinesPieceSource(geometry)` builds its six shapes from the grid's origin, first direction and last direction; on the hexagonal grid they are the same cells as before.
+  - `LinesFactory`, `MergeFactory` and `FitFactory` receive their `IGridGeometry` in their constructor and no longer write `const HexGeometry()`; the CLI and the tests pass `const HexGeometry()`.
+  - README and `docs/EXTENSIBILITY.md` describe playing an existing game on another grid; PAT-02 and the test conventions' example use the new builder's name.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests play a whole Merge match through `MergeFactory` on the test square grid (a 5 by 5 board, two starting tiles, accepted slides that spawn), build a square with `RadialBoardBuilder`, and deal Lines' six pieces on the square grid.
+- **Team changes:** The member chose `RadialBoardBuilder` over keeping `HexagonBoardBuilder` and asked that `LinesPieceSource` depend on `ICoord`.
+- **Lessons or limitations:** (draft) The full class diagram still shows `HexagonBoardBuilder` with `scatter`; the member asked for diagrams to be updated only when instructed.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

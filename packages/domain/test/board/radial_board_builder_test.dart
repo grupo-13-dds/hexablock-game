@@ -1,15 +1,16 @@
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/board/hexagon_board_builder.dart';
+import 'package:domain/board/radial_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:test/test.dart';
 
+import '../geometry/fake_square_grid.dart';
 import '../support/tag_cell.dart';
 
 void main() {
-  group('HexagonBoardBuilder', () {
+  group('RadialBoardBuilder', () {
     test('should_build_61_cells_when_the_radius_is_4', () {
       // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
+      final builder = RadialBoardBuilder<FakeTagCell>(
         const HexGeometry(),
         radius: 4,
       );
@@ -24,7 +25,7 @@ void main() {
 
     test('should_build_19_cells_when_the_radius_is_2', () {
       // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
+      final builder = RadialBoardBuilder<FakeTagCell>(
         const HexGeometry(),
         radius: 2,
       );
@@ -39,18 +40,18 @@ void main() {
     test('should_reject_the_radius_when_it_is_below_1', () {
       // Arrange / Act / Assert
       expect(
-        () => HexagonBoardBuilder<FakeTagCell>(const HexGeometry(), radius: 0),
+        () => RadialBoardBuilder<FakeTagCell>(const HexGeometry(), radius: 0),
         throwsArgumentError,
       );
       expect(
-        () => HexagonBoardBuilder<FakeTagCell>(const HexGeometry(), radius: -1),
+        () => RadialBoardBuilder<FakeTagCell>(const HexGeometry(), radius: -1),
         throwsArgumentError,
       );
     });
 
     test('should_put_the_cell_at_the_coordinate_when_place_is_called', () {
       // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
+      final builder = RadialBoardBuilder<FakeTagCell>(
         const HexGeometry(),
         radius: 1,
       );
@@ -66,7 +67,7 @@ void main() {
 
     test('should_throw_when_the_placed_cell_is_outside_the_hexagon', () {
       // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
+      final builder = RadialBoardBuilder<FakeTagCell>(
         const HexGeometry(),
         radius: 1,
       );
@@ -76,6 +77,24 @@ void main() {
         () => builder.place(const HexCoord(5, 5), const FakeTagCell('a')),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('RadialBoardBuilder on a square grid', () {
+    test('should_build_a_square_when_the_grid_is_square', () {
+      // Arrange
+      final builder = RadialBoardBuilder<FakeTagCell>(
+        const FakeSquareGeometry(),
+        radius: 2,
+      );
+
+      // Act
+      final board = builder.build();
+
+      // Assert: the rings at 0, 1 and 2 steps make a 5 by 5 square.
+      expect(board.outline.size, 25);
+      expect(board.contains(const FakeSquareCoord(2, -2)), isTrue);
+      expect(board.contains(const FakeSquareCoord(3, 0)), isFalse);
     });
   });
 }

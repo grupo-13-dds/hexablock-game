@@ -1,6 +1,6 @@
-import '../../geometry/hex_geometry.dart';
+import '../../geometry/i_grid_geometry.dart';
 import '../../board/i_board_builder.dart';
-import '../../board/hexagon_board_builder.dart';
+import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
@@ -30,8 +30,11 @@ import 'place_piece.dart';
 final class LinesFactory
     implements
         IGameVariantFactory<Color, PlacePiece, Piece<Color>, LinesState> {
-  /// Creates the factory of Hexa Lines.
-  const LinesFactory();
+  /// Creates the factory of Hexa Lines on the grid [geometry] describes.
+  const LinesFactory(this.geometry);
+
+  /// The grid the board, the pieces and the lines are built on.
+  final IGridGeometry geometry;
 
   /// The board radius of the assignment: 4 gives 61 cells.
   static const int _radius = 4;
@@ -41,10 +44,10 @@ final class LinesFactory
 
   @override
   IBoardBuilder<Color> createBoardBuilder() =>
-      HexagonBoardBuilder<Color>(const HexGeometry(), radius: _radius);
+      RadialBoardBuilder<Color>(geometry, radius: _radius);
 
   @override
-  IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource();
+  IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource(geometry);
 
   /// [LinesScoring], doubled from the second clearing turn in a row
   /// (LIN-08). The streak lives in the state, so the policy keeps nothing
@@ -65,7 +68,7 @@ final class LinesFactory
     IScoringPolicy<LinesState> scoring,
     IMoveCounted moves,
     ITimed time,
-  ) => LinesRules(scoring, const HexGeometry().axes);
+  ) => LinesRules(scoring, geometry.axes);
 
   /// The empty board and a first tray dealt with [random]; the state keeps
   /// the piece source and [random] for the later trays.

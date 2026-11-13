@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/shape_cell.dart';
@@ -26,7 +27,7 @@ import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
 IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
-  const factory = LinesFactory();
+  const factory = LinesFactory(HexGeometry());
   final moves = FakeMoveCounter();
   final time = FakeTimed();
   return factory.createRules(

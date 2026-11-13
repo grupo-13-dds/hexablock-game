@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/no_random.dart';
@@ -36,7 +37,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
   // Fit draws nothing, so its match gets the generator that never draws.
   final engine = startMatch(
-    FitFactory(level),
+    FitFactory(level, const HexGeometry()),
     random: const NoRandom(),
     clock: clock ?? StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),

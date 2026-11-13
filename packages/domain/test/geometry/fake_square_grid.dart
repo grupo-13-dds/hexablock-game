@@ -130,6 +130,9 @@ final class FakeSquareGeometry implements IGridGeometry {
   @override
   List<IAxis> get axes => FakeSquareAxis.values;
 
+  @override
+  ICoord get origin => const FakeSquareCoord(0, 0);
+
   /// The column is x and the row is y.
   @override
   ICoord cellAt(int column, int row) => FakeSquareCoord(column, row);

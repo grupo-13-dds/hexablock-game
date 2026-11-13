@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
@@ -24,7 +25,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   FakeRecordingListener? listener,
 }) {
   final engine = startMatch(
-    FitFactory(smallLevel()),
+    FitFactory(smallLevel(), const HexGeometry()),
     random: const NoRandom(),
     clock: clock,
   );
@@ -38,7 +39,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
   IMoveCounted moves,
   ITimed time,
 ) {
-  final factory = FitFactory(smallLevel());
+  final factory = FitFactory(smallLevel(), const HexGeometry());
   final rules = factory.createRules(
     factory.createScoringPolicy(moves, time),
     moves,
@@ -188,7 +189,10 @@ void main() {
     test('should_refuse_a_level_when_its_pieces_do_not_cover_the_figure', () {
       // Rule: FIT-02, FIT-07.
       // Arrange
-      final factory = FitFactory(smallLevel(layout: '. . . . . . . .'));
+      final factory = FitFactory(
+        smallLevel(layout: '. . . . . . . .'),
+        const HexGeometry(),
+      );
 
       // Act
       FitState create() => factory.createInitialState(const NoRandom());
@@ -200,7 +204,10 @@ void main() {
     test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
       // Rule: FIT-01.
       // Arrange
-      final factory = FitFactory(smallLevel(layout: '. x .'));
+      final factory = FitFactory(
+        smallLevel(layout: '. x .'),
+        const HexGeometry(),
+      );
 
       // Act
       FitState create() => factory.createInitialState(const NoRandom());

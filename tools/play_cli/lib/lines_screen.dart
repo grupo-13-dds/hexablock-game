@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
@@ -32,7 +33,7 @@ void playLines(
 }) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
   final engine = startMatch(
-    factory ?? const LinesFactory(),
+    factory ?? const LinesFactory(HexGeometry()),
     random: SeededRandom(seed),
     clock: StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),

@@ -1,5 +1,5 @@
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/board/hexagon_board_builder.dart';
+import 'package:domain/board/radial_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:play_cli/ascii_board.dart';
@@ -9,7 +9,7 @@ void main() {
   test('should_draw_numbered_rows_in_a_hex_grid_when_radius_is_one', () {
     // Arrange
     final board =
-        HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build()
+        RadialBoardBuilder<Color>(const HexGeometry(), radius: 1).build()
           ..place(const HexCoord(0, 0), Color.red)
           ..place(const HexCoord(1, -1), Color.green);
 
@@ -39,7 +39,7 @@ void main() {
     'should_convert_row_and_position_both_ways_when_on_a_radius_4_board',
     () {
       // Arrange
-      final cells = HexagonBoardBuilder<Color>(
+      final cells = RadialBoardBuilder<Color>(
         const HexGeometry(),
         radius: 4,
       ).build().outline.cells;
@@ -69,7 +69,7 @@ void main() {
 
   test('should_find_no_cell_when_row_or_position_is_out_of_range', () {
     // Arrange
-    final cells = HexagonBoardBuilder<Color>(
+    final cells = RadialBoardBuilder<Color>(
       const HexGeometry(),
       radius: 4,
     ).build().outline.cells;

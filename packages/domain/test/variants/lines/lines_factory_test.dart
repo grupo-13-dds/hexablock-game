@@ -36,7 +36,9 @@ final class _FakeRecorder implements IDomainEventListener {
 
 /// The rules with the factory's scoring; the trays come from the state.
 IGameRules<Color, PlacePiece, LinesState> _rules() => LinesRules(
-  const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
+  const LinesFactory(
+    HexGeometry(),
+  ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
   HexAxis.values,
 );
 
@@ -65,7 +67,7 @@ GameEngine<Color, PlacePiece, LinesState> _engineFor(
   final engine = engineFor<Color, PlacePiece, LinesState>(
     (_, _) => _rules(),
     state?.call(random) ?? _startOver(piece, random),
-    history: const LinesFactory().createHistory(),
+    history: const LinesFactory(HexGeometry()).createHistory(),
   )..subscribe(recorder);
   engine.start();
   return engine;
@@ -75,7 +77,7 @@ void main() {
   group('LinesFactory', () {
     test('should_expose_the_lines_id_when_created', () {
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final id = factory.gameId;
@@ -87,7 +89,7 @@ void main() {
     test('should_offer_the_null_object_history_when_asked_to_create_one', () {
       // Rule: LIN-10.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final history = factory.createHistory();
@@ -100,7 +102,7 @@ void main() {
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
       // Rule: LIN-01, LIN-02.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final state = factory.createInitialState(SeededRandom(7));
@@ -115,7 +117,7 @@ void main() {
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
       // Rule: LIN-11.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final a = factory.createInitialState(SeededRandom(99));
@@ -229,8 +231,10 @@ void main() {
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
         final recorder = _FakeRecorder();
-        final engine = startMatch(const LinesFactory(), random: SeededRandom(7))
-          ..subscribe(recorder);
+        final engine = startMatch(
+          const LinesFactory(HexGeometry()),
+          random: SeededRandom(7),
+        )..subscribe(recorder);
         engine.start();
         engine.play(PlacePiece(0, HexCoord(0, 0)));
         final before = engine.copyState();

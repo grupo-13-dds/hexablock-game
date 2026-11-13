@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
@@ -14,7 +15,10 @@ import 'fit_test_support.dart';
     FitScoring(smallLevel().brackets, FakeMoveCounter()),
     smallLevel().id,
   );
-  var state = FitFactory(smallLevel()).createInitialState(SeededRandom(1));
+  var state = FitFactory(
+    smallLevel(),
+    const HexGeometry(),
+  ).createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }

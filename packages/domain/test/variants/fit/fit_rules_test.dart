@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
@@ -28,8 +29,10 @@ FitRules _rules() => FitRules(
 );
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() =>
-    FitFactory(smallLevel()).createInitialState(SeededRandom(1));
+FitState _start() => FitFactory(
+  smallLevel(),
+  const HexGeometry(),
+).createInitialState(SeededRandom(1));
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -228,6 +231,7 @@ void main() {
         final rules = _rules();
         final state = FitFactory(
           smallLevel(),
+          const HexGeometry(),
         ).createInitialState(SeededRandom(7));
 
         // Act

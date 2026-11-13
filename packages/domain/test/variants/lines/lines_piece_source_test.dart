@@ -1,8 +1,11 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:test/test.dart';
+
+import '../../geometry/fake_square_grid.dart';
 
 /// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
 /// exactly once and the odds can be read off exactly. Its seed is fixed.
@@ -30,7 +33,7 @@ void main() {
     test('should_deal_only_catalog_pieces_when_drawing_many_times', () {
       // Rule: LIN-03.
       // Arrange
-      final source = LinesPieceSource();
+      final source = LinesPieceSource(const HexGeometry());
       final random = SeededRandom(3);
 
       // Act
@@ -54,8 +57,8 @@ void main() {
     test('should_deal_the_same_pieces_when_the_seed_is_the_same', () {
       // Rule: LIN-11.
       // Arrange
-      final first = LinesPieceSource();
-      final second = LinesPieceSource();
+      final first = LinesPieceSource(const HexGeometry());
+      final second = LinesPieceSource(const HexGeometry());
       final randomA = SeededRandom(8);
       final randomB = SeededRandom(8);
 
@@ -72,7 +75,7 @@ void main() {
       () {
         // Rule: LIN-03.
         // Arrange
-        final source = LinesPieceSource();
+        final source = LinesPieceSource(const HexGeometry());
         final random = _FakeEveryValue();
 
         // Act: one draw for each of the six possible outcomes.
@@ -83,5 +86,24 @@ void main() {
         expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
       },
     );
+  });
+
+  group('LinesPieceSource on a square grid', () {
+    test('should_build_its_pieces_from_the_square_grid_when_given_one', () {
+      // Rule: LIN-03.
+      // Arrange: the scripted generator visits every piece once.
+      final source = LinesPieceSource(const FakeSquareGeometry());
+      final random = _FakeEveryValue();
+
+      // Act
+      final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+
+      // Assert: the same six sizes, every cell a square coordinate.
+      expect([for (final p in pieces) p.footprint.size], [1, 2, 3, 3, 4, 5]);
+      expect(
+        pieces.expand((p) => p.footprint.cells),
+        everyElement(isA<FakeSquareCoord>()),
+      );
+    });
   });
 }

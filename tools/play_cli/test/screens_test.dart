@@ -17,7 +17,7 @@ import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
-import 'package:domain/board/hexagon_board_builder.dart';
+import 'package:domain/board/radial_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
@@ -55,7 +55,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   rules: (scoring, moves, time) =>
       LinesRules(const LinesScoring(), HexAxis.values),
   state: (random) => LinesState(
-    board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
+    board: RadialBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: PieceTray(tray, used: usedSlots),
     pieces: WeightedPieceSource({_single: 1}),
     random: random,
@@ -72,7 +72,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
     target: 4,
   ),
   state: (random) {
-    final board = HexagonBoardBuilder<MergeTile>(
+    final board = RadialBoardBuilder<MergeTile>(
       const HexGeometry(),
       radius: 1,
     ).build();

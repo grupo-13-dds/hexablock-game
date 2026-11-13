@@ -1,4 +1,4 @@
-import '../../geometry/hex_geometry.dart';
+import '../../geometry/i_grid_geometry.dart';
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
@@ -36,11 +36,14 @@ import 'piece_id.dart';
 final class FitFactory
     implements
         IGameVariantFactory<PieceId, FitPlacement, Piece<PieceId>, FitState> {
-  /// Creates the factory for [level].
-  FitFactory(this.level);
+  /// Creates the factory for [level], on the grid [geometry] describes.
+  FitFactory(this.level, this.geometry);
 
   /// The level being played.
   final FitLevel level;
+
+  /// The grid the level's figure is read on.
+  final IGridGeometry geometry;
 
   @override
   GameId get gameId => const GameId('fit');
@@ -49,7 +52,7 @@ final class FitFactory
   /// other token is an error.
   @override
   IBoardBuilder<PieceId> createBoardBuilder() => FixedBoardBuilder<PieceId>(
-    const HexGeometry(),
+    geometry,
     (token) => throw FormatException(
       'A Fit figure has only "." cells and "-" holes',
       token,

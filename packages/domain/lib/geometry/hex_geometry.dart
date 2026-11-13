@@ -18,6 +18,9 @@ final class HexGeometry implements IGridGeometry {
   @override
   List<IAxis> get axes => HexAxis.values;
 
+  @override
+  ICoord get origin => HexCoord.origin;
+
   /// The column is q and the row is r.
   @override
   ICoord cellAt(int column, int row) => HexCoord(column, row);

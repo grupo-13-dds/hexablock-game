@@ -1,4 +1,5 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
@@ -41,7 +42,7 @@ void playMerge(
 }) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
   final engine = startMatch(
-    factory ?? const MergeFactory(),
+    factory ?? const MergeFactory(HexGeometry()),
     random: SeededRandom(seed),
     clock: StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),
