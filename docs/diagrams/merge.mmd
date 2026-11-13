@@ -1,5 +1,5 @@
 ---
-title: Hexa Merge - updated 2026-11-11
+title: Hexa Merge - updated 2026-11-12
 ---
 classDiagram
     direction LR
@@ -18,10 +18,16 @@ classDiagram
     class IPieceSource~TPiece~ {
         <<interface>>
     }
+    class IRandomSource {
+        <<interface>>
+    }
     class ICommandHistory {
         <<interface>>
     }
     class IProgressModel {
+        <<interface>>
+    }
+    class IGridGeometry {
         <<interface>>
     }
     class IMergeable~T~ {
@@ -32,6 +38,7 @@ classDiagram
     }
     class MergeFactory {
         <<factory>>
+        +MergeFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~MergeState~MergeTile~~
         +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~MergeTile~
@@ -39,6 +46,13 @@ classDiagram
     class MergeRules~TTile~
     class MergeState~TTile~ {
         +Board~TTile~ board
+        +IPieceSource pieces
+        +IRandomSource random
+        +MergeTurn~TTile~ lastTurn
+        +MergeState.initial(board, pieces, random, startingTiles)$
+    }
+    class MergeTurn~TTile~ {
+        +List~TTile~ merged
     }
     class SlideMove {
         +IDirection direction
@@ -53,8 +67,7 @@ classDiagram
     }
     class CommandHistory
     class HighScoreProgress
-    class HexagonBoardBuilder~MergeTile~
-    class HexGeometry
+    class RadialBoardBuilder~MergeTile~
     class TilesMerged~TTile~ {
         +Map~ICoord, TTile~ cells
     }
@@ -71,20 +84,25 @@ classDiagram
     IDomainEvent <|.. TilesMerged
     IDomainEvent <|.. TileSpawned
 
-    MergeFactory ..> MergeRules : creates, TTile is MergeTile
-    MergeFactory ..> MergeState : creates
+    MergeFactory --> IGridGeometry : geometry
+    MergeFactory ..> MergeRules : creates, with the grid's directions
+    MergeFactory ..> MergeState : creates through MergeState.initial
     MergeFactory ..> MergeScoring : creates, no decorator
     MergeFactory ..> MergeTileSource : creates
     MergeTileSource *-- WeightedPieceSource : draws through, 2 weighs 9 and 4 weighs 1
     MergeFactory ..> CommandHistory : creates, CommandHistory.limited(1)
     MergeFactory ..> HighScoreProgress : creates
-    MergeFactory ..> HexagonBoardBuilder : creates, radius 2
-    HexagonBoardBuilder --> HexGeometry
+    MergeFactory ..> RadialBoardBuilder : creates, radius 2
+    MergeState o-- IPieceSource : pieces
+    MergeState o-- IRandomSource : random
+    MergeState *-- MergeTurn : lastTurn
+    MergeScoring ..> MergeTurn : reads
     MergeRules ..> SlideMove : plays
     MergeRules ..> TilesMerged : emits
-    MergeRules ..> TileSpawned : emits
+    MergeRules ..> TileSpawned : emits in replenish
     MergeState *-- MergeTile : board cells
 
-    note for MergeFactory "Pattern: Abstract Factory, MergeRules.standard with target 2048"
-    note for MergeRules "Pattern: Template Method, TTile bound by IMergeable"
+    note for MergeFactory "Pattern: Abstract Factory, MergeRules.standard with target 2048. Given a square grid, it builds a square board and square slides"
+    note for MergeRules "Pattern: Template Method, TTile bound by IMergeable. Spawns in replenish from the state's source and generator"
+    note for MergeState "Deals its two starting tiles itself: the tile, then its cell"
     note for CommandHistory "Pattern: Command and Memento, Merge limits it to 1 undo"

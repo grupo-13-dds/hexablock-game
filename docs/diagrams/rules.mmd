@@ -1,35 +1,44 @@
 ---
-title: Rules - TurnTemplate and how each variant binds it - updated 2026-11-11
+title: Rules - TurnTemplate and how each variant binds it - updated 2026-11-12
 ---
 classDiagram
 direction TB
 
 class IGameRules~TCell, TMove, TState~ {
   <<interface>>
-  +validate(TState state, TMove move) Validation
+  +validate(TState state, TMove move) ActionResult
   +takeTurn(TState state, TMove move) TurnResult~TState~
   +evaluate(TState state) Outcome
+  +conclude(TState state, Duration elapsed) GameResult
 }
 class TurnTemplate~TCell, TMove, TState~ {
   <<abstract>>
   +TurnTemplate(IScoringPolicy scoring)
   +takeTurn(TState state, TMove move) TurnResult~TState~
-  +validate(TState state, TMove move) Validation
+  +validate(TState state, TMove move) ActionResult
   +apply(TState state, TMove move, List events) void
   +resolve(TState state, List events) void
+  +replenish(TState state, List events) void
   +evaluate(TState state) Outcome
+  +conclude(TState state, Duration elapsed) GameResult
 }
 class TurnResult~TState~ {
+  +verdict ActionResult
   +state TState
   +events List~IDomainEvent~
   +points int
-  +reason String
   +outcome Outcome
-  +accepted bool
 }
-class Validation {
+class ActionResult {
+  +accepted bool
   +reason String
-  +isAccepted bool
+}
+class GameResult {
+  +score int
+  +won bool
+  +elapsed Duration
+  +levelId LevelId
+  +stars int
 }
 class Outcome {
   <<enumeration>>
@@ -39,26 +48,23 @@ class Outcome {
 }
 class LinesRules {
   +traySize int
-  +streakFactor int
-  +streakThreshold int
-  +validate(LinesState state, PlacePiece move) Validation
+  +LinesRules(IScoringPolicy scoring, List~IAxis~ axes)
   +apply(LinesState state, PlacePiece move, List events) void
   +resolve(LinesState state, List events) void
-  +evaluate(LinesState state) Outcome
+  +replenish(LinesState state, List events) void
 }
 class MergeRules~TTile~ {
   +startingTiles int
-  +standard(pieces, scoring, random, directions, target) MergeRules~MergeTile~
-  +validate(MergeState state, SlideMove move) Validation
+  +standard(scoring, directions, target) MergeRules~MergeTile~
   +apply(MergeState state, SlideMove move, List events) void
-  +resolve(MergeState state, List events) void
-  +evaluate(MergeState state) Outcome
+  +replenish(MergeState state, List events) void
 }
 class FitRules {
   +traySize int
-  +validate(FitState state, FitPlacement move) Validation
+  +FitRules(IScoringPolicy scoring, LevelId levelId)
   +apply(FitState state, FitPlacement move, List events) void
-  +evaluate(FitState state) Outcome
+  +replenish(FitState state, List events) void
+  +conclude(FitState state, Duration elapsed) GameResult
 }
 class TilePredicate~T~ {
   <<typedef>>
@@ -67,20 +73,15 @@ class TilePredicate~T~ {
 class IScoringPolicy~TState~ {
   <<interface>>
 }
-class IPieceSource~TPiece~ {
-  <<interface>>
-}
-class IRandomSource {
-  <<interface>>
-}
 class IMergeable~T~ {
   <<interface>>
 }
 
 IGameRules <|.. TurnTemplate
 IGameRules ..> TurnResult : returns
-IGameRules ..> Validation : returns
-IGameRules ..> Outcome : returns
+IGameRules ..> ActionResult : returns
+IGameRules ..> GameResult : concludes
+TurnResult *-- ActionResult : verdict
 TurnResult --> Outcome : outcome
 TurnTemplate o-- IScoringPolicy : scoring
 
@@ -88,15 +89,11 @@ TurnTemplate <|-- LinesRules : TCell Color, TMove PlacePiece, TState LinesState
 TurnTemplate <|-- MergeRules : TCell TTile, TMove SlideMove, TState MergeState of TTile
 TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState
 
-LinesRules o-- IPieceSource : pieces of Piece of Color
-LinesRules --> IRandomSource : random
-MergeRules o-- IPieceSource : pieces of TTile
-MergeRules --> IRandomSource : random
 MergeRules --> TilePredicate : isTarget
 MergeRules ..> IMergeable : TTile extends IMergeable of TTile
-FitRules --> IRandomSource : random
 
-note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points and<br/>evaluate, in that order. A rejected move<br/>returns the unchanged state with its<br/>reason"
+note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points,<br/>replenish and evaluate, in that order, for<br/>every variant. conclude gives the score,<br/>the outcome and the time by default"
 note for IGameRules "Strategy: the strategy. The engine plays<br/>any variant through it"
-note for TilePredicate "Merge win condition: the rules never<br/>compare two tiles with ==, only what<br/>IMergeable promises"
-note for FitRules "No resolve step: Fit clears nothing. Fit<br/>cannot be lost: evaluate is won or playing"
+note for LinesRules "Draws its new trays from the state's own<br/>piece source and generator, so it keeps<br/>none. Records each turn in lastTurn"
+note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. The rules never compare tiles with =="
+note for FitRules "Nothing to resolve; cannot be lost.<br/>conclude adds the level id and its stars"

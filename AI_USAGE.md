@@ -1537,6 +1537,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) The diagrams `engine`, `states`, `moves` and `class-diagram` still show the old design; the member asked for diagrams to be updated only when instructed.
 
+### 109. Diagrams redrawn after the rebuild, a board diagram, and the State pattern's trade-offs (2026-11-12, César Sánchez)
+
+- **Task:** Redraw every diagram the rebuild made out of date, add a board diagram, and write down the trade-offs of the classical State pattern and of validating a move in Playing.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the pinned Mermaid CLI.
+- **Prompt:** "Update the diagrams and the trade-off of state pattern", then, to the question of which diagrams, "Update all, add board", and "Also update the diagrams in the claude artifcat i've been using".
+- **Result:**
+  - Redrawn: `engine`, `states`, `moves`, `rules`, `variants`, `lines`, `merge`, `fit`, `class-diagram`, `extensibility-diagram` and `layers-diagram`, all dated 2026-11-12. They show one method per request, the generator and piece source in each state, `NoRandom`, the replenish step, `conclude` and `GameResult`, `ActionResult` and `TurnResult.verdict`, `LinesTurn`, `MergeTurn`, `StarBrackets`, `PieceTray`, `RadialBoardBuilder`, `IGridGeometry.origin` and the factories' geometry.
+  - New `board.mmd`: the board, its two builders, its iterators, the shapes, the grid geometry and `PieceTray`. The README shows it under Architecture; DIA-01 and the diagrams skill list it.
+  - README, State pattern: the trade-offs of closed requests (thirty refusing methods written out, a new request edits every state, requests are no longer values the outer layers can store) and a new decision, "Playing validates a move before Resolving takes it", with what it saves on a refused move and the second `validate` it costs an accepted one.
+  - The member's "HexaBlock Diagrams" artifact shows the current diagrams.
+- **Verification:** All twelve sources rendered with `bash tools/render-diagrams` (exit 0); `board.png` was opened and shows every class, and every image is several hundred KB, not an error render. A search of the sources finds none of the retired names.
+- **Team changes:** The member chose to update every diagram and add a board diagram.
+- **Lessons or limitations:** (draft) The full class diagram is about 18,900 by 14,700 pixels; it was checked by size, not opened.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

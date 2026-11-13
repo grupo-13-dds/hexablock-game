@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-11
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-12
 ---
 flowchart TB
     subgraph FW["Frameworks and main - planned, no Flutter app yet"]
@@ -17,7 +17,7 @@ flowchart TB
 
             subgraph AP["Application - planned, packages/application is empty"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory<br/>planned, implements IUseCase"]
+                StartGame["StartGameUseCase: builds a match from a factory and a generator<br/>planned, implements IUseCase"]
                 UseCases["ApplyMove, UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]
                 Ports["Ports declared by the use cases<br/>for example IProgressRepository, planned"]
 
@@ -25,8 +25,8 @@ flowchart TB
                     direction TB
                     Engine["Engine: IGameEngine, GameEngine, IMatchContext,<br/>match states, commands and history, domain events"]
                     Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource"]
-                    Board["Board and geometry: Board, IBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
-                    DomainPorts["Domain ports: IClock, IRandomSource"]
+                    Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
+                    DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
                     Variants["Variants: LinesFactory, MergeFactory, FitFactory"]
                 end
             end

@@ -11,7 +11,7 @@ Everything lives in `docs/diagrams/`: each `<name>.mmd` has its `<name>.png` bes
 
 | Mode | Sources | Embedded by |
 |---|---|---|
-| class | `class-diagram.mmd` (full reference), `engine`, `variants`, `states`, `rules`, `moves`, and one per variant (`lines`, `fit`, `merge`) | `hexa-design-docs` (Architecture) |
+| class | `class-diagram.mmd` (full reference), `engine`, `variants`, `states`, `rules`, `moves`, `board` and one per variant (`lines`, `fit`, `merge`) | `hexa-design-docs` (Architecture) |
 | layers | `layers-diagram.mmd` | `hexa-design-docs` (Architecture) |
 | extensibility | `extensibility-diagram.mmd` | `hexa-generic-engine-docs` (Generic Engine and `docs/EXTENSIBILITY.md`) |
 
@@ -40,7 +40,7 @@ title: Engine and context - updated 2026-11-11
 
 ## Mode: class (DIA-01, §4.1)
 
-- **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`), one per variant (`lines`, `fit`, `merge`) and `class-diagram.mmd` with everything. The team dropped the sequence diagrams on 2026-11-12. Update a diagram only when the team asks for it.
+- **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`, `board`), one per variant (`lines`, `fit`, `merge`) and `class-diagram.mmd` with everything. The team dropped the sequence diagrams on 2026-11-12. Update a diagram only when the team asks for it.
 - **Content.** The main classes of every layer: entities, use cases, ports, repositories, services, presenters. Leave out individual widgets.
 - **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps. Mark stereotypes with `<<interface>>`, `<<abstract>>` and `<<factory>>` inside the class body.
 - **Patterns.** Put the pattern role in a note, `note for Board "Iterator: aggregate"`, using the same role names as the code's doc comments.
