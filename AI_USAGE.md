@@ -1602,6 +1602,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to change the order rather than let the UI queue its animations.
 - **Lessons or limitations:** (draft) The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
 
+### 113. Coordinates without an order of their own (2026-11-13, César Sánchez)
+
+- **Task:** Answer whether a coordinate of another grid can reach a hexagonal one, and take `Comparable` out of `ICoord`.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I don't like is checking, is there a reasonable scenario where this might be an issue given that there is only one game at a time" and "No external libraries allowed, either make it and add it to contracts/capabilities or remove it and use another thing"
+- **Result:**
+  - `ICoord` no longer implements `Comparable`; `HexCoord` and the test's square coordinate lost `compareTo`. `RadialBoardBuilder` keeps its cells in the order the grid walks its rings, and `AxisLineIterator` walks the outline in the order the shape lists its cells, which `IShape.cells` now promises. A seeded game still repeats, but a Merge seed spawns on other cells than before.
+  - `ICoord`'s doc now promises only what is checked: a coordinate with another number of components throws, one with the same number is not detected, and one `IGridGeometry` makes every coordinate of a match, so no `is` check was added.
+  - A test checks that the board lists its cells ring by ring in walking order; the ordering test and the `compareTo` assertions were removed.
+- **Verification:** The suite was first run with the two sorts removed (473 pass), then the change was made; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations.
+- **Team changes:** The member rejected the `is` guard and asked for no type from outside the domain's own contracts.
+- **Lessons or limitations:** (draft) `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

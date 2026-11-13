@@ -37,6 +37,24 @@ void main() {
       expect(board.outline.size, 19);
     });
 
+    test('should_list_the_cells_ring_by_ring_in_walking_order_when_built', () {
+      // Rule: GEN-01.
+      // Arrange
+      const geometry = HexGeometry();
+      final builder = RadialBoardBuilder<FakeTagCell>(geometry, radius: 2);
+      final walked = [
+        for (var distance = 0; distance <= 2; distance++)
+          ...geometry.ring(geometry.origin, distance),
+      ];
+
+      // Act
+      final board = builder.build();
+
+      // Assert
+      expect(board.outline.cells.toList(), walked);
+      expect(board.emptyCoords, walked);
+    });
+
     test('should_reject_the_radius_when_it_is_below_1', () {
       // Arrange / Act / Assert
       expect(

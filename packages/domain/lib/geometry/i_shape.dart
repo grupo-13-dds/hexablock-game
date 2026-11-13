@@ -12,7 +12,8 @@ import 'i_coord.dart';
 /// when they cover the same coordinates, however their parts are grouped.
 abstract interface class IShape
     implements IRotatable<IShape>, IClonable<IShape> {
-  /// Every coordinate of the shape.
+  /// Every coordinate of the shape, in the order the shape was built, which
+  /// is the same every time.
   Set<ICoord> get cells;
 
   /// The number of coordinates.

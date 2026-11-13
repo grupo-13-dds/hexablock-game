@@ -13,8 +13,8 @@ import 'i_board_builder.dart';
 /// is this plain shape (Lines, Merge, later Sort). It knows no grid: the
 /// [IGridGeometry] it is given walks the rings. On a hexagonal grid a radius
 /// of 1 gives 7 cells, 2 gives 19 and 4 gives 61. The cells are kept in the
-/// grid's order (`ICoord.compareTo`), so a seeded game picks the same cells
-/// whatever order the rings are walked in.
+/// order the grid walks them, ring after ring (`IGridGeometry.ring`), so a
+/// seeded game picks the same cells every time.
 final class RadialBoardBuilder<TCell extends IClonable<TCell>>
     implements IBoardBuilder<TCell> {
   /// Creates a builder for the board of [radius] rings around the origin of
@@ -28,7 +28,7 @@ final class RadialBoardBuilder<TCell extends IClonable<TCell>>
     final cells = <ICoord>[
       for (var distance = 0; distance <= radius; distance++)
         ...geometry.ring(geometry.origin, distance),
-    ]..sort();
+    ];
     _board = Board<TCell>(
       ShapeComposite([for (final cell in cells) ShapeCell(cell)]),
       geometry,
