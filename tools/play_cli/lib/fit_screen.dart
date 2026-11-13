@@ -130,7 +130,7 @@ int? _slot(String text, FitState state, StringSink out) {
     out.writeln('Slot $text is not in the tray (1..${state.tray.length}).');
     return null;
   }
-  if (state.usedSlots.contains(slot - 1)) {
+  if (state.tray.isUsed(slot - 1)) {
     out.writeln('Slot $slot is empty.');
     return null;
   }
@@ -170,7 +170,7 @@ void _draw(FitState state, List<int> turns, StringSink out) {
     ..writeln(renderBoard<PieceId>(state.board, _letter))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    if (state.usedSlots.contains(slot)) {
+    if (state.tray.isUsed(slot)) {
       out.writeln('  [${slot + 1}] empty');
       continue;
     }

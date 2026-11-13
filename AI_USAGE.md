@@ -1496,6 +1496,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None beyond the member's decision that the rules build the result.
 - **Lessons or limitations:** (draft) `conclude` evaluates the state again to know whether it was won, although `ResolvingState` already knows the outcome; it keeps the method's signature to the state and the time.
 
+### 106. One tray class and one placement event for the tray games (2026-11-12, César Sánchez)
+
+- **Task:** Task T6 of the feature document: merge the tray that Lines and Fit each kept (pieces by slot, played slots, the same checks) into one class, and their two identical placement events into one.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after "agree on merged concepts" and the approved names `PieceTray` and `PiecePlaced`.
+- **Result:**
+  - `PieceTray<TPiece>` in `shared/`: the pieces by slot and the played slots, with `dealt` (deals up to a size, stopping when the source runs out), `holds`, `isUsed`, `use`, `refill`, `isSpent` and `clone`. `LinesState` and `FitState` hold one instead of a list and a set; each game keeps its own rule for when a slot is refilled and its own refusal texts.
+  - `PiecePlaced` moved from `variants/lines/` to `shared/`, and `FitPiecePlaced` is gone: Fit now announces `PiecePlaced` too. The CLI prints one line for both.
+  - LIN-02 and FIT-04 name `PieceTray` among their owners.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (478 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests cover the tray: dealing stops when the source runs out, spent once every slot is played, a refilled slot is offered again, the slots it holds, and a copy that does not share the played slots.
+- **Team changes:** The member chose the names.
+- **Lessons or limitations:** (draft) The cell checks of a placement (inside the board, on empty cells) are still written in both `LinesRules.validate` and `FitRules.validate`.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

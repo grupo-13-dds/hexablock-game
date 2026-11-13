@@ -130,7 +130,7 @@ void _draw(LinesState state, StringSink out) {
     ..writeln(renderBoard<Color>(state.board, (c) => c.name[0].toUpperCase()))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    if (state.usedSlots.contains(slot)) {
+    if (state.tray.isUsed(slot)) {
       out.writeln('  [${slot + 1}] used');
       continue;
     }

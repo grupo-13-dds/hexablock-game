@@ -23,6 +23,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
+import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
@@ -55,10 +56,9 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
       LinesRules(const LinesScoring(), HexAxis.values),
   state: (random) => LinesState(
     board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
-    tray: tray,
+    tray: PieceTray(tray, used: usedSlots),
     pieces: WeightedPieceSource({_single: 1}),
     random: random,
-    usedSlots: usedSlots,
   ),
 );
 

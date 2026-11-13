@@ -10,7 +10,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
-import 'package:domain/variants/fit/fit_piece_placed.dart';
+import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';
@@ -50,7 +50,7 @@ void main() {
         final state = _start();
 
         // Act
-        final offered = [for (final piece in state.tray) piece.fill];
+        final offered = [for (final piece in state.tray.pieces) piece.fill];
 
         // Assert
         expect(offered, const [PieceId(0), PieceId(1), PieceId(2)]);
@@ -67,7 +67,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         HexCoord(0, 1),
         HexCoord(1, 1),
@@ -172,7 +172,7 @@ void main() {
 
       // Assert
       expect(state.tray[0].fill, const PieceId(3));
-      expect(state.usedSlots, {1, 2});
+      expect(state.tray.usedSlots, {1, 2});
     });
 
     test('should_reject_when_the_slot_is_empty', () {
@@ -253,8 +253,8 @@ void main() {
       );
 
       // Assert
-      expect(state.tray, hasLength(2));
-      expect(state.usedSlots, isEmpty);
+      expect(state.tray.pieces, hasLength(2));
+      expect(state.tray.usedSlots, isEmpty);
       expect(state.isComplete, isFalse);
     });
 
@@ -291,11 +291,11 @@ void main() {
       final state = _played(rules, solution.sublist(0, 3));
 
       // Act
-      final copy = state.clone()..usedSlots.remove(1);
+      final copy = state.clone()..tray.refill(1, state.tray[1]);
 
       // Assert
-      expect(state.usedSlots, {1, 2});
-      expect(copy.usedSlots, {2});
+      expect(state.tray.usedSlots, {1, 2});
+      expect(copy.tray.usedSlots, {2});
     });
   });
 
@@ -358,7 +358,7 @@ void main() {
       // Assert
       expect(state.board.outline.size, 6);
       expect(state.board.cellCount, 0);
-      expect(state.tray, hasLength(3));
+      expect(state.tray.pieces, hasLength(3));
     });
 
     test('should_fill_the_cells_when_a_piece_fits_inside_the_figure', () {
@@ -371,7 +371,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),
@@ -392,7 +392,7 @@ void main() {
 
       // Assert: the horizontal domino stands on the right column.
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells.toSet(), {
         const FakeSquareCoord(2, 0),
         const FakeSquareCoord(2, 1),
@@ -411,7 +411,7 @@ void main() {
       );
 
       // Assert
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),

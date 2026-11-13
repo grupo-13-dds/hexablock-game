@@ -3,6 +3,7 @@ import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
+import '../../shared/piece_tray.dart';
 import 'piece_id.dart';
 
 /// Everything that changes during a Hexa Fit level: the figure, the tray, the
@@ -15,16 +16,14 @@ import 'piece_id.dart';
 /// back along with the board. The move count and the time are not here on
 /// purpose: undo must not lower them (FIT-10, FIT-11).
 final class FitState implements IGameState<PieceId, FitState> {
-  /// Creates a state; [tray] and [usedSlots] are copied.
+  /// Creates a state.
   FitState({
     required this.board,
-    required List<Piece<PieceId>> tray,
+    required this.tray,
     required this.pieces,
     required this.random,
-    Set<int> usedSlots = const {},
     this.score = 0,
-  }) : tray = List<Piece<PieceId>>.of(tray),
-       usedSlots = Set<int>.of(usedSlots);
+  });
 
   /// Creates the starting state on [board], offering up to [traySize] pieces
   /// from [pieces], drawn with [random]; a level with fewer pieces gets a
@@ -36,10 +35,7 @@ final class FitState implements IGameState<PieceId, FitState> {
     required IRandomSource random,
   }) => FitState(
     board: board,
-    tray: [
-      for (var i = 0; i < traySize && !pieces.isExhausted; i++)
-        pieces.next(random),
-    ],
+    tray: PieceTray<Piece<PieceId>>.dealt(traySize, pieces, random),
     pieces: pieces,
     random: random,
   );
@@ -47,14 +43,9 @@ final class FitState implements IGameState<PieceId, FitState> {
   @override
   final Board<PieceId> board;
 
-  /// The pieces dealt to the tray, by slot. Every slot holds a piece; a slot
-  /// in [usedSlots] holds the one already placed from it.
-  final List<Piece<PieceId>> tray;
-
-  /// The slots that stay empty: their piece was placed when the level had
-  /// no piece left to refill them with (FIT-04). A slot keeps its number, so
-  /// the other pieces never move.
-  final Set<int> usedSlots;
+  /// The pieces offered. A played slot stays empty when the level had no
+  /// piece left to refill it with (FIT-04).
+  final PieceTray<Piece<PieceId>> tray;
 
   /// The level's pieces still to be offered, in order.
   final IPieceSource<Piece<PieceId>> pieces;
@@ -66,15 +57,14 @@ final class FitState implements IGameState<PieceId, FitState> {
   int score;
 
   /// Whether every piece has been placed (FIT-07).
-  bool get isComplete => pieces.isExhausted && usedSlots.length == tray.length;
+  bool get isComplete => pieces.isExhausted && tray.isSpent;
 
   @override
   FitState clone() => FitState(
     board: board.clone(),
-    tray: [for (final piece in tray) piece.clone()],
+    tray: tray.clone(),
     pieces: pieces.clone(),
     random: random.clone(),
-    usedSlots: usedSlots,
     score: score,
   );
 }

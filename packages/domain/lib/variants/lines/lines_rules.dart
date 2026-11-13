@@ -9,7 +9,7 @@ import 'color.dart';
 import 'lines_cleared.dart';
 import 'lines_state.dart';
 import 'lines_turn.dart';
-import 'piece_placed.dart';
+import '../../shared/piece_placed.dart';
 import 'place_piece.dart';
 import 'tray_refilled.dart';
 
@@ -34,10 +34,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
 
   @override
   ActionResult validate(LinesState state, PlacePiece move) {
-    if (move.slot < 0 || move.slot >= state.tray.length) {
+    if (!state.tray.holds(move.slot)) {
       return ActionResult.rejected('slot ${move.slot} is not in the tray');
     }
-    if (state.usedSlots.contains(move.slot)) {
+    if (state.tray.isUsed(move.slot)) {
       return ActionResult.rejected('slot ${move.slot} was already used');
     }
     for (final coord in state.tray[move.slot].cellsAt(move.anchor)) {
@@ -58,7 +58,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.usedSlots.add(move.slot);
+    state.tray.use(move.slot);
     state.lastTurn = LinesTurn(cellsPlaced: cells.length);
     events.add(PiecePlaced(move.slot, cells));
   }
@@ -66,11 +66,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// Deals a new tray once every slot has been played (LIN-02).
   @override
   void replenish(LinesState state, List<IDomainEvent> events) {
-    if (state.usedSlots.length < state.tray.length) return;
-    for (var i = 0; i < state.tray.length; i++) {
-      state.tray[i] = state.pieces.next(state.random);
+    if (!state.tray.isSpent) return;
+    for (var slot = 0; slot < state.tray.length; slot++) {
+      state.tray.refill(slot, state.pieces.next(state.random));
     }
-    state.usedSlots.clear();
     events.add(const TrayRefilled());
   }
 
@@ -102,7 +101,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   @override
   Outcome evaluate(LinesState state) {
     for (var slot = 0; slot < state.tray.length; slot++) {
-      if (state.usedSlots.contains(slot)) continue;
+      if (state.tray.isUsed(slot)) continue;
       if (_fitsSomewhere(state, state.tray[slot])) return Outcome.playing;
     }
     return Outcome.lost;

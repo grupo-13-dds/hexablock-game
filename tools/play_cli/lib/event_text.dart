@@ -7,9 +7,8 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/variants/fit/fit_piece_placed.dart';
+import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
-import 'package:domain/variants/lines/piece_placed.dart';
 import 'package:domain/variants/lines/tray_refilled.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/tile_spawned.dart';
@@ -37,8 +36,6 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   LinesCleared(:final lineCount, :final cells) =>
     'cleared $lineCount line(s), ${cells.length} cell(s)',
   TrayRefilled() => 'tray refilled',
-  FitPiecePlaced(:final slot, :final cells) =>
-    'placed tray piece $slot on ${_coords(cells)}',
   TileSpawned<MergeTile>(:final at, :final tile) =>
     'spawned ${tile.value} at ${_coord(at)}',
   TilesMerged<MergeTile>(:final cells) =>

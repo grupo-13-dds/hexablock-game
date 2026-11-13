@@ -5,7 +5,7 @@ The rules of Hexa Lines (assignment §1.1), with the values the team approved on
 | ID | Rule | Code |
 |---|---|---|
 | LIN-01 | The board is a hexagon of radius 4: 61 cells. | `LinesFactory` |
-| LIN-02 | The tray offers 3 pieces. A played slot stays empty until all three are used; then the whole tray is refilled. | `LinesRules.replenish`, `LinesState` |
+| LIN-02 | The tray offers 3 pieces. A played slot stays empty until all three are used; then the whole tray is refilled. | `LinesRules.replenish`, `PieceTray` |
 | LIN-03 | Pieces come from a catalog of six, all equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle. Each piece fills its cells with its own color. | `LinesPieceSource` |
 | LIN-04 | A piece can be placed anywhere all its cells are on the board and empty; there is no gravity. A move outside the board, onto a filled cell, or with a used or missing tray slot is rejected and changes nothing. | `LinesRules.validate` |
 | LIN-05 | After a placement, every full line on any of the three axes is cleared. Lines that cross clear their shared cell once. | `LinesRules.resolve` |

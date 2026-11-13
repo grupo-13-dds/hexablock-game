@@ -5,7 +5,7 @@ import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
 import '../../shared/piece.dart';
-import 'fit_piece_placed.dart';
+import '../../shared/piece_placed.dart';
 import 'fit_placement.dart';
 import 'fit_state.dart';
 import 'piece_id.dart';
@@ -30,10 +30,10 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
 
   @override
   ActionResult validate(FitState state, FitPlacement move) {
-    if (move.slot < 0 || move.slot >= state.tray.length) {
+    if (!state.tray.holds(move.slot)) {
       return ActionResult.rejected('slot ${move.slot} is not in the tray');
     }
-    if (state.usedSlots.contains(move.slot)) {
+    if (state.tray.isUsed(move.slot)) {
       return ActionResult.rejected('slot ${move.slot} is empty');
     }
     final piece = _turned(state.tray[move.slot], move);
@@ -55,18 +55,17 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    state.usedSlots.add(move.slot);
-    events.add(FitPiecePlaced(move.slot, cells));
+    state.tray.use(move.slot);
+    events.add(PiecePlaced(move.slot, cells));
   }
 
   /// Refills each played slot with the level's next piece, while the level
   /// has pieces left (FIT-04); a slot with nothing to refill it stays empty.
   @override
   void replenish(FitState state, List<IDomainEvent> events) {
-    for (final slot in state.usedSlots.toList()..sort()) {
+    for (final slot in state.tray.usedSlots.toList()..sort()) {
       if (state.pieces.isExhausted) return;
-      state.tray[slot] = state.pieces.next(state.random);
-      state.usedSlots.remove(slot);
+      state.tray.refill(slot, state.pieces.next(state.random));
     }
   }
 
