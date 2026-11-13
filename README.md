@@ -216,7 +216,6 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
 | `TState` (engine, rules, match states, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states and reads their board and score; the second `TState` makes `clone()` return the concrete type without a cast. |
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
-| `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` uses only what the bound promises: it merges tiles through `canMergeWith` and `mergeWith`, and never compares two tiles with `==`. The win is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) (`isTarget`), and a slide counts as a change when a merge happens or a tile ends at another position, so a tile type that keeps Dart's default identity `==` still plays correctly. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
 | `T` in `IClonable`, `IMergeable`, `IRotatable`, `IBoardIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
@@ -662,25 +661,14 @@ abstract base class ScoringPolicyDecorator<TState>
 
 [`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart)
 
-Hexa Merge works with any tile type that keeps the `IMergeable` contract, even one with Dart's default identity `==`. The win check is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) the rules receive:
+Hexa Merge's rules are written for its own tile, `MergeTile`, as Lines' are for `Color` and Fit's for `PieceId`. They merge tiles only through what `MergeTile` promises as an [`IMergeable`](packages/domain/lib/contracts/i_mergeable.dart) (`canMergeWith`, `mergeWith`), and the win check reads the tile's number:
 
 ```dart
-  static MergeRules<MergeTile> standard(
-    IPieceSource<MergeTile> pieces,
-    IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random,
-    List<IDirection> directions, {
-    int target = 2048,
-  }) => MergeRules<MergeTile>(
-    pieces,
-    scoring,
-    random,
-    directions,
-    isTarget: (tile) => tile.value == target,
-  );
+MergeRules(super.scoring, this._directions, {int target = 2048})
+  : _target = target;
 ```
 
-[`merge_rules.dart`](packages/domain/lib/variants/merge/merge_rules.dart). Comparing a tile with a target tile through `==` was rejected because it would demand value equality the `IMergeable` bound does not promise, and a `sameAs` method was rejected because every tile type would carry a method only the win check uses. The same reason decides whether a slide moved anything: the slide keeps one `changed` flag, set when a merge happens or a tile is written to a position other than the one it was read from, so tiles are never compared. Positional records of index and tile, read through `$1` and `$2`, were rejected as a language shortcut (hard rule 7). The trade-off: a variant that wants another win condition passes another predicate, and the predicate's body reads the tile's own fields, here `value`. A test with a fake tile that overrides neither `==` nor `hashCode` pins MRG-03, MRG-08 and MRG-09.
+[`merge_rules.dart`](packages/domain/lib/variants/merge/merge_rules.dart). Until 2026-11-13 the rules, the state, the scoring, the turn record and the two events were generic over any tile bounded by `IMergeable`, with the win check and the tile's number passed in as functions. Only `MergeTile` ever used them, so the type parameter, the `TilePredicate` typedef and the two functions were removed; `MergeTile` still implements `IMergeable`, and the engine's own bounds are what GEN-06 justifies. Whether a slide moved anything is still decided without comparing tiles: the slide keeps one `changed` flag, set when a merge happens or a tile is written to a position other than the one it was read from. Positional records of index and tile, read through `$1` and `$2`, were rejected as a language shortcut (hard rule 7). The trade-off: another mergeable tile type would need its own rules, or the type parameter back.
 
 ### Interface Segregation (ISP)
 

@@ -8,12 +8,12 @@ import 'merge_test_support.dart';
 
 /// An empty board after a turn whose merges produced [merged], so the
 /// points can only come from the turn's record.
-MergeState<MergeTile> _after(List<MergeTile> merged) =>
-    stateOf({})..lastTurn = MergeTurn<MergeTile>(merged);
+MergeState _after(List<MergeTile> merged) =>
+    stateOf({})..lastTurn = MergeTurn(merged);
 
 void main() {
   group('MergeScoring', () {
-    final scoring = MergeScoring<MergeTile>((tile) => tile.value);
+    final scoring = const MergeScoring();
     final before = stateOf({});
 
     test('should_sum_the_values_produced_when_tiles_merged', () {

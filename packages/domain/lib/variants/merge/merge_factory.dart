@@ -27,12 +27,7 @@ import 'slide_move.dart';
 /// of the variant, and assembles the initial state from them.
 final class MergeFactory
     implements
-        IGameVariantFactory<
-          MergeTile,
-          SlideMove,
-          MergeTile,
-          MergeState<MergeTile>
-        > {
+        IGameVariantFactory<MergeTile, SlideMove, MergeTile, MergeState> {
   /// Creates the factory of Hexa Merge on the grid [geometry] describes.
   const MergeFactory(this.geometry);
 
@@ -55,30 +50,29 @@ final class MergeFactory
   /// [MergeScoring], with no decorators. Merge needs neither [moves] nor
   /// [time].
   @override
-  IScoringPolicy<MergeState<MergeTile>> createScoringPolicy(
+  IScoringPolicy<MergeState> createScoringPolicy(
     IMoveCounted moves,
     ITimed time,
-  ) => MergeScoring<MergeTile>((tile) => tile.value);
+  ) => const MergeScoring();
 
   /// The rules, scoring with [scoring]. Merge ignores [moves] and [time].
   @override
-  IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
-    IScoringPolicy<MergeState<MergeTile>> scoring,
+  IGameRules<MergeTile, SlideMove, MergeState> createRules(
+    IScoringPolicy<MergeState> scoring,
     IMoveCounted moves,
     ITimed time,
-  ) => MergeRules.standard(scoring, geometry.directions);
+  ) => MergeRules(scoring, geometry.directions);
 
   /// The board with its starting tiles, which the state draws and places
   /// with [random]; the state keeps the tile source and [random] for the
   /// later spawns.
   @override
-  MergeState<MergeTile> createInitialState(IRandomSource random) =>
-      MergeState<MergeTile>.initial(
-        board: createBoardBuilder().build(),
-        pieces: createPieceSource(),
-        random: random,
-        startingTiles: MergeRules.startingTiles,
-      );
+  MergeState createInitialState(IRandomSource random) => MergeState.initial(
+    board: createBoardBuilder().build(),
+    pieces: createPieceSource(),
+    random: random,
+    startingTiles: MergeRules.startingTiles,
+  );
 
   /// One move of undo, with its redo (MRG-10).
   @override

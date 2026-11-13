@@ -1552,6 +1552,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to update every diagram and add a board diagram.
 - **Lessons or limitations:** (draft) The full class diagram is about 18,900 by 14,700 pixels; it was checked by size, not opened.
 
+### 110. Hexa Merge written for its own tile instead of any mergeable tile (2026-11-13, César Sánchez)
+
+- **Task:** Make Merge's rules, state, scoring, turn record and events concrete on `MergeTile`, keep `IMergeable`, update the diagrams that show Merge's generics and the member's diagrams artifact, and push.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "why is MergeRules generic? it can implement the int value (or the mergeTile i see exists) no problem, since it is an implementation of a variant. Is there a reason? how much does that change things?", then "make it concrete, dont delete the IMergeable, update only the relevant diagrams after and push. I make the PR's" and "Don't forget the artifact".
+- **Result:**
+  - `MergeRules`, `MergeState`, `MergeScoring`, `MergeTurn`, `TilesMerged` and `TileSpawned` lost their `TTile` type parameter and use `MergeTile`, as Lines uses `Color` and Fit `PieceId`.
+  - `MergeRules(scoring, directions, {target = 2048})` checks `tile.value == target`; the `TilePredicate` typedef and the static `MergeRules.standard` are gone. `MergeScoring()` adds `tile.value`, so the factory no longer passes a function to read the number.
+  - `IMergeable` stays: `MergeTile` implements it and the rules merge through `canMergeWith` and `mergeWith`.
+  - Five tests that played a fake tile without value equality were removed with the generality they proved; the same behaviours stay covered with `MergeTile`.
+  - README: the `TTile` row of the bounds table is gone and the Merge passage explains the change and its trade-off; MRG-08 names `MergeRules` and its target. Diagrams `merge`, `rules`, `class-diagram` and `extensibility-diagram` redrawn; the member's "HexaBlock Diagrams" artifact shows them.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (476 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as before (2340884860). The four diagrams rendered; `merge.png` was opened and shows the concrete types.
+- **Team changes:** The member chose to keep `IMergeable`.
+- **Lessons or limitations:** (draft) Another mergeable tile type would now need its own rules or the type parameter back.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

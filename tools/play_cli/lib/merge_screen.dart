@@ -37,8 +37,7 @@ void playMerge(
   int seed,
   String? Function() read,
   StringSink out, {
-  IGameVariantFactory<MergeTile, SlideMove, Object, MergeState<MergeTile>>?
-  factory,
+  IGameVariantFactory<MergeTile, SlideMove, Object, MergeState>? factory,
 }) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
   final engine = startMatch(

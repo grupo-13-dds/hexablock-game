@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-12
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-13
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
@@ -29,7 +29,7 @@ flowchart LR
     Root["Composition root: the CLI's startMatch today,<br/>StartGameUseCase planned.<br/>Asks the factory for the parts, then builds GameEngine"]:::planned
 
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
-    Merge["Hexa Merge<br/>MergeFactory, MergeRules&lt;TTile&gt;, MergeState&lt;TTile&gt;,<br/>MergeScoring&lt;TTile&gt;, MergeTileSource"]:::built
+    Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
     Fit["Hexa Fit<br/>FitFactory, FitRules, FitState,<br/>FitScoring, FitLevel"]:::built
     Sort["Hexa Sort<br/>planned, not built"]:::planned
     Fill["Hexa Fill, example fifth variant<br/>planned in docs/EXTENSIBILITY.md"]:::planned

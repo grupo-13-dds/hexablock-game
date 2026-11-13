@@ -40,7 +40,7 @@ final class _FakeCommand implements ICommand<Object> {
 // boards are filled so that the spawn after each move has exactly one empty
 // cell to land on, which makes every expected board derivable by hand.
 
-typedef _Engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>;
+typedef _Engine = GameEngine<MergeTile, SlideMove, MergeState>;
 
 final class _FakeRecorder implements IDomainEventListener {
   final List<IDomainEvent> events = [];
@@ -54,12 +54,9 @@ const _down = SlideMove(HexDirection.southEast); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
-  return engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
-    (_, _) => MergeRules.standard(
-      MergeScoring<MergeTile>((tile) => tile.value),
-      HexDirection.values,
-      target: target,
-    ),
+  return engineFor<MergeTile, SlideMove, MergeState>(
+    (_, _) =>
+        MergeRules(const MergeScoring(), HexDirection.values, target: target),
     stateOf(tiles, radius: 1, seed: 7),
     history: const MergeFactory(HexGeometry()).createHistory(),
   )..start();
@@ -74,7 +71,7 @@ _Engine _engineWith(
 }) {
   final start = factory.createInitialState(SeededRandom(seed));
   tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
-  return engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
+  return engineFor<MergeTile, SlideMove, MergeState>(
     (moves, time) => factoryRules(factory, moves, time),
     start,
     history: factory.createHistory(),
@@ -142,7 +139,7 @@ void main() {
       // Arrange: a fixed clock, so only the move can decide the points. The two
       // 2s on row r=0 merge into a 4 when sliding right (+4).
       const factory = MergeFactory(HexGeometry());
-      final engine = engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
+      final engine = engineFor<MergeTile, SlideMove, MergeState>(
         (moves, time) => factoryRules(factory, moves, time),
         stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}, seed: 7),
         history: factory.createHistory(),

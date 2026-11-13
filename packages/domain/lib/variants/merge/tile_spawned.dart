@@ -1,12 +1,11 @@
-import '../../contracts/i_mergeable.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../geometry/i_coord.dart';
+import 'merge_tile.dart';
 
 /// Told when a new tile appears after a valid move.
 ///
 /// Observer pattern: the event.
-final class TileSpawned<TTile extends IMergeable<TTile>>
-    implements IDomainEvent {
+final class TileSpawned implements IDomainEvent {
   /// Creates the event for [tile] appearing at [at].
   const TileSpawned(this.at, this.tile);
 
@@ -14,7 +13,7 @@ final class TileSpawned<TTile extends IMergeable<TTile>>
   final ICoord at;
 
   /// The tile that appeared.
-  final TTile tile;
+  final MergeTile tile;
 
   @override
   String get name => 'TileSpawned';

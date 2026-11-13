@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-12
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-13
 ---
 classDiagram
 direction TB
@@ -418,29 +418,26 @@ namespace variants_merge {
     +value int
   }
   class MergeTileSource
-  class MergeState~TTile~ {
+  class MergeState {
     +pieces IPieceSource
     +random IRandomSource
     +lastTurn MergeTurn
   }
-  class MergeTurn~TTile~ {
-    +merged List~TTile~
+  class MergeTurn {
+    +merged List~MergeTile~
   }
   class SlideMove {
     +direction IDirection
   }
-  class MergeRules~TTile~
-  class TilePredicate~T~ {
-    <<typedef>>
-  }
-  class MergeScoring~TTile~
+  class MergeRules
+  class MergeScoring
   class MergeFactory {
     +MergeFactory(IGridGeometry geometry)
   }
-  class TilesMerged~TTile~ {
-    +cells Map~ICoord, TTile~
+  class TilesMerged {
+    +cells Map~ICoord, MergeTile~
   }
-  class TileSpawned~TTile~
+  class TileSpawned
 }
 
 namespace variants_fit {
@@ -577,7 +574,7 @@ LinesFactory --> IGridGeometry : geometry
 LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring, when streakApplies
 LinesFactory ..> NoHistory : createHistory
 
-%% Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState of MergeTile
+%% Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState
 IMergeable <|.. MergeTile
 IGameState <|.. MergeState
 TurnTemplate <|-- MergeRules

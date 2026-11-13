@@ -1,5 +1,5 @@
 ---
-title: Hexa Merge - updated 2026-11-12
+title: Hexa Merge - updated 2026-11-13
 ---
 classDiagram
     direction LR
@@ -39,25 +39,27 @@ classDiagram
     class MergeFactory {
         <<factory>>
         +MergeFactory(IGridGeometry geometry)
-        +createScoringPolicy(moves, time) IScoringPolicy~MergeState~MergeTile~~
+        +createScoringPolicy(moves, time) IScoringPolicy~MergeState~
         +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~MergeTile~
     }
-    class MergeRules~TTile~
-    class MergeState~TTile~ {
-        +Board~TTile~ board
+    class MergeRules {
+        +MergeRules(scoring, directions, int target)
+    }
+    class MergeState {
+        +Board~MergeTile~ board
         +IPieceSource pieces
         +IRandomSource random
-        +MergeTurn~TTile~ lastTurn
+        +MergeTurn lastTurn
         +MergeState.initial(board, pieces, random, startingTiles)$
     }
-    class MergeTurn~TTile~ {
-        +List~TTile~ merged
+    class MergeTurn {
+        +List~MergeTile~ merged
     }
     class SlideMove {
         +IDirection direction
     }
-    class MergeScoring~TTile~
+    class MergeScoring
     class MergeTile {
         +int value
     }
@@ -68,15 +70,15 @@ classDiagram
     class CommandHistory
     class HighScoreProgress
     class RadialBoardBuilder~MergeTile~
-    class TilesMerged~TTile~ {
-        +Map~ICoord, TTile~ cells
+    class TilesMerged {
+        +Map~ICoord, MergeTile~ cells
     }
-    class TileSpawned~TTile~
+    class TileSpawned
 
-    IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState of MergeTile
-    TurnTemplate <|-- MergeRules : TTile, SlideMove, MergeState of TTile
-    IGameState <|.. MergeState : TTile, MergeState of TTile
-    IScoringPolicy <|.. MergeScoring : MergeState of TTile
+    IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState
+    TurnTemplate <|-- MergeRules : MergeTile, SlideMove, MergeState
+    IGameState <|.. MergeState : MergeTile, MergeState
+    IScoringPolicy <|.. MergeScoring : MergeState
     IPieceSource <|.. MergeTileSource : MergeTile
     IMergeable <|.. MergeTile : MergeTile
     ICommandHistory <|.. CommandHistory
@@ -102,7 +104,7 @@ classDiagram
     MergeRules ..> TileSpawned : emits in replenish
     MergeState *-- MergeTile : board cells
 
-    note for MergeFactory "Pattern: Abstract Factory, MergeRules.standard with target 2048. Given a square grid, it builds a square board and square slides"
-    note for MergeRules "Pattern: Template Method, TTile bound by IMergeable. Spawns in replenish from the state's source and generator"
+    note for MergeFactory "Pattern: Abstract Factory, MergeRules with target 2048. Given a square grid, it builds a square board and square slides"
+    note for MergeRules "Pattern: Template Method, written for MergeTile, merging through IMergeable. Spawns in replenish from the state's source and generator"
     note for MergeState "Deals its two starting tiles itself: the tile, then its cell"
     note for CommandHistory "Pattern: Command and Memento, Merge limits it to 1 undo"

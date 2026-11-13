@@ -63,21 +63,18 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
 );
 
 /// A radius-1 Merge match on [tiles], won on a 4, spawning only 2s.
-_FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
+_FakeVariantFactory<MergeTile, SlideMove, MergeState> _mergeFactory(
   Map<HexCoord, int> tiles,
-) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-  rules: (scoring, moves, time) => MergeRules.standard(
-    MergeScoring<MergeTile>((t) => t.value),
-    HexDirection.values,
-    target: 4,
-  ),
+) => _FakeVariantFactory<MergeTile, SlideMove, MergeState>(
+  rules: (scoring, moves, time) =>
+      MergeRules(const MergeScoring(), HexDirection.values, target: 4),
   state: (random) {
     final board = RadialBoardBuilder<MergeTile>(
       const HexGeometry(),
       radius: 1,
     ).build();
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
-    return MergeState<MergeTile>(
+    return MergeState(
       board: board,
       pieces: WeightedPieceSource({MergeTile(2): 1}),
       random: random,

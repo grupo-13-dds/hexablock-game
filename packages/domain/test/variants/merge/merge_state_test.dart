@@ -28,7 +28,7 @@ void main() {
       final board = _board(2)..place(HexCoord.origin, MergeTile(8));
 
       // Act
-      final state = MergeState<MergeTile>.initial(
+      final state = MergeState.initial(
         board: board,
         pieces: _twos(),
         random: SeededRandom(4),
@@ -44,7 +44,7 @@ void main() {
     test('should_start_from_the_same_board_when_the_seed_is_the_same', () {
       // Rule: MRG-11.
       // Arrange
-      MergeState<MergeTile> start(int seed) => MergeState<MergeTile>.initial(
+      MergeState start(int seed) => MergeState.initial(
         board: _board(2),
         pieces: MergeTileSource(),
         random: SeededRandom(seed),
@@ -62,7 +62,7 @@ void main() {
 
     test('should_refuse_to_start_when_the_tiles_exceed_the_empty_cells', () {
       // Arrange: radius 1 has seven cells.
-      MergeState<MergeTile> start() => MergeState<MergeTile>.initial(
+      MergeState start() => MergeState.initial(
         board: _board(1),
         pieces: _twos(),
         random: SeededRandom(1),
@@ -75,7 +75,7 @@ void main() {
 
     test('should_fill_the_board_when_the_tiles_equal_the_empty_cells', () {
       // Arrange / Act
-      final state = MergeState<MergeTile>.initial(
+      final state = MergeState.initial(
         board: _board(1),
         pieces: _twos(),
         random: SeededRandom(1),
@@ -91,7 +91,7 @@ void main() {
       final first = _board(1).emptyCoords.first;
 
       // Act
-      final state = MergeState<MergeTile>.initial(
+      final state = MergeState.initial(
         board: _board(1),
         pieces: _twos(),
         random: const NoRandom(),
@@ -107,13 +107,13 @@ void main() {
     test('should_spawn_the_same_tiles_when_a_copy_draws_like_the_original', () {
       // Rule: MRG-10, MRG-11.
       // Arrange: a copy of the state is also a copy of what comes next.
-      final state = MergeState<MergeTile>(
+      final state = MergeState(
         board: _board(2),
         pieces: MergeTileSource(),
         random: SeededRandom(9),
       );
       final copy = state.clone();
-      List<int> draw(MergeState<MergeTile> from) => [
+      List<int> draw(MergeState from) => [
         for (var i = 0; i < 5; i++) from.pieces.next(from.random).value,
       ];
 

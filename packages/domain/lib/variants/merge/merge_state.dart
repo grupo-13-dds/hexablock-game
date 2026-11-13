@@ -1,8 +1,8 @@
 import '../../board/board.dart';
-import '../../contracts/i_mergeable.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
+import 'merge_tile.dart';
 import 'merge_turn.dart';
 
 /// The mutable state of a Hexa Merge game: the board and the score, and what
@@ -11,8 +11,7 @@ import 'merge_turn.dart';
 /// Prototype pattern: [clone] deep-copies the board, the tile source and the
 /// generator, so a copy of the state also keeps which tiles come next, and
 /// undo and redo give the same spawns (MRG-10).
-final class MergeState<TTile extends IMergeable<TTile>>
-    implements IGameState<TTile, MergeState<TTile>> {
+final class MergeState implements IGameState<MergeTile, MergeState> {
   /// Creates a state on [board] with [score] points.
   MergeState({
     required this.board,
@@ -29,8 +28,8 @@ final class MergeState<TTile extends IMergeable<TTile>>
   /// Throws [ArgumentError] when [startingTiles] is negative or exceeds the
   /// number of empty cells of [board].
   factory MergeState.initial({
-    required Board<TTile> board,
-    required IPieceSource<TTile> pieces,
+    required Board<MergeTile> board,
+    required IPieceSource<MergeTile> pieces,
     required IRandomSource random,
     required int startingTiles,
   }) {
@@ -46,14 +45,14 @@ final class MergeState<TTile extends IMergeable<TTile>>
       final tile = pieces.next(random);
       board.place(empty.removeAt(random.nextInt(empty.length)), tile);
     }
-    return MergeState<TTile>(board: board, pieces: pieces, random: random);
+    return MergeState(board: board, pieces: pieces, random: random);
   }
 
   @override
-  final Board<TTile> board;
+  final Board<MergeTile> board;
 
   /// Where the spawned tiles come from.
-  final IPieceSource<TTile> pieces;
+  final IPieceSource<MergeTile> pieces;
 
   /// The match's generator: it picks each spawned tile, through [pieces],
   /// and the cell it lands on (MRG-11).
@@ -63,10 +62,10 @@ final class MergeState<TTile extends IMergeable<TTile>>
   int score;
 
   /// What the last turn did, for the scoring policy.
-  MergeTurn<TTile> lastTurn;
+  MergeTurn lastTurn;
 
   @override
-  MergeState<TTile> clone() => MergeState<TTile>(
+  MergeState clone() => MergeState(
     board: board.clone(),
     pieces: pieces.clone(),
     random: random.clone(),
