@@ -68,7 +68,7 @@ final class FakeMatchContext
     List<IDomainEvent> events = const [],
   }) {
     current = next;
-    this.events.addAll([MatchStateChanged(next.phase), ...events]);
+    this.events.addAll([...events, MatchStateChanged(next.phase)]);
     return const ActionResult.accepted();
   }
 

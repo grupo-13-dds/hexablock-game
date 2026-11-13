@@ -50,8 +50,10 @@ abstract interface class IMatchContext<
   /// not reachable from here.
   void commit(TurnResult<TState> result);
 
-  /// Makes [next] the current state, announces `MatchStateChanged` for its
-  /// phase and then [events], and gives back an accepted result. Before the
+  /// Announces [events] while the state being left is still current, then
+  /// makes [next] the current state, announces `MatchStateChanged` for its
+  /// phase last, and gives back an accepted result. A listener therefore
+  /// hears what happened before it hears the phase that follows. At the
   /// switch, the clock is resumed if it runs in [next] (`clockRuns`) and
   /// paused otherwise.
   ActionResult transitionTo(

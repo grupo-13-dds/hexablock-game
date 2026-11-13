@@ -178,16 +178,18 @@ final class GameEngine<
     _listeners.remove(listener);
   }
 
-  /// Resumes the clock if it runs in [next] and pauses it otherwise, makes
-  /// [next] the current state and announces it before [events].
+  /// Announces [events] while the state being left is still current, then
+  /// resumes the clock if it runs in [next] and pauses it otherwise, makes
+  /// [next] the current state and announces it last.
   @override
   ActionResult transitionTo(
     IMatchState<TCell, TMove, TState> next, {
     List<IDomainEvent> events = const [],
   }) {
+    _notify(events);
     next.clockRuns ? _timer.resume() : _timer.pause();
     _matchState = next;
-    _notify([MatchStateChanged(next.phase), ...events]);
+    _notify([MatchStateChanged(next.phase)]);
     return const ActionResult.accepted();
   }
 

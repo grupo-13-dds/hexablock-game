@@ -27,8 +27,9 @@ import 'victory_state.dart';
 /// It refuses every request, as every state must answer them all, but in
 /// practice none reaches it. The phase is entered and left inside one
 /// request, and the only code that runs in between is the rules, which
-/// cannot reach the engine, and the listeners of `MatchStateChanged`, whose
-/// requests the engine refuses itself while it is announcing events ('the
+/// cannot reach the engine, and the listeners, which hear the turn's events
+/// in this phase and whose requests the engine refuses itself while it is
+/// announcing events ('the
 /// match is announcing events', with no `MoveRejected`). That guard in
 /// `GameEngine` is what stops a listener from starting another turn.
 final class ResolvingState<

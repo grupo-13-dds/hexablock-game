@@ -71,7 +71,7 @@ void main() {
       expect(result.reason, 'accepted');
       expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
       expect(_phases(ctx.events), [MatchPhase.playing]);
-      expect(ctx.events.last, isA<MatchStarted>());
+      expect(ctx.events, anyElement(isA<MatchStarted>()));
     });
   });
 
@@ -195,7 +195,7 @@ void main() {
       // Assert
       expect(result.accepted, isTrue);
       expect(engine.phase, MatchPhase.victory);
-      expect(listener.events.last, isA<MatchWon>());
+      expect(listener.events, anyElement(isA<MatchWon>()));
     });
 
     test('should_run_the_move_and_end_in_game_over_when_the_move_loses', () {
@@ -292,7 +292,7 @@ void main() {
 
       // Assert
       expect(ctx.current, isA<VictoryState<FakeCell, int, FakeState>>());
-      expect(ctx.events.last, isA<MatchWon>());
+      expect(ctx.events, anyElement(isA<MatchWon>()));
     });
 
     test('should_not_record_the_move_when_the_rules_reject', () {
@@ -530,35 +530,38 @@ void main() {
   });
 
   group('Engine transitions', () {
-    test('should_announce_the_new_phase_before_the_turn_when_won', () {
-      // Rule: PAT-10, PAT-12.
-      // Arrange
-      final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
-      engine.play(8);
-      listener.events.clear();
-      final heard = <MatchPhase>[];
-      listener.onEachEvent = (_) => heard.add(engine.phase);
+    test(
+      'should_announce_the_turn_in_resolving_and_the_new_phase_last_when_won',
+      () {
+        // Rule: PAT-10, PAT-12.
+        // Arrange
+        final listener = FakeRecordingListener();
+        final engine = _engineIn(const PlayingState(), listener);
+        engine.play(8);
+        listener.events.clear();
+        final heard = <MatchPhase>[];
+        listener.onEachEvent = (_) => heard.add(engine.phase);
 
-      // Act
-      engine.play(2);
+        // Act
+        engine.play(2);
 
-      // Assert
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchWon',
-      ]);
-      expect(heard, [
-        MatchPhase.resolving,
-        MatchPhase.victory,
-        MatchPhase.victory,
-        MatchPhase.victory,
-        MatchPhase.victory,
-      ]);
-    });
+        // Assert
+        expect(listener.names, [
+          'MatchStateChanged',
+          'FakeEvent',
+          'PointsScored',
+          'MatchWon',
+          'MatchStateChanged',
+        ]);
+        expect(heard, [
+          MatchPhase.resolving,
+          MatchPhase.resolving,
+          MatchPhase.resolving,
+          MatchPhase.resolving,
+          MatchPhase.victory,
+        ]);
+      },
+    );
 
     test('should_start_the_clock_when_the_match_goes_from_menu_to_playing', () {
       // Rule: FIT-11, PAT-12.
@@ -719,9 +722,9 @@ void main() {
       expect(nested, everyElement(isFalse));
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
+        'MatchStateChanged',
       ]);
     });
   });

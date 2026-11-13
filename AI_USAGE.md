@@ -1588,6 +1588,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member kept the observer as it is ("Observer pattern does not automatically demand for a class that mediates between the observable and observers"), chose a fake piece source for the tests ("Lines and Merges have their own implementations and odds"), confirmed the name `FakeRepeatingPieceSource`, rejected an `is` guard in `HexCoord.from`, and asked for the diagrams only once every finding is resolved.
 - **Lessons or limitations:** (draft) The project's review tool rated the uncommitted change high-risk but needed an input whose format it does not document, so the review was moved to after the commit.
 
+### 112. A transition's events are heard before its new phase (2026-11-13, César Sánchez)
+
+- **Task:** Make the engine's event order match the flow a UI needs: what a turn did is heard while the match is still resolving, and the next phase is announced last.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Flow-1: Make the events match the correct UI flow"
+- **Result:**
+  - `GameEngine.transitionTo` announces the transition's events while the state being left is current, then switches the state and the clock, then announces `MatchStateChanged`. A move is heard as `MatchStateChanged(resolving)`, the turn's events, `PointsScored`, `MatchWon` or `MatchLost`, then `MatchStateChanged` of the next phase. Starting, pausing and resuming follow the same rule.
+  - No interface signature changed; the contract of `IMatchContext.transitionTo` and the doc comments of `MatchStateChanged`, `PointsScored` and `ResolvingState` describe the new order, and so does the README's "Event order" paragraph.
+  - A test reads the engine's phase as each event of a winning move arrives; the expected lists of 20 engine and state tests were reordered, and two Merge tests and three state tests now look for `MatchWon` or `MatchLost` among the events instead of at the end.
+- **Verification:** Red first (the new phase test failed with the old order), then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass).
+- **Team changes:** The member chose to change the order rather than let the UI queue its animations.
+- **Lessons or limitations:** (draft) The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

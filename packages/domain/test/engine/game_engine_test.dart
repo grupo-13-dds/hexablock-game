@@ -214,7 +214,7 @@ void main() {
 
       // Assert
       expect(engine.phase, MatchPhase.playing);
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
 
     test('should_reject_the_move_when_match_has_not_started', () {
@@ -260,10 +260,10 @@ void main() {
       expect(engine.phase, MatchPhase.victory);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
     });
 
@@ -280,10 +280,10 @@ void main() {
       expect(engine.phase, MatchPhase.gameOver);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchLost',
+        'MatchStateChanged',
       ]);
     });
 
@@ -302,10 +302,10 @@ void main() {
       expect(pausedName, MatchPhase.paused);
       expect(engine.phase, MatchPhase.playing);
       expect(listener.names, [
-        'MatchStateChanged',
         'MatchPaused',
         'MatchStateChanged',
         'MatchResumed',
+        'MatchStateChanged',
       ]);
     });
 
@@ -344,16 +344,16 @@ void main() {
         final played = engine.play(1).accepted;
 
         // Assert
-        expect(seenStates, [MatchPhase.playing]);
+        expect(seenStates, [MatchPhase.resolving]);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
         expect(engine.phase, MatchPhase.playing);
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
+          'MatchStateChanged',
         ]);
       },
     );
@@ -385,8 +385,8 @@ void main() {
       expect(engine.state.counter, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
       expect(engine.canRedo, isFalse);
       expect(engine.undo().accepted, isTrue);
@@ -417,9 +417,9 @@ void main() {
         expect(nested, List.filled(8, false));
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
+          'MatchStateChanged',
         ]);
         expect(engine.state.counter, 6);
       },
@@ -455,9 +455,9 @@ void main() {
         expect(redone, isTrue);
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'StateRestored',
           'MatchLost',
+          'MatchStateChanged',
         ]);
         expect(engine.phase, MatchPhase.gameOver);
         expect(history.canRedo, isFalse);
@@ -581,9 +581,9 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
+        'MatchStateChanged',
       ]);
     });
 
@@ -655,7 +655,6 @@ void main() {
 
       // Assert
       expect(a.names, [
-        'MatchStateChanged',
         'MatchStarted',
         'MatchStateChanged',
         'MatchStateChanged',
@@ -663,6 +662,7 @@ void main() {
         'PointsScored',
         'MatchStateChanged',
         'MatchPaused',
+        'MatchStateChanged',
       ]);
       expect(b.names, a.names);
     });
@@ -679,7 +679,7 @@ void main() {
       engine.play(1);
 
       // Assert
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
 
     test('should_deliver_once_when_listener_subscribes_twice', () {
@@ -694,7 +694,7 @@ void main() {
       engine.start();
 
       // Assert
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
   });
 
@@ -735,8 +735,8 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
       expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
@@ -760,8 +760,8 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
     });
 
@@ -880,8 +880,8 @@ void main() {
       expect(engine.state.counter, 0);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
     });
 
@@ -1267,10 +1267,10 @@ void main() {
       );
       expect(recorder.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
       expect(engine.state.counter, 10);
       expect(engine.phase, MatchPhase.victory);
@@ -1325,10 +1325,10 @@ void main() {
       expect([for (final event in errors.events) event.name], failing.names);
       expect(failing.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
       expect(recorder.names, failing.names);
       expect(engine.phase, MatchPhase.victory);

@@ -260,7 +260,7 @@ void main() {
       expect(afterFifth.board.at(const HexCoord(0, 1)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 0)), MergeTile(2));
       expect(engine.phase, MatchPhase.victory);
-      expect(recorder.events.last, isA<MatchWon>());
+      expect(recorder.events, anyElement(isA<MatchWon>()));
     });
 
     test('should_play_the_same_game_when_the_seed_is_the_same', () {
@@ -447,7 +447,7 @@ void main() {
       expect(engine.state.board.at(const HexCoord(-1, 0)), MergeTile(2));
       expect(engine.state.board.at(HexCoord.origin), MergeTile(8));
       expect(engine.phase, MatchPhase.gameOver);
-      expect(recorder.events.last, isA<MatchLost>());
+      expect(recorder.events, anyElement(isA<MatchLost>()));
     });
 
     test('should_refuse_undo_when_the_game_is_lost', () {
