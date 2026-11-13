@@ -1616,6 +1616,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the `is` guard and asked for no type from outside the domain's own contracts.
 - **Lessons or limitations:** (draft) `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
 
+> Note (2026-11-13): the removal of `Comparable` was undone in entry 115; the narrower doc of `ICoord` stays.
+
 ### 114. A test that guards the match assembly (2026-11-13, César Sánchez)
 
 - **Task:** Choose how to make sure the scoring reads the same move counter the engine raises, and answer three questions on the previous changes.
@@ -1629,6 +1631,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** The test was run against a copy of `startMatch` that gave the scoring a second `MoveCounter`: it failed (the level was not reported solved with one star). With the real `startMatch`: `dart format`, `dart analyze --fatal-infos` and `dart test` in `tools/play_cli` (15 tests pass).
 - **Team changes:** The member keeps the engine change as an open concern, and keeps `GameResult` as it is, also as a concern.
 - **Lessons or limitations:** (draft) The test guards only the assembly it runs; another place that assembles a match would need its own.
+
+### 115. Comparable is back on coordinates (2026-11-13, César Sánchez)
+
+- **Task:** Answer whether Hexa Fill, the assignment's example of a fifth game, can be added without editing existing code, and whether `Comparable` breaks the rule against outside libraries; then bring `Comparable` back.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Would switching back to Comparable break our no libraries dependency?", "Of course a new game requires new parts. That is not an issue, re evaluate. The point is, is tbe extensibility there?", then "Bring back comparable then"
+- **Result:**
+  - Answers: `Comparable` lives in `dart:core`, imported by every Dart file, so it adds no dependency. A basic Hexa Fill adds only new files plus one line in `main`; the one existing file it may touch is `StarBrackets`, which would move to `shared/` if Fill reuses Fit's star limits, since one variant cannot import another.
+  - `ICoord` implements `Comparable` again, `HexCoord` and the test's square coordinate compare again, and the board and the line iterator sort their cells, as before entry 113. A Merge seed spawns on the same cells as before entry 113.
+  - `ICoord`'s doc keeps entry 113's narrower promise about other grids and says why `Comparable` is not a dependency.
+- **Verification:** The restored code matches the version before entry 113 except `ICoord`'s doc; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (15 tests pass); the import checker reports no violations.
+- **Team changes:** The member first asked to remove `Comparable` as an outside library, then asked to bring it back once it was clear it comes from `dart:core`.
+- **Lessons or limitations:** (draft) Claude Code removed `Comparable` without first saying it was part of `dart:core`; saying so before acting would have saved a change and its reversal.
 
 ## Critical evaluation
 
@@ -1753,6 +1769,7 @@ Each result was found by one of these:
 | 99 | Claude Code advised dropping the move count and the playing time from `createRules` as unused parameters, before reading `docs/EXTENSIBILITY.md`, which offers them to rules that need them | Claude Code found it while updating that document and told the member | The member chose to keep the extension point; the change was undone and the interface comment now says why the parameters stay |
 | 102 | Claude Code recommended a `GameSession` class, first as a wrapper around the engine and then holding the match's memory, and built it | The member asked whether the session only delegated work the engine already did, and to keep it only if it left fewer classes; Claude Code counted the classes and the forwarding members | The session was removed in the same work (entry 102) |
 | 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
+| 113 | Claude Code removed `Comparable` from `ICoord` on a request to drop outside libraries, mentioning only afterwards that it belongs to `dart:core` | The member asked whether bringing it back would break the no-libraries rule | `Comparable` restored (entry 115) |
 
 Lessons the member drew from this log:
 

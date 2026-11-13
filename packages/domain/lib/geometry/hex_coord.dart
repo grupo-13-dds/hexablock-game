@@ -57,6 +57,13 @@ final class HexCoord implements ICoord {
     return HexCoord(q - hex.q, r - hex.r);
   }
 
+  /// Orders by column, then by row.
+  @override
+  int compareTo(ICoord other) {
+    final hex = HexCoord.from(other);
+    return q != hex.q ? q.compareTo(hex.q) : r.compareTo(hex.r);
+  }
+
   /// This coordinate multiplied by [factor].
   HexCoord scaled(int factor) => HexCoord(q * factor, r * factor);
 

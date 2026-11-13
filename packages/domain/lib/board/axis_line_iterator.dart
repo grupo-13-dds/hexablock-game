@@ -9,8 +9,8 @@ import 'i_board_iterator.dart';
 /// run of outline positions along one axis, ordered along the axis step. On a
 /// non-convex outline every unbroken run is its own line, and a single-cell
 /// run counts as a line. Lines of the first axis come first, then those of
-/// the next; within an axis, lines come in the order the outline lists the
-/// positions they start at (`IShape.cells`). It yields positions only: a caller asks the board what each one
+/// the next; within an axis, lines come in the order of the positions they
+/// start at. It yields positions only: a caller asks the board what each one
 /// holds.
 final class AxisLineIterator implements IBoardIterator<List<ICoord>> {
   /// Creates the iterator over the lines of [outline] along [axes].
@@ -32,7 +32,7 @@ final class AxisLineIterator implements IBoardIterator<List<ICoord>> {
   }
 
   static List<List<ICoord>> _collect(IShape outline, List<IAxis> axes) {
-    final coords = outline.cells.toList();
+    final coords = outline.cells.toList()..sort();
     final lines = <List<ICoord>>[];
     for (final axis in axes) {
       for (final start in coords) {

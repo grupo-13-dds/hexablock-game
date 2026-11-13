@@ -33,6 +33,13 @@ final class FakeSquareCoord implements ICoord {
     return FakeSquareCoord(x - square.x, y - square.y);
   }
 
+  /// Orders by row, then by column.
+  @override
+  int compareTo(ICoord other) {
+    final square = _squareOf(other);
+    return y != square.y ? y.compareTo(square.y) : x.compareTo(square.x);
+  }
+
   /// Turned around the origin by [steps] times 90 degrees: one step sends
   /// east to north. Four steps, in either direction, are the identity.
   @override

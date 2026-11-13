@@ -24,6 +24,9 @@ final class _FakeCubeCoord implements ICoord {
 
   @override
   ICoord rotated(int steps) => this;
+
+  @override
+  int compareTo(ICoord other) => 0;
 }
 
 void main() {
@@ -53,6 +56,22 @@ void main() {
 
       // Assert
       expect(add, throwsArgumentError);
+    });
+
+    test('should_order_by_column_then_row_when_compared', () {
+      // Rule: GEN-01.
+      // Arrange
+      final coords = <ICoord>[
+        const HexCoord(1, 0),
+        const HexCoord(0, 2),
+        const HexCoord(0, -1),
+      ];
+
+      // Act
+      coords.sort();
+
+      // Assert
+      expect(coords, const [HexCoord(0, -1), HexCoord(0, 2), HexCoord(1, 0)]);
     });
   });
 
@@ -294,23 +313,23 @@ void main() {
       expect(coord.rotated(-1), coord.rotated(3));
     });
 
-    test(
-      'should_add_and_subtract_when_a_square_coordinate_is_typed_as_a_coordinate',
-      () {
-        // Rule: GEN-01.
-        // Arrange
-        const ICoord a = FakeSquareCoord(2, 1);
-        const ICoord b = FakeSquareCoord(1, 3);
+    test('should_add_subtract_and_order_when_typed_as_a_coordinate', () {
+      // Rule: GEN-01.
+      // Arrange
+      const ICoord a = FakeSquareCoord(2, 1);
+      const ICoord b = FakeSquareCoord(1, 3);
 
-        // Act
-        final sum = a + b;
-        final difference = a - b;
+      // Act
+      final sum = a + b;
+      final difference = a - b;
 
-        // Assert
-        expect(sum, const FakeSquareCoord(3, 4));
-        expect(difference, const FakeSquareCoord(1, -2));
-      },
-    );
+      // Assert
+      expect(sum, const FakeSquareCoord(3, 4));
+      expect(difference, const FakeSquareCoord(1, -2));
+      expect(a.compareTo(b), lessThan(0));
+      expect(b.compareTo(a), greaterThan(0));
+      expect(a.compareTo(const FakeSquareCoord(2, 1)), 0);
+    });
 
     test('should_throw_when_a_coordinate_of_another_grid_is_combined', () {
       // Rule: GEN-01.
@@ -322,6 +341,7 @@ void main() {
       // Assert
       expect(() => square + cube, throwsArgumentError);
       expect(() => square - cube, throwsArgumentError);
+      expect(() => square.compareTo(cube), throwsArgumentError);
     });
   });
 }
