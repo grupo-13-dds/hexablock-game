@@ -1616,6 +1616,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the `is` guard and asked for no type from outside the domain's own contracts.
 - **Lessons or limitations:** (draft) `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
 
+### 114. A test that guards the match assembly (2026-11-13, César Sánchez)
+
+- **Task:** Choose how to make sure the scoring reads the same move counter the engine raises, and answer three questions on the previous changes.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Options for flow-2 and what would that test be for or do", then "I chose A for now, keep it as a concern though", and "Is the different spawns I'm merge bad? Or just different than before. Is the loss off Comparable bad? Why does creating a new IComparable not work like the Comparable from dart?"
+- **Result:**
+  - Three options explained with code: a test of the shared assembly, a named rules factory given to the engine, or rules that build their own scoring. The member chose the test.
+  - `should_lose_two_stars_to_moves_when_level_one_takes_six_moves` in the play tool's screen tests solves sample level 1 in six moves and expects one star. `docs/TEMPORARY.md` says the test moves to `StartGameUseCase` with the assembly.
+  - Answers: the new Merge spawns are only different, since every empty cell stays equally likely; a domain `IComparable` would not work with Dart's `List.sort()` without a comparator, which casts to `Comparable` (checked with a scratch program that threw `type 'C' is not a subtype of type 'Comparable<dynamic>'`).
+- **Verification:** The test was run against a copy of `startMatch` that gave the scoring a second `MoveCounter`: it failed (the level was not reported solved with one star). With the real `startMatch`: `dart format`, `dart analyze --fatal-infos` and `dart test` in `tools/play_cli` (15 tests pass).
+- **Team changes:** The member keeps the engine change as an open concern, and keeps `GameResult` as it is, also as a concern.
+- **Lessons or limitations:** (draft) The test guards only the assembly it runs; another place that assembles a match would need its own.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

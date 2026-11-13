@@ -350,6 +350,36 @@ void main() {
       expect(text, contains('Solved! *** (3 of 3 stars) in 3 moves'));
     });
 
+    // Guards the match assembly in startMatch: the stars drop only when the
+    // scoring reads the move counter the engine raises.
+    test('should_lose_two_stars_to_moves_when_level_one_takes_six_moves', () {
+      // Rule: FIT-10, FIT-13.
+      // Arrange: piece A is placed, taken back and placed again three times,
+      // which is four moves, before the usual two.
+      const inputs = [
+        '1',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'l 2',
+        '2 1 1',
+        '3 3 1',
+      ];
+
+      // Act
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        inputs,
+      );
+
+      // Assert
+      expect(text, contains('(1 of 3 stars) in 6 moves'));
+    });
+
     test('should_keep_a_turned_piece_when_a_redo_is_refused', () {
       // Rule: FIT-06.
       // Arrange: nothing to redo yet, so piece B stays turned and fits.
