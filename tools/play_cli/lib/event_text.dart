@@ -45,8 +45,8 @@ String? describeEvent(IDomainEvent event) => switch (event) {
     'merged: ${cells.entries.map((e) => '${e.value.value} at ${_coord(e.key)}').join(', ')}',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
-  MatchWon(:final score) => 'VICTORY with $score points',
-  MatchLost(:final score) => 'GAME OVER with $score points',
+  MatchWon(:final result) => 'VICTORY with ${result.score} points',
+  MatchLost(:final result) => 'GAME OVER with ${result.score} points',
   _ => null,
 };
 

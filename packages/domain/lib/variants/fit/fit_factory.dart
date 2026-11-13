@@ -79,7 +79,7 @@ final class FitFactory
     IScoringPolicy<FitState> scoring,
     IMoveCounted moves,
     ITimed time,
-  ) => FitRules(scoring);
+  ) => FitRules(scoring, level.id);
 
   /// The figure, empty, with the first pieces offered. Fit has no randomness:
   /// the fixed source draws nothing from [random], so its match is given a

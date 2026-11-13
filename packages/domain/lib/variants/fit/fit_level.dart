@@ -1,4 +1,4 @@
-import '../../shared/level_id.dart';
+import '../../engine/level_id.dart';
 import '../../shared/piece.dart';
 import 'piece_id.dart';
 import 'star_brackets.dart';

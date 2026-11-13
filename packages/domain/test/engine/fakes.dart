@@ -40,6 +40,9 @@ final class FakeMatchContext
   final ICommandHistory history;
 
   @override
+  Duration get elapsed => Duration.zero;
+
+  @override
   StateMemento<FakeState> capture() =>
       throw UnsupportedError('FakeMatchContext keeps no snapshots.');
 

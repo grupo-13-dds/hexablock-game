@@ -2,6 +2,7 @@ import '../contracts/i_clonable.dart';
 import '../shared/i_scoring_policy.dart';
 import 'action_result.dart';
 import 'events/i_domain_event.dart';
+import 'game_result.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'outcome.dart';
@@ -65,6 +66,12 @@ abstract base class TurnTemplate<
 
   @override
   Outcome evaluate(TState state);
+
+  /// The score, whether [state] is won and the playing time. A variant with
+  /// levels or stars overrides it to add them.
+  @override
+  GameResult conclude(TState state, Duration elapsed) =>
+      GameResult(state.score, evaluate(state) == Outcome.won, elapsed);
 
   /// Applies [move] to [state], which is already a copy, adding what happened
   /// to [events].

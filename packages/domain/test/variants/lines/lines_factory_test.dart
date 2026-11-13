@@ -19,6 +19,7 @@ import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
@@ -210,7 +211,11 @@ void main() {
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
       expect(engine.phase, MatchPhase.gameOver);
-      expect(recorder.events.whereType<MatchLost>().single.score, 2);
+      final result = recorder.events.whereType<MatchLost>().single.result;
+      expect(result.score, 2);
+      expect(result.won, isFalse);
+      expect(result.stars, 0);
+      expect(result.levelId, LevelId.none);
       expect(afterwards, isFalse);
       expect(engine.state.score, 2);
     });

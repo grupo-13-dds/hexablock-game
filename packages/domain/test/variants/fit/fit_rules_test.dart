@@ -2,7 +2,7 @@ import 'package:domain/engine/outcome.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
@@ -22,8 +22,10 @@ import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
 
-FitRules _rules() =>
-    FitRules(FitScoring(smallLevel().brackets, FakeMoveCounter()));
+FitRules _rules() => FitRules(
+  FitScoring(smallLevel().brackets, FakeMoveCounter()),
+  smallLevel().id,
+);
 
 /// The starting state of [smallLevel], as the factory builds it.
 FitState _start() =>
@@ -324,7 +326,8 @@ void main() {
 
     /// Fresh rules, counter and generator for each match; a test that plays
     /// several moves binds one match for all of them.
-    FitRules rules() => FitRules(FitScoring(level.brackets, FakeMoveCounter()));
+    FitRules rules() =>
+        FitRules(FitScoring(level.brackets, FakeMoveCounter()), level.id);
 
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(

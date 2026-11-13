@@ -2,7 +2,7 @@
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';

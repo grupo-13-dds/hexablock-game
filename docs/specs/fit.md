@@ -17,5 +17,5 @@ The rules of Hexa Fit: the player fills a level's figure with the pieces the lev
 | FIT-11 | Time runs from the level's start to the win, without paused time. Undo does not change it. | `MatchTimer`, `ResolvingState` (stops it at the win), `TimedScoring` |
 | FIT-12 | Stars are given only after the level is won: at most 3, at least 1. One star only says the level was solved. | `FitScoring` |
 | FIT-13 | Moves and time each lose stars on their own: each can lose one star (over its first limit) or two (over its second limit, FIT-01). The losses add up, but a won level always keeps at least 1 star. For example, one star lost to moves and one to time gives 1 star; two lost to each still gives 1 star. | `StarBrackets`, `FitScoring.starsAfterTime`, `TimedScoring` |
-| FIT-14 | Fit's score is its stars. A turn earns nothing until the winning turn, which earns the level's stars (FIT-12, FIT-13). A won level records its stars and the time it was beaten in. | `FitScoring` |
+| FIT-14 | Fit's score is its stars. A turn earns nothing until the winning turn, which earns the level's stars (FIT-12, FIT-13). A won level records its stars and the time it was beaten in. | `FitScoring`, `FitRules.conclude` |
 | FIT-15 | Time limits and minimum moves differ per level. They tighten as levels get harder, and early levels leave some leeway. | level data (not built yet) |

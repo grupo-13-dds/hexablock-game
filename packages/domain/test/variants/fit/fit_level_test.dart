@@ -1,4 +1,4 @@
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:test/test.dart';

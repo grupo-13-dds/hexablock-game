@@ -1,5 +1,5 @@
-import 'package:domain/shared/game_result.dart';
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/game_result.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:test/test.dart';
 
 void main() {

@@ -1481,6 +1481,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the record in the state over a fourth type parameter, kept the decorators, and asked that the level hold only its brackets.
 - **Lessons or limitations:** (draft) A rule's facts are now kept twice, in `lastTurn` and in the turn's events: the events tell listeners, the record tells the scoring.
 
+### 105. The rules build the result of a finished match (2026-11-12, César Sánchez)
+
+- **Task:** Task T5 of the feature document: let the rules build the `GameResult` when a move ends the match, so the layers that save progress and scores receive it without knowing the game.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after "The rules should be the one to make the GameResult after a finishing move, since they are the ones that give an "Outcome"." and the approved name `conclude`.
+- **Result:**
+  - `IGameRules.conclude(state, elapsed)` returns the match's `GameResult`. `TurnTemplate` gives every variant the default (the score, whether the state is won, the playing time); `FitRules` overrides it to add the level's id and, once won, its stars, so `FitRules` receives the `LevelId` from `FitFactory`.
+  - `MatchWon` and `MatchLost` carry that `GameResult` instead of a bare score; `ResolvingState` asks the rules for it when a move ends the match. `IMatchContext` exposes the playing time for it.
+  - `GameResult` and `LevelId` moved from `shared/` to `engine/`, since an engine contract now returns them; the progress models in `shared/` import them from there.
+  - The CLI prints the score from the result. FIT-14 names `FitRules.conclude`.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports the same two `FOLDERS` guidelines. New and changed tests check a won Fit level's result (score, won, stars, level id, playing time), a lost Lines game's result and a won Merge game's result.
+- **Team changes:** None beyond the member's decision that the rules build the result.
+- **Lessons or limitations:** (draft) `conclude` evaluates the state again to know whether it was won, although `ResolvingState` already knows the outcome; it keeps the method's signature to the state and the time.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

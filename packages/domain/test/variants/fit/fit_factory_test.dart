@@ -10,6 +10,7 @@ import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
@@ -73,7 +74,28 @@ void main() {
       // Assert
       expect(engine.phase, MatchPhase.victory);
       expect(engine.state.score, 3);
-      expect(listener.events.whereType<MatchWon>().single.score, 3);
+      final result = listener.events.whereType<MatchWon>().single.result;
+      expect(result.score, 3);
+      expect(result.won, isTrue);
+      expect(result.stars, 3);
+      expect(result.levelId, LevelId('test-1'));
+    });
+
+    test('should_report_the_playing_time_when_the_level_is_won', () {
+      // Rule: FIT-14.
+      // Arrange: 20 s pass before the moves, within the first time limit.
+      final clock = FakeClock();
+      final listener = FakeRecordingListener();
+      final engine = _engine(clock, listener: listener);
+      clock.time = const Duration(seconds: 20);
+
+      // Act
+      _playAll(engine, solution);
+
+      // Assert
+      final result = listener.events.whereType<MatchWon>().single.result;
+      expect(result.elapsed, const Duration(seconds: 20));
+      expect(result.stars, 3);
     });
 
     test('should_keep_the_move_count_when_moves_are_undone_and_redone', () {

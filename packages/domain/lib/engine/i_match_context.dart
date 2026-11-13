@@ -30,6 +30,9 @@ abstract interface class IMatchContext<
   /// The rules of the variant being played.
   IGameRules<TCell, TMove, TState> get rules;
 
+  /// The playing time so far, for the result of a match that ends.
+  Duration get elapsed;
+
   /// The undo history; a variant without undo has a `NoHistory`.
   ICommandHistory get history;
 

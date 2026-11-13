@@ -1,4 +1,6 @@
 import '../../engine/events/i_domain_event.dart';
+import '../../engine/game_result.dart';
+import '../../engine/level_id.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
@@ -20,9 +22,11 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   /// How many pieces are offered at once (FIT-04).
   static const int traySize = 3;
 
-  /// Creates the rules, scoring with `scoring`. The tray refills from the
-  /// state's own piece source.
-  FitRules(super.scoring);
+  /// Creates the rules of the level [_levelId], scoring with `scoring`. The
+  /// tray refills from the state's own piece source.
+  FitRules(super.scoring, this._levelId);
+
+  final LevelId _levelId;
 
   @override
   ActionResult validate(FitState state, FitPlacement move) {
@@ -69,6 +73,20 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   @override
   Outcome evaluate(FitState state) =>
       state.isComplete ? Outcome.won : Outcome.playing;
+
+  /// The level's result: its id and, once won, its stars, which are its
+  /// score (FIT-14).
+  @override
+  GameResult conclude(FitState state, Duration elapsed) {
+    final won = evaluate(state) == Outcome.won;
+    return GameResult(
+      state.score,
+      won,
+      elapsed,
+      levelId: _levelId,
+      stars: won ? state.score : 0,
+    );
+  }
 
   static Piece<PieceId> _turned(Piece<PieceId> piece, FitPlacement move) =>
       move.rotation == 0 ? piece : piece.rotated(move.rotation);

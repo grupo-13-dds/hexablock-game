@@ -1,6 +1,11 @@
 import 'level_id.dart';
 
 /// The result of one finished play: what the player scored and how it ended.
+///
+/// The rules build it when a move ends the match (`IGameRules.conclude`),
+/// since they decide the outcome and know the variant's own facts (a Fit
+/// level's id and stars); the engine announces it with `MatchWon` or
+/// `MatchLost`, for the layers that save progress and scores.
 final class GameResult {
   /// Creates the result.
   const GameResult(

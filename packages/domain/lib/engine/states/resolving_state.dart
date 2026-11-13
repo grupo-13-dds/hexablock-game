@@ -124,13 +124,13 @@ final class ResolvingState<
   }
 
   /// Leaves this phase for the one [outcome] names, announcing [events] and,
-  /// when the match ends, `MatchWon` or `MatchLost` with the score.
+  /// when the match ends, `MatchWon` or `MatchLost` with the result the rules
+  /// conclude.
   ActionResult _leaveResolving(
     IMatchContext<TCell, TMove, TState> ctx,
     Outcome outcome,
     List<IDomainEvent> events,
   ) {
-    final score = ctx.state.score;
     return switch (outcome) {
       Outcome.playing => ctx.transitionTo(
         PlayingState<TCell, TMove, TState>(),
@@ -138,11 +138,17 @@ final class ResolvingState<
       ),
       Outcome.won => ctx.transitionTo(
         VictoryState<TCell, TMove, TState>(),
-        events: [...events, MatchWon(score)],
+        events: [
+          ...events,
+          MatchWon(ctx.rules.conclude(ctx.state, ctx.elapsed)),
+        ],
       ),
       Outcome.lost => ctx.transitionTo(
         GameOverState<TCell, TMove, TState>(),
-        events: [...events, MatchLost(score)],
+        events: [
+          ...events,
+          MatchLost(ctx.rules.conclude(ctx.state, ctx.elapsed)),
+        ],
       ),
     };
   }

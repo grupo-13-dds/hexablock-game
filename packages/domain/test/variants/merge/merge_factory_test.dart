@@ -416,7 +416,9 @@ void main() {
       expect(engine.state.board.at(const HexCoord(1, 0)), MergeTile(8));
       expect(engine.state.score, 8);
       expect(engine.phase, MatchPhase.victory);
-      expect(recorder.events.whereType<MatchWon>().single.score, 8);
+      final result = recorder.events.whereType<MatchWon>().single.result;
+      expect(result.score, 8);
+      expect(result.won, isTrue);
     });
 
     test('should_end_in_game_over_when_no_move_changes_the_board', () {

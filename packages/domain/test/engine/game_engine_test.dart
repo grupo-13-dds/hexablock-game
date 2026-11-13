@@ -17,6 +17,7 @@ import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:domain/engine/seeded_random.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -80,6 +81,10 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
   @override
   Outcome evaluate(FakeState state) =>
       _expired ? Outcome.lost : _inner.evaluate(state);
+
+  @override
+  GameResult conclude(FakeState state, Duration elapsed) =>
+      _inner.conclude(state, elapsed);
 }
 
 /// Test-only rules that add each move to the counter and win once the score

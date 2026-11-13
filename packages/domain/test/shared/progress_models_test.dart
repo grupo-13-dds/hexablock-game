@@ -1,6 +1,6 @@
-import 'package:domain/shared/game_result.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/high_score_progress.dart';
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';

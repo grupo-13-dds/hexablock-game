@@ -1,4 +1,4 @@
-import 'level_id.dart';
+import '../engine/level_id.dart';
 
 /// What is kept for a game between plays: the high score and the best stars
 /// per level.
