@@ -1602,6 +1602,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to change the order rather than let the UI queue its animations.
 - **Lessons or limitations:** (draft) The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
 
+> Note (2026-11-13): once the member asked for them, the notes of `states.mmd` and `class-diagram.mmd` were updated to this order and re-rendered, and the member's "HexaBlock Diagrams" page shows them.
+
 ### 113. Coordinates without an order of their own (2026-11-13, César Sánchez)
 
 - **Task:** Answer whether a coordinate of another grid can reach a hexagonal one, and take `Comparable` out of `ICoord`.

@@ -605,7 +605,7 @@ FitFactory ..> CommandHistory : unlimited
 FitFactory --> IGridGeometry : geometry
 
 %% pattern roles
-note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned"
+note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned. A transition's<br/>events come first, MatchStateChanged last"
 note for IMatchState "State: the state, one method per request.<br/>Implemented by the six states, each with<br/>its own phase"
 note for IRotatable "Turns in the grid's own steps:<br/>six per turn on a hexagonal grid,<br/>four on a square one"
 note for IClonable "Prototype: the prototype. Implemented by<br/>Board, Piece, PieceTray, IShape,<br/>IGameState, IPieceSource, IRandomSource<br/>and the cell types"
