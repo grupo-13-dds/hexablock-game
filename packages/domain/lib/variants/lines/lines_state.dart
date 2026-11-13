@@ -4,6 +4,7 @@ import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
 import 'color.dart';
+import 'lines_turn.dart';
 
 /// Everything that changes during a Hexa Lines game: the board, the tray, the
 /// score and the streak, and what decides the next tray: the piece source and
@@ -23,6 +24,7 @@ final class LinesState implements IGameState<Color, LinesState> {
     Set<int> usedSlots = const {},
     this.score = 0,
     this.streak = 0,
+    this.lastTurn = const LinesTurn(),
   }) : tray = List<Piece<Color>>.of(tray),
        usedSlots = Set<int>.of(usedSlots);
 
@@ -64,6 +66,9 @@ final class LinesState implements IGameState<Color, LinesState> {
   /// Consecutive turns that cleared at least one line.
   int streak;
 
+  /// What the last turn did, for the scoring policy.
+  LinesTurn lastTurn;
+
   @override
   LinesState clone() => LinesState(
     board: board.clone(),
@@ -73,5 +78,6 @@ final class LinesState implements IGameState<Color, LinesState> {
     usedSlots: usedSlots,
     score: score,
     streak: streak,
+    lastTurn: lastTurn,
   );
 }

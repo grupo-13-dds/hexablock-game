@@ -1,10 +1,9 @@
 import '../../contracts/i_mergeable.dart';
-import '../../engine/events/i_domain_event.dart';
 import '../../shared/i_scoring_policy.dart';
 import 'merge_state.dart';
-import 'tiles_merged.dart';
 
-/// Scores a move as the sum of the values the merges produced.
+/// Scores a move as the sum of the values the merges produced, read from
+/// the state's `lastTurn`.
 ///
 /// Strategy pattern: a concrete scoring policy. The tile type is only bounded
 /// by `IMergeable`, which has no number, so the policy receives [valueOf] to
@@ -18,16 +17,10 @@ final class MergeScoring<TTile extends IMergeable<TTile>>
   final int Function(TTile tile) valueOf;
 
   @override
-  int pointsFor(
-    MergeState<TTile> before,
-    MergeState<TTile> after,
-    List<IDomainEvent> events,
-  ) {
+  int pointsFor(MergeState<TTile> before, MergeState<TTile> after) {
     var points = 0;
-    for (final event in events.whereType<TilesMerged<TTile>>()) {
-      for (final tile in event.cells.values) {
-        points += valueOf(tile);
-      }
+    for (final tile in after.lastTurn.merged) {
+      points += valueOf(tile);
     }
     return points;
   }

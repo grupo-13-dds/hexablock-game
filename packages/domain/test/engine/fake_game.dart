@@ -132,7 +132,7 @@ final class _FakeDistanceScoring implements IScoringPolicy<FakeState> {
   final List<String> _log;
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) {
+  int pointsFor(FakeState before, FakeState after) {
     _log.add('score');
     return (after.counter - before.counter).abs();
   }

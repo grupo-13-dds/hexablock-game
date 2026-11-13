@@ -8,6 +8,7 @@ import '../../shared/piece.dart';
 import 'color.dart';
 import 'lines_cleared.dart';
 import 'lines_state.dart';
+import 'lines_turn.dart';
 import 'piece_placed.dart';
 import 'place_piece.dart';
 import 'tray_refilled.dart';
@@ -23,12 +24,6 @@ import 'tray_refilled.dart';
 final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// How many pieces the tray offers at once; the assignment fixes it at 3.
   static const int traySize = 3;
-
-  /// The multiplier the streak bonus applies to a turn's points.
-  static const int streakFactor = 2;
-
-  /// The streak length from which the streak multiplier applies.
-  static const int streakThreshold = 2;
 
   /// Creates the rules, clearing the complete lines along [_axes] and
   /// scoring with [scoring].
@@ -64,6 +59,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
       state.board.place(coord, piece.fill);
     }
     state.usedSlots.add(move.slot);
+    state.lastTurn = LinesTurn(cellsPlaced: cells.length);
     events.add(PiecePlaced(move.slot, cells));
   }
 
@@ -96,6 +92,10 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     }
     cleared.forEach(state.board.remove);
     state.streak++;
+    state.lastTurn = LinesTurn(
+      cellsPlaced: state.lastTurn.cellsPlaced,
+      linesCleared: lineCount,
+    );
     events.add(LinesCleared(lineCount, cleared.toList()));
   }
 

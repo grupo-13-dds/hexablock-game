@@ -5,6 +5,7 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 
 /// Two small Hexa Fit levels to try the variant in the terminal.
@@ -22,10 +23,12 @@ List<FitLevel> sampleFitLevels() => [
 . . -
 ''',
     pieces: [_along(0, 3, _q), _along(1, 2, _r), _along(2, 2, _q)],
-    minimumMoves: 3,
-    secondMoveLimit: 5,
-    firstTimeLimit: const Duration(seconds: 30),
-    secondTimeLimit: const Duration(seconds: 60),
+    brackets: StarBrackets(
+      minimumMoves: 3,
+      secondMoveLimit: 5,
+      firstTimeLimit: const Duration(seconds: 30),
+      secondTimeLimit: const Duration(seconds: 60),
+    ),
   ),
   FitLevel(
     id: LevelId('sample-2'),
@@ -43,10 +46,12 @@ List<FitLevel> sampleFitLevels() => [
       _along(3, 4, _q),
       _along(4, 3, _r),
     ],
-    minimumMoves: 5,
-    secondMoveLimit: 8,
-    firstTimeLimit: const Duration(seconds: 60),
-    secondTimeLimit: const Duration(seconds: 120),
+    brackets: StarBrackets(
+      minimumMoves: 5,
+      secondMoveLimit: 8,
+      firstTimeLimit: const Duration(seconds: 60),
+      secondTimeLimit: const Duration(seconds: 120),
+    ),
   ),
 ];
 

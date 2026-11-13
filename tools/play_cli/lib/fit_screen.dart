@@ -60,7 +60,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     final elapsed = engine.elapsed;
     _draw(state, turns, out);
     out.writeln(
-      'Moves: ${engine.moves} (minimum ${level.minimumMoves})  '
+      'Moves: ${engine.moves} (minimum ${level.brackets.minimumMoves})  '
       'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
     if (engine.phase == MatchPhase.victory) {

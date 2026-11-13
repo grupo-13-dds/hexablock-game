@@ -5,6 +5,7 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/engine/seeded_random.dart';
@@ -21,7 +22,8 @@ import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
 
-FitRules _rules() => FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
+FitRules _rules() =>
+    FitRules(FitScoring(smallLevel().brackets, FakeMoveCounter()));
 
 /// The starting state of [smallLevel], as the factory builds it.
 FitState _start() =>
@@ -312,15 +314,17 @@ void main() {
       id: LevelId('square-1'),
       layout: figure,
       pieces: [domino(0), domino(1), domino(2)],
-      minimumMoves: 3,
-      secondMoveLimit: 5,
-      firstTimeLimit: const Duration(seconds: 30),
-      secondTimeLimit: const Duration(seconds: 60),
+      brackets: StarBrackets(
+        minimumMoves: 3,
+        secondMoveLimit: 5,
+        firstTimeLimit: const Duration(seconds: 30),
+        secondTimeLimit: const Duration(seconds: 60),
+      ),
     );
 
     /// Fresh rules, counter and generator for each match; a test that plays
     /// several moves binds one match for all of them.
-    FitRules rules() => FitRules(FitScoring(level, FakeMoveCounter()));
+    FitRules rules() => FitRules(FitScoring(level.brackets, FakeMoveCounter()));
 
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(

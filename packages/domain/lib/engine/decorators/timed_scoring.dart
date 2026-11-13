@@ -1,5 +1,4 @@
 import '../../capabilities/i_timed.dart';
-import '../events/i_domain_event.dart';
 import 'scoring_policy_decorator.dart';
 
 /// Changes the points of a turn according to how long the match has been
@@ -21,6 +20,6 @@ final class TimedScoring<TState> extends ScoringPolicyDecorator<TState> {
   final int Function(int points, Duration elapsed) adjust;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
-      adjust(super.pointsFor(before, after, events), _time.elapsed);
+  int pointsFor(TState before, TState after) =>
+      adjust(super.pointsFor(before, after), _time.elapsed);
 }

@@ -49,7 +49,7 @@ abstract base class TurnTemplate<
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    final points = _scoring.pointsFor(state, next, events);
+    final points = _scoring.pointsFor(state, next);
     next.score += points;
     replenish(next, events);
     return TurnResult<TState>.accepted(

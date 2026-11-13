@@ -1465,6 +1465,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the field name `verdict`.
 - **Lessons or limitations:** (draft) Validating in Playing and again in `takeTurn` runs `validate` twice for an accepted move; it was kept because `validate` has no side effects and `takeTurn` is a public contract.
 
+### 104. Scoring reads typed facts, and each scoring rule lives in its scoring class (2026-11-12, César Sánchez)
+
+- **Task:** Task T4 of the feature document: give the scoring policies a typed record of the turn instead of the event list, and move the rule bodies that the factories held as closures into the scoring classes.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after the member's choices "Scoring as a value in the state" and "the factories fix with the scoring", the names `LinesTurn` / `lastTurn` and `starsAfterTime`, and "i believe the level should just give it's "bracket", that way it can even be shown on a levels description in the UI".
+- **Result:**
+  - `IScoringPolicy.pointsFor(before, after)` lost its event list. Lines' rules record each turn in `LinesState.lastTurn` (a `LinesTurn` with `cellsPlaced` and `linesCleared`), Merge's in `MergeState.lastTurn` (a `MergeTurn` with the merged tiles). `LinesScoring` no longer uses `is` and `MergeScoring` no longer uses `whereType`.
+  - The streak rule is written in `LinesScoring`: `streakFactor`, `streakThreshold` (moved from `LinesRules`) and `streakApplies`, which `LinesFactory` passes to `BonusMultiplierScoring` instead of a closure.
+  - Fit's stars are written in `FitScoring`: the moves penalty, and `starsAfterTime` (the time penalty, the one-star floor and "a turn that won nothing stays at 0"), which `FitFactory` passes to `TimedScoring` instead of a closure. `FitScoring`'s unreachable floor is gone.
+  - `StarBrackets` holds a level's four limits and checks that each second limit is not below its first; `FitLevel.brackets` replaces the four fields and the two `starsLostTo...` methods. `FitScoring` receives only the brackets.
+  - Spec rows FIT-01, FIT-13 and LIN-08 name the new owners; the README's Strategy and Decorator snippets show the new signatures.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (472 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860), so every score is unchanged. New tests cover `streakApplies`, `starsAfterTime` (the time brackets, the one-star floor, zero on a non-winning turn) and two equal merges in one turn; FitLevel's two star tests moved to FitScoring.
+- **Team changes:** The member chose the record in the state over a fourth type parameter, kept the decorators, and asked that the level hold only its brackets.
+- **Lessons or limitations:** (draft) A rule's facts are now kept twice, in `lastTurn` and in the turn's events: the events tell listeners, the record tells the scoring.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

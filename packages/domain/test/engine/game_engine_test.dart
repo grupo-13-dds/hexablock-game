@@ -111,8 +111,7 @@ final class _FakeFixedScoring implements IScoringPolicy<FakeState> {
   final int _points;
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) =>
-      _points;
+  int pointsFor(FakeState before, FakeState after) => _points;
 }
 
 void main() {
@@ -925,7 +924,7 @@ void main() {
             BonusMultiplierScoring<FakeState>(
               const _FakeFixedScoring(3),
               factor: 2,
-              when: (before, after, events) => true,
+              when: (before, after) => true,
             ),
             6,
           ),
@@ -948,7 +947,7 @@ void main() {
           BonusMultiplierScoring<FakeState>(
             const _FakeFixedScoring(3),
             factor: 2,
-            when: (before, after, events) => true,
+            when: (before, after) => true,
           ),
         ),
         state: FakeState(score: 10),

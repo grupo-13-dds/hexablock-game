@@ -70,7 +70,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | Moves | only placements by hand count; undo never lowers the count and redo never raises it |
 | Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
 
-Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, implemented by the engine's `MoveCounter`, which only an accepted move raises: undo and redo never change it. The winning move is scored before the engine counts it, so `FitScoring` adds that move itself (`moves + 1`). The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which lowers the winning turn's stars by the playing time. Time is counted there only, never in `FitScoring`.
+Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, implemented by the engine's `MoveCounter`, which only an accepted move raises: undo and redo never change it. The winning move is scored before the engine counts it, so `FitScoring` adds that move itself (`moves + 1`). The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which reads the playing time and hands it to `FitScoring.starsAfterTime`, where the time penalty and the one-star floor are written. The level only holds its limits, as a `StarBrackets` a screen can show in the level's description.
 
 ## Demo / Screenshots
 
@@ -327,9 +327,11 @@ The engine plays any variant through `IGameRules`, and the rules call an `IScori
 
 ```dart
 abstract interface class IScoringPolicy<TState> {
-  int pointsFor(TState before, TState after, List<IDomainEvent> events);
+  int pointsFor(TState before, TState after);
 }
 ```
+
+What the turn did is in `after`: Lines' and Merge's rules record it in their state's `lastTurn` (a `LinesTurn` with the cells placed and the lines cleared, a `MergeTurn` with the merged tiles), so no policy tells events apart by type.
 
 [`i_scoring_policy.dart`](packages/domain/lib/shared/i_scoring_policy.dart) has three implementations, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart), [`MergeScoring`](packages/domain/lib/variants/merge/merge_scoring.dart) and [`FitScoring`](packages/domain/lib/variants/fit/fit_scoring.dart). The factories choose them:
 
@@ -340,8 +342,8 @@ abstract interface class IScoringPolicy<TState> {
     ITimed time,
   ) => BonusMultiplierScoring<LinesState>(
     const LinesScoring(),
-    factor: LinesRules.streakFactor,
-    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+    factor: LinesScoring.streakFactor,
+    when: LinesScoring.streakApplies,
   );
 ```
 
@@ -427,12 +429,12 @@ abstract base class ScoringPolicyDecorator<TState>
   final IScoringPolicy<TState> inner;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
-      inner.pointsFor(before, after, events);
+  int pointsFor(TState before, TState after) =>
+      inner.pointsFor(before, after);
 }
 ```
 
-[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
+[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars with `FitScoring.starsAfterTime`, which the factory passes to it. Each rule is written in its scoring class (the streak condition in `LinesScoring.streakApplies`, the time penalty and the one-star floor in `FitScoring`); a factory only wires them. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
 
 The assignment places these decorators on the rules (PAT-06). They wrap the scoring policy instead, as the teacher allowed on 2026-11-09: a decorator only returns points, so it never rebuilds a `TurnResult`, and the rules stay free of points logic. Decorators on the rules were rejected because each one had to unwrap and rebuild the turn's result to change its points. The trade-off: a scoring decorator can change only points, never whether a move is legal. A rule such as "no moves after the time runs out" would have to live in the rules themselves.
 
@@ -563,7 +565,7 @@ The order of a turn is written once and variants cannot change it.
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    final points = _scoring.pointsFor(state, next, events);
+    final points = _scoring.pointsFor(state, next);
     next.score += points;
     replenish(next, events);
     return TurnResult<TState>.accepted(

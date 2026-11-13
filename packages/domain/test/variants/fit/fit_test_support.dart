@@ -4,6 +4,7 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 
@@ -28,10 +29,12 @@ FitLevel smallLevel({String layout = smallFigure}) => FitLevel(
   id: LevelId('test-1'),
   layout: layout,
   pieces: [line(0, 3), line(1, 2), line(2, 1), line(3, 1)],
-  minimumMoves: 4,
-  secondMoveLimit: 6,
-  firstTimeLimit: const Duration(seconds: 30),
-  secondTimeLimit: const Duration(seconds: 60),
+  brackets: StarBrackets(
+    minimumMoves: 4,
+    secondMoveLimit: 6,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
 );
 
 /// The four placements that solve [smallLevel], in order: the line of 3 on

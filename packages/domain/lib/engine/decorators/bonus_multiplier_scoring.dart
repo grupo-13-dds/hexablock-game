@@ -1,4 +1,3 @@
-import '../events/i_domain_event.dart';
 import 'scoring_policy_decorator.dart';
 
 /// Multiplies the points of a turn when a condition on the turn holds.
@@ -24,12 +23,11 @@ final class BonusMultiplierScoring<TState>
   final int factor;
 
   /// Decides, from the turn, whether the bonus applies.
-  final bool Function(TState before, TState after, List<IDomainEvent> events)
-  when;
+  final bool Function(TState before, TState after) when;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) {
-    final points = super.pointsFor(before, after, events);
-    return when(before, after, events) ? points * factor : points;
+  int pointsFor(TState before, TState after) {
+    final points = super.pointsFor(before, after);
+    return when(before, after) ? points * factor : points;
   }
 }

@@ -67,16 +67,10 @@ final class FitFactory
   IScoringPolicy<FitState> createScoringPolicy(
     IMoveCounted moves,
     ITimed time,
-  ) => TimedScoring<FitState>(
-    FitScoring(level, moves),
-    time,
-    adjust: (points, elapsed) {
-      // Only the winning turn has points; time never takes the last star.
-      if (points == 0) return 0;
-      final stars = points - level.starsLostToTime(elapsed);
-      return stars < 1 ? 1 : stars;
-    },
-  );
+  ) {
+    final stars = FitScoring(level.brackets, moves);
+    return TimedScoring<FitState>(stars, time, adjust: stars.starsAfterTime);
+  }
 
   /// The rules, scoring with [scoring]. The rules need neither [moves] nor
   /// [time]: only the scoring reads them.

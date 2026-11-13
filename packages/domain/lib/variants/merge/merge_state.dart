@@ -3,6 +3,7 @@ import '../../contracts/i_mergeable.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
+import 'merge_turn.dart';
 
 /// The mutable state of a Hexa Merge game: the board and the score, and what
 /// decides the next spawn: the tile source and the random generator.
@@ -18,6 +19,7 @@ final class MergeState<TTile extends IMergeable<TTile>>
     required this.pieces,
     required this.random,
     this.score = 0,
+    this.lastTurn = const MergeTurn(),
   });
 
   /// Creates the starting state on [board]: [startingTiles] tiles, each drawn
@@ -60,11 +62,15 @@ final class MergeState<TTile extends IMergeable<TTile>>
   @override
   int score;
 
+  /// What the last turn did, for the scoring policy.
+  MergeTurn<TTile> lastTurn;
+
   @override
   MergeState<TTile> clone() => MergeState<TTile>(
     board: board.clone(),
     pieces: pieces.clone(),
     random: random.clone(),
     score: score,
+    lastTurn: lastTurn,
   );
 }

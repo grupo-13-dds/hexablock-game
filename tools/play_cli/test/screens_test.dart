@@ -10,7 +10,6 @@ import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/no_history.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/shared/game_id.dart';
@@ -138,7 +137,7 @@ final class _FakeVariantFactory<
   ICommandHistory createHistory() => history;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
+  int pointsFor(TState before, TState after) =>
       throw UnsupportedError('This factory was given no scoring.');
 
   @override

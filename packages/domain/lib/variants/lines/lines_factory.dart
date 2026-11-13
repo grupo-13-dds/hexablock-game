@@ -55,8 +55,8 @@ final class LinesFactory
     ITimed time,
   ) => BonusMultiplierScoring<LinesState>(
     const LinesScoring(),
-    factor: LinesRules.streakFactor,
-    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+    factor: LinesScoring.streakFactor,
+    when: LinesScoring.streakApplies,
   );
 
   /// The rules, scoring with [scoring]. Lines ignores [moves] and [time].

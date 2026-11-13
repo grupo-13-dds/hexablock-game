@@ -9,6 +9,7 @@ import '../../geometry/i_direction.dart';
 import '../../shared/i_scoring_policy.dart';
 import 'merge_tile.dart';
 import 'merge_state.dart';
+import 'merge_turn.dart';
 import 'slide_move.dart';
 import 'tile_predicate.dart';
 import 'tile_spawned.dart';
@@ -71,6 +72,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   ) {
     final merged = <ICoord, TTile>{};
     _slideOn(state.board, move.direction, merged);
+    state.lastTurn = MergeTurn<TTile>(List.unmodifiable(merged.values));
     if (merged.isNotEmpty) events.add(TilesMerged<TTile>(merged));
   }
 
