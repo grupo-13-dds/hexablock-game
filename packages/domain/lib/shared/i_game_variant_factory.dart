@@ -28,9 +28,17 @@ abstract interface class IGameVariantFactory<
   GameId get gameId;
 
   /// The builder of this variant's board, already set up with its size.
+  ///
+  /// Today only the factory's own [createInitialState] uses it (and the
+  /// tests). It stays a product of the family because the assignment's
+  /// §3.3 lists the board shape among the Abstract Factory's products.
   IBoardBuilder<TCell> createBoardBuilder();
 
   /// The source of the pieces of this variant.
+  ///
+  /// Like [createBoardBuilder], only [createInitialState] uses it today: the
+  /// state keeps the source it is dealt from. It stays a product for the
+  /// same reason, §3.3 lists the piece source among them.
   IPieceSource<TPiece> createPieceSource();
 
   /// The scoring policy of this variant, already wrapped in its own scoring
@@ -56,7 +64,10 @@ abstract interface class IGameVariantFactory<
   /// The state a new match starts from. It deals its own opening with
   /// [random], the match's only generator, and keeps it: every later draw
   /// comes from the state, so a copy of the state is also a copy of what
-  /// comes next. A variant with no randomness is handed a `NoRandom`.
+  /// comes next. A variant with no randomness (Fit) draws nothing from
+  /// [random], so any generator works for it and the caller never needs to
+  /// know which variants are random; `NoRandom` is the one that makes this
+  /// visible, for tests and screens that start such a variant.
   TState createInitialState(IRandomSource random);
 
   /// A new history for undo and redo, never null: a variant without undo

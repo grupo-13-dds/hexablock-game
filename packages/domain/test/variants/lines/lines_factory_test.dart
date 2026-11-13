@@ -13,7 +13,6 @@ import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -23,6 +22,7 @@ import 'package:domain/engine/level_id.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
+import '../../support/fake_repeating_piece_source.dart';
 import '../../support/match_support.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
@@ -50,7 +50,7 @@ LinesState _startOver(
   int traySize = 3,
 }) => LinesState.initial(
   board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
-  pieces: WeightedPieceSource({piece: 1}),
+  pieces: FakeRepeatingPieceSource(piece),
   random: random,
   traySize: traySize,
 );
@@ -216,7 +216,6 @@ void main() {
       final result = recorder.events.whereType<MatchLost>().single.result;
       expect(result.score, 2);
       expect(result.won, isFalse);
-      expect(result.stars, 0);
       expect(result.levelId, LevelId.none);
       expect(afterwards, isFalse);
       expect(engine.state.score, 2);

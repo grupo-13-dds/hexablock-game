@@ -1,6 +1,6 @@
 ---
 name: hexa-code-conventions
-description: HexaBlock Suite's conventions for Dart code under packages/ and the app. They cover naming (I prefix on interfaces, T plus role for type parameters, snake_case files), one main type per file, class modifiers that favor composition, immutable states, the pattern role in doc comments, and citing AI-provided or third-party algorithms (AI-02). It also requires asking the team before introducing any new name. Use it whenever HexaBlock Dart code is written, reviewed or renamed, for example a new class, interface, file, folder or type parameter, a question like "is this name right?" or "why snake_case?", a review of the team's code, or a borrowed algorithm such as a random generator, even if conventions aren't mentioned.
+description: HexaBlock Suite's conventions for Dart code under packages/ and the app. They cover naming (I prefix on interfaces, T plus role for type parameters, snake_case files), one main type per file, class modifiers that favor composition, immutable values and clonable mutable states, the pattern role in doc comments, and citing AI-provided or third-party algorithms (AI-02). It also requires asking the team before introducing any new name. Use it whenever HexaBlock Dart code is written, reviewed or renamed, for example a new class, interface, file, folder or type parameter, a question like "is this name right?" or "why snake_case?", a review of the team's code, or a borrowed algorithm such as a random generator, even if conventions aren't mentioned.
 ---
 
 # hexa-code-conventions
@@ -9,7 +9,7 @@ The team writes HexaBlock's code; Claude explains and reviews it. This skill is 
 
 ## Why these conventions
 
-The defense grades whether the team can explain its generics, patterns and layers (§7.1). Code that reads like the assignment helps: the `I` prefix and `T` names match §3.1, pattern roles stated in comments make the README's pattern table checkable, and immutable states are what makes Prototype and undo simple. Naming is the team's own: they defend the names, so they choose them.
+The defense grades whether the team can explain its generics, patterns and layers (§7.1). Code that reads like the assignment helps: the `I` prefix and `T` names match §3.1, pattern roles stated in comments make the README's pattern table checkable, and clonable states with immutable values inside are what make Prototype and undo simple. Naming is the team's own: they defend the names, so they choose them.
 
 ## Naming
 

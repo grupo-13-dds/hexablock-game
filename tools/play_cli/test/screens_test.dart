@@ -24,7 +24,6 @@ import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
@@ -46,6 +45,25 @@ final _five = Piece<Color>(
   Color.blue,
 );
 
+/// A source that deals the same piece forever and draws nothing, so a
+/// scripted session knows every piece it will be dealt.
+final class _FakeRepeatingPieceSource<TPiece extends Object>
+    implements IPieceSource<TPiece> {
+  _FakeRepeatingPieceSource(this._piece);
+
+  final TPiece _piece;
+
+  @override
+  bool get isExhausted => false;
+
+  @override
+  TPiece next(IRandomSource random) => _piece;
+
+  @override
+  _FakeRepeatingPieceSource<TPiece> clone() =>
+      _FakeRepeatingPieceSource<TPiece>(_piece);
+}
+
 /// A radius-1 Lines match whose tray is [tray], with the slots in
 /// [usedSlots] already played; a five-cell piece never fits.
 _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
@@ -57,7 +75,7 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   state: (random) => LinesState(
     board: RadialBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: PieceTray(tray, used: usedSlots),
-    pieces: WeightedPieceSource({_single: 1}),
+    pieces: _FakeRepeatingPieceSource(_single),
     random: random,
   ),
 );
@@ -76,7 +94,7 @@ _FakeVariantFactory<MergeTile, SlideMove, MergeState> _mergeFactory(
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
     return MergeState(
       board: board,
-      pieces: WeightedPieceSource({MergeTile(2): 1}),
+      pieces: _FakeRepeatingPieceSource(MergeTile(2)),
       random: random,
     );
   },

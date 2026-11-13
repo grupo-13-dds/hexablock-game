@@ -5,7 +5,6 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -17,6 +16,7 @@ import 'package:test/test.dart';
 
 import 'merge_test_support.dart';
 import '../../geometry/fake_square_grid.dart';
+import '../../support/fake_repeating_piece_source.dart';
 
 // Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
 // the edge, equal tiles merge into their double, a new tile after each valid
@@ -454,7 +454,7 @@ void main() {
       tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
       return MergeState(
         board: board,
-        pieces: WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
+        pieces: FakeRepeatingPieceSource(MergeTile(2)),
         random: SeededRandom(1),
       );
     }

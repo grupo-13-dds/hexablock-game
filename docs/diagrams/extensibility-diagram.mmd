@@ -6,6 +6,8 @@ flowchart LR
         direction TB
         GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>one method per request, never sees the factory"]
         Machinery["Match states, MoveCommand,<br/>CommandHistory, NoHistory"]
+        Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected;<br/>MoveCounter, MatchTimer from an IClock"]
+        Closed["Closed on purpose: MatchPhase, Outcome,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
         Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]
         Decorators["ScoringPolicyDecorator<br/>BonusMultiplierScoring, TimedScoring"]
         Board["Board&lt;TCell&gt;, IShape, IBoardIterator,<br/>RadialBoardBuilder, FixedBoardBuilder, PieceTray"]
@@ -15,14 +17,15 @@ flowchart LR
             Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState&gt;"]:::ext
             Rules["IGameRules&lt;TCell, TMove, TState&gt;<br/>through TurnTemplate"]:::ext
             State["IGameState&lt;TCell, TState&gt;<br/>holds its piece source and generator"]:::ext
-            Pieces["IPieceSource&lt;TPiece&gt;<br/>IRandomSource: SeededRandom or NoRandom"]:::ext
+            Pieces["IPieceSource&lt;TPiece&gt;<br/>the variant's own odds, or FixedPieceSource;<br/>draws from the state's IRandomSource"]:::ext
+            Capabilities["ITimed, IMoveCounted<br/>read-only time and moves,<br/>for a scoring policy or the rules"]:::ext
             Scoring["IScoringPolicy&lt;TState&gt;"]:::ext
             Progress["IProgressModel"]:::ext
             Builder["IBoardBuilder&lt;TCell&gt;"]:::ext
             History["ICommandHistory<br/>CommandHistory or NoHistory"]:::ext
             Cell["TCell bound: IClonable&lt;TCell&gt;<br/>IMergeable&lt;T&gt; to merge"]:::ext
             Events["IDomainEvent, optional"]:::ext
-            Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>given to each factory: HexGeometry, or a square grid"]:::ext
+            Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>given to each factory: HexGeometry, or a square grid;<br/>rotations in the grid's own steps"]:::ext
         end
     end
 
@@ -38,6 +41,9 @@ flowchart LR
     GameEngine --> State
     GameEngine --> History
     GameEngine --> Machinery
+    GameEngine --> Clock
+    Clock -.->|read as| Capabilities
+    Factory -->|wires into scoring and rules| Capabilities
     Template -.->|implements| Rules
     Template -->|asks for points| Scoring
     Decorators -.->|wrap| Scoring
@@ -52,7 +58,8 @@ flowchart LR
     Board -->|walks rings with| Geometry
     Factory -->|is given| Geometry
 
-    Root -.->|createScoringPolicy, createRules,<br/>createInitialState with the generator, createHistory| Factory
+    Root -.->|createScoringPolicy, createRules with the counter and timer,<br/>createInitialState with the generator, createHistory| Factory
+    Root -.->|creates and injects| Clock
     Root -.->|constructs| GameEngine
 
     Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, NoHistory| POINTS

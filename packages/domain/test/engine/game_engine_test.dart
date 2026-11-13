@@ -11,6 +11,9 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/i_match_timer.dart';
+import 'package:domain/engine/i_move_counter.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/action_result.dart';
@@ -119,7 +122,61 @@ final class _FakeFixedScoring implements IScoringPolicy<FakeState> {
   int pointsFor(FakeState before, FakeState after) => _points;
 }
 
+/// A move counter that records each increment, injected in place of
+/// `MoveCounter`.
+final class _FakeMoveCounter implements IMoveCounter {
+  @override
+  int moves = 0;
+
+  @override
+  void increment() => moves++;
+}
+
+/// A match timer that records each call, injected in place of `MatchTimer`.
+final class _FakeMatchTimer implements IMatchTimer {
+  final List<String> calls = [];
+
+  @override
+  Duration get elapsed => Duration.zero;
+
+  @override
+  void pause() => calls.add('pause');
+
+  @override
+  void resume() => calls.add('resume');
+}
+
 void main() {
+  group('GameEngine with an injected counter and timer', () {
+    test('should_drive_the_injected_counter_and_timer_when_a_match_runs', () {
+      // Rule: FIT-10, FIT-11.
+      // Arrange: the engine holds them through IMoveCounter and IMatchTimer.
+      final counter = _FakeMoveCounter();
+      final timer = _FakeMatchTimer();
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        FakeRules(),
+        FakeState(),
+        moveCounter: counter,
+        timer: timer,
+        history: const NoHistory(),
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
+        initial: const MenuState(),
+      );
+
+      // Act
+      engine
+        ..start()
+        ..play(4)
+        ..pause();
+
+      // Assert: one committed move; the clock resumed on playing and
+      // resolving, and paused on pausing.
+      expect(counter.moves, 1);
+      expect(engine.moves, 1);
+      expect(timer.calls, ['resume', 'resume', 'resume', 'pause']);
+    });
+  });
+
   group('GameEngine states', () {
     test('should_play_a_whole_match_when_the_cell_type_is_a_fake', () {
       // Rule: TST-02.

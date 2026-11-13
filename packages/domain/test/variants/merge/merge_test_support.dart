@@ -5,7 +5,7 @@ import 'package:domain/board/board.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../../support/test_shapes.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
+import '../../support/fake_repeating_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -22,7 +22,7 @@ MergeState stateOf(Map<HexCoord, int> tiles, {int radius = 2, int seed = 1}) {
   tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
   return MergeState(
     board: board,
-    pieces: WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
+    pieces: FakeRepeatingPieceSource(MergeTile(2)),
     random: SeededRandom(seed),
   );
 }

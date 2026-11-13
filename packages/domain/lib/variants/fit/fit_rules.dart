@@ -73,19 +73,15 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   Outcome evaluate(FitState state) =>
       state.isComplete ? Outcome.won : Outcome.playing;
 
-  /// The level's result: its id and, once won, its stars, which are its
-  /// score (FIT-14).
+  /// The level's result: its id, and its score, which is its stars (FIT-14):
+  /// 0 until the winning turn earns them.
   @override
-  GameResult conclude(FitState state, Duration elapsed) {
-    final won = evaluate(state) == Outcome.won;
-    return GameResult(
-      state.score,
-      won,
-      elapsed,
-      levelId: _levelId,
-      stars: won ? state.score : 0,
-    );
-  }
+  GameResult conclude(FitState state, Duration elapsed) => GameResult(
+    state.score,
+    evaluate(state) == Outcome.won,
+    elapsed,
+    levelId: _levelId,
+  );
 
   static Piece<PieceId> _turned(Piece<PieceId> piece, FitPlacement move) =>
       move.rotation == 0 ? piece : piece.rotated(move.rotation);

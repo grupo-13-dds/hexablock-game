@@ -86,6 +86,40 @@ void main() {
         expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
       },
     );
+
+    test('should_never_be_exhausted_when_it_has_dealt_many_pieces', () {
+      // Rule: LIN-02.
+      // Arrange
+      final source = LinesPieceSource(const HexGeometry());
+      final random = SeededRandom(4);
+
+      // Act
+      for (var i = 0; i < 50; i++) {
+        source.next(random);
+      }
+
+      // Assert
+      expect(source.isExhausted, isFalse);
+    });
+
+    test('should_deal_the_same_pieces_when_a_copy_draws_the_same_numbers', () {
+      // Rule: LIN-11.
+      // Arrange
+      final source = LinesPieceSource(const HexGeometry());
+      final copy = source.clone();
+      final copyRandom = _FakeEveryValue();
+      final sourceRandom = _FakeEveryValue();
+
+      // Act: each side visits all six outcomes, in the same order.
+      final fromCopy = [for (var i = 0; i < 6; i++) copy.next(copyRandom)];
+      final fromSource = [
+        for (var i = 0; i < 6; i++) source.next(sourceRandom),
+      ];
+
+      // Assert: a new object that walks the same catalog.
+      expect(identical(copy, source), isFalse);
+      expect(fromCopy, fromSource);
+    });
   });
 
   group('LinesPieceSource on a square grid', () {

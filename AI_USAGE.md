@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-12
+**Last updated:** 2026-11-13
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -1568,6 +1568,26 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to keep `IMergeable`.
 - **Lessons or limitations:** (draft) Another mergeable tile type would now need its own rules or the type parameter back.
 
+### 111. Domain audit and its follow-up: injected counter and clock, no shared weighted source, one result field less (2026-11-13, César Sánchez)
+
+- **Task:** Audit `packages/domain` for SOLID, undocumented trade-offs, class explosion, misuse, extensibility and the match flow, without subagents; then fix what the member chose from the report, keeping the diagrams for the end.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill.
+- **Prompt:** An audit of nine points (paraphrase), then: "Fix the docs, the wrong wordings and the incomplete ones, wrong contracts like con IRotateable and the extensibility diagram […] Drop WeightedPieceSource and make those that implement it have their own logic about it, since that broke DIP, thus its one less class, the variant specific ones stay / MoveCounter and MatchTimer have to remain injectable, if that can be done through ownership then do, if not, then implement simple IMoveCounter and IMatchTimer interfaces / If there is no way to standardize GameResult without making it generic, then document the trade-off, i feel like there is no need to have both stars and score […] Promise the ICoord, test for it, if the code change touches anything big report back", and later "do make gameResult generic, but ONLY if it does not break or add more generics anywhere else".
+- **Result:**
+  - A written audit report, published as a private page for the member.
+  - `IMoveCounter` and `IMatchTimer` in `engine/`; `GameEngine` takes them injected, `MoveCounter` and `MatchTimer` implement them, and a test drives fakes through them.
+  - `WeightedPieceSource` removed: `LinesPieceSource` picks one of its six pieces, equally likely, and `MergeTileSource` a 2 nine times in ten, each from the state's generator; seeded games draw the same numbers as before. Tests use a new `FakeRepeatingPieceSource`.
+  - `GameResult.stars` removed: Fit's score is its stars, and `LevelStarsProgress` keeps it per level. A generic `GameResult` was not made, because the events and progress models that hold it would need the type parameter too; its doc comment records the trade-off.
+  - Merge copies only the board to test a slide.
+  - Every domain folder may import `shared/` (import checker, its skill and the README).
+  - Doc comments fixed in `IRotatable`, `Outcome`, the event classes, `IRandomSource`, `ResolvingState` and the factory interface; README, `docs/EXTENSIBILITY.md` (with a table of what a variant cannot add) and the LIN-11, MRG-11, FIT-10 and FIT-14 rows corrected.
+  - Seven diagrams redrawn and re-rendered, and the member's "HexaBlock Diagrams" page updated.
+  - Explanations with code of five flow findings, why `ICoord` is `Comparable`, and what a self-bounded `ICoord` would cost (about 45 files and a fourth engine type parameter), which was reported back and not done.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations; the seven diagrams rendered and were opened.
+- **Team changes:** The member kept the observer as it is ("Observer pattern does not automatically demand for a class that mediates between the observable and observers"), chose a fake piece source for the tests ("Lines and Merges have their own implementations and odds"), confirmed the name `FakeRepeatingPieceSource`, rejected an `is` guard in `HexCoord.from`, and asked for the diagrams only once every finding is resolved.
+- **Lessons or limitations:** (draft) The project's review tool rated the uncommitted change high-risk but needed an input whose format it does not document, so the review was moved to after the commit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1690,6 +1710,7 @@ Each result was found by one of these:
 | D4 | Proposal diagrams briefly showing classes already dropped | Member (rule: update the diagrams with each fix) | Redrawn each time; titles carry their date |
 | 99 | Claude Code advised dropping the move count and the playing time from `createRules` as unused parameters, before reading `docs/EXTENSIBILITY.md`, which offers them to rules that need them | Claude Code found it while updating that document and told the member | The member chose to keep the extension point; the change was undone and the interface comment now says why the parameters stay |
 | 102 | Claude Code recommended a `GameSession` class, first as a wrapper around the engine and then holding the match's memory, and built it | The member asked whether the session only delegated work the engine already did, and to keep it only if it left fewer classes; Claude Code counted the classes and the forwarding members | The session was removed in the same work (entry 102) |
+| 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
 
 Lessons the member drew from this log:
 

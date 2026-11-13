@@ -3,12 +3,12 @@ import 'package:domain/engine/no_random.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/merge_tile_source.dart';
 import 'package:test/test.dart';
 
+import '../../support/fake_repeating_piece_source.dart';
 import '../../support/test_shapes.dart';
 import 'merge_test_support.dart';
 
@@ -17,8 +17,8 @@ Board<MergeTile> _board(int radius) =>
     Board<MergeTile>(TestShapes.hexagon(radius), const HexGeometry());
 
 /// A source that only deals 2s.
-WeightedPieceSource<MergeTile> _twos() =>
-    WeightedPieceSource<MergeTile>({MergeTile(2): 1});
+FakeRepeatingPieceSource<MergeTile> _twos() =>
+    FakeRepeatingPieceSource(MergeTile(2));
 
 void main() {
   group('MergeState.initial', () {

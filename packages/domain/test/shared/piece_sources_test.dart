@@ -1,7 +1,6 @@
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:test/test.dart';
 import '../support/tag_cell.dart';
 
@@ -39,88 +38,6 @@ final class _FakeBox implements IClonable<_FakeBox> {
 }
 
 void main() {
-  group('WeightedPieceSource', () {
-    test('should_ignore_later_changes_when_the_caller_mutates_the_map', () {
-      // Arrange
-      final input = {'a': 1};
-      final source = WeightedPieceSource<String>(input);
-      input['b'] = 100;
-      final random = _FakeScriptedRandom([0]);
-
-      // Act
-      final pick = source.next(random);
-
-      // Assert
-      expect(pick, 'a');
-      expect(random.asked, [1]);
-    });
-
-    test('should_pick_by_cumulative_weight_when_random_is_scripted', () {
-      // Arrange
-      final source = WeightedPieceSource<String>({'a': 3, 'b': 1});
-      final random = _FakeScriptedRandom([0, 2, 3]);
-
-      // Act
-      final picks = [
-        source.next(random),
-        source.next(random),
-        source.next(random),
-      ];
-
-      // Assert
-      expect(picks, ['a', 'a', 'b']);
-    });
-
-    test('should_ask_for_a_number_below_the_total_weight_when_picking', () {
-      // Arrange
-      final source = WeightedPieceSource<String>({'a': 3, 'b': 2});
-      final random = _FakeScriptedRandom([0]);
-
-      // Act
-      source.next(random);
-
-      // Assert
-      expect(random.asked, [5]);
-    });
-
-    test(
-      'should_draw_below_the_weights_it_keeps_when_the_map_compares_keys_by_identity',
-      () {
-        // Arrange: two equal pieces that an identity map keeps apart; the
-        // source's own copy compares by value, so it keeps one, with the last
-        // weight.
-        final first = Duration(seconds: 1);
-        final second = Duration(seconds: 1);
-        final weights = Map<Duration, int>.identity()
-          ..[first] = 1
-          ..[second] = 3;
-        final source = WeightedPieceSource<Duration>(weights);
-        final random = _FakeScriptedRandom([2]);
-
-        // Act
-        final pick = source.next(random);
-
-        // Assert: the draw is out of 3, the weight the copy keeps, not 4.
-        expect(random.asked, [3]);
-        expect(pick, const Duration(seconds: 1));
-      },
-    );
-
-    test('should_reject_an_empty_map_when_created', () {
-      // Arrange / Act / Assert
-      expect(() => WeightedPieceSource<String>({}), throwsArgumentError);
-    });
-
-    test('should_reject_non_positive_weights_when_created', () {
-      // Arrange / Act / Assert
-      expect(
-        () => WeightedPieceSource<String>({'a': 1, 'b': 0}),
-        throwsArgumentError,
-      );
-      expect(() => WeightedPieceSource<String>({'a': -1}), throwsArgumentError);
-    });
-  });
-
   group('FixedPieceSource', () {
     const a = FakeTagCell('a');
     const b = FakeTagCell('b');
@@ -245,43 +162,6 @@ void main() {
   });
 
   group('IPieceSource held by a state', () {
-    test('should_never_be_exhausted_when_the_source_is_weighted', () {
-      // Arrange
-      final source = WeightedPieceSource<FakeTagCell>({
-        const FakeTagCell('a'): 1,
-      });
-
-      // Act
-      for (var i = 0; i < 20; i++) {
-        source.next(_FakeScriptedRandom([0]));
-      }
-
-      // Assert
-      expect(source.isExhausted, isFalse);
-    });
-
-    test('should_draw_the_same_pieces_when_a_weighted_source_is_cloned', () {
-      // Arrange
-      final source = WeightedPieceSource<FakeTagCell>({
-        const FakeTagCell('a'): 1,
-        const FakeTagCell('b'): 3,
-      });
-
-      // Act
-      final copy = source.clone();
-
-      // Assert: both walk the same weights with the same numbers.
-      expect(identical(copy, source), isFalse);
-      expect(
-        [
-          for (final n in [0, 1, 3]) copy.next(_FakeScriptedRandom([n])),
-        ],
-        [
-          for (final n in [0, 1, 3]) source.next(_FakeScriptedRandom([n])),
-        ],
-      );
-    });
-
     test('should_keep_dealing_from_its_own_point_when_a_fixed_copy_draws', () {
       // Rule: FIT-09.
       // Arrange: the copy is what a snapshot of a state keeps.

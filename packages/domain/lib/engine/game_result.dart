@@ -4,8 +4,22 @@ import 'level_id.dart';
 ///
 /// The rules build it when a move ends the match (`IGameRules.conclude`),
 /// since they decide the outcome and know the variant's own facts (a Fit
-/// level's id and stars); the engine announces it with `MatchWon` or
-/// `MatchLost`, for the layers that save progress and scores.
+/// level's id); the engine announces it with `MatchWon` or `MatchLost`, for
+/// the layers that save progress and scores.
+///
+/// One shape for every variant, not a generic type: what [score] means is
+/// the variant's own, and only the variant's progress model reads it
+/// (`IProgressModel`, made by the same factory, which also gives the
+/// `gameId` the result is saved under). Lines and Merge score points; Fit's
+/// score is its stars (FIT-14). The trade-off: a fifth variant whose result
+/// needs a fact other than a score, a level and a time (for example a count
+/// of something) adds a field here, an edit to the engine. A generic
+/// `GameResult<TState>` carrying the final state would avoid that edit, and
+/// the rules (`IGameRules.conclude`) and the factory already have a
+/// `TState` to give it. But everything that holds a result would need one
+/// too: `MatchWon`, `MatchLost`, `IProgressModel`, `HighScoreProgress` and
+/// `LevelStarsProgress` would all become generic, or would read the state
+/// back with a type check. One shape keeps those five plain.
 final class GameResult {
   /// Creates the result.
   const GameResult(
@@ -13,10 +27,10 @@ final class GameResult {
     this.won,
     this.elapsed, {
     this.levelId = LevelId.none,
-    this.stars = 0,
   });
 
-  /// The final score.
+  /// The final score, in the variant's own unit: points for Lines and
+  /// Merge, stars for Fit (FIT-14).
   final int score;
 
   /// Whether the match was won.
@@ -27,7 +41,4 @@ final class GameResult {
 
   /// The level played; [LevelId.none] for a variant without levels.
   final LevelId levelId;
-
-  /// The stars earned, for variants that award them.
-  final int stars;
 }

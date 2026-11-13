@@ -1,5 +1,5 @@
 ---
-title: Hexa Lines - updated 2026-11-12
+title: Hexa Lines - updated 2026-11-13
 ---
 classDiagram
     direction LR
@@ -72,9 +72,7 @@ classDiagram
     class BonusMultiplierScoring~LinesState~
     class LinesPieceSource {
         +LinesPieceSource(IGridGeometry geometry)
-    }
-    class WeightedPieceSource~TPiece~ {
-        +WeightedPieceSource(Map~TPiece, int~ weights)
+        +next(IRandomSource random) Piece~Color~
     }
     class NoHistory
     class HighScoreProgress
@@ -104,7 +102,7 @@ classDiagram
     LinesFactory ..> LinesState : creates
     LinesFactory ..> BonusMultiplierScoring : creates, when streakApplies
     LinesFactory ..> LinesPieceSource : creates
-    LinesPieceSource *-- WeightedPieceSource : draws through
+    LinesPieceSource ..> IRandomSource : draws one of six, equally likely
     LinesPieceSource ..> IGridGeometry : builds its shapes from
     LinesFactory ..> NoHistory : creates
     LinesFactory ..> HighScoreProgress : creates

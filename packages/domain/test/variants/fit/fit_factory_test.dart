@@ -78,7 +78,6 @@ void main() {
       final result = listener.events.whereType<MatchWon>().single.result;
       expect(result.score, 3);
       expect(result.won, isTrue);
-      expect(result.stars, 3);
       expect(result.levelId, LevelId('test-1'));
     });
 
@@ -96,7 +95,7 @@ void main() {
       // Assert
       final result = listener.events.whereType<MatchWon>().single.result;
       expect(result.elapsed, const Duration(seconds: 20));
-      expect(result.stars, 3);
+      expect(result.score, 3);
     });
 
     test('should_keep_the_move_count_when_moves_are_undone_and_redone', () {

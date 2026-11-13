@@ -18,7 +18,10 @@ import 'dart:io';
 const _layers = ['domain', 'application', 'adapters'];
 
 // FOLDERS: which domain folders each folder may
-// import. Any `variants/<name>` folder may import the core folders and itself,
+// import. The core folders import in their layer order, and every folder may
+// import `shared`: it holds what the engine and the variants share (the
+// scoring policy, the piece source, the factory interface), which is its
+// point. Any `variants/<name>` folder may import the core folders and itself,
 // never another variant, so a new variant needs no entry here. A file placed
 // directly under `variants/` belongs to no variant and has no rule.
 const _core = {
@@ -30,11 +33,18 @@ const _core = {
   'shared',
 };
 const _domainFolders = {
-  'contracts': {'contracts'},
-  'capabilities': {'contracts', 'capabilities'},
-  'geometry': {'contracts', 'capabilities', 'geometry'},
-  'board': {'contracts', 'capabilities', 'geometry', 'board'},
-  'engine': {'contracts', 'capabilities', 'geometry', 'board', 'engine'},
+  'contracts': {'contracts', 'shared'},
+  'capabilities': {'contracts', 'capabilities', 'shared'},
+  'geometry': {'contracts', 'capabilities', 'geometry', 'shared'},
+  'board': {'contracts', 'capabilities', 'geometry', 'board', 'shared'},
+  'engine': {
+    'contracts',
+    'capabilities',
+    'geometry',
+    'board',
+    'engine',
+    'shared',
+  },
   'shared': _core,
 };
 final _variantFolder = RegExp(r'^variants/[^/]+$');

@@ -14,7 +14,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
 | GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
-| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` aligned with the domain code on 2026-11-10, with an acceptance checklist that a fifth variant changes no engine file; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
+| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` aligned with the domain code on 2026-11-13, with a table of what a variant cannot add without editing the engine, with an acceptance checklist that a fifth variant changes no engine file; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
 | GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | Designed (board size is a builder parameter; scoring and piece sources are swappable Strategies) |
 
 ## SOLID (§3.2)

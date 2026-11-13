@@ -1,5 +1,5 @@
 ---
-title: Engine - GameEngine and the parts it runs a match with - updated 2026-11-12
+title: Engine - GameEngine and the parts it runs a match with - updated 2026-11-13
 ---
 classDiagram
 direction TB
@@ -54,13 +54,17 @@ class ITimed {
   <<interface>>
   +elapsed Duration
 }
-class MoveCounter {
+class IMoveCounter {
+  <<interface>>
   +increment() void
 }
-class MatchTimer {
+class IMatchTimer {
+  <<interface>>
   +pause() void
   +resume() void
 }
+class MoveCounter
+class MatchTimer
 class IClock {
   <<interface>>
   +now() Duration
@@ -93,15 +97,17 @@ IMatchContext <|.. GameEngine
 GameEngine --> IGameRules : rules
 GameEngine --> IMatchState : current state
 GameEngine *-- IGameState : the game state
-GameEngine o-- MoveCounter : moveCounter
-GameEngine o-- MatchTimer : timer
+GameEngine o-- IMoveCounter : moveCounter
+GameEngine o-- IMatchTimer : timer
 GameEngine o-- ICommandHistory : history
 GameEngine o-- IListenerErrorSink : listenerErrors
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine ..> MatchPhase : reports
 
-IMoveCounted <|.. MoveCounter
-ITimed <|.. MatchTimer
+IMoveCounted <|-- IMoveCounter
+ITimed <|-- IMatchTimer
+IMoveCounter <|.. MoveCounter
+IMatchTimer <|.. MatchTimer
 MatchTimer --> IClock : clock
 
 note for GameEngine "State: the context, one method per request.<br/>Command: the receiver of each MoveCommand,<br/>through IMatchContext. Memento: the<br/>originator; a snapshot is one copy of the<br/>game state. Observer: the concrete subject.<br/>Only commit adds to the move count"
@@ -109,5 +115,6 @@ note for IMatchContext "State: the face of the context that its<br/>states see. 
 note for IGameEngine "The face the outer layers hold: the six<br/>requests and the reads. Observer: the<br/>subject, through IDomainEventPublisher"
 note for IGameState "Holds the board, the score, and in every<br/>variant the piece source and the random<br/>generator, so a copy also keeps what<br/>comes next"
 note for ICommandHistory "Command: the history of done commands.<br/>NoHistory is its Null Object"
-note for MoveCounter "Concrete on purpose: nothing to vary.<br/>Others read it as IMoveCounted"
+note for IMoveCounter "Injected, so a test passes a fake.<br/>Only the engine calls increment;<br/>others read it as IMoveCounted"
+note for IMatchTimer "Injected, so a test passes a fake.<br/>Only the engine pauses and resumes it;<br/>others read it as ITimed"
 note for IGameRules "Strategy: the strategy"

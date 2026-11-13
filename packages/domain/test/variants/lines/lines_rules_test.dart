@@ -9,7 +9,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
+import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -23,6 +23,7 @@ import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
+import '../../support/fake_repeating_piece_source.dart';
 import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
@@ -451,7 +452,7 @@ void main() {
       // Rule: LIN-04, LIN-11.
       // Arrange
       final state = stateWith(
-        pieces: WeightedPieceSource({single: 1, twoInLine: 1}),
+        pieces: LinesPieceSource(const HexGeometry()),
         random: SeededRandom(7),
       );
 
@@ -516,7 +517,7 @@ void main() {
       return LinesState(
         board: board,
         tray: PieceTray(tray),
-        pieces: WeightedPieceSource({squareSingle: 1}),
+        pieces: FakeRepeatingPieceSource(squareSingle),
         random: SeededRandom(1),
       );
     }

@@ -38,7 +38,6 @@ class GameResult {
   +won bool
   +elapsed Duration
   +levelId LevelId
-  +stars int
 }
 class Outcome {
   <<enumeration>>
@@ -86,5 +85,5 @@ TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState
 note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points,<br/>replenish and evaluate, in that order, for<br/>every variant. conclude gives the score,<br/>the outcome and the time by default"
 note for IGameRules "Strategy: the strategy. The engine plays<br/>any variant through it"
 note for LinesRules "Draws its new trays from the state's own<br/>piece source and generator, so it keeps<br/>none. Records each turn in lastTurn"
-note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. Wins when a tile shows target"
-note for FitRules "Nothing to resolve; cannot be lost.<br/>conclude adds the level id and its stars"
+note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. Wins when a tile shows target.<br/>Keeps the template's conclude, as Lines does"
+note for FitRules "Nothing to resolve; cannot be lost.<br/>conclude adds the level id; the score<br/>is the stars (FIT-14)"

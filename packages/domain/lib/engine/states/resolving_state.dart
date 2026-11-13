@@ -21,10 +21,16 @@ import 'victory_state.dart';
 /// State pattern: a concrete state. [PlayingState] calls [resolvePlay],
 /// [resolveUndo] or [resolveRedo]; each one enters this phase, changes the
 /// board and leaves for playing, victory or game over with the turn's
-/// events. While the match is here, it refuses every request, so a
-/// listener that acts on the phase change cannot start another turn. If the
-/// rules throw, the match goes back to playing and the error reaches the
-/// caller.
+/// events. If the rules throw, the match goes back to playing and the error
+/// reaches the caller.
+///
+/// It refuses every request, as every state must answer them all, but in
+/// practice none reaches it. The phase is entered and left inside one
+/// request, and the only code that runs in between is the rules, which
+/// cannot reach the engine, and the listeners of `MatchStateChanged`, whose
+/// requests the engine refuses itself while it is announcing events ('the
+/// match is announcing events', with no `MoveRejected`). That guard in
+/// `GameEngine` is what stops a listener from starting another turn.
 final class ResolvingState<
   TCell extends IClonable<TCell>,
   TMove extends Object,

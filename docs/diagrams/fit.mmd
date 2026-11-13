@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-11-12
+title: Hexa Fit - updated 2026-11-13
 ---
 classDiagram
     direction LR
@@ -128,4 +128,5 @@ classDiagram
     note for StarBrackets "The level's limits, data only, for scoring and for a level description"
     note for NoRandom "Pattern: Null Object, Fit draws nothing"
     note for CommandHistory "Pattern: Command and Memento, unlimited undo"
-    note for FitRules "Pattern: Template Method. Refills a played slot in replenish; conclude adds the level id and its stars"
+    note for FitRules "Pattern: Template Method. Refills a played slot in replenish; conclude adds the level id, and the score is the stars (FIT-14)"
+    note for LevelStarsProgress "Pattern: Strategy. Keeps the result's score as the level's stars"

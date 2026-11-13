@@ -9,8 +9,8 @@ import 'i_game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
-import 'match_timer.dart';
-import 'move_counter.dart';
+import 'i_match_timer.dart';
+import 'i_move_counter.dart';
 import 'action_result.dart';
 import 'states/i_match_state.dart';
 import 'states/match_phase.dart';
@@ -64,18 +64,21 @@ final class GameEngine<
   /// The engine runs a match; it does not assemble one. Its caller (today
   /// the CLI's helper, later the generic start-game use case) makes the
   /// parts from the variant's factory and hands them in. [moveCounter] and
-  /// [timer] are the match's count and clock: the same objects the scoring
-  /// policy and the rules read, so the scoring rates the moves this engine
-  /// commits. Only the engine changes them: [commit] adds each accepted move,
-  /// and [transitionTo] resumes or pauses [timer] as the entered state's
+  /// [timer] are the match's count and clock, injected through their
+  /// interfaces (Dependency Inversion), so a test can pass fakes. They must
+  /// be the same objects the scoring policy and the rules read, so the
+  /// scoring rates the moves this engine commits; the caller keeps that
+  /// true, because it creates both and passes them to the factory too. Only
+  /// the engine changes them: [commit] adds each accepted move, and
+  /// [transitionTo] resumes or pauses [timer] as the entered state's
   /// `clockRuns` says. [history] keeps the moves for undo and redo; a variant
   /// without undo passes a `NoHistory` (the Null Object), so the engine never
   /// checks for one. [listenerErrors] takes every error a listener throws.
   GameEngine(
     this._rules,
     TState initialState, {
-    required MoveCounter moveCounter,
-    required MatchTimer timer,
+    required IMoveCounter moveCounter,
+    required IMatchTimer timer,
     required ICommandHistory history,
     required IListenerErrorSink listenerErrors,
     required IMatchState<TCell, TMove, TState> initial,
@@ -87,8 +90,8 @@ final class GameEngine<
        _matchState = initial;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final MoveCounter _moveCounter;
-  final MatchTimer _timer;
+  final IMoveCounter _moveCounter;
+  final IMatchTimer _timer;
   final ICommandHistory _history;
   final IListenerErrorSink _listenerErrors;
   TState _state;

@@ -9,7 +9,7 @@ import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
+import '../../support/fake_repeating_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
@@ -41,7 +41,7 @@ LinesState stateWith({
   return LinesState(
     board: board,
     tray: PieceTray(tray ?? [single, single, single], used: usedSlots),
-    pieces: pieces ?? WeightedPieceSource({single: 1}),
+    pieces: pieces ?? FakeRepeatingPieceSource(single),
     random: random ?? SeededRandom(1),
   );
 }

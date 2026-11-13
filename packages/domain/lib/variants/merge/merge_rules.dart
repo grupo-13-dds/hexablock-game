@@ -37,8 +37,10 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
 
   @override
   ActionResult validate(MergeState state, SlideMove move) {
-    // The slide is tried on a copy: only whether it changes anything matters.
-    if (!_slideOn(state.clone().board, move.direction, {})) {
+    // The slide is tried on a copy of the board alone: only whether it
+    // changes anything matters, so the tile source and the generator are
+    // not copied.
+    if (!_slideOn(state.board.clone(), move.direction, {})) {
       return const ActionResult.rejected('nothing moves');
     }
     return const ActionResult.accepted();
@@ -73,7 +75,7 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
       }
     }
     for (final direction in _directions) {
-      if (_slideOn(state.clone().board, direction, {})) return Outcome.playing;
+      if (_slideOn(state.board.clone(), direction, {})) return Outcome.playing;
     }
     return Outcome.lost;
   }
@@ -81,7 +83,8 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
   /// Slides every tile of [board] toward [direction], adds to [merged] each
   /// merged tile under its position, and returns whether anything moved or
   /// merged. To ask only whether a slide would change the board, a caller
-  /// passes a copy of it.
+  /// passes a copy of the board (`state.board.clone()`), not of the whole
+  /// state.
   bool _slideOn(
     Board<MergeTile> board,
     IDirection direction,
