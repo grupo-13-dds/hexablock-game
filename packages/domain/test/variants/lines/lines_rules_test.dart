@@ -47,6 +47,38 @@ void main() {
   ];
 
   group('LinesRules', () {
+    test(
+      'should_deal_the_new_tray_after_clearing_when_the_last_slot_completes_a_line',
+      () {
+        // Rule: LIN-02, LIN-05.
+        // Arrange: slots 0 and 1 are played, and four cells of the row r = 0
+        // are filled, so the last piece completes the row.
+        final state = stateWith(
+          filled: const [
+            HexCoord(-2, 0),
+            HexCoord(-1, 0),
+            HexCoord(0, 0),
+            HexCoord(1, 0),
+          ],
+          usedSlots: {0, 1},
+        );
+
+        // Act
+        final result = rules.takeTurn(
+          state,
+          const PlacePiece(2, HexCoord(2, 0)),
+        );
+
+        // Assert: the line clears before the new tray is dealt.
+        expect(result.events.map((event) => event.runtimeType).toList(), [
+          PiecePlaced,
+          LinesCleared,
+          TrayRefilled,
+        ]);
+        expect(result.state.usedSlots, isEmpty);
+      },
+    );
+
     test('should_clear_the_line_when_it_is_completed_on_the_q_axis', () {
       // Rule: LIN-05.
       // Arrange
@@ -204,7 +236,7 @@ void main() {
       );
 
       // Assert
-      expect(validation.isAccepted, isFalse);
+      expect(validation.accepted, isFalse);
       expect(validation.reason, contains('already used'));
     });
 
@@ -220,7 +252,7 @@ void main() {
       );
 
       // Assert
-      expect(validation.isAccepted, isFalse);
+      expect(validation.accepted, isFalse);
     });
 
     test('should_not_change_the_given_state_when_a_move_is_applied', () {
@@ -315,7 +347,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert: validate accepts that anchor, so the match isn't lost.
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
       expect(outcome, Outcome.playing);
     });
 

@@ -39,7 +39,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests) |
 | PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
 | PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (classic GoF State: the engine has one method per request and each state one method per request, changing the match through `IMatchContext.transitionTo` and `reject`; the requests are closed, so no state checks a request's type; undo and redo are resolved in Resolving like a move; Victory and GameOver are final; a parametrised test covers the state × request table) |
-| PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests) |
+| PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests; the turn is validate, apply, resolve, score, replenish, evaluate) |
 | PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (a hand-written `IBoardIterator` with `hasNext` and `next`, no language iteration protocol; domain code and tests) |
 | PAT-15 | README entry per pattern: justification + snippet: — | Partial (the patterns in the code, Null Object included, are documented with snippets, the alternatives rejected and the trade-off accepted; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
 

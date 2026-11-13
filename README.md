@@ -528,7 +528,7 @@ ActionResult start(IMatchContext<TCell, TMove, TState> ctx) =>
     ctx.reject('${phase.name}: start not allowed');
 ```
 
-[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), three of its six requests. `resolvePlay` enters Resolving and runs the move as a `MoveCommand` through the history, so the rules take the turn exactly once (validate, apply, resolve, evaluate). If the rules reject the move, the command has already restored the state; the match goes back to Playing and is refused with the rules' reason. Otherwise `_leaveResolving` enters Playing, Victory or GameOver from the turn's outcome, with the turn's events, plus `MatchWon` or `MatchLost` when the match ends. `resolveUndo` and `resolveRedo` walk the history and ask the rules to evaluate the restored state. While the match is in Resolving, every request is refused. If the rules throw, the match goes back to Playing and the error reaches the caller.
+[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), three of its six requests. Playing filters every request: a move the rules' `validate` refuses is refused here, with the rules' reason, and never enters Resolving. `resolvePlay` enters Resolving and runs the move as a `MoveCommand` through the history, so the rules take the turn exactly once (validate again, apply, resolve, score, replenish, evaluate). If the rules still refuse the move (a rule that checks more than `validate`, such as a time limit), the command has already restored the state; the match goes back to Playing and is refused with the rules' reason. Otherwise `_leaveResolving` enters Playing, Victory or GameOver from the turn's outcome, with the turn's events, plus `MatchWon` or `MatchLost` when the match ends. `resolveUndo` and `resolveRedo` walk the history and ask the rules to evaluate the restored state. While the match is in Resolving, every request is refused. If the rules throw, the match goes back to Playing and the error reaches the caller.
 
 | State | start | play | undo | redo | pause | resume |
 |---|---|---|---|---|---|---|
@@ -552,7 +552,7 @@ Decisions and the alternatives the team rejected:
 - **Victory and GameOver are final.** Ending a game can't be undone (MRG-10); a new game, a retry or the next level creates a new engine, so there is no restart request.
 - **Two kinds of refusal.** A request the phase doesn't accept gets a technical reason built from the phase's name and the request's name, such as `'gameOver: play not allowed'`. The domain holds no display text, and the presentation layer will map each `MatchPhase` to translated words. Tests compare phases, never this text. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
 - **Closed requests, open variants.** A new game brings its own `TMove`, rules, scoring and factory, and never changes the engine. The requests are closed, like `MatchPhase`: a new request is a new method on `IMatchState` and `IGameEngine`, and every state that does not answer it fails to compile. Until 2026-11-12 each request was a class implementing an open `IMatchAction`, and each state switched on the request's class with a default refusal. That was a type check in the engine (AGENTS.md rule 7), a request forgotten by a state was refused in silence, and a request without a move had to be typed `IMatchAction<Never>`. The trade-off: thirty of the thirty-six state methods only refuse.
-- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged(MatchPhase.resolving)` to the next one. A move the rules reject is heard as `MatchStateChanged(resolving)`, `MatchStateChanged(playing)`, then `MoveRejected`.
+- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged(MatchPhase.resolving)` to the next one. A move `validate` refuses is heard as `MoveRejected` alone, since the match stays in Playing.
 
 ### Template Method
 
@@ -565,7 +565,8 @@ The order of a turn is written once and variants cannot change it.
     resolve(next, events);
     final points = _scoring.pointsFor(state, next, events);
     next.score += points;
-    return TurnResult<TState>(
+    replenish(next, events);
+    return TurnResult<TState>.accepted(
       state: next,
       events: events,
       points: points,
@@ -573,7 +574,7 @@ The order of a turn is written once and variants cannot change it.
     );
 ```
 
-[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve`. The points come only from the scoring policy the template receives, so no rules class holds points logic.
+[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `replenish` and `evaluate`, and Lines also `resolve`. Every game deals what comes next in the same step, `replenish`, after the turn is scored and before it is evaluated: Lines a new tray, Fit a refilled slot, Merge a spawned tile. The match validates a move in Playing, and `takeTurn` validates it again so the rules are safe for any caller; `validate` has no side effects, so the second call costs only time. The points come only from the scoring policy the template receives, so no rules class holds points logic.
 
 The decorators wrap the scoring policy (Lines' streak doubles the points), so the points the template gets are already final. The template adds them to the score once and only then evaluates the outcome, so the outcome always sees the final score, and returns both in the `TurnResult`. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change the points they return.
 

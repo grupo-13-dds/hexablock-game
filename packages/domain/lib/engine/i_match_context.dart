@@ -4,7 +4,7 @@ import 'events/i_domain_event.dart';
 import 'game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
-import 'states/action_result.dart';
+import 'action_result.dart';
 import 'states/i_match_state.dart';
 import 'turn_result.dart';
 

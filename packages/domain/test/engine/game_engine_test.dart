@@ -13,7 +13,7 @@ import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/engine/turn_template.dart';
-import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:domain/engine/seeded_random.dart';
@@ -59,7 +59,7 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
   bool get _expired => _clock.now() >= _limit;
 
   @override
-  Validation validate(FakeState state, int move) =>
+  ActionResult validate(FakeState state, int move) =>
       _inner.validate(state, move);
 
   @override
@@ -91,7 +91,8 @@ final class _FakeScoreTargetRules
   final int _target;
 
   @override
-  Validation validate(FakeState state, int move) => const Validation.accepted();
+  ActionResult validate(FakeState state, int move) =>
+      const ActionResult.accepted();
 
   @override
   void apply(FakeState state, int move, List<IDomainEvent> events) {
@@ -497,12 +498,8 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(nested, [false]);
-      // The rules check the move once, in resolving; the match goes back.
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
+      // Playing refuses the move itself: the match never enters resolving.
+      expect(listener.names, ['MoveRejected']);
       expect(engine.phase, MatchPhase.playing);
     });
   });
@@ -541,12 +538,8 @@ void main() {
       // Assert
       expect(played, isFalse);
       expect(engine.state.counter, 2);
-      // The rules check the move once, in resolving; the match goes back.
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
+      // Playing refuses the move itself: the match never enters resolving.
+      expect(listener.names, ['MoveRejected']);
       expect(engine.phase, MatchPhase.playing);
       expect(
         listener.events.whereType<MoveRejected>().single.reason,

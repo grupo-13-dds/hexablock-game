@@ -3,7 +3,7 @@ import '../../contracts/i_mergeable.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
-import '../../engine/validation.dart';
+import '../../engine/action_result.dart';
 import '../../geometry/i_coord.dart';
 import '../../geometry/i_direction.dart';
 import '../../shared/i_scoring_policy.dart';
@@ -55,12 +55,12 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   final List<IDirection> _directions;
 
   @override
-  Validation validate(MergeState<TTile> state, SlideMove move) {
+  ActionResult validate(MergeState<TTile> state, SlideMove move) {
     // The slide is tried on a copy: only whether it changes anything matters.
     if (!_slideOn(state.clone().board, move.direction, {})) {
-      return const Validation.rejected('nothing moves');
+      return const ActionResult.rejected('nothing moves');
     }
-    return const Validation.accepted();
+    return const ActionResult.accepted();
   }
 
   @override
@@ -74,8 +74,10 @@ final class MergeRules<TTile extends IMergeable<TTile>>
     if (merged.isNotEmpty) events.add(TilesMerged<TTile>(merged));
   }
 
+  /// Spawns one tile from the state's source on an empty cell the state's
+  /// generator picks: the tile first, then its cell (MRG-05, MRG-11).
   @override
-  void resolve(MergeState<TTile> state, List<IDomainEvent> events) {
+  void replenish(MergeState<TTile> state, List<IDomainEvent> events) {
     final empty = state.board.emptyCoords;
     if (empty.isEmpty) return;
     final tile = state.pieces.next(state.random);

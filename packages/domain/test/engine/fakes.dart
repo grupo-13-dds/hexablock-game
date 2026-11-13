@@ -9,7 +9,7 @@ import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/action_result.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/turn_result.dart';
 
 import 'fake_game.dart';

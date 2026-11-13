@@ -1,7 +1,7 @@
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
-import '../../engine/validation.dart';
+import '../../engine/action_result.dart';
 import '../../geometry/i_axis.dart';
 import '../../geometry/i_coord.dart';
 import '../../shared/piece.dart';
@@ -16,7 +16,7 @@ import 'tray_refilled.dart';
 /// the three axes, deal a new tray when it empties, lose when nothing fits.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
-/// apply, resolve and evaluate; the template scores with the injected policy,
+/// apply, resolve, replenish and evaluate; the template scores with the injected policy,
 /// so no points logic lives here. Strategy pattern: a concrete `IGameRules`,
 /// with the scoring policy injected. The piece source and the generator that
 /// deal the trays are the state's own.
@@ -38,22 +38,22 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   final List<IAxis> _axes;
 
   @override
-  Validation validate(LinesState state, PlacePiece move) {
+  ActionResult validate(LinesState state, PlacePiece move) {
     if (move.slot < 0 || move.slot >= state.tray.length) {
-      return Validation.rejected('slot ${move.slot} is not in the tray');
+      return ActionResult.rejected('slot ${move.slot} is not in the tray');
     }
     if (state.usedSlots.contains(move.slot)) {
-      return Validation.rejected('slot ${move.slot} was already used');
+      return ActionResult.rejected('slot ${move.slot} was already used');
     }
     for (final coord in state.tray[move.slot].cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
-        return Validation.rejected('$coord is outside the board');
+        return ActionResult.rejected('$coord is outside the board');
       }
       if (!state.board.isEmpty(coord)) {
-        return Validation.rejected('$coord is already filled');
+        return ActionResult.rejected('$coord is already filled');
       }
     }
-    return const Validation.accepted();
+    return const ActionResult.accepted();
   }
 
   @override
@@ -65,13 +65,17 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     }
     state.usedSlots.add(move.slot);
     events.add(PiecePlaced(move.slot, cells));
-    if (state.usedSlots.length == state.tray.length) {
-      for (var i = 0; i < state.tray.length; i++) {
-        state.tray[i] = state.pieces.next(state.random);
-      }
-      state.usedSlots.clear();
-      events.add(const TrayRefilled());
+  }
+
+  /// Deals a new tray once every slot has been played (LIN-02).
+  @override
+  void replenish(LinesState state, List<IDomainEvent> events) {
+    if (state.usedSlots.length < state.tray.length) return;
+    for (var i = 0; i < state.tray.length; i++) {
+      state.tray[i] = state.pieces.next(state.random);
     }
+    state.usedSlots.clear();
+    events.add(const TrayRefilled());
   }
 
   @override

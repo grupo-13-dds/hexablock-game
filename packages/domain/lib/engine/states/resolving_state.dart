@@ -8,7 +8,7 @@ import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import '../outcome.dart';
-import 'action_result.dart';
+import '../action_result.dart';
 import 'game_over_state.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
@@ -64,11 +64,12 @@ final class ResolvingState<
   ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
       ctx.reject('${phase.name}: redo not allowed');
 
-  /// Plays [move]: runs it as a [MoveCommand], so the rules take the turn
-  /// once (validate, apply, resolve, evaluate), and records it in the
-  /// history only when it was accepted. A move the rules reject has already
-  /// been taken back by the command; the match goes back to playing and
-  /// refuses it with the rules' reason.
+  /// Plays [move], which `PlayingState` has already validated: runs it as a
+  /// [MoveCommand], so the rules take the turn once (apply, resolve, score,
+  /// replenish, evaluate), and records it in the history only when it was
+  /// accepted. A move the rules still refuse (a rule that checks more than
+  /// `validate` does) has already been taken back by the command; the match
+  /// goes back to playing and refuses it with the rules' reason.
   ActionResult resolvePlay(
     IMatchContext<TCell, TMove, TState> ctx,
     TMove move,
@@ -92,16 +93,12 @@ final class ResolvingState<
     }
   }
 
-  /// Takes the last move back through the history. If the history has
-  /// nothing to take back, the match goes back to playing and refuses it,
-  /// with no `StateRestored`.
+  /// Takes the last move back through the history. `PlayingState` calls it
+  /// only when the history has one to take back.
   ActionResult resolveUndo(IMatchContext<TCell, TMove, TState> ctx) {
     ctx.transitionTo(this);
     try {
-      if (!ctx.history.undo()) {
-        ctx.transitionTo(PlayingState<TCell, TMove, TState>());
-        return ctx.reject('no move to undo');
-      }
+      ctx.history.undo();
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: true),
       ]);
@@ -111,16 +108,12 @@ final class ResolvingState<
     }
   }
 
-  /// Puts the last taken-back move back through the history. If the history
-  /// has nothing to put back, the match goes back to playing and refuses it,
-  /// with no `StateRestored`.
+  /// Puts the last taken-back move back through the history. `PlayingState`
+  /// calls it only when the history has one to put back.
   ActionResult resolveRedo(IMatchContext<TCell, TMove, TState> ctx) {
     ctx.transitionTo(this);
     try {
-      if (!ctx.history.redo()) {
-        ctx.transitionTo(PlayingState<TCell, TMove, TState>());
-        return ctx.reject('no move to redo');
-      }
+      ctx.history.redo();
       return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
         StateRestored(wasUndo: false),
       ]);

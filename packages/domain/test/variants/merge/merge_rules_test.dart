@@ -237,7 +237,7 @@ void main() {
       final validation = rules.validate(state, _right);
 
       // Assert
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
     });
   });
 
@@ -553,7 +553,7 @@ void main() {
       final validation = rules.validate(state, _right);
 
       // Assert
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
       expect(numbersOn(state.board), {
         HexCoord.origin: 2,
         const HexCoord(-1, 0): 2,

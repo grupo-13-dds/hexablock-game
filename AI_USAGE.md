@@ -1449,6 +1449,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the generator in the state, the clonable piece source and the session (entry 100's report), then proposed that the session hold the match state, objected that the engine reached through the session to its state (Law of Demeter), and finally set the rule that decided against the session: keep it only if it leaves fewer classes. The member chose the classical State pattern if it was cleaner, dropped the sequence diagrams and asked for diagrams to be updated only when instructed.
 - **Lessons or limitations:** (draft) The session looked like a separation of memory from processing, but counting classes and members showed it only moved the same fields behind twelve forwarding members. Removing the request classes makes the set of requests closed: a new request edits `IMatchState`, `IGameEngine` and all six states.
 
+### 103. One turn flow for every game: validation in Playing and a replenish step (2026-11-12, César Sánchez)
+
+- **Task:** Task T3 of the feature document: make the turn follow the member's flow (Playing validates; Resolving resolves, scores, replenishes and evaluates), keep one undo and redo check, and merge the two types that meant "accepted, or refused with a reason".
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after the member's turn flow ("2. Validate [...] 3. Record Command [...] 4. Apply [...] 5. Resolve [...] 6. Score [...] 7. Replenish: IPieceSource.next() (if needed) (following the random) 8. Evaluate") and the answer "Field named verdict (Recommended)" to the question of how `TurnResult` holds the merged type.
+- **Result:**
+  - `TurnTemplate.takeTurn` runs validate, apply, resolve, score, `replenish`, evaluate. `replenish` is the new step where every game deals what comes next: Lines a new tray (moved out of `apply`), Fit a refilled slot (moved out of `apply`) and Merge a spawned tile (moved out of `resolve`, which Merge no longer overrides). Lines now announces `TrayRefilled` after `LinesCleared`.
+  - `PlayingState.play` asks the rules' `validate` first, so a refused move is heard as `MoveRejected` alone and never enters Resolving; `IGameRules.validate` now has a caller in the engine. `takeTurn` still validates, so the rules stay safe for any caller.
+  - The undo and redo check and its texts live only in `PlayingState`; `ResolvingState` no longer checks again.
+  - `Validation` is gone: `validate` returns the same `ActionResult` the requests return, moved from `engine/states/` to `engine/`. `TurnResult` holds one as `verdict`, and its `accepted` and `reason` read it.
+  - The spec rows FIT-04, LIN-02 and MRG-05 name `replenish` as the place of their rule; README, `docs/EXTENSIBILITY.md` and PAT-13 describe the new order.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (470 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New test: the last slot of a Lines tray that completes a line clears it before the new tray is dealt. The two tests of Resolving's second undo and redo check were removed with the check; Playing's refusals keep their tests.
+- **Team changes:** The member chose the field name `verdict`.
+- **Lessons or limitations:** (draft) Validating in Playing and again in `takeTurn` runs `validate` twice for an accepted move; it was kept because `validate` has no side effects and `takeTurn` is a public contract.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -11,7 +11,7 @@ import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'match_timer.dart';
 import 'move_counter.dart';
-import 'states/action_result.dart';
+import 'action_result.dart';
 import 'states/i_match_state.dart';
 import 'states/match_phase.dart';
 import 'turn_result.dart';

@@ -3,7 +3,7 @@ import '../capabilities/i_timed.dart';
 import '../contracts/i_clonable.dart';
 import 'events/i_domain_event_publisher.dart';
 import 'i_game_state.dart';
-import 'states/action_result.dart';
+import 'action_result.dart';
 import 'states/match_phase.dart';
 
 /// The engine's face for the outer layers: make requests, read the match.

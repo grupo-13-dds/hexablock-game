@@ -2,7 +2,7 @@ import '../contracts/i_clonable.dart';
 import 'i_game_state.dart';
 import 'outcome.dart';
 import 'turn_result.dart';
-import 'validation.dart';
+import 'action_result.dart';
 
 /// The rules of one variant: which moves are legal, what a turn does and how
 /// the match stands.
@@ -20,7 +20,7 @@ abstract interface class IGameRules<
   /// changes nothing, not even [state]. The engine never calls it on its
   /// own: [takeTurn] runs it as its first step, and a caller that only asks
   /// whether a move is legal can use it without playing the move.
-  Validation validate(TState state, TMove move);
+  ActionResult validate(TState state, TMove move);
 
   /// Plays [move] on a copy of [state] and returns the result; [state] itself
   /// is never changed.

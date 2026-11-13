@@ -1,7 +1,7 @@
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
-import '../../engine/validation.dart';
+import '../../engine/action_result.dart';
 import '../../shared/piece.dart';
 import 'fit_piece_placed.dart';
 import 'fit_placement.dart';
@@ -13,7 +13,7 @@ import 'piece_id.dart';
 /// A level cannot be lost.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
-/// apply and evaluate. There is nothing to resolve, and the template scores
+/// apply, replenish and evaluate. There is nothing to resolve, and the template scores
 /// with the injected policy, so no points logic lives here. Strategy pattern:
 /// a concrete `IGameRules`, with the scoring policy injected.
 final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
@@ -25,23 +25,23 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   FitRules(super.scoring);
 
   @override
-  Validation validate(FitState state, FitPlacement move) {
+  ActionResult validate(FitState state, FitPlacement move) {
     if (move.slot < 0 || move.slot >= state.tray.length) {
-      return Validation.rejected('slot ${move.slot} is not in the tray');
+      return ActionResult.rejected('slot ${move.slot} is not in the tray');
     }
     if (state.usedSlots.contains(move.slot)) {
-      return Validation.rejected('slot ${move.slot} is empty');
+      return ActionResult.rejected('slot ${move.slot} is empty');
     }
     final piece = _turned(state.tray[move.slot], move);
     for (final coord in piece.cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
-        return Validation.rejected('$coord is outside the board');
+        return ActionResult.rejected('$coord is outside the board');
       }
       if (!state.board.isEmpty(coord)) {
-        return Validation.rejected('$coord is already filled');
+        return ActionResult.rejected('$coord is already filled');
       }
     }
-    return const Validation.accepted();
+    return const ActionResult.accepted();
   }
 
   @override
@@ -51,12 +51,19 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    if (state.pieces.isExhausted) {
-      state.usedSlots.add(move.slot);
-    } else {
-      state.tray[move.slot] = state.pieces.next(state.random);
-    }
+    state.usedSlots.add(move.slot);
     events.add(FitPiecePlaced(move.slot, cells));
+  }
+
+  /// Refills each played slot with the level's next piece, while the level
+  /// has pieces left (FIT-04); a slot with nothing to refill it stays empty.
+  @override
+  void replenish(FitState state, List<IDomainEvent> events) {
+    for (final slot in state.usedSlots.toList()..sort()) {
+      if (state.pieces.isExhausted) return;
+      state.tray[slot] = state.pieces.next(state.random);
+      state.usedSlots.remove(slot);
+    }
   }
 
   @override

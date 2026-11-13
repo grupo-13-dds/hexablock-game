@@ -17,7 +17,14 @@ void main() {
       rules.takeTurn(FakeState(), 3);
 
       // Assert
-      expect(log, ['validate', 'apply', 'resolve', 'score', 'evaluate']);
+      expect(log, [
+        'validate',
+        'apply',
+        'resolve',
+        'score',
+        'replenish',
+        'evaluate',
+      ]);
     });
 
     test('should_say_accepted_as_its_reason_when_a_move_is_accepted', () {

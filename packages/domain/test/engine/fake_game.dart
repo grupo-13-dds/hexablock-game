@@ -20,7 +20,7 @@ import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/no_random.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_template.dart';
-import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
@@ -90,11 +90,11 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   final List<String> log;
 
   @override
-  Validation validate(FakeState state, int move) {
+  ActionResult validate(FakeState state, int move) {
     log.add('validate');
     return move == 0
-        ? const Validation.rejected('zero is not a move')
-        : const Validation.accepted();
+        ? const ActionResult.rejected('zero is not a move')
+        : const ActionResult.accepted();
   }
 
   @override
@@ -109,6 +109,11 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   void resolve(FakeState state, List<IDomainEvent> events) {
     log.add('resolve');
+  }
+
+  @override
+  void replenish(FakeState state, List<IDomainEvent> events) {
+    log.add('replenish');
   }
 
   @override

@@ -1,7 +1,7 @@
 import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import 'action_result.dart';
+import '../action_result.dart';
 import 'match_phase.dart';
 
 /// One phase of a match, deciding what every request means in it.

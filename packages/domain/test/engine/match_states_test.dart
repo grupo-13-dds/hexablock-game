@@ -10,7 +10,7 @@ import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_engine.dart';
-import 'package:domain/engine/states/action_result.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
@@ -22,7 +22,6 @@ import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
-import 'package:domain/engine/validation.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -214,9 +213,9 @@ void main() {
       expect(engine.state.counter, -5);
     });
 
-    test('should_go_back_to_playing_and_refuse_when_the_rules_reject', () {
+    test('should_stay_in_playing_and_refuse_when_the_rules_reject', () {
       // Rule: PAT-12.
-      // Arrange: the rules check the move once, inside resolving.
+      // Arrange: Playing validates the move before handing it over.
       final listener = FakeRecordingListener();
       final engine = _engineIn(const PlayingState(), listener);
 
@@ -228,15 +227,7 @@ void main() {
       expect(result.reason, 'zero is not a move');
       expect(engine.phase, MatchPhase.playing);
       expect(engine.state.counter, 0);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
-      expect(_phases(listener.events), [
-        MatchPhase.resolving,
-        MatchPhase.playing,
-      ]);
+      expect(listener.names, ['MoveRejected']);
       expect(_reasons(listener.events), ['zero is not a move']);
     });
 
@@ -302,54 +293,6 @@ void main() {
       expect(ctx.current, isA<VictoryState<FakeCell, int, FakeState>>());
       expect(ctx.events.last, isA<MatchWon>());
     });
-
-    test(
-      'should_go_back_to_playing_and_refuse_when_there_is_nothing_to_undo',
-      () {
-        // Rule: APP-08, PAT-12.
-        // Arrange: a history whose undo() answers false.
-        final ctx = FakeMatchContext(history: FakeCommandHistory());
-
-        // Act
-        final result = const ResolvingState<FakeCell, int, FakeState>()
-            .resolveUndo(ctx);
-
-        // Assert
-        expect(result.accepted, isFalse);
-        expect(result.reason, 'no move to undo');
-        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-        expect(ctx.events.whereType<StateRestored>(), isEmpty);
-        expect(
-          [for (final event in ctx.events) event.name],
-          ['MatchStateChanged', 'MatchStateChanged', 'MoveRejected'],
-        );
-        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
-      },
-    );
-
-    test(
-      'should_go_back_to_playing_and_refuse_when_there_is_nothing_to_redo',
-      () {
-        // Rule: APP-08, PAT-12.
-        // Arrange: a history whose redo() answers false.
-        final ctx = FakeMatchContext(history: FakeCommandHistory());
-
-        // Act
-        final result = const ResolvingState<FakeCell, int, FakeState>()
-            .resolveRedo(ctx);
-
-        // Assert
-        expect(result.accepted, isFalse);
-        expect(result.reason, 'no move to redo');
-        expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-        expect(ctx.events.whereType<StateRestored>(), isEmpty);
-        expect(
-          [for (final event in ctx.events) event.name],
-          ['MatchStateChanged', 'MatchStateChanged', 'MoveRejected'],
-        );
-        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
-      },
-    );
 
     test('should_not_record_the_move_when_the_rules_reject', () {
       // Rule: PAT-11.
@@ -789,7 +732,8 @@ final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
   const _FakeThrowingRules();
 
   @override
-  Validation validate(FakeState state, int move) => const Validation.accepted();
+  ActionResult validate(FakeState state, int move) =>
+      const ActionResult.accepted();
 
   @override
   TurnResult<FakeState> takeTurn(FakeState state, int move) =>

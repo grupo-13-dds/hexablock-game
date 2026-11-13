@@ -1,7 +1,7 @@
 import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import 'action_result.dart';
+import '../action_result.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 
