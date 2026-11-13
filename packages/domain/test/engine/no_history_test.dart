@@ -1,10 +1,5 @@
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/commands/no_history.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -15,16 +10,7 @@ void main() {
       // Rule: LIN-10.
       // Arrange
       const history = NoHistory();
-      final engine = GameEngine<FakeCell, int, FakeState>(
-        FakeRules(),
-        FakeState(),
-        random: SeededRandom(1),
-        moveCounter: MoveCounter(),
-        timer: MatchTimer(FakeClock()),
-        history: history,
-        listenerErrors: FakeListenerErrorSink.expectingNone(),
-        initial: const MenuState(),
-      );
+      final engine = fakeEngine(history: history);
 
       // Act
       history.record(
@@ -40,16 +26,7 @@ void main() {
       // Rule: LIN-10.
       // Arrange
       const history = NoHistory();
-      final engine = GameEngine<FakeCell, int, FakeState>(
-        FakeRules(),
-        FakeState(),
-        random: SeededRandom(1),
-        moveCounter: MoveCounter(),
-        timer: MatchTimer(FakeClock()),
-        history: history,
-        listenerErrors: FakeListenerErrorSink.expectingNone(),
-        initial: const MenuState(),
-      );
+      final engine = fakeEngine(history: history);
       history.record(
         MoveCommand<FakeCell, int, FakeState>(engine, 3)..execute(),
       );

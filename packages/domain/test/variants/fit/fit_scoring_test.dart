@@ -10,10 +10,7 @@ import 'fit_test_support.dart';
 
 /// The states before and after the winning placement of [smallLevel].
 (FitState, FitState) _winningTurn() {
-  final rules = FitRules(
-    FitScoring(smallLevel(), FakeMoveCounter()),
-    SeededRandom(1),
-  );
+  final rules = FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
   var state = FitFactory(smallLevel()).createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;

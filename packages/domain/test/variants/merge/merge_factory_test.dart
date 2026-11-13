@@ -1,5 +1,4 @@
 import 'package:domain/geometry/hex_direction.dart';
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/i_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
@@ -8,13 +7,9 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/shared/game_id.dart';
@@ -24,7 +19,7 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
-import '../../engine/fake_game.dart';
+import '../../support/match_support.dart';
 import 'merge_test_support.dart';
 
 /// A command that does nothing, to fill a history.
@@ -57,49 +52,31 @@ const _down = SlideMove(HexDirection.southEast); // toward +r
 
 // Radius 1, only 2s spawn (so spawned numbers are known), tiles placed by hand.
 _Engine _smallEngine(Map<HexCoord, int> tiles, {int target = 16}) {
-  final random = SeededRandom(7);
-  return _Engine(
-    MergeRules.standard(
-      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
+  return engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
+    (_, _) => MergeRules.standard(
       MergeScoring<MergeTile>((tile) => tile.value),
-      random,
       HexDirection.values,
       target: target,
     ),
-    stateOf(tiles, radius: 1),
-    random: random,
-    moveCounter: MoveCounter(),
-    timer: MatchTimer(FakeClock()),
+    stateOf(tiles, radius: 1, seed: 7),
     history: const MergeFactory().createHistory(),
-    listenerErrors: FakeListenerErrorSink.expectingNone(),
-    initial: const MenuState(),
-  )..dispatch(const StartMatch());
+  )..start();
 }
 
-/// A started engine assembled from [factory] in the composition root's
-/// order, with [tiles] placed on top of the factory's start state.
+/// A started engine assembled from [factory]'s products, with [tiles]
+/// placed on top of the factory's start state.
 _Engine _engineWith(
   MergeFactory factory,
   Map<HexCoord, int> tiles, {
   int seed = 7,
 }) {
-  final counter = MoveCounter();
-  final timer = MatchTimer(FakeClock());
-  final random = SeededRandom(seed);
-  final scoring = factory.createScoringPolicy(counter, timer);
-  final rules = factory.createRules(scoring, counter, timer, random);
-  final start = factory.createInitialState(random);
+  final start = factory.createInitialState(SeededRandom(seed));
   tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
-  return _Engine(
-    rules,
+  return engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
+    (moves, time) => factoryRules(factory, moves, time),
     start,
-    random: random,
-    moveCounter: counter,
-    timer: timer,
     history: factory.createHistory(),
-    listenerErrors: FakeListenerErrorSink.expectingNone(),
-    initial: const MenuState(),
-  )..dispatch(const StartMatch());
+  )..start();
 }
 
 void main() {
@@ -163,28 +140,19 @@ void main() {
       // Arrange: a fixed clock, so only the move can decide the points. The two
       // 2s on row r=0 merge into a 4 when sliding right (+4).
       const factory = MergeFactory();
-      final counter = MoveCounter();
-      final timer = MatchTimer(FakeClock());
-      final random = SeededRandom(7);
-      final scoring = factory.createScoringPolicy(counter, timer);
-      final engine = _Engine(
-        factory.createRules(scoring, counter, timer, random),
-        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}),
-        random: random,
-        moveCounter: counter,
-        timer: timer,
+      final engine = engineFor<MergeTile, SlideMove, MergeState<MergeTile>>(
+        (moves, time) => factoryRules(factory, moves, time),
+        stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}, seed: 7),
         history: factory.createHistory(),
-        listenerErrors: FakeListenerErrorSink.expectingNone(),
-        initial: const MenuState(),
-      )..dispatch(const StartMatch());
+      )..start();
       final recorder = _FakeRecorder();
       engine
         ..subscribe(recorder)
-        ..dispatch(PlayMove(_right))
-        ..dispatch(const UndoMove());
+        ..play(_right)
+        ..undo();
 
       // Act
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
 
       // Assert: the policy keeps nothing between turns.
       final points = recorder.events.whereType<PointsScored>().map(
@@ -234,26 +202,26 @@ void main() {
       // Act 1: slide right. Row 0 from the leading edge is 4,2,2 -> [4,4], one
       // merge producing a 4 (+4). Other rows are already packed. The spawn 2
       // fills (-1,0), the only empty cell.
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final afterFirst = engine.state;
 
       // Act 2: slide right. Row 0 is 4,4,2 -> [8,2]: +8 (total 12). Spawn at (-1,0).
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final afterSecond = engine.state;
 
       // Act 3: slide right. Row 0 is 8,2,2 -> [8,4]: +4 (total 16). Spawn at (-1,0).
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final afterThird = engine.state;
 
       // Act 4: slide toward +r. Column q=0 from the leading edge is 4,4,8 ->
       // [8,8] (the merged 8 does not merge again): +8 (total 24). Other columns
       // are packed. The spawn 2 fills (0,-1).
-      engine.dispatch(PlayMove(_down));
+      engine.play(_down);
       final afterFourth = engine.state;
 
       // Act 5: slide right. Row 0 is 8,8,2 -> [16,2] (+16); row 1 is 8,8 ->
       // [16] (+16); total 24 + 32 = 56. 16 is the target: victory.
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final afterFifth = engine.state;
 
       // Assert
@@ -306,7 +274,7 @@ void main() {
       // Act
       for (final engine in [first, second]) {
         for (final move in const [_right, _down, _right]) {
-          engine.dispatch(PlayMove(move));
+          engine.play(move);
         }
       }
 
@@ -325,7 +293,7 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      final played = engine.dispatch(PlayMove(_right)).accepted;
+      final played = engine.play(_right).accepted;
 
       // Assert
       expect(played, isFalse);
@@ -343,10 +311,10 @@ void main() {
         const HexCoord(-1, 0): 2,
       }, seed: 5);
       final before = numbersOn(engine.state.board);
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
 
       // Act
-      final undone = engine.dispatch(const UndoMove()).accepted;
+      final undone = engine.undo().accepted;
 
       // Assert
       expect(undone, isTrue);
@@ -360,14 +328,12 @@ void main() {
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 5);
-      final first = engine.dispatch(PlayMove(_right)).accepted;
-      final second = engine
-          .dispatch(PlayMove(SlideMove(HexDirection.west)))
-          .accepted;
-      final undone = engine.dispatch(const UndoMove()).accepted;
+      final first = engine.play(_right).accepted;
+      final second = engine.play(SlideMove(HexDirection.west)).accepted;
+      final undone = engine.undo().accepted;
 
       // Act
-      final undoneAgain = engine.dispatch(const UndoMove()).accepted;
+      final undoneAgain = engine.undo().accepted;
 
       // Assert
       expect(first, isTrue);
@@ -382,12 +348,12 @@ void main() {
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 9);
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final played = numbersOn(engine.state.board);
-      engine.dispatch(const UndoMove());
+      engine.undo();
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert
       expect(redone, isTrue);
@@ -400,12 +366,12 @@ void main() {
       final engine = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
       }, seed: 9);
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final first = numbersOn(engine.state.board);
-      engine.dispatch(const UndoMove());
+      engine.undo();
 
       // Act
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
 
       // Assert
       expect(numbersOn(engine.state.board), first);
@@ -418,18 +384,15 @@ void main() {
       const left = SlideMove(HexDirection.west);
       final straight = _engineWith(const MergeFactory(), {
         HexCoord.origin: 2,
-      }, seed: 9)..dispatch(const PlayMove(_right));
+      }, seed: 9)..play(_right);
       final redone =
           _engineWith(const MergeFactory(), {HexCoord.origin: 2}, seed: 9)
-            ..dispatch(const PlayMove(_right))
-            ..dispatch(const UndoMove())
-            ..dispatch(const RedoMove());
+            ..play(_right)
+            ..undo()
+            ..redo();
 
       // Act
-      final results = [
-        straight.dispatch(const PlayMove(left)),
-        redone.dispatch(const PlayMove(left)),
-      ];
+      final results = [straight.play(left), redone.play(left)];
 
       // Assert: the spawn after the redo is the one a straight game draws.
       expect([for (final r in results) r.accepted], [true, true]);
@@ -447,7 +410,7 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
 
       // Assert: the 8 sits at the edge (1,0) and scores 8
       expect(engine.state.board.at(const HexCoord(1, 0)), MergeTile(8));
@@ -474,7 +437,7 @@ void main() {
       engine.subscribe(recorder);
 
       // Act
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
 
       // Assert
       expect(engine.state.board.cellCount, 7);
@@ -495,11 +458,11 @@ void main() {
         const HexCoord(-1, 1): 4,
         const HexCoord(0, 1): 2,
       });
-      engine.dispatch(PlayMove(_right));
+      engine.play(_right);
       final lost = numbersOn(engine.state.board);
 
       // Act
-      final result = engine.dispatch(const UndoMove());
+      final result = engine.undo();
 
       // Assert
       expect(result.accepted, isFalse);

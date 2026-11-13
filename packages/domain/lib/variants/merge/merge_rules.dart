@@ -1,13 +1,11 @@
 import '../../board/board.dart';
 import '../../contracts/i_mergeable.dart';
-import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
 import '../../geometry/i_coord.dart';
 import '../../geometry/i_direction.dart';
-import '../../shared/i_piece_source.dart';
 import '../../shared/i_scoring_policy.dart';
 import 'merge_tile.dart';
 import 'merge_state.dart';
@@ -32,41 +30,29 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   static const int startingTiles = 2;
 
   /// Creates the rules that end in victory when a tile satisfying [isTarget]
-  /// appears, spawning from [_pieces] with [_random] and scoring with
-  /// [scoring]. [_directions] are the directions of the board's grid: the
-  /// match is lost when a slide in none of them changes the board.
+  /// appears, scoring with [scoring]. [_directions] are the directions of
+  /// the board's grid: the match is lost when a slide in none of them changes
+  /// the board. The tiles spawn from the state's own source and generator.
   MergeRules(
-    this._pieces,
-    IScoringPolicy<MergeState<TTile>> scoring,
-    this._random,
+    super.scoring,
     this._directions, {
     required TilePredicate<TTile> isTarget,
-  }) : _isTarget = isTarget,
-       super(scoring);
+  }) : _isTarget = isTarget;
 
   /// The rules of the assignment's game: the match is won when a tile's
   /// number reaches [target], 2048 unless a caller asks for another number.
   static MergeRules<MergeTile> standard(
-    IPieceSource<MergeTile> pieces,
     IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random,
     List<IDirection> directions, {
     int target = 2048,
   }) => MergeRules<MergeTile>(
-    pieces,
     scoring,
-    random,
     directions,
     isTarget: (tile) => tile.value == target,
   );
 
   final TilePredicate<TTile> _isTarget;
   final List<IDirection> _directions;
-  final IPieceSource<TTile> _pieces;
-
-  /// The engine's generator: the engine restores it in place on undo and
-  /// redo, so this reference stays valid.
-  final IRandomSource _random;
 
   @override
   Validation validate(MergeState<TTile> state, SlideMove move) {
@@ -92,8 +78,8 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   void resolve(MergeState<TTile> state, List<IDomainEvent> events) {
     final empty = state.board.emptyCoords;
     if (empty.isEmpty) return;
-    final tile = _pieces.next(_random);
-    final at = empty[_random.nextInt(empty.length)];
+    final tile = state.pieces.next(state.random);
+    final at = empty[state.random.nextInt(empty.length)];
     state.board.place(at, tile);
     events.add(TileSpawned<TTile>(at, tile));
   }

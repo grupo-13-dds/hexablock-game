@@ -1,12 +1,7 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/geometry/hex_direction.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
-import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -16,6 +11,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'ascii_board.dart';
 import 'event_text.dart';
 import 'printing_listener_error_sink.dart';
+import 'start_match.dart';
 import 'stopwatch_clock.dart';
 
 /// One key per direction, in the order of `HexDirection.values`.
@@ -44,25 +40,16 @@ void playMerge(
   factory,
 }) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
-  factory ??= const MergeFactory();
-  final counter = MoveCounter();
-  final timer = MatchTimer(StopwatchClock());
-  final random = SeededRandom(seed);
-  final scoring = factory.createScoringPolicy(counter, timer);
-  final engine = GameEngine<MergeTile, SlideMove, MergeState<MergeTile>>(
-    factory.createRules(scoring, counter, timer, random),
-    factory.createInitialState(random),
-    random: random,
-    moveCounter: counter,
-    timer: timer,
-    history: factory.createHistory(),
+  final engine = startMatch(
+    factory ?? const MergeFactory(),
+    random: SeededRandom(seed),
+    clock: StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),
-    initial: const MenuState(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..dispatch(const StartMatch());
+    ..start();
   log.take();
   out
     ..writeln('\n== Hexa Merge ==')
@@ -106,11 +93,9 @@ void playMerge(
     if (input == null || input == 'q') return;
     final key = _keys.indexOf(input);
     if (input == 'u') {
-      engine.dispatch(const UndoMove());
+      engine.undo();
     } else if (key >= 0) {
-      if (engine
-          .dispatch(PlayMove(SlideMove(HexDirection.values[key])))
-          .accepted) {
+      if (engine.play(SlideMove(HexDirection.values[key])).accepted) {
         out.writeln('Slid ${_names[key]}.');
       }
     } else {

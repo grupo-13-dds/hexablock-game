@@ -3,7 +3,8 @@ import '../contracts/i_random_source.dart';
 
 /// Draws pieces at random, each with its own weight.
 ///
-/// Strategy pattern: a concrete strategy.
+/// Strategy pattern: a concrete strategy. It remembers nothing between
+/// draws: what comes next is decided by the generator it is handed.
 final class WeightedPieceSource<TPiece extends Object>
     implements IPieceSource<TPiece> {
   /// Creates the source from the weight of each piece. The map is copied,
@@ -32,6 +33,10 @@ final class WeightedPieceSource<TPiece extends Object>
   final Map<TPiece, int> _weights;
   final int _total;
 
+  /// Never: a weighted draw always has a piece to give.
+  @override
+  bool get isExhausted => false;
+
   @override
   TPiece next(IRandomSource random) {
     var pick = random.nextInt(_total);
@@ -41,4 +46,9 @@ final class WeightedPieceSource<TPiece extends Object>
     }
     return _weights.keys.last;
   }
+
+  /// Returns a new source with the same pieces and weights.
+  @override
+  WeightedPieceSource<TPiece> clone() =>
+      WeightedPieceSource<TPiece>._(_weights);
 }

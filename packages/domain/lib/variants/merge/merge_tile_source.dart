@@ -10,13 +10,20 @@ import 'merge_tile.dart';
 final class MergeTileSource implements IPieceSource<MergeTile> {
   /// Creates the source: a 2 is nine times as likely as a 4.
   MergeTileSource()
-    : _draw = WeightedPieceSource<MergeTile>({
-        MergeTile(2): 9,
-        MergeTile(4): 1,
-      });
+    : this._(
+        WeightedPieceSource<MergeTile>({MergeTile(2): 9, MergeTile(4): 1}),
+      );
 
-  final WeightedPieceSource<MergeTile> _draw;
+  MergeTileSource._(this._draw);
+
+  final IPieceSource<MergeTile> _draw;
+
+  @override
+  bool get isExhausted => _draw.isExhausted;
 
   @override
   MergeTile next(IRandomSource random) => _draw.next(random);
+
+  @override
+  MergeTileSource clone() => MergeTileSource._(_draw.clone());
 }

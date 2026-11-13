@@ -22,6 +22,11 @@ final class _FakeScriptedRandom implements IRandomSource {
     asked.add(max);
     return _values[_at++];
   }
+
+  /// A scripted source is shared, not copied: a copy would restart the
+  /// script the test is reading.
+  @override
+  IRandomSource clone() => this;
 }
 
 /// A mutable piece, so a shared piece would be visible.
@@ -236,6 +241,61 @@ void main() {
       // Assert
       expect(dealt, piece);
       expect(identical(dealt, piece), isFalse);
+    });
+  });
+
+  group('IPieceSource held by a state', () {
+    test('should_never_be_exhausted_when_the_source_is_weighted', () {
+      // Arrange
+      final source = WeightedPieceSource<FakeTagCell>({
+        const FakeTagCell('a'): 1,
+      });
+
+      // Act
+      for (var i = 0; i < 20; i++) {
+        source.next(_FakeScriptedRandom([0]));
+      }
+
+      // Assert
+      expect(source.isExhausted, isFalse);
+    });
+
+    test('should_draw_the_same_pieces_when_a_weighted_source_is_cloned', () {
+      // Arrange
+      final source = WeightedPieceSource<FakeTagCell>({
+        const FakeTagCell('a'): 1,
+        const FakeTagCell('b'): 3,
+      });
+
+      // Act
+      final copy = source.clone();
+
+      // Assert: both walk the same weights with the same numbers.
+      expect(identical(copy, source), isFalse);
+      expect(
+        [
+          for (final n in [0, 1, 3]) copy.next(_FakeScriptedRandom([n])),
+        ],
+        [
+          for (final n in [0, 1, 3]) source.next(_FakeScriptedRandom([n])),
+        ],
+      );
+    });
+
+    test('should_keep_dealing_from_its_own_point_when_a_fixed_copy_draws', () {
+      // Rule: FIT-09.
+      // Arrange: the copy is what a snapshot of a state keeps.
+      final source = FixedPieceSource<FakeTagCell>([
+        const FakeTagCell('a'),
+        const FakeTagCell('b'),
+      ]);
+      final copy = source.clone();
+
+      // Act: the copy deals; the original has not moved.
+      copy.next(_FakeScriptedRandom([]));
+
+      // Assert
+      expect(source.next(_FakeScriptedRandom([])), const FakeTagCell('a'));
     });
   });
 }

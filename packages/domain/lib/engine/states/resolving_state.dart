@@ -10,7 +10,6 @@ import '../i_match_context.dart';
 import '../outcome.dart';
 import 'action_result.dart';
 import 'game_over_state.dart';
-import 'match_actions.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
@@ -22,7 +21,7 @@ import 'victory_state.dart';
 /// State pattern: a concrete state. [PlayingState] calls [resolvePlay],
 /// [resolveUndo] or [resolveRedo]; each one enters this phase, changes the
 /// board and leaves for playing, victory or game over with the turn's
-/// events. While the match is here, [handle] refuses every action, so a
+/// events. While the match is here, it refuses every request, so a
 /// listener that acts on the phase change cannot start another turn. If the
 /// rules throw, the match goes back to playing and the error reaches the
 /// caller.
@@ -42,10 +41,28 @@ final class ResolvingState<
   bool get clockRuns => true;
 
   @override
-  ActionResult handle(
-    IMatchContext<TCell, TMove, TState> ctx,
-    IMatchAction<TMove> action,
-  ) => ctx.reject('${phase.name}: $action not allowed');
+  ActionResult start(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: start not allowed');
+
+  @override
+  ActionResult pause(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: pause not allowed');
+
+  @override
+  ActionResult resume(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: resume not allowed');
+
+  @override
+  ActionResult play(IMatchContext<TCell, TMove, TState> ctx, TMove move) =>
+      ctx.reject('${phase.name}: play not allowed');
+
+  @override
+  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: undo not allowed');
+
+  @override
+  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: redo not allowed');
 
   /// Plays [move]: runs it as a [MoveCommand], so the rules take the turn
   /// once (validate, apply, resolve, evaluate), and records it in the

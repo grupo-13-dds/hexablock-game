@@ -1,5 +1,4 @@
 import '../contracts/i_clonable.dart';
-import '../contracts/i_random_source.dart';
 import '../geometry/shape_composite.dart';
 import '../geometry/shape_cell.dart';
 import '../geometry/hex_coord.dart';
@@ -19,48 +18,18 @@ final class HexagonBoardBuilder<TCell extends IClonable<TCell>>
   /// on the grid [geometry] describes.
   ///
   /// Throws [ArgumentError] when [radius] is less than 1.
-  HexagonBoardBuilder(IGridGeometry geometry, {required int radius})
-    : _radius = radius {
+  HexagonBoardBuilder(IGridGeometry geometry, {required int radius}) {
     if (radius < 1) {
       throw ArgumentError.value(radius, 'radius', 'must be at least 1');
     }
     _board = Board<TCell>(_hexagon(radius), geometry);
   }
 
-  final int _radius;
   late final Board<TCell> _board;
 
   @override
   HexagonBoardBuilder<TCell> place(ICoord coord, TCell cell) {
     _board.place(coord, cell);
-    return this;
-  }
-
-  /// Places [count] cells, each taken from [nextCell], on empty coordinates
-  /// chosen with [random]. Only this builder offers it: it is the variants
-  /// with a random start (Merge) that need it, so it is not part of
-  /// `IBoardBuilder`.
-  ///
-  /// Throws [ArgumentError] when [count] is negative or exceeds the number of
-  /// empty coordinates.
-  HexagonBoardBuilder<TCell> scatter(
-    int count,
-    TCell Function() nextCell,
-    IRandomSource random,
-  ) {
-    final empty = _board.emptyCoords;
-    if (count < 0 || count > empty.length) {
-      throw ArgumentError.value(
-        count,
-        'count',
-        'must be between 0 and ${empty.length} (radius $_radius)',
-      );
-    }
-    for (var i = 0; i < count; i++) {
-      final cell = nextCell();
-      final at = empty.removeAt(random.nextInt(empty.length));
-      _board.place(at, cell);
-    }
     return this;
   }
 

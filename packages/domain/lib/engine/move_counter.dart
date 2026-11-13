@@ -1,15 +1,17 @@
-import 'i_move_counter.dart';
+import '../capabilities/i_move_counted.dart';
 
 /// Counts the moves the player has made in one match.
 ///
-/// The engine holds it as an [IMoveCounter]; everyone else receives it as an
-/// `IMoveCounted` and can only read it.
-final class MoveCounter implements IMoveCounter {
+/// The engine is the only caller of [increment], once per accepted move;
+/// everyone else (scoring policies, rules, the outer layers) reads the count
+/// through [IMoveCounted]. It has no way to go down and it is not part of a
+/// snapshot, so undo and redo never change it (FIT-10).
+final class MoveCounter implements IMoveCounted {
   int _moves = 0;
 
   @override
   int get moves => _moves;
 
-  @override
+  /// Adds the move just committed.
   void increment() => _moves++;
 }

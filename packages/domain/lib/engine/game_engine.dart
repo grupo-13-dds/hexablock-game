@@ -5,16 +5,14 @@ import 'events/i_domain_event_listener.dart';
 import 'events/i_listener_error_sink.dart';
 import 'events/match_state_changed.dart';
 import 'events/move_rejected.dart';
-import 'i_game_rules.dart';
 import 'i_game_engine.dart';
+import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
-import 'i_match_timer.dart';
-import 'i_move_counter.dart';
-import 'i_restorable_random.dart';
-import 'states/i_match_state.dart';
+import 'match_timer.dart';
+import 'move_counter.dart';
 import 'states/action_result.dart';
-import 'states/match_actions.dart';
+import 'states/i_match_state.dart';
 import 'states/match_phase.dart';
 import 'turn_result.dart';
 
@@ -23,33 +21,34 @@ part 'commands/state_memento.dart';
 /// Runs one match of any variant.
 ///
 /// It implements both of its faces: [IGameEngine] for the outer layers and
-/// [IMatchContext] for its states and commands. There is no session class.
+/// [IMatchContext] for its states and commands.
 ///
-/// State pattern: the context. [dispatch] hands every action (start, play,
-/// pause, resume, undo, redo) to the current [IMatchState] together with the
-/// engine itself as the [IMatchContext]. The state changes the match
-/// directly: [transitionTo] makes another state current, and [reject]
-/// refuses the action. The engine never decides which phase comes next; it
-/// only resumes or pauses the clock as the entered state's `clockRuns` says.
+/// State pattern: the context. Each request ([start], [pause], [resume],
+/// [play], [undo], [redo]) goes to the method of the same name of the
+/// current [IMatchState], with the engine itself as the [IMatchContext]. The
+/// state accepts or refuses it for its phase and changes the match directly:
+/// [transitionTo] makes another state current, and [reject] refuses the
+/// request. The engine never decides which phase comes next; it only resumes
+/// or pauses the clock as the entered state's `clockRuns` says.
 ///
 /// Command pattern: the receiver of each `MoveCommand`, through
 /// [IMatchContext]. Memento pattern: the originator; [capture] and [restore]
-/// save and put back the game state and the engine's only random generator.
-/// It owns the move counter: only [commit] adds to it. Observer pattern: the
-/// concrete subject, with its own listener list;
-/// it announces `MatchStateChanged` for each new phase, before that
-/// transition's own events, and `MoveRejected` for each refusal. The engine depends only on [IGameRules], so it
-/// knows no variant.
+/// save and put back the game state, which holds the match's piece source
+/// and random generator. Only [commit] adds to the move count. Observer
+/// pattern: the concrete subject, with its own listener list; it announces
+/// `MatchStateChanged` for each new phase, before that transition's own
+/// events, and `MoveRejected` for each refusal. The engine depends only on
+/// [IGameRules], so it knows no variant.
 ///
-/// While the engine announces events, any action a listener asks for is
+/// While the engine announces events, any request a listener makes is
 /// refused with a rejected [ActionResult], without a new announcement: a
 /// listener that reacts to a rejection by acting again cannot start an
-/// endless chain. Every listener hears every event of an action. An error a
+/// endless chain. Every listener hears every event of a request. An error a
 /// listener throws goes to the [IListenerErrorSink] the engine was created
-/// with and nowhere else: the action returns what the state decided, and
+/// with and nowhere else: the request returns what the state decided, and
 /// the match stays in the phase it reached. If the sink itself throws, the
-/// action is still announced to the end and keeps its effects; then
-/// [dispatch] throws the sink's first error.
+/// request is still announced to the end and keeps its effects; then the
+/// request throws the sink's first error.
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -62,30 +61,25 @@ final class GameEngine<
   /// (copied), in the match state [initial]. A match normally starts in
   /// `MenuState`; the caller passes it, so the engine names no concrete state.
   ///
-  /// The engine runs a match; it does not assemble one. Its caller (the
-  /// composition root: today the CLI screens, later the generic start-game
-  /// use case) makes the parts from the variant's factory and hands them in.
-  /// [random] is the match's only generator, and [moveCounter] and [timer]
-  /// its counter and clock: the same objects the rules, the scoring policy
-  /// and the initial state were made with, so a snapshot can rewind the
-  /// generator and the scoring reads the moves the engine commits. Only the
-  /// engine controls them: [commit] adds each accepted move, and
-  /// [transitionTo] resumes or pauses [timer] as the entered state's
-  /// `clockRuns` says. [history] keeps the
-  /// moves for undo and redo; a variant without undo passes a `NoHistory`
-  /// (the Null Object), so the engine never checks for one. [listenerErrors]
-  /// takes every error a listener throws.
+  /// The engine runs a match; it does not assemble one. Its caller (today
+  /// the CLI's helper, later the generic start-game use case) makes the
+  /// parts from the variant's factory and hands them in. [moveCounter] and
+  /// [timer] are the match's count and clock: the same objects the scoring
+  /// policy and the rules read, so the scoring rates the moves this engine
+  /// commits. Only the engine changes them: [commit] adds each accepted move,
+  /// and [transitionTo] resumes or pauses [timer] as the entered state's
+  /// `clockRuns` says. [history] keeps the moves for undo and redo; a variant
+  /// without undo passes a `NoHistory` (the Null Object), so the engine never
+  /// checks for one. [listenerErrors] takes every error a listener throws.
   GameEngine(
     this._rules,
     TState initialState, {
-    required IRestorableRandom random,
-    required IMoveCounter moveCounter,
-    required IMatchTimer timer,
+    required MoveCounter moveCounter,
+    required MatchTimer timer,
     required ICommandHistory history,
     required IListenerErrorSink listenerErrors,
     required IMatchState<TCell, TMove, TState> initial,
   }) : _state = initialState.clone(),
-       _random = random,
        _moveCounter = moveCounter,
        _timer = timer,
        _history = history,
@@ -93,14 +87,13 @@ final class GameEngine<
        _matchState = initial;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final IRestorableRandom _random;
-  final IMoveCounter _moveCounter;
-  final IMatchTimer _timer;
+  final MoveCounter _moveCounter;
+  final MatchTimer _timer;
   final ICommandHistory _history;
   final IListenerErrorSink _listenerErrors;
   TState _state;
-  final List<IDomainEventListener> _listeners = [];
   IMatchState<TCell, TMove, TState> _matchState;
+  final List<IDomainEventListener> _listeners = [];
   int _publishing = 0;
   final List<_SinkFailure> _sinkFailures = [];
 
@@ -128,18 +121,16 @@ final class GameEngine<
   @override
   ICommandHistory get history => _history;
 
-  /// Saves a clone of the game state and the generator's position.
+  /// Saves a clone of the game state.
   @override
-  StateMemento<TState> capture() =>
-      StateMemento<TState>._(_state.clone(), _random.position);
+  StateMemento<TState> capture() => StateMemento<TState>._(_state.clone());
 
-  /// Puts back a clone of the saved state, so [memento] can be used again,
-  /// and moves the generator back in place. The timer and the move counter are
-  /// never touched.
+  /// Puts back a clone of the saved state, so [memento] can be used again.
+  /// The state brings its piece source and its generator with it. The timer
+  /// and the move counter are never touched.
   @override
   void restore(StateMemento<TState> memento) {
     _state = memento._state.clone();
-    _random.moveTo(memento._randomPosition);
   }
 
   @override
@@ -156,20 +147,23 @@ final class GameEngine<
   @override
   bool get canRedo => _history.canRedo;
 
-  /// Hands [action] to the current state and gives back what it decided.
-  ///
-  /// Throws the first error the listener error sink threw during the
-  /// action, once the state has finished and every event was announced.
   @override
-  ActionResult dispatch(IMatchAction<TMove> action) {
-    if (_publishing > 0) {
-      return const ActionResult.rejected('the match is announcing events');
-    }
-    _sinkFailures.clear();
-    final result = _matchState.handle(this, action);
-    _throwSinkFailure();
-    return result;
-  }
+  ActionResult start() => _request(() => _matchState.start(this));
+
+  @override
+  ActionResult pause() => _request(() => _matchState.pause(this));
+
+  @override
+  ActionResult resume() => _request(() => _matchState.resume(this));
+
+  @override
+  ActionResult play(TMove move) => _request(() => _matchState.play(this, move));
+
+  @override
+  ActionResult undo() => _request(() => _matchState.undo(this));
+
+  @override
+  ActionResult redo() => _request(() => _matchState.redo(this));
 
   @override
   void subscribe(IDomainEventListener listener) {
@@ -198,6 +192,21 @@ final class GameEngine<
   ActionResult reject(String reason) {
     _notify([MoveRejected(reason)]);
     return ActionResult.rejected(reason);
+  }
+
+  /// Runs one request the current state [handles], unless the engine is
+  /// announcing events, and gives back what the state decided.
+  ///
+  /// Throws the first error the listener error sink threw during the
+  /// request, once the state has finished and every event was announced.
+  ActionResult _request(ActionResult Function() handles) {
+    if (_publishing > 0) {
+      return const ActionResult.rejected('the match is announcing events');
+    }
+    _sinkFailures.clear();
+    final result = handles();
+    _throwSinkFailure();
+    return result;
   }
 
   /// Announces [events] in order to every listener, iterating over a copy
@@ -230,7 +239,7 @@ final class GameEngine<
     }
   }
 
-  /// Throws the first error the sink threw during the action, with its own
+  /// Throws the first error the sink threw during the request, with its own
   /// stack trace; does nothing when the sink never threw.
   void _throwSinkFailure() {
     if (_sinkFailures.isEmpty) return;
@@ -240,7 +249,7 @@ final class GameEngine<
   }
 }
 
-/// An error the listener error sink threw, kept until the action that
+/// An error the listener error sink threw, kept until the request that
 /// caused it has been announced to the end.
 final class _SinkFailure {
   const _SinkFailure(this.error, this.trace);

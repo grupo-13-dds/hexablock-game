@@ -1,20 +1,18 @@
-import '../contracts/i_clonable.dart';
-import 'i_restorable_random.dart';
+import '../contracts/i_random_source.dart';
 
 /// A deterministic random generator: the same seed gives the same sequence.
 ///
-/// The engine holds it as an [IRestorableRandom]: a snapshot keeps its
-/// [position], and undo and redo put it back, so they replay the same pieces.
-/// Everyone else draws from it as an `IRandomSource`.
+/// A game state holds it as an [IRandomSource] and copies it with itself.
 ///
-/// Prototype pattern: implements [IClonable]; a clone continues from the same
-/// point without moving this one, so a test can look at the next draw.
+/// Prototype pattern: a clone continues from the same point without moving
+/// this one, so a snapshot of a state keeps what comes next, and undo and
+/// redo replay the same pieces.
 ///
 /// mulberry32 pseudo-random generator.
 /// Algorithm by Tommy Ettinger (public domain, https://github.com/bryc/code/blob/master/jshash/PRNGs.md).
 /// This Dart implementation was written with AI assistance (Claude) and must be
 /// reviewed and tested by the team (AI-02).
-final class SeededRandom implements IRestorableRandom, IClonable<SeededRandom> {
+final class SeededRandom implements IRandomSource {
   /// Creates a generator from [seed], reduced to 32 bits.
   SeededRandom(int seed) : this._(seed & _mask, seed & _mask);
 
@@ -46,24 +44,6 @@ final class SeededRandom implements IRestorableRandom, IClonable<SeededRandom> {
 
   @override
   SeededRandom clone() => SeededRandom._(seed, _state);
-
-  /// The generator's whole state, a 32-bit number.
-  @override
-  int get position => _state;
-
-  /// Moves this generator, in place, to [position]. It changes this object
-  /// instead of replacing it, so every rule and piece source that holds this
-  /// generator keeps drawing from the restored sequence; undo and redo then
-  /// spawn the same tiles (MRG-10).
-  ///
-  /// Throws [ArgumentError] when [position] does not fit in 32 bits.
-  @override
-  void moveTo(int position) {
-    if (position < 0 || position > _mask) {
-      throw ArgumentError.value(position, 'position', 'must fit in 32 bits');
-    }
-    _state = position;
-  }
 
   /// 32-bit integer multiplication (JavaScript Math.imul) on unsigned values,
   /// split into 16-bit halves so no product overflows.

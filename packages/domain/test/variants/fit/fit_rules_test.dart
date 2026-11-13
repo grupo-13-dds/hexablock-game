@@ -21,8 +21,7 @@ import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
 
-FitRules _rules() =>
-    FitRules(FitScoring(smallLevel(), FakeMoveCounter()), SeededRandom(1));
+FitRules _rules() => FitRules(FitScoring(smallLevel(), FakeMoveCounter()));
 
 /// The starting state of [smallLevel], as the factory builds it.
 FitState _start() =>
@@ -222,18 +221,16 @@ void main() {
       () {
         // Rule: FIT-05.
         // Arrange
-        final random = SeededRandom(7);
-        final rules = FitRules(
-          FitScoring(smallLevel(), FakeMoveCounter()),
-          random,
-        );
-        final expected = random.clone().nextUint32();
+        final rules = _rules();
+        final state = FitFactory(
+          smallLevel(),
+        ).createInitialState(SeededRandom(7));
 
         // Act
-        rules.validate(_start(), solution.first);
+        rules.validate(state, solution.first);
 
         // Assert
-        expect(random.nextUint32(), expected);
+        expect(state.random.nextInt(1000), SeededRandom(7).nextInt(1000));
       },
     );
 
@@ -323,8 +320,7 @@ void main() {
 
     /// Fresh rules, counter and generator for each match; a test that plays
     /// several moves binds one match for all of them.
-    FitRules rules() =>
-        FitRules(FitScoring(level, FakeMoveCounter()), SeededRandom(1));
+    FitRules rules() => FitRules(FitScoring(level, FakeMoveCounter()));
 
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(

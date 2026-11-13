@@ -18,6 +18,11 @@ final class _FakeEveryValue implements IRandomSource {
     asked.add(max);
     return _next++ % max;
   }
+
+  /// A scripted source is shared, not copied: a copy would restart the
+  /// script the test is reading.
+  @override
+  IRandomSource clone() => this;
 }
 
 void main() {

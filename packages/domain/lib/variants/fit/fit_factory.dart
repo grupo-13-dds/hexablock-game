@@ -58,7 +58,8 @@ final class FitFactory
   );
 
   @override
-  IPieceSource<Piece<PieceId>> createPieceSource() => _pieceSource();
+  IPieceSource<Piece<PieceId>> createPieceSource() =>
+      FixedPieceSource<Piece<PieceId>>(level.pieces);
 
   /// [FitScoring], which counts the [moves], wrapped in a [TimedScoring] that
   /// reads the playing [time].
@@ -77,19 +78,18 @@ final class FitFactory
     },
   );
 
-  /// The rules, scoring with [scoring] and refilling the tray with [random].
-  /// The rules need neither [moves] nor [time]: only the scoring reads them.
-  /// Fit's fixed piece source draws nothing from [random].
+  /// The rules, scoring with [scoring]. The rules need neither [moves] nor
+  /// [time]: only the scoring reads them.
   @override
   IGameRules<PieceId, FitPlacement, FitState> createRules(
     IScoringPolicy<FitState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => FitRules(scoring, random);
+  ) => FitRules(scoring);
 
   /// The figure, empty, with the first pieces offered. Fit has no randomness:
-  /// the fixed source draws nothing from [random].
+  /// the fixed source draws nothing from [random], so its match is given a
+  /// `NoRandom`.
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
@@ -108,7 +108,7 @@ final class FitFactory
     }
     return FitState.initial(
       board: board,
-      pieces: _pieceSource(),
+      pieces: createPieceSource(),
       traySize: FitRules.traySize,
       random: random,
     );
@@ -120,7 +120,4 @@ final class FitFactory
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();
-
-  FixedPieceSource<Piece<PieceId>> _pieceSource() =>
-      FixedPieceSource<Piece<PieceId>>(level.pieces);
 }

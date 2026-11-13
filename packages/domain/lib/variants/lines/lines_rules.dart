@@ -1,12 +1,9 @@
-import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/validation.dart';
 import '../../geometry/i_axis.dart';
 import '../../geometry/i_coord.dart';
-import '../../shared/i_piece_source.dart';
-import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
 import 'color.dart';
 import 'lines_cleared.dart';
@@ -21,7 +18,8 @@ import 'tray_refilled.dart';
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
 /// apply, resolve and evaluate; the template scores with the injected policy,
 /// so no points logic lives here. Strategy pattern: a concrete `IGameRules`,
-/// with the piece source and the scoring policy injected.
+/// with the scoring policy injected. The piece source and the generator that
+/// deal the trays are the state's own.
 final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// How many pieces the tray offers at once; the assignment fixes it at 3.
   static const int traySize = 3;
@@ -32,23 +30,12 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   /// The streak length from which the streak multiplier applies.
   static const int streakThreshold = 2;
 
-  /// Creates the rules, dealing new trays from [_pieces] with [_random],
-  /// clearing the complete lines along [_axes] and scoring with [scoring].
-  LinesRules(
-    this._pieces,
-    IScoringPolicy<LinesState> scoring,
-    this._random,
-    this._axes,
-  ) : super(scoring);
+  /// Creates the rules, clearing the complete lines along [_axes] and
+  /// scoring with [scoring].
+  LinesRules(super.scoring, this._axes);
 
   /// The axes of the board's grid: a line along any of them clears.
   final List<IAxis> _axes;
-
-  final IPieceSource<Piece<Color>> _pieces;
-
-  /// The engine's generator: the engine restores it in place on undo and
-  /// redo, so this reference stays valid.
-  final IRandomSource _random;
 
   @override
   Validation validate(LinesState state, PlacePiece move) {
@@ -80,7 +67,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     events.add(PiecePlaced(move.slot, cells));
     if (state.usedSlots.length == state.tray.length) {
       for (var i = 0; i < state.tray.length; i++) {
-        state.tray[i] = _pieces.next(_random);
+        state.tray[i] = state.pieces.next(state.random);
       }
       state.usedSlots.clear();
       events.add(const TrayRefilled());

@@ -59,22 +59,16 @@ final class LinesFactory
     when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
   );
 
-  /// The rules, scoring with [scoring] and dealing new trays with [random].
-  /// Lines ignores [moves] and [time].
+  /// The rules, scoring with [scoring]. Lines ignores [moves] and [time].
   @override
   IGameRules<Color, PlacePiece, LinesState> createRules(
     IScoringPolicy<LinesState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => LinesRules(
-    createPieceSource(),
-    scoring,
-    random,
-    const HexGeometry().axes,
-  );
+  ) => LinesRules(scoring, const HexGeometry().axes);
 
-  /// The empty board and a first tray dealt with [random].
+  /// The empty board and a first tray dealt with [random]; the state keeps
+  /// the piece source and [random] for the later trays.
   @override
   LinesState createInitialState(IRandomSource random) => LinesState.initial(
     board: createBoardBuilder().build(),

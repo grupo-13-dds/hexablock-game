@@ -52,15 +52,13 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   List<Piece<Color>> tray, {
   Set<int> usedSlots = const {},
 }) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
-  rules: (scoring, moves, time, random) => LinesRules(
-    WeightedPieceSource({_single: 1}),
-    const LinesScoring(),
-    random,
-    HexAxis.values,
-  ),
-  state: (_) => LinesState(
+  rules: (scoring, moves, time) =>
+      LinesRules(const LinesScoring(), HexAxis.values),
+  state: (random) => LinesState(
     board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
     tray: tray,
+    pieces: WeightedPieceSource({_single: 1}),
+    random: random,
     usedSlots: usedSlots,
   ),
 );
@@ -69,26 +67,29 @@ _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
 _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
   Map<HexCoord, int> tiles,
 ) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-  rules: (scoring, moves, time, random) => MergeRules.standard(
-    WeightedPieceSource({MergeTile(2): 1}),
+  rules: (scoring, moves, time) => MergeRules.standard(
     MergeScoring<MergeTile>((t) => t.value),
-    random,
     HexDirection.values,
     target: 4,
   ),
-  state: (_) {
+  state: (random) {
     final board = HexagonBoardBuilder<MergeTile>(
       const HexGeometry(),
       radius: 1,
     ).build();
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
-    return MergeState<MergeTile>(board: board);
+    return MergeState<MergeTile>(
+      board: board,
+      pieces: WeightedPieceSource({MergeTile(2): 1}),
+      random: random,
+    );
   },
 );
 
 /// A variant factory whose rules and start state a test chooses, so a
-/// screen can play a scripted position. [rules] receive the engine's
-/// scoring, counter, timer and generator; [history] is the history it hands
+/// screen can play a scripted position. [rules] receive the match's
+/// scoring, counter and timer, and [state] its generator; [history] is the
+/// history it hands
 /// out (`NoHistory` by default); without
 /// [scoring] the factory hands itself over as a policy that must not be
 /// asked for points. The parts the engine never uses throw
@@ -112,7 +113,6 @@ final class _FakeVariantFactory<
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
   )
   rules;
   final TState Function(IRandomSource random) state;
@@ -129,8 +129,7 @@ final class _FakeVariantFactory<
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => rules(scoring, moves, time, random);
+  ) => rules(scoring, moves, time);
 
   @override
   TState createInitialState(IRandomSource random) => state(random);

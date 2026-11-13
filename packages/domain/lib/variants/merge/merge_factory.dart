@@ -43,7 +43,8 @@ final class MergeFactory
   GameId get gameId => const GameId('merge');
 
   @override
-  IBoardBuilder<MergeTile> createBoardBuilder() => _boardBuilder();
+  IBoardBuilder<MergeTile> createBoardBuilder() =>
+      HexagonBoardBuilder<MergeTile>(const HexGeometry(), radius: _radius);
 
   @override
   IPieceSource<MergeTile> createPieceSource() => MergeTileSource();
@@ -56,30 +57,25 @@ final class MergeFactory
     ITimed time,
   ) => MergeScoring<MergeTile>((tile) => tile.value);
 
-  /// The rules, scoring with [scoring] and spawning with [random]. Merge
-  /// ignores [moves] and [time].
+  /// The rules, scoring with [scoring]. Merge ignores [moves] and [time].
   @override
   IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
     IScoringPolicy<MergeState<MergeTile>> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => MergeRules.standard(
-    createPieceSource(),
-    scoring,
-    random,
-    const HexGeometry().directions,
-  );
+  ) => MergeRules.standard(scoring, const HexGeometry().directions);
 
-  /// The board with its starting tiles, drawn and placed with [random].
+  /// The board with its starting tiles, which the state draws and places
+  /// with [random]; the state keeps the tile source and [random] for the
+  /// later spawns.
   @override
-  MergeState<MergeTile> createInitialState(IRandomSource random) {
-    final source = createPieceSource();
-    final board = _boardBuilder()
-        .scatter(MergeRules.startingTiles, () => source.next(random), random)
-        .build();
-    return MergeState<MergeTile>(board: board);
-  }
+  MergeState<MergeTile> createInitialState(IRandomSource random) =>
+      MergeState<MergeTile>.initial(
+        board: createBoardBuilder().build(),
+        pieces: createPieceSource(),
+        random: random,
+        startingTiles: MergeRules.startingTiles,
+      );
 
   /// One move of undo, with its redo (MRG-10).
   @override
@@ -87,8 +83,4 @@ final class MergeFactory
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
-
-  /// The concrete builder, because the random start needs its `scatter`.
-  HexagonBoardBuilder<MergeTile> _boardBuilder() =>
-      HexagonBoardBuilder<MergeTile>(const HexGeometry(), radius: _radius);
 }

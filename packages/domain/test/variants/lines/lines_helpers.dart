@@ -4,7 +4,11 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../../support/test_shapes.dart';
+import 'package:domain/contracts/i_random_source.dart';
+import 'package:domain/engine/seeded_random.dart';
+import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/piece.dart';
+import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
@@ -18,12 +22,16 @@ final twoInLine = Piece<Color>(
 );
 
 /// A state on a hexagon of [radius] with [filled] cells, [tray] pieces and
-/// the slots in [usedSlots] already played.
+/// the slots in [usedSlots] already played. Its later trays come from
+/// [pieces] (by default only single cells), drawn with [random] (by default
+/// a generator seeded with 1).
 LinesState stateWith({
   int radius = 2,
   List<HexCoord> filled = const [],
   List<Piece<Color>>? tray,
   Set<int> usedSlots = const {},
+  IPieceSource<Piece<Color>>? pieces,
+  IRandomSource? random,
 }) {
   final board = Board<Color>(TestShapes.hexagon(radius), const HexGeometry());
   for (final coord in filled) {
@@ -32,6 +40,8 @@ LinesState stateWith({
   return LinesState(
     board: board,
     tray: tray ?? [single, single, single],
+    pieces: pieces ?? WeightedPieceSource({single: 1}),
+    random: random ?? SeededRandom(1),
     usedSlots: usedSlots,
   );
 }

@@ -6,16 +6,20 @@ import '../../shared/piece.dart';
 import 'color.dart';
 
 /// Everything that changes during a Hexa Lines game: the board, the tray, the
-/// score and the streak. The generator that deals the next tray is the
-/// engine's, not part of the state; the engine's snapshots copy it.
+/// score and the streak, and what decides the next tray: the piece source and
+/// the random generator.
 ///
-/// Prototype pattern: [clone] deep-copies the board, the tray and the used
-/// slots, so undo, previews and replays never share state.
+/// Prototype pattern: [clone] deep-copies the board, the tray, the used
+/// slots, the piece source and the generator, so a copy of the state also
+/// keeps which pieces come next, and undo, previews and replays never share
+/// state.
 final class LinesState implements IGameState<Color, LinesState> {
   /// Creates a state; [tray] and [usedSlots] are copied.
   LinesState({
     required this.board,
     required List<Piece<Color>> tray,
+    required this.pieces,
+    required this.random,
     Set<int> usedSlots = const {},
     this.score = 0,
     this.streak = 0,
@@ -23,7 +27,8 @@ final class LinesState implements IGameState<Color, LinesState> {
        usedSlots = Set<int>.of(usedSlots);
 
   /// Creates the starting state on [board]: [traySize] pieces dealt from
-  /// [pieces] with [random], no score and no streak.
+  /// [pieces] with [random], no score and no streak. The state keeps both,
+  /// to deal every later tray.
   factory LinesState.initial({
     required Board<Color> board,
     required IPieceSource<Piece<Color>> pieces,
@@ -32,6 +37,8 @@ final class LinesState implements IGameState<Color, LinesState> {
   }) => LinesState(
     board: board,
     tray: [for (var i = 0; i < traySize; i++) pieces.next(random)],
+    pieces: pieces,
+    random: random,
   );
 
   @override
@@ -45,6 +52,12 @@ final class LinesState implements IGameState<Color, LinesState> {
   /// its number, so the other pieces never move.
   final Set<int> usedSlots;
 
+  /// Where the next trays come from.
+  final IPieceSource<Piece<Color>> pieces;
+
+  /// The match's generator: [pieces] draws from it (LIN-11).
+  final IRandomSource random;
+
   @override
   int score;
 
@@ -55,6 +68,8 @@ final class LinesState implements IGameState<Color, LinesState> {
   LinesState clone() => LinesState(
     board: board.clone(),
     tray: [for (final piece in tray) piece.clone()],
+    pieces: pieces.clone(),
+    random: random.clone(),
     usedSlots: usedSlots,
     score: score,
     streak: streak,

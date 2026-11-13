@@ -5,9 +5,10 @@
 /// and never shares the original.
 ///
 /// `clone()` always returns a new object, even when the type is immutable, and
-/// copies every part that is itself clonable. The one exception is a Dart enum
-/// (such as `Color`): the language allows exactly one instance per value, so
-/// its `clone()` can only return that value.
+/// copies every part that is itself clonable. The exceptions are a Dart enum
+/// (such as `Color`), because the language allows exactly one instance per
+/// value, and a Null Object with no state at all (`NoRandom`): their
+/// `clone()` can only return the same value.
 abstract interface class IClonable<T> {
   /// Returns a new object, equal to this one, that shares no clonable part
   /// with it.

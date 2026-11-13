@@ -1,8 +1,6 @@
-import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/hexagon_board_builder.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import '../support/tag_cell.dart';
@@ -78,74 +76,6 @@ void main() {
         () => builder.place(const HexCoord(5, 5), const FakeTagCell('a')),
         throwsArgumentError,
       );
-    });
-
-    test(
-      'should_place_exactly_n_cells_on_empty_coordinates_when_scattering',
-      () {
-        // Arrange
-        final builder = HexagonBoardBuilder<FakeTagCell>(
-          const HexGeometry(),
-          radius: 2,
-        )..place(HexCoord.origin, const FakeTagCell('fixed'));
-
-        // Act
-        final board = builder
-            .scatter(5, () => const FakeTagCell('s'), SeededRandom(4))
-            .build();
-
-        // Assert: the pre-placed cell stays, 5 more land elsewhere
-        expect(board.cellCount, 6);
-        expect(board.at(HexCoord.origin), const FakeTagCell('fixed'));
-      },
-    );
-
-    test('should_scatter_the_same_cells_when_the_seed_is_the_same', () {
-      // Arrange
-      Set<ICoord> scattered(int seed) {
-        final board = HexagonBoardBuilder<FakeTagCell>(
-          const HexGeometry(),
-          radius: 2,
-        ).scatter(4, () => const FakeTagCell('s'), SeededRandom(seed)).build();
-        return {
-          for (final c in board.outline.cells)
-            if (!board.isEmpty(c)) c,
-        };
-      }
-
-      // Act / Assert
-      expect(scattered(12), hasLength(4));
-      expect(scattered(12), scattered(12));
-    });
-
-    test('should_reject_scattering_when_count_exceeds_the_empty_cells', () {
-      // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
-        const HexGeometry(),
-        radius: 1,
-      );
-
-      // Act / Assert
-      expect(
-        () => builder.scatter(8, () => const FakeTagCell('s'), SeededRandom(1)),
-        throwsArgumentError,
-      );
-    });
-
-    test('should_fill_the_board_when_count_equals_the_empty_cells', () {
-      // Arrange
-      final builder = HexagonBoardBuilder<FakeTagCell>(
-        const HexGeometry(),
-        radius: 1,
-      );
-
-      // Act
-      final board = builder
-          .scatter(7, () => const FakeTagCell('s'), SeededRandom(1))
-          .build();
-
-      // Assert
-      expect(board.cellCount, 7);
     });
   });
 }

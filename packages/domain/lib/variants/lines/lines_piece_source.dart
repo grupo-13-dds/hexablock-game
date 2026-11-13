@@ -14,12 +14,20 @@ import 'color.dart';
 /// [WeightedPieceSource] (composition).
 final class LinesPieceSource implements IPieceSource<Piece<Color>> {
   /// Creates the source with the catalog of Hexa Lines.
-  LinesPieceSource() : _draw = WeightedPieceSource<Piece<Color>>(_catalog());
+  LinesPieceSource() : this._(WeightedPieceSource<Piece<Color>>(_catalog()));
 
-  final WeightedPieceSource<Piece<Color>> _draw;
+  LinesPieceSource._(this._draw);
+
+  final IPieceSource<Piece<Color>> _draw;
+
+  @override
+  bool get isExhausted => _draw.isExhausted;
 
   @override
   Piece<Color> next(IRandomSource random) => _draw.next(random);
+
+  @override
+  LinesPieceSource clone() => LinesPieceSource._(_draw.clone());
 
   /// Each piece and its weight, in drawing order.
   static Map<Piece<Color>, int> _catalog() => {

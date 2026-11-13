@@ -41,23 +41,22 @@ abstract interface class IGameVariantFactory<
   IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
 
   /// The rules of this variant, scoring every turn with [scoring] (the policy
-  /// [createScoringPolicy] made). [moves], [time] and [random] are the
-  /// engine's counter, timer and single random generator; a variant that
-  /// needs none of them ignores them, the same trade-off as above. Rules that
-  /// draw keep [random] and draw from it: the engine restores it in place on
-  /// undo and redo, so the same draws come back. No variant's rules read
-  /// [moves] or [time] today; they stay so that rules with a move limit or a
-  /// time limit can be written without changing this interface.
+  /// [createScoringPolicy] made). [moves] and [time] are the match's move
+  /// count and playing time, both read-only; a variant that needs neither
+  /// ignores them, the same trade-off as above. No variant's rules read them
+  /// today; they stay so that rules with a move limit or a time limit can be
+  /// written without changing this interface. Rules receive no generator:
+  /// they draw from the one in the state they are handed each turn.
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
   );
 
-  /// The state a new match starts from, drawing what it needs from [random],
-  /// the engine's generator (the same one [createRules] receives). A variant
-  /// with no randomness draws nothing.
+  /// The state a new match starts from. It deals its own opening with
+  /// [random], the match's only generator, and keeps it: every later draw
+  /// comes from the state, so a copy of the state is also a copy of what
+  /// comes next. A variant with no randomness is handed a `NoRandom`.
   TState createInitialState(IRandomSource random);
 
   /// A new history for undo and redo, never null: a variant without undo

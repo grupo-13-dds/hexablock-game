@@ -114,65 +114,31 @@ void main() {
       expect(() => random.nextInt(0), throwsArgumentError);
     });
 
-    test(
-      'should_repeat_the_next_draws_when_moved_back_to_a_saved_position',
-      () {
-        // Rule: MRG-10.
-        // Arrange
-        final random = SeededRandom(7);
-        random.nextInt(100);
-        final saved = random.position;
-        final drawn = [random.nextInt(100), random.nextInt(100)];
-
-        // Act
-        random.moveTo(saved);
-
-        // Assert
-        expect([random.nextInt(100), random.nextInt(100)], drawn);
-      },
-    );
-
-    test('should_change_its_position_when_it_draws', () {
-      // Rule: MRG-11.
-      // Arrange
+    test('should_repeat_the_next_draws_when_a_copy_made_earlier_draws', () {
+      // Rule: MRG-10.
+      // Arrange: the copy is what a snapshot of a state keeps.
       final random = SeededRandom(7);
-      final before = random.position;
-
-      // Act
       random.nextInt(100);
-
-      // Assert
-      expect(random.position, isNot(before));
-    });
-
-    test('should_accept_the_first_and_last_32_bit_positions_when_moving', () {
-      // Rule: MRG-11.
-      // Arrange
-      final random = SeededRandom(7);
+      final saved = random.clone();
+      final drawn = [random.nextInt(100), random.nextInt(100)];
 
       // Act
-      random.moveTo(0);
-      final atFirst = random.position;
-      random.moveTo(0xFFFFFFFF);
-      final atLast = random.position;
+      final again = [saved.nextInt(100), saved.nextInt(100)];
 
       // Assert
-      expect(atFirst, 0);
-      expect(atLast, 0xFFFFFFFF);
+      expect(again, drawn);
     });
 
-    test('should_refuse_a_position_outside_32_bits_when_moving', () {
+    test('should_keep_its_seed_when_cloned', () {
       // Rule: MRG-11.
       // Arrange
-      final random = SeededRandom(7);
+      final random = SeededRandom(7)..nextInt(100);
 
       // Act
-      void below() => random.moveTo(-1);
-      void above() => random.moveTo(0x100000000);
+      final copy = random.clone();
 
       // Assert
-      expect(below, throwsArgumentError);
-      expect(above, throwsArgumentError);
+      expect(copy.seed, 7);
     });
   });
 }

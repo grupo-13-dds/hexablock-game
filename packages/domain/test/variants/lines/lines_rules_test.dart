@@ -32,17 +32,11 @@ IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
     factory.createScoringPolicy(moves, time),
     moves,
     time,
-    SeededRandom(1),
   );
 }
 
 void main() {
-  final rules = LinesRules(
-    WeightedPieceSource({single: 1}),
-    const LinesScoring(),
-    SeededRandom(1),
-    HexAxis.values,
-  );
+  final rules = LinesRules(const LinesScoring(), HexAxis.values);
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
   const crowded = [
@@ -422,20 +416,16 @@ void main() {
     test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
       // Rule: LIN-04, LIN-11.
       // Arrange
-      final random = SeededRandom(7);
-      final rules = LinesRules(
-        WeightedPieceSource({single: 1, twoInLine: 1}),
-        const LinesScoring(),
-        random,
-        HexAxis.values,
+      final state = stateWith(
+        pieces: WeightedPieceSource({single: 1, twoInLine: 1}),
+        random: SeededRandom(7),
       );
-      final expected = random.clone().nextUint32();
 
       // Act
-      rules.validate(stateWith(), const PlacePiece(0, HexCoord(0, 0)));
+      rules.validate(state, const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert
-      expect(random.nextUint32(), expected);
+      expect(state.random.nextInt(1000), SeededRandom(7).nextInt(1000));
     });
 
     test('should_not_share_the_used_slots_when_cloned', () {
@@ -462,12 +452,8 @@ void main() {
 
     /// Fresh rules for each test, so no test draws from another's
     /// generator. The tray refills with square singles.
-    LinesRules squareRules() => LinesRules(
-      WeightedPieceSource({squareSingle: 1}),
-      const LinesScoring(),
-      SeededRandom(1),
-      const FakeSquareGeometry().axes,
-    );
+    LinesRules squareRules() =>
+        LinesRules(const LinesScoring(), const FakeSquareGeometry().axes);
     final squareDomino = Piece<Color>(
       ShapeComposite([
         const ShapeCell(FakeSquareCoord(0, 0)),
@@ -493,7 +479,12 @@ void main() {
       for (final coord in filled) {
         board.place(coord, Color.green);
       }
-      return LinesState(board: board, tray: tray);
+      return LinesState(
+        board: board,
+        tray: tray,
+        pieces: WeightedPieceSource({squareSingle: 1}),
+        random: SeededRandom(1),
+      );
     }
 
     test('should_clear_the_row_when_a_placement_completes_it', () {

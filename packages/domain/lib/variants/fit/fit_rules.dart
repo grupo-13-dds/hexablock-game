@@ -1,4 +1,3 @@
-import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
@@ -21,13 +20,9 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   /// How many pieces are offered at once (FIT-04).
   static const int traySize = 3;
 
-  /// Creates the rules, scoring with `scoring` and refilling the tray with
-  /// [_random] as the generator.
-  FitRules(super.scoring, this._random);
-
-  /// The engine's generator, handed to the piece source on each refill. Fit's
-  /// fixed source draws nothing from it.
-  final IRandomSource _random;
+  /// Creates the rules, scoring with `scoring`. The tray refills from the
+  /// state's own piece source.
+  FitRules(super.scoring);
 
   @override
   Validation validate(FitState state, FitPlacement move) {
@@ -59,7 +54,7 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     if (state.pieces.isExhausted) {
       state.usedSlots.add(move.slot);
     } else {
-      state.tray[move.slot] = state.pieces.next(_random);
+      state.tray[move.slot] = state.pieces.next(state.random);
     }
     events.add(FitPiecePlaced(move.slot, cells));
   }

@@ -12,23 +12,29 @@ import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 
 /// A state on a hexagonal board of [radius] holding the given [tiles], by
-/// their numbers.
-MergeState<MergeTile> stateOf(Map<HexCoord, int> tiles, {int radius = 2}) {
+/// their numbers. Every spawned tile is a 2, placed with a generator seeded
+/// by [seed].
+MergeState<MergeTile> stateOf(
+  Map<HexCoord, int> tiles, {
+  int radius = 2,
+  int seed = 1,
+}) {
   final board = Board<MergeTile>(
     TestShapes.hexagon(radius),
     const HexGeometry(),
   );
   tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
-  return MergeState<MergeTile>(board: board);
+  return MergeState<MergeTile>(
+    board: board,
+    pieces: WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
+    random: SeededRandom(seed),
+  );
 }
 
-/// The rules of the assignment's game, except for the [target], with every
-/// spawned tile being a 2, placed with a generator seeded by [seed].
-MergeRules<MergeTile> rulesWithTarget([int target = 2048, int seed = 1]) =>
+/// The rules of the assignment's game, except for the [target].
+MergeRules<MergeTile> rulesWithTarget([int target = 2048]) =>
     MergeRules.standard(
-      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
       MergeScoring<MergeTile>((tile) => tile.value),
-      SeededRandom(seed),
       HexDirection.values,
       target: target,
     );

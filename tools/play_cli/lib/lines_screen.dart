@@ -1,12 +1,7 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
 import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
-import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/color.dart';
@@ -17,6 +12,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 import 'ascii_board.dart';
 import 'event_text.dart';
 import 'printing_listener_error_sink.dart';
+import 'start_match.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Lines match: reads moves, calls the engine, draws.
@@ -35,25 +31,16 @@ void playLines(
   IGameVariantFactory<Color, PlacePiece, Object, LinesState>? factory,
 }) {
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
-  factory ??= const LinesFactory();
-  final counter = MoveCounter();
-  final timer = MatchTimer(StopwatchClock());
-  final random = SeededRandom(seed);
-  final scoring = factory.createScoringPolicy(counter, timer);
-  final engine = GameEngine<Color, PlacePiece, LinesState>(
-    factory.createRules(scoring, counter, timer, random),
-    factory.createInitialState(random),
-    random: random,
-    moveCounter: counter,
-    timer: timer,
-    history: factory.createHistory(),
+  final engine = startMatch(
+    factory ?? const LinesFactory(),
+    random: SeededRandom(seed),
+    clock: StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),
-    initial: const MenuState(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..dispatch(const StartMatch());
+    ..start();
   log.take();
   out.writeln(
     '\n== Hexa Lines ==\n'
@@ -87,7 +74,7 @@ void playLines(
       out.writeln('Row $row has no position $position on this board.');
       continue;
     }
-    engine.dispatch(PlayMove(PlacePiece(slot - 1, anchor)));
+    engine.play(PlacePiece(slot - 1, anchor));
     final anchorText = 'row $row pos $position';
     for (final line in log.take()) {
       out.writeln('  - ${_explain(line, cells, anchorText)}');
