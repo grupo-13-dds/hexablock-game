@@ -6,7 +6,7 @@ import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_piece_placed.dart';
 import 'package:domain/variants/fit/fit_placement.dart';

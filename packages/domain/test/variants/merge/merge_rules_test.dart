@@ -6,7 +6,7 @@ import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';

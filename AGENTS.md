@@ -32,6 +32,7 @@ Run these inside a package folder, for example `packages/domain`:
 6. Never invent a business rule. When the assignment is unclear, ask.
 7. No language shortcuts, only SOLID design. Solve a design problem with the design (an interface, a pattern, a responsibility in the right class), never with a language feature that hides it: no nullable return or parameter for a case a type should model (use a Null Object), no override that narrows a type to dodge an interface, no positional record or `$1`/`$2` standing in for a named concept, no type check (`is`) to discover a capability.
 8. A parameter asks only for what the method uses: no whole object passed to read one field, and no nullable parameter standing in for a default (use a non-null parameter with a default value).
+9. Go through the layers one at a time. An adapter may import application and domain types (the repository map), but at run time a driving adapter (a presenter, a view model, a CLI controller) never creates or calls `GameEngine` itself: every action goes through an application use case. Prefer reaching the layer directly inside; skipping one is discussed with the team first.
 
 ## Conventions
 

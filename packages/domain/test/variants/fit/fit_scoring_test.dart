@@ -1,4 +1,4 @@
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';

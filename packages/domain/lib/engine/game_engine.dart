@@ -1,5 +1,4 @@
 import '../contracts/i_clonable.dart';
-import '../shared/seeded_random.dart';
 import 'commands/i_command_history.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
@@ -11,7 +10,8 @@ import 'i_game_engine.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'i_match_timer.dart';
-import 'move_counter.dart';
+import 'i_move_counter.dart';
+import 'i_restorable_random.dart';
 import 'states/i_match_state.dart';
 import 'states/action_result.dart';
 import 'states/match_actions.dart';
@@ -78,8 +78,8 @@ final class GameEngine<
   GameEngine(
     this._rules,
     TState initialState, {
-    required SeededRandom random,
-    required MoveCounter moveCounter,
+    required IRestorableRandom random,
+    required IMoveCounter moveCounter,
     required IMatchTimer timer,
     required ICommandHistory history,
     required IListenerErrorSink listenerErrors,
@@ -93,8 +93,8 @@ final class GameEngine<
        _matchState = initial;
 
   final IGameRules<TCell, TMove, TState> _rules;
-  final SeededRandom _random;
-  final MoveCounter _moveCounter;
+  final IRestorableRandom _random;
+  final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
   final ICommandHistory _history;
   final IListenerErrorSink _listenerErrors;
@@ -128,18 +128,18 @@ final class GameEngine<
   @override
   ICommandHistory get history => _history;
 
-  /// Saves a clone of the game state and a copy of the generator.
+  /// Saves a clone of the game state and the generator's position.
   @override
   StateMemento<TState> capture() =>
-      StateMemento<TState>._(_state.clone(), _random.clone());
+      StateMemento<TState>._(_state.clone(), _random.position);
 
   /// Puts back a clone of the saved state, so [memento] can be used again,
-  /// and moves the generator in place. The timer and the move counter are
+  /// and moves the generator back in place. The timer and the move counter are
   /// never touched.
   @override
   void restore(StateMemento<TState> memento) {
     _state = memento._state.clone();
-    _random.restoreFrom(memento._random);
+    _random.moveTo(memento._randomPosition);
   }
 
   @override

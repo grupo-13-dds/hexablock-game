@@ -1,14 +1,17 @@
 import 'package:domain/contracts/i_random_source.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:test/test.dart';
 
 /// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
-/// exactly once and the odds can be read off exactly.
+/// exactly once and the odds can be read off exactly. Its seed is fixed.
 final class _FakeEveryValue implements IRandomSource {
   final List<int> asked = [];
   int _next = 0;
+
+  @override
+  int get seed => 0;
 
   @override
   int nextInt(int max) {

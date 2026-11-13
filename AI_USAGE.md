@@ -1295,7 +1295,91 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
 - **Note (2026-11-11):** The `gentle-ai` reliability review of this entry approved it and flagged two gaps, now fixed: the Fit tests that play several moves built new rules for each move (they now play one match), and nothing proved the weight total (a test with an identity map holding two equal pieces now does; it fails against the source before this entry). 463 domain tests pass.
 
-### 93. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
+### 93. The engine holds its move counter through IMoveCounter (2026-11-11, César Sánchez)
+
+- **Task:** Stop `GameEngine` from naming the concrete `MoveCounter`, one of the import mistakes the member asked Claude Code to look for.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Why is the engine using a SeededRandom instead of the IRandomSource interface?? check for other import mistakes", then "IMoveCounter" as the name.
+- **Result:**
+  - New interface `IMoveCounter` in `engine/`, extending `IMoveCounted` with `increment()`, in the same shape as `IMatchTimer` over `ITimed`. `MoveCounter` implements it, and `GameEngine` takes and holds an `IMoveCounter`.
+  - The README's interface-segregation paragraph names both engine-only interfaces; the engine and full class diagrams show `IMoveCounter`.
+  - No behaviour change.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
+- **Team changes:** The member named the interface. Of the other two findings, the member chose to keep `IScoringPolicy` in `shared/` ("shared is implied to work in many places") and asked why `SeededRandom` needs a new interface before deciding.
+- **Lessons or limitations:** (draft) The engine still names `SeededRandom` until the member decides how the generator is saved and put back.
+
+### 94. The engine holds its random generator through IRestorableRandom (2026-11-11, César Sánchez)
+
+- **Task:** Stop `GameEngine` and `StateMemento` from naming the concrete `SeededRandom`, the main import mistake the member found.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Why is the engine using a SeededRandom instead of the IRandomSource interface?? check for other import mistakes", then, after asking why not add `clone` and `restoreFrom` to `IRandomSource`, "I approve, it should be with the other similar ones", and "for the tests, EVERY random source should be repeatable, that is a requierement from the project".
+- **Result:**
+  - New interface `IRestorableRandom` in `engine/`, next to `IMatchTimer` and `IMoveCounter`: it extends `IRandomSource` and `IRandomSeeded` with `position` and `moveTo(position)`. The rules and piece sources still draw through `IRandomSource`; only the engine can save and put back where the sequence is.
+  - `SeededRandom` implements it: its position is its 32-bit state, and `moveTo` refuses a number outside 32 bits. `restoreFrom` is gone. A snapshot keeps the position, a number, instead of a copy of the generator, so no cast is needed.
+  - The engine imports nothing concrete from `shared/`; only `IScoringPolicy`, which the member chose to keep in `shared/`, is still imported from there.
+  - The README's "Random, yet repeatable" paragraph, the engine diagram and the full class diagram name the interface.
+  - Every random source the tests use is repeatable: `SeededRandom` with fixed seeds, or scripted fakes; nothing reads `dart:math`'s `Random` or the clock.
+- **Verification:** The three new `SeededRandom` tests failed first (no `position` or `moveTo`) and then passed; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
+- **Team changes:** The member asked why the counter has two interfaces and whether rewinding was any different from holding the history before approving the separate interface, and placed it with the engine's other control interfaces.
+- **Lessons or limitations:** (draft) `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
+- **Note (2026-11-11):** The `gentle-ai` reliability review approved this entry. It flagged the lost seed check as a warning (a snapshot from an engine with another seed would now be put back silently; only misuse reaches it) and suggested a test that `moveTo` accepts the edges 0 and 0xFFFFFFFF, now added: it fails if the range check uses `>=`. 464 domain tests pass.
+
+### 95. Every random source reports its seed (2026-11-11, César Sánchez)
+
+- **Task:** Make the seed part of the randomness port, as the member decided after reading the assignment's testing rule.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "seeds are literally named explicitly 3 times in the project", then the assignment's §3.6 line "Usar mocks o stubs para sustituir las dependencias externas (repositorios, servicios de red, generador aleatorio con semilla fija)" and "this is for test, i do believe every IRandomSource needs to have the seed".
+- **Result:**
+  - `IRandomSource` declares `int get seed` next to `nextInt`. It is declared on the port itself, not by extending `IRandomSeeded`, because the folder rules let `contracts/` import only `contracts/`.
+  - The three test stubs (`_FakeScriptedRandom`, two `_FakeEveryValue`) report a fixed seed of 0, as stubs of "a random generator with a fixed seed".
+  - `SeededRandom`'s existing `seed` satisfies the port; `IRestorableRandom` still lists `IRandomSeeded`, the capability §3.2 names.
+  - The README's randomness paragraph and the engine and full class diagrams show the seed on `IRandomSource`.
+- **Verification:** The three stubs failed to compile against the new port first; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; both diagrams rendered.
+- **Team changes:** Claude Code recommended keeping the seed off `IRandomSource` (no code reads it through the port, and the scripted stubs have no real seed); the member decided every source must have one, citing §1.4, GEN-04 and §3.6.
+- **Lessons or limitations:** (draft) `IRandomSeeded` now repeats a getter that every random source already has; it stays because §3.2 names it as a separate capability.
+
+### 96. IRandomSeeded is removed (2026-11-11, César Sánchez)
+
+- **Task:** Remove the `IRandomSeeded` capability, which repeated the seed every random source now reports.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "IRandomSeeded seems useless now does it not? i rather remove it."
+- **Result:**
+  - `capabilities/i_random_seeded.dart` is deleted. `IRestorableRandom` implements only `IRandomSource`, which already declares `seed`.
+  - The README's capability list names four interfaces and says a seed is not a capability; the `hexa-design-docs` skill's interface-segregation example notes that §3.2 names `IRandomSeeded` and why the team removed it; the full class diagram drops it.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; the class diagram rendered.
+- **Team changes:** The member removed it; Claude Code had kept it because §3.2 names it.
+- **Lessons or limitations:** (draft) The assignment's interface-segregation example (§3.2) names `IRandomSeeded`; the README now explains why the seed sits on `IRandomSource` instead, in case the jury asks.
+
+### 97. SeededRandom moves to engine/ (2026-11-12, César Sánchez)
+
+- **Task:** Move `SeededRandom` next to the engine interface it implements, as the last review suggested, so `shared/` no longer imports `engine/` for it.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Explain the warning, and yes move the SeededRandom and explain how it works and how it would be used".
+- **Result:**
+  - `lib/shared/seeded_random.dart` is now `lib/engine/seeded_random.dart`, beside `IRestorableRandom`, `MatchTimer` and `MoveCounter`; its test moved from `test/shared/` to `test/engine/`. Moved with `git mv`, so the history follows the file.
+  - 18 imports (domain tests and the terminal tool's three screens) point to the new path; no file in the domain's `lib/` imports it.
+  - The full class diagram draws it in the engine group.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 464 domain tests and 14 terminal tool tests pass; the import checker finds no violations in 114 files (its two guideline notes are the `IScoringPolicy` imports the member chose to keep); the class diagram rendered.
+- **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
+- **Lessons or limitations:** (draft) None.
+
+### 98. AGENTS.md gets the layer-crossing rule (2026-11-12, César Sánchez)
+
+- **Task:** Write down the member's rule for crossing layers before the upper layers start.
+- **Branch / PR:** `fix/engine-concrete-deps`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "At Compile Time (Imports): An Adapter (Layer 3) is legally allowed to import types from both the Application Layer (Layer 2) and the Domain Layer (Layer 1) / At Runtime (Control Flow): A Driving Adapter (UI Presenter, CLI Controller) should never instantiate or invoke GameEngine directly, bypassing the Application Use Cases. / Although it is HEAVILY encouraged to go only layers one by one please", then "write the rule in agents.md".
+- **Result:** Hard rule 9 in `AGENTS.md`: an adapter may import application and domain types, a driving adapter never creates or calls `GameEngine` and sends every action through a use case, and skipping a layer is discussed with the team first.
+- **Verification:** Documentation only; the rule was read back against the member's wording and the repository map it refers to.
+- **Team changes:** The member set the rule after rejecting a view-model sketch by Claude Code that sent moves straight to the engine.
+- **Lessons or limitations:** (draft) The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
+  
+### 99. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
 
 - **Task:** Explain in this file how the team plans work with ODD, which is used locally and so is not visible in the repository.
 - **Branch / PR:** `docs/odd-in-ai-usage` (its pull request)

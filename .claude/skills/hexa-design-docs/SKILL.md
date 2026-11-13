@@ -44,7 +44,7 @@ One subsection per principle, each with a class or module from the code, a snipp
 - **SRP:** geometry, rules, rendering and repositories in separate classes.
 - **OCP:** a new variant is a new factory and new rules; `GameEngine` and the screens don't change.
 - **LSP:** any `IGameRules` works in `GameEngine`, which has no conditionals on the variant.
-- **ISP:** `IUndoable`, `ITimed` and `IRandomSeeded` are separate, and Lines doesn't implement `IUndoable`.
+- **ISP:** `IUndoable` and `ITimed` are separate, and Lines doesn't implement `IUndoable`. (§3.2 also names `IRandomSeeded`; the team removed it on 2026-11-11 because every `IRandomSource` reports its seed.)
 - **DIP:** use cases depend on `IProgressRepository` and `IPieceSource`, not on concrete classes.
 
 ## AOP (AOP-01)

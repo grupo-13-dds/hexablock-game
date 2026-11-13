@@ -25,7 +25,7 @@ import 'package:domain/engine/states/resolving_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/validation.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';

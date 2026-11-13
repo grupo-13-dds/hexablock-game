@@ -21,7 +21,7 @@ import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/validation.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
-import 'package:domain/shared/seeded_random.dart';
+import 'package:domain/engine/seeded_random.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';

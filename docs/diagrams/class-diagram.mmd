@@ -16,6 +16,7 @@ namespace contracts {
   }
   class IRandomSource {
     <<interface>>
+    +seed int
     +nextInt(int max) int
   }
   class IClock {
@@ -35,10 +36,6 @@ namespace capabilities {
   class ITimed {
     <<interface>>
     +elapsed Duration
-  }
-  class IRandomSeeded {
-    <<interface>>
-    +seed int
   }
   class IMoveCounted {
     <<interface>>
@@ -203,9 +200,17 @@ namespace engine {
     +resume() void
   }
   class MatchTimer
-  class MoveCounter {
+  class IRestorableRandom {
+    <<interface>>
+    +position int
+    +moveTo(int position) void
+  }
+  class IMoveCounter {
+    <<interface>>
     +increment() void
   }
+  class MoveCounter
+  class SeededRandom
 }
 
 namespace engine_states {
@@ -327,9 +332,6 @@ namespace shared {
   }
   class FixedPieceSource~TPiece~ {
     +isExhausted bool
-  }
-  class SeededRandom {
-    +restoreFrom(SeededRandom other) void
   }
   class IScoringPolicy~TState~ {
     <<interface>>
@@ -470,8 +472,12 @@ GameEngine *-- IGameState : state
 GameEngine --> IMatchState : current state
 GameEngine o-- ICommandHistory : history
 GameEngine o-- IMatchTimer : timer
-GameEngine o-- MoveCounter : moveCounter
-GameEngine o-- SeededRandom : random
+GameEngine o-- IMoveCounter : moveCounter
+IMoveCounted <|-- IMoveCounter
+IMoveCounter <|.. MoveCounter
+GameEngine o-- IRestorableRandom : random
+IRandomSource <|-- IRestorableRandom
+IRestorableRandom <|.. SeededRandom
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine o-- IListenerErrorSink : listenerErrors
 IMatchTimer <|.. MatchTimer
