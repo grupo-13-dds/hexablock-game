@@ -21,7 +21,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP; DIP for use cases and ports pending until the application layer exists) |
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP, and why Lines' undo is a Null Object history instead of a missing `IUndoable` (§3.2's example); DIP for use cases and ports pending until the application layer exists) |
 
 ## Design patterns (§3.3)
 

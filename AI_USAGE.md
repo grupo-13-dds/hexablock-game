@@ -1648,6 +1648,36 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member first asked to remove `Comparable` as an outside library, then asked to bring it back once it was clear it comes from `dart:core`.
 - **Lessons or limitations:** (draft) Claude Code removed `Comparable` without first saying it was part of `dart:core`; saying so before acting would have saved a change and its reversal.
 
+### 116. Why Lines still has an IUndoable, documented as a trade-off (2026-11-13, César Sánchez)
+
+- **Task:** Explain which interfaces are segregated per game, how §3.2's "Lines doesn't implement `IUndoable`" maps onto one generic engine, and document the result.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-design-docs` skill.
+- **Prompt:** "How can I segregate undoable to the variants", "I want a case like the one depicted in the project, \"Lines does not implement IUndoable\"", then "Is the idea that each variant may implement IUndoable wrong? Is that concept impossible in the current design?" and "Might be a trade off, document it for now"
+- **Result:**
+  - A survey of the interfaces: the splits are by role (read or control, outer or inner face), each with a client; the game-specific ones (`IMergeable`, `IRotatable`, `IUndoable`) have no client typed by them.
+  - Two designs for a literal "Lines does not implement `IUndoable`": an `IUndoable` face handed out only for undoable games, which hides undo but leaves it in Lines' engine, and a second engine holding the history, which removes it at the cost of four engine interfaces and a second use of inheritance. The member declined both.
+  - The README's ISP section now says the history, not a game's classes, implements `IUndoable`, and records the trade-off against §3.2's example and the rejected design. `IUndoable`'s doc comment no longer says only variants with undo have a history. SOL-01's status mentions it.
+- **Verification:** Documentation only: `dart analyze --fatal-infos` in `packages/domain` for the doc comment; the README section was reread against `lines_factory.dart`, `no_history.dart` and `i_command_history.dart`.
+- **Team changes:** The member chose to document the trade-off rather than change the engine ("Might be a trade off, document it for now").
+- **Lessons or limitations:** (draft) Claude Code's first design only hid undo behind a narrower type; the member saw that it would still refuse rather than be absent, which led to the honest comparison.
+
+### 117. A session that holds undo, evaluated and parked for the teacher (2026-11-13, César Sánchez)
+
+- **Task:** Evaluate an `IGameSession` that wraps the engine, holds the match state and implements `IUndoable` only for the games that undo, so Lines has no history and `NoHistory` goes away; then work out how the session's type reaches the use cases.
+- **Branch / PR:** None (no file changed; the proposal waits for the teacher's opinion and its own branch).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Implementing a GameSession class (IGameSession really) which wraps the engine. This session now also holds the IMatchState. […] Only a question remains, is it okay for the states of non-undoable games to have undo() in them even though they will never be able to call them? Is that a trade-off of state pattern? Does it break SOLID (SRP, OCP, DIP, ISP)?", then "Instead let's focus on the issue of the states in resolvingState always calling the history, what alternatives are there […]", "Alternatives to TSession?", "Is it defendable?" and "For now, stash it […] I'll consult the teacher for this as it seems like a design decision."
+- **Result:**
+  - The proposal: a plain session (Lines) and an undoable session (Fit, Merge) that holds the history and implements a request-level `IUndoable` (`undo()` and `redo()` return `ActionResult`). The engine keeps the game state, the mementos, the commit, the events, the clock and the move count, and knows nothing about undo. A state machine shared by composition keeps the two sessions from duplicating their requests.
+  - `ResolvingState` stops recording: it asks its context to play the turn, and only the undoable session wraps the turn in a `MoveCommand` and records it, before any event is announced. The states' `undo` and `redo` take an undoable context, so a plain session cannot send them.
+  - Rejected alternatives for the recording: an overridable hook in `ResolvingState` (its empty default is a Null Object), a wrapper around the plain session (the inner session passes itself to the states, so the wrapper's recording is skipped) and recording through events (it exposes commands to the outer layers).
+  - The factory carries the session's type with a fifth type parameter, bound to `IGameSession<TCell, TMove, TState>`, as it already carries `TState`; double dispatch through a receiver interface is the main alternative.
+  - Verdict: defendable and closer to §3.2's example than the Null Object, at the cost of five interface changes, more classes, and combined interfaces if a second capability appears. Every name is a placeholder.
+- **Verification:** Design only; nothing on disk changed. The claims were checked against `game_engine.dart`, `i_match_context.dart`, `playing_state.dart`, `resolving_state.dart`, `move_command.dart`, `command_history.dart`, `i_game_variant_factory.dart`, `lines_factory.dart`, `fit_factory.dart` and the CLI's `start_match.dart`.
+- **Team changes:** The member pushed for a type instead of a documented Null Object ("I believe this is the best, actual design choice that isn't just relying on a null object […]"), asked that `IGameSession` be an interface and that the factories build the sessions, and parked the proposal until the teacher is consulted, for its own branch and pull request.
+- **Lessons or limitations:** (draft) Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1772,6 +1802,7 @@ Each result was found by one of these:
 | 102 | Claude Code recommended a `GameSession` class, first as a wrapper around the engine and then holding the match's memory, and built it | The member asked whether the session only delegated work the engine already did, and to keep it only if it left fewer classes; Claude Code counted the classes and the forwarding members | The session was removed in the same work (entry 102) |
 | 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
 | 113 | Claude Code removed `Comparable` from `ICoord` on a request to drop outside libraries, mentioning only afterwards that it belongs to `dart:core` | The member asked whether bringing it back would break the no-libraries rule | `Comparable` restored (entry 115) |
+| 117 | Claude Code described the proposed sessions without showing the session class, and its first factory sketch bound the session type to a concrete class, which would put a concrete type in the generic use cases | The member asked "You omitted completely the session class, why." and said "IGameSession should be an interface" | Claude Code showed both session classes and bound the factories to the session interfaces |
 
 Lessons the member drew from this log:
 
