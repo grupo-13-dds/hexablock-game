@@ -1,5 +1,4 @@
 import '../../shared/i_scoring_policy.dart';
-import '../events/i_domain_event.dart';
 
 /// Wraps a scoring policy to change the points it gives, forwarding the rest.
 ///
@@ -17,6 +16,5 @@ abstract base class ScoringPolicyDecorator<TState>
   final IScoringPolicy<TState> inner;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
-      inner.pointsFor(before, after, events);
+  int pointsFor(TState before, TState after) => inner.pointsFor(before, after);
 }

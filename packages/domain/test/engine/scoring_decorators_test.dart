@@ -1,7 +1,6 @@
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/decorators/scoring_policy_decorator.dart';
 import 'package:domain/engine/decorators/timed_scoring.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
 
@@ -14,17 +13,16 @@ final class _FakeFixedScoring implements IScoringPolicy<FakeState> {
   final int _points;
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) =>
-      _points;
+  int pointsFor(FakeState before, FakeState after) => _points;
 }
 
 /// Records the arguments it receives and earns the counter's change.
 final class _FakeRecordingScoring implements IScoringPolicy<FakeState> {
-  final List<(FakeState, FakeState, List<IDomainEvent>)> calls = [];
+  final List<(FakeState, FakeState)> calls = [];
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) {
-    calls.add((before, after, events));
+  int pointsFor(FakeState before, FakeState after) {
+    calls.add((before, after));
     return after.counter - before.counter;
   }
 }
@@ -43,16 +41,14 @@ void main() {
       final IScoringPolicy<FakeState> policy = _FakePassThrough(inner);
       final before = FakeState(counter: 1);
       final after = FakeState(counter: 4);
-      final events = <IDomainEvent>[const FakeEvent(3)];
 
       // Act
-      final points = policy.pointsFor(before, after, events);
+      final points = policy.pointsFor(before, after);
 
       // Assert
       expect(points, 3);
       expect(inner.calls.single.$1, same(before));
       expect(inner.calls.single.$2, same(after));
-      expect(inner.calls.single.$3, same(events));
     });
   });
 
@@ -63,15 +59,11 @@ void main() {
       final policy = BonusMultiplierScoring<FakeState>(
         const _FakeFixedScoring(4),
         factor: 3,
-        when: (before, after, events) => after.counter >= 2,
+        when: (before, after) => after.counter >= 2,
       );
 
       // Act
-      final points = policy.pointsFor(
-        FakeState(),
-        FakeState(counter: 2),
-        const [],
-      );
+      final points = policy.pointsFor(FakeState(), FakeState(counter: 2));
 
       // Assert
       expect(points, 12);
@@ -83,15 +75,11 @@ void main() {
       final policy = BonusMultiplierScoring<FakeState>(
         const _FakeFixedScoring(4),
         factor: 3,
-        when: (before, after, events) => after.counter >= 5,
+        when: (before, after) => after.counter >= 5,
       );
 
       // Act
-      final points = policy.pointsFor(
-        FakeState(),
-        FakeState(counter: 2),
-        const [],
-      );
+      final points = policy.pointsFor(FakeState(), FakeState(counter: 2));
 
       // Assert
       expect(points, 4);
@@ -100,26 +88,24 @@ void main() {
     test('should_pass_the_turn_to_the_condition_when_deciding', () {
       // Rule: PAT-06.
       // Arrange
-      final seen = <(FakeState, FakeState, List<IDomainEvent>)>[];
+      final seen = <(FakeState, FakeState)>[];
       final policy = BonusMultiplierScoring<FakeState>(
         const _FakeFixedScoring(1),
         factor: 2,
-        when: (before, after, events) {
-          seen.add((before, after, events));
+        when: (before, after) {
+          seen.add((before, after));
           return true;
         },
       );
       final before = FakeState();
       final after = FakeState(counter: 1);
-      final events = <IDomainEvent>[const FakeEvent(1)];
 
       // Act
-      policy.pointsFor(before, after, events);
+      policy.pointsFor(before, after);
 
       // Assert
       expect(seen.single.$1, same(before));
       expect(seen.single.$2, same(after));
-      expect(seen.single.$3, same(events));
     });
 
     test('should_throw_when_the_factor_is_below_one', () {
@@ -129,7 +115,7 @@ void main() {
           BonusMultiplierScoring<FakeState>(
             const _FakeFixedScoring(1),
             factor: 0,
-            when: (before, after, events) => true,
+            when: (before, after) => true,
           );
 
       // Act / Assert
@@ -142,11 +128,11 @@ void main() {
       final policy = BonusMultiplierScoring<FakeState>(
         _FakePassThrough(const _FakeFixedScoring(4)),
         factor: 2,
-        when: (before, after, events) => true,
+        when: (before, after) => true,
       );
 
       // Act
-      final points = policy.pointsFor(FakeState(), FakeState(), const []);
+      final points = policy.pointsFor(FakeState(), FakeState());
 
       // Assert
       expect(points, 8);
@@ -170,7 +156,7 @@ void main() {
         );
 
         // Act
-        final points = policy.pointsFor(FakeState(), FakeState(), const []);
+        final points = policy.pointsFor(FakeState(), FakeState());
 
         // Assert
         expect(points, 2);
@@ -194,7 +180,7 @@ void main() {
       time.elapsed = const Duration(minutes: 2);
 
       // Act
-      policy.pointsFor(FakeState(), FakeState(), const []);
+      policy.pointsFor(FakeState(), FakeState());
 
       // Assert
       expect(seen, const Duration(minutes: 2));

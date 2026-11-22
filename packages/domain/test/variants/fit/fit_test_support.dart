@@ -1,8 +1,10 @@
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 
@@ -24,13 +26,15 @@ Piece<PieceId> line(int id, int length) => Piece<PieceId>(
 /// line of 2 and two single cells. Minimum 4 moves, two stars lost over 6;
 /// one star lost after 30 s, two after 60 s.
 FitLevel smallLevel({String layout = smallFigure}) => FitLevel(
-  id: 'test-1',
+  id: LevelId('test-1'),
   layout: layout,
   pieces: [line(0, 3), line(1, 2), line(2, 1), line(3, 1)],
-  minimumMoves: 4,
-  secondMoveLimit: 6,
-  firstTimeLimit: const Duration(seconds: 30),
-  secondTimeLimit: const Duration(seconds: 60),
+  brackets: StarBrackets(
+    minimumMoves: 4,
+    secondMoveLimit: 6,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
 );
 
 /// The four placements that solve [smallLevel], in order: the line of 3 on

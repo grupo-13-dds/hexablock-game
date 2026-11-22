@@ -1,0 +1,127 @@
+---
+title: Board - the board, its builders, its iterators and the grid it stands on - updated 2026-11-12
+---
+classDiagram
+direction TB
+
+class Board~TCell~ {
+  +Board(IShape outline, IGridGeometry geometry)
+  +outline IShape
+  +at(ICoord coord) TCell
+  +place(ICoord coord, TCell cell) void
+  +remove(ICoord coord) void
+  +isEmpty(ICoord coord) bool
+  +contains(ICoord coord) bool
+  +emptyCoords List~ICoord~
+  +axisLines(List~IAxis~ axes) IBoardIterator
+  +ring(ICoord center, int distance) IBoardIterator
+  +clone() Board~TCell~
+}
+class IBoardBuilder~TCell~ {
+  <<interface>>
+  +place(ICoord coord, TCell cell) IBoardBuilder~TCell~
+  +build() Board~TCell~
+}
+class RadialBoardBuilder~TCell~ {
+  +RadialBoardBuilder(IGridGeometry geometry, int radius)
+}
+class FixedBoardBuilder~TCell~ {
+  +FixedBoardBuilder(IGridGeometry geometry, parseCell, String layout)
+}
+class IBoardIterator~T~ {
+  <<interface>>
+  +hasNext() bool
+  +next() T
+}
+class AxisLineIterator
+class RingIterator
+class IShape {
+  <<interface>>
+  +cells Set~ICoord~
+  +size int
+  +contains(ICoord coord) bool
+  +translated(ICoord offset) IShape
+  +rotated(int steps) IShape
+}
+class ShapeCell
+class ShapeComposite {
+  +children List~IShape~
+}
+class IGridGeometry {
+  <<interface>>
+  +directions List~IDirection~
+  +axes List~IAxis~
+  +origin ICoord
+  +cellAt(int column, int row) ICoord
+  +ring(ICoord center, int distance) List~ICoord~
+}
+class HexGeometry
+class ICoord {
+  <<interface>>
+  +components List~int~
+  +plus(ICoord other) ICoord
+  +minus(ICoord other) ICoord
+}
+class HexCoord {
+  +q int
+  +r int
+}
+class IAxis {
+  <<interface>>
+  +step ICoord
+}
+class IDirection {
+  <<interface>>
+  +step ICoord
+  +axis IAxis
+}
+class Piece~TCell~ {
+  +footprint IShape
+  +fill TCell
+  +cellsAt(ICoord anchor) Iterable~ICoord~
+  +rotated(int steps) Piece~TCell~
+}
+class PieceTray~TPiece~ {
+  +PieceTray.dealt(int size, IPieceSource source, IRandomSource random)$
+  +holds(int slot) bool
+  +isUsed(int slot) bool
+  +use(int slot) void
+  +refill(int slot, TPiece piece) void
+  +isSpent bool
+}
+class IClonable~T~ {
+  <<interface>>
+  +clone() T
+}
+
+IBoardBuilder <|.. RadialBoardBuilder
+IBoardBuilder <|.. FixedBoardBuilder
+IBoardBuilder ..> Board : builds
+RadialBoardBuilder --> IGridGeometry : walks the rings around origin
+FixedBoardBuilder --> IGridGeometry : cellAt for each text position
+Board *-- IShape : outline
+Board --> IGridGeometry : geometry
+Board ..> AxisLineIterator : axisLines
+Board ..> RingIterator : ring
+IBoardIterator <|.. AxisLineIterator
+IBoardIterator <|.. RingIterator
+IShape <|.. ShapeCell
+IShape <|.. ShapeComposite
+ShapeComposite o-- "1..*" IShape : children
+IGridGeometry <|.. HexGeometry
+ICoord <|.. HexCoord
+IGridGeometry ..> IDirection : directions
+IGridGeometry ..> IAxis : axes
+IDirection --> IAxis : axis
+Piece *-- IShape : footprint
+PieceTray o-- "0..*" Piece : pieces, by slot
+IClonable <|.. Board
+IClonable <|.. PieceTray
+
+note for Board "Holds cells by ICoord; knows no grid shape.<br/>Iterator: the aggregate"
+note for RadialBoardBuilder "Builder: a hexagon on the hexagonal grid,<br/>a square on a square grid. Cells in the<br/>grid's order, so seeded games repeat"
+note for FixedBoardBuilder "Builder: a figure read from text, for Fit<br/>levels: - a hole, . an empty cell"
+note for IShape "Composite: the component. ShapeCell is the<br/>leaf, ShapeComposite the composite"
+note for IGridGeometry "The extension point for another grid shape:<br/>each factory is given one"
+note for PieceTray "The tray of Lines and Fit: pieces by slot<br/>and the slots played. Prototype"
+note for ICoord "Value Object, ordered by compareTo. Its sum<br/>and difference are the + and - operators"

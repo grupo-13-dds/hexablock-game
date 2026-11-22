@@ -1,10 +1,9 @@
-import '../../engine/events/i_domain_event.dart';
-import '../../geometry/i_coord.dart';
+import '../engine/events/i_domain_event.dart';
+import '../geometry/i_coord.dart';
 
-/// A piece was put on the board.
+/// A tray piece was put on the board (Lines, Fit).
 ///
-/// Observer pattern: an event the engine publishes to its listeners. Scoring
-/// reads it to count the cells placed.
+/// Observer pattern: an event the engine publishes to its listeners.
 final class PiecePlaced implements IDomainEvent {
   /// Creates the event for the tray [slot] and the board [cells] it now fills.
   const PiecePlaced(this.slot, this.cells);

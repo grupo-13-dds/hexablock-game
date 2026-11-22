@@ -1,4 +1,4 @@
-import 'game_result.dart';
+import '../engine/game_result.dart';
 import 'i_progress_model.dart';
 import 'progress.dart';
 

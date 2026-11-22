@@ -1,4 +1,3 @@
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
@@ -17,7 +16,14 @@ void main() {
       rules.takeTurn(FakeState(), 3);
 
       // Assert
-      expect(log, ['validate', 'apply', 'resolve', 'score', 'evaluate']);
+      expect(log, [
+        'validate',
+        'apply',
+        'resolve',
+        'score',
+        'replenish',
+        'evaluate',
+      ]);
     });
 
     test('should_say_accepted_as_its_reason_when_a_move_is_accepted', () {
@@ -73,7 +79,7 @@ void main() {
       FakeRules(null, policy).takeTurn(state, 3);
 
       // Assert
-      expect(policy.seen, [(2, 5, 5, 1)]);
+      expect(policy.seen, [(2, 5, 5)]);
     });
 
     test('should_set_the_outcome_on_the_final_score_when_move_is_accepted', () {
@@ -148,14 +154,13 @@ void main() {
 }
 
 /// Records what each call received: the counter before, the counter and the
-/// score after (points not added yet), and the number of events. It earns no
-/// points.
+/// score after (points not added yet). It earns no points.
 final class _FakeRecordingScoring implements IScoringPolicy<FakeState> {
-  final List<(int, int, int, int)> seen = [];
+  final List<(int, int, int)> seen = [];
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) {
-    seen.add((before.counter, after.counter, after.score, events.length));
+  int pointsFor(FakeState before, FakeState after) {
+    seen.add((before.counter, after.counter, after.score));
     return 0;
   }
 }

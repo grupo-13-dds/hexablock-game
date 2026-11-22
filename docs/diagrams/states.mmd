@@ -1,5 +1,5 @@
 ---
-title: States - the phases of a match and how an action moves between them - updated 2026-11-11
+title: States - the phases of a match and how each request moves between them - updated 2026-11-13
 ---
 classDiagram
 direction TB
@@ -8,7 +8,12 @@ class IMatchState~TCell, TMove, TState~ {
   <<interface>>
   +phase MatchPhase
   +clockRuns bool
-  +handle(IMatchContext ctx, IMatchAction action) ActionResult
+  +start(IMatchContext ctx) ActionResult
+  +pause(IMatchContext ctx) ActionResult
+  +resume(IMatchContext ctx) ActionResult
+  +play(IMatchContext ctx, TMove move) ActionResult
+  +undo(IMatchContext ctx) ActionResult
+  +redo(IMatchContext ctx) ActionResult
 }
 class MenuState
 class PlayingState
@@ -40,9 +45,6 @@ class MatchPhase {
   victory
   gameOver
 }
-class IMatchAction~TMove~ {
-  <<interface>>
-}
 
 IMatchState <|.. MenuState
 IMatchState <|.. PlayingState
@@ -51,23 +53,22 @@ IMatchState <|.. PausedState
 IMatchState <|.. VictoryState
 IMatchState <|.. GameOverState
 
-IMatchState ..> IMatchAction : handles
 IMatchState ..> IMatchContext : transitionTo, reject
 IMatchState ..> ActionResult : returns
 IMatchState ..> MatchPhase : phase
 
-MenuState ..> PlayingState : StartMatch
-PlayingState ..> PausedState : PauseMatch
-PausedState ..> PlayingState : ResumeMatch
-PlayingState ..> ResolvingState : PlayMove, and UndoMove or RedoMove when the history can
-ResolvingState ..> PlayingState : still playing, move rejected or rules threw
+MenuState ..> PlayingState : start
+PlayingState ..> PausedState : pause
+PausedState ..> PlayingState : resume
+PlayingState ..> ResolvingState : play a valid move, undo or redo when the history can
+ResolvingState ..> PlayingState : still playing, or the rules threw
 ResolvingState ..> VictoryState : Outcome.won
 ResolvingState ..> GameOverState : Outcome.lost
 
-note for IMatchState "State: the state. The engine, the context,<br/>passes each action to the current state.<br/>handle switches on the actions it accepts,<br/>changes the context with transitionTo and<br/>refuses the rest in one default branch<br/>with reject. States are const and have no<br/>fields"
-note for IMatchContext "State: the face of the context for its<br/>states. transitionTo announces<br/>MatchStateChanged, and resumes the clock<br/>if next.clockRuns, otherwise pauses it.<br/>reject announces MoveRejected"
-note for ResolvingState "Runs the move as a MoveCommand through the<br/>history, so the rules take the turn once,<br/>or walks the history and emits<br/>StateRestored. Refuses every action while<br/>it resolves"
-note for VictoryState "Final: refuses every action"
-note for GameOverState "Final: refuses every action"
+note for IMatchState "State: the state, one method per request.<br/>Every state answers every request: it does<br/>the work of the ones its phase accepts and<br/>refuses the rest with reject. The requests<br/>are closed, so a new one fails to compile<br/>in every state that does not answer it.<br/>States are const and have no fields"
+note for PlayingState "Filters each request: a move the rules'<br/>validate refuses, or an undo or a redo<br/>with nothing in the history, is refused<br/>here and never enters Resolving"
+note for IMatchContext "State: the face of the context for its<br/>states. transitionTo announces the given<br/>events while the old state is current, then<br/>resumes the clock if next.clockRuns, otherwise<br/>pauses it, switches, and announces<br/>MatchStateChanged last. reject announces<br/>MoveRejected"
+note for ResolvingState "Runs the move as a MoveCommand through the<br/>history, or walks the history and emits<br/>StateRestored. On a won or lost outcome it<br/>announces MatchWon or MatchLost with the<br/>rules' GameResult. Listeners hear the turn's<br/>events in this phase. Refuses every request<br/>while it resolves"
+note for VictoryState "Final: refuses every request"
+note for GameOverState "Final: refuses every request"
 note for MatchPhase "State: the typed name of each concrete<br/>state"
-note for IMatchAction "State: the requests the context hands to<br/>its current state. An open interface, not<br/>sealed: StartMatch, PlayMove, UndoMove,<br/>RedoMove, PauseMatch, ResumeMatch"

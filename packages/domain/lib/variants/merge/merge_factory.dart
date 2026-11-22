@@ -1,12 +1,12 @@
 import '../../board/i_board_builder.dart';
-import '../../board/hexagon_board_builder.dart';
+import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/commands/i_command_history.dart';
 import '../../engine/i_game_rules.dart';
-import '../../geometry/hex_geometry.dart';
+import '../../geometry/i_grid_geometry.dart';
 import '../../shared/game_id.dart';
 import '../../shared/high_score_progress.dart';
 import '../../shared/i_game_variant_factory.dart';
@@ -27,14 +27,12 @@ import 'slide_move.dart';
 /// of the variant, and assembles the initial state from them.
 final class MergeFactory
     implements
-        IGameVariantFactory<
-          MergeTile,
-          SlideMove,
-          MergeTile,
-          MergeState<MergeTile>
-        > {
-  /// Creates the factory of Hexa Merge.
-  const MergeFactory();
+        IGameVariantFactory<MergeTile, SlideMove, MergeTile, MergeState> {
+  /// Creates the factory of Hexa Merge on the grid [geometry] describes.
+  const MergeFactory(this.geometry);
+
+  /// The grid the board and the slide directions are built on.
+  final IGridGeometry geometry;
 
   /// The board radius of the assignment: 2 gives 19 cells.
   static const int _radius = 2;
@@ -43,7 +41,8 @@ final class MergeFactory
   GameId get gameId => const GameId('merge');
 
   @override
-  IBoardBuilder<MergeTile> createBoardBuilder() => _boardBuilder();
+  IBoardBuilder<MergeTile> createBoardBuilder() =>
+      RadialBoardBuilder<MergeTile>(geometry, radius: _radius);
 
   @override
   IPieceSource<MergeTile> createPieceSource() => MergeTileSource();
@@ -51,35 +50,29 @@ final class MergeFactory
   /// [MergeScoring], with no decorators. Merge needs neither [moves] nor
   /// [time].
   @override
-  IScoringPolicy<MergeState<MergeTile>> createScoringPolicy(
+  IScoringPolicy<MergeState> createScoringPolicy(
     IMoveCounted moves,
     ITimed time,
-  ) => MergeScoring<MergeTile>((tile) => tile.value);
+  ) => const MergeScoring();
 
-  /// The rules, scoring with [scoring] and spawning with [random]. Merge
-  /// ignores [moves] and [time].
+  /// The rules, scoring with [scoring]. Merge ignores [moves] and [time].
   @override
-  IGameRules<MergeTile, SlideMove, MergeState<MergeTile>> createRules(
-    IScoringPolicy<MergeState<MergeTile>> scoring,
+  IGameRules<MergeTile, SlideMove, MergeState> createRules(
+    IScoringPolicy<MergeState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => MergeRules.standard(
-    createPieceSource(),
-    scoring,
-    random,
-    const HexGeometry().directions,
+  ) => MergeRules(scoring, geometry.directions);
+
+  /// The board with its starting tiles, which the state draws and places
+  /// with [random]; the state keeps the tile source and [random] for the
+  /// later spawns.
+  @override
+  MergeState createInitialState(IRandomSource random) => MergeState.initial(
+    board: createBoardBuilder().build(),
+    pieces: createPieceSource(),
+    random: random,
+    startingTiles: MergeRules.startingTiles,
   );
-
-  /// The board with its starting tiles, drawn and placed with [random].
-  @override
-  MergeState<MergeTile> createInitialState(IRandomSource random) {
-    final source = createPieceSource();
-    final board = _boardBuilder()
-        .scatter(MergeRules.startingTiles, () => source.next(random), random)
-        .build();
-    return MergeState<MergeTile>(board: board);
-  }
 
   /// One move of undo, with its redo (MRG-10).
   @override
@@ -87,8 +80,4 @@ final class MergeFactory
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
-
-  /// The concrete builder, because the random start needs its `scatter`.
-  HexagonBoardBuilder<MergeTile> _boardBuilder() =>
-      HexagonBoardBuilder<MergeTile>(const HexGeometry(), radius: _radius);
 }

@@ -1,4 +1,4 @@
-import '../../geometry/hex_geometry.dart';
+import '../../geometry/i_grid_geometry.dart';
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
@@ -36,11 +36,14 @@ import 'piece_id.dart';
 final class FitFactory
     implements
         IGameVariantFactory<PieceId, FitPlacement, Piece<PieceId>, FitState> {
-  /// Creates the factory for [level].
-  FitFactory(this.level);
+  /// Creates the factory for [level], on the grid [geometry] describes.
+  FitFactory(this.level, this.geometry);
 
   /// The level being played.
   final FitLevel level;
+
+  /// The grid the level's figure is read on.
+  final IGridGeometry geometry;
 
   @override
   GameId get gameId => const GameId('fit');
@@ -49,7 +52,7 @@ final class FitFactory
   /// other token is an error.
   @override
   IBoardBuilder<PieceId> createBoardBuilder() => FixedBoardBuilder<PieceId>(
-    const HexGeometry(),
+    geometry,
     (token) => throw FormatException(
       'A Fit figure has only "." cells and "-" holes',
       token,
@@ -58,7 +61,8 @@ final class FitFactory
   );
 
   @override
-  IPieceSource<Piece<PieceId>> createPieceSource() => _pieceSource();
+  IPieceSource<Piece<PieceId>> createPieceSource() =>
+      FixedPieceSource<Piece<PieceId>>(level.pieces);
 
   /// [FitScoring], which counts the [moves], wrapped in a [TimedScoring] that
   /// reads the playing [time].
@@ -66,30 +70,23 @@ final class FitFactory
   IScoringPolicy<FitState> createScoringPolicy(
     IMoveCounted moves,
     ITimed time,
-  ) => TimedScoring<FitState>(
-    FitScoring(level, moves),
-    time,
-    adjust: (points, elapsed) {
-      // Only the winning turn has points; time never takes the last star.
-      if (points == 0) return 0;
-      final stars = points - level.starsLostToTime(elapsed);
-      return stars < 1 ? 1 : stars;
-    },
-  );
+  ) {
+    final stars = FitScoring(level.brackets, moves);
+    return TimedScoring<FitState>(stars, time, adjust: stars.starsAfterTime);
+  }
 
-  /// The rules, scoring with [scoring] and refilling the tray with [random].
-  /// The rules need neither [moves] nor [time]: only the scoring reads them.
-  /// Fit's fixed piece source draws nothing from [random].
+  /// The rules, scoring with [scoring]. The rules need neither [moves] nor
+  /// [time]: only the scoring reads them.
   @override
   IGameRules<PieceId, FitPlacement, FitState> createRules(
     IScoringPolicy<FitState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => FitRules(scoring, random);
+  ) => FitRules(scoring, level.id);
 
   /// The figure, empty, with the first pieces offered. Fit has no randomness:
-  /// the fixed source draws nothing from [random].
+  /// the fixed source draws nothing from [random], so its match is given a
+  /// `NoRandom`.
   ///
   /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
   /// as the figure has (FIT-02, FIT-07).
@@ -102,13 +99,13 @@ final class FitFactory
     }
     if (area != board.outline.size) {
       throw ArgumentError(
-        'Level ${level.id}: the pieces cover $area cells but the figure has '
+        'Level ${level.id.value}: the pieces cover $area cells but the figure has '
         '${board.outline.size}.',
       );
     }
     return FitState.initial(
       board: board,
-      pieces: _pieceSource(),
+      pieces: createPieceSource(),
       traySize: FitRules.traySize,
       random: random,
     );
@@ -120,7 +117,4 @@ final class FitFactory
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();
-
-  FixedPieceSource<Piece<PieceId>> _pieceSource() =>
-      FixedPieceSource<Piece<PieceId>>(level.pieces);
 }

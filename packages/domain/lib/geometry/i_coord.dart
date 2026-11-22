@@ -10,10 +10,16 @@ import '../capabilities/i_rotatable.dart';
 /// same order, and it turns around the origin through `IRotatable`, by the
 /// grid's own step (60 degrees on a hexagonal grid).
 ///
-/// Every coordinate of a match comes from the same grid. Adding or comparing
-/// coordinates of two different grids is a programming error, and an
-/// implementation throws [ArgumentError] when the number of components does
-/// not match its own.
+/// `Comparable` comes from `dart:core`, the library every Dart file imports;
+/// it is not a package dependency, and Dart's own `sort()` and sorted
+/// collections only work with it.
+///
+/// Every coordinate of a match comes from the same grid, because one
+/// `IGridGeometry`, given to the variant's factory, makes them all. Adding,
+/// subtracting or comparing coordinates of two different grids is a
+/// programming error. An implementation catches it only when the number of
+/// components differs from its own, and throws [ArgumentError]; a coordinate
+/// of another grid with the same number of components is not detected.
 abstract interface class ICoord
     implements IRotatable<ICoord>, Comparable<ICoord> {
   /// The numbers of this coordinate, as its grid defines them. Only the

@@ -1,20 +1,9 @@
 ---
-title: Moves - the actions, the move command and its history - updated 2026-11-11
+title: Moves - the move command, its snapshots and its history - updated 2026-11-12
 ---
 classDiagram
 direction TB
 
-class IMatchAction~TMove~ {
-  <<interface>>
-}
-class StartMatch
-class PauseMatch
-class ResumeMatch
-class PlayMove~TMove~ {
-  +move TMove
-}
-class UndoMove
-class RedoMove
 class ICommand~TResult~ {
   <<interface>>
   +execute() TResult
@@ -26,6 +15,17 @@ class MoveCommand~TCell, TMove, TState~ {
   +execute() TurnResult~TState~
   +undo() void
   +redo() void
+}
+class TurnResult~TState~ {
+  +verdict ActionResult
+  +state TState
+  +events List~IDomainEvent~
+  +points int
+  +outcome Outcome
+}
+class ActionResult {
+  +accepted bool
+  +reason String
 }
 class StateMemento~TState~
 class IUndoable {
@@ -53,22 +53,18 @@ class IMatchContext~TCell, TMove, TState~ {
   +capture() StateMemento
   +restore(StateMemento memento) void
 }
+class PlayingState
 class ResolvingState
 
-IMatchAction <|.. StartMatch
-IMatchAction <|.. PauseMatch
-IMatchAction <|.. ResumeMatch
-IMatchAction <|.. PlayMove
-IMatchAction <|.. UndoMove
-IMatchAction <|.. RedoMove
-
-ResolvingState ..> PlayMove : resolvePlay
+PlayingState ..> ResolvingState : a valid move, an undo, a redo
 ResolvingState ..> MoveCommand : creates, executes
 ResolvingState ..> ICommandHistory : record, undo, redo
 
 ICommand <|.. MoveCommand
 MoveCommand --> IMatchContext : ctx, the receiver
 MoveCommand *-- "0..2" StateMemento : before, after
+MoveCommand ..> TurnResult : returns
+TurnResult *-- ActionResult : verdict
 IMatchContext ..> StateMemento : capture, restore
 
 IUndoable <|-- ICommandHistory
@@ -77,8 +73,8 @@ ICommandHistory <|.. NoHistory
 CommandHistory o-- "0..*" ICommand : done, undone
 NoHistory ..> ICommand : keeps none
 
-note for IMatchAction "State: the requests the context hands to<br/>its current state. Open, not sealed: a new<br/>action is a new class, and only the states<br/>that accept it change. StartMatch,<br/>PauseMatch, ResumeMatch, UndoMove and<br/>RedoMove carry no move"
 note for MoveCommand "Command: the concrete command, shared by<br/>every variant. Memento: a caretaker.<br/>execute captures before, runs takeTurn,<br/>commits and captures after. undo restores<br/>before, redo restores after: the rules<br/>never run again"
-note for StateMemento "Memento: the memento. A clone of the state<br/>and a copy of the generator. The engine is<br/>the originator"
+note for StateMemento "Memento: the memento. One copy of the game<br/>state, which holds the piece source and the<br/>generator. The engine is the originator"
 note for CommandHistory "Command: the history of done commands.<br/>ResolvingState is the invoker. Fit uses<br/>CommandHistory(), unlimited. Merge uses<br/>CommandHistory.limited(1). A new record<br/>clears redo"
 note for NoHistory "Null Object: answers what an empty history<br/>answers and records nothing. Lines uses it"
+note for ActionResult "Accepted, or refused with a reason: what<br/>validate, every request and every turn<br/>give back"

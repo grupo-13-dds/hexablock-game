@@ -19,6 +19,9 @@ final class _FakeShiftedGeometry implements IGridGeometry {
   List<IAxis> get axes => const HexGeometry().axes;
 
   @override
+  ICoord get origin => const HexGeometry().origin;
+
+  @override
   ICoord cellAt(int column, int row) => HexCoord(column + 10, row);
 
   @override

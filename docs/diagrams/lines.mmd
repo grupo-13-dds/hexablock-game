@@ -1,5 +1,5 @@
 ---
-title: Hexa Lines - updated 2026-11-11
+title: Hexa Lines - updated 2026-11-13
 ---
 classDiagram
     direction LR
@@ -18,10 +18,16 @@ classDiagram
     class IPieceSource~TPiece~ {
         <<interface>>
     }
+    class IRandomSource {
+        <<interface>>
+    }
     class ICommandHistory {
         <<interface>>
     }
     class IProgressModel {
+        <<interface>>
+    }
+    class IGridGeometry {
         <<interface>>
     }
     class IDomainEvent {
@@ -32,6 +38,7 @@ classDiagram
     }
     class LinesFactory {
         <<factory>>
+        +LinesFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
         +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~Color~
@@ -39,27 +46,37 @@ classDiagram
     class LinesRules
     class LinesState {
         +Board~Color~ board
-        +List~Piece~Color~~ tray
-        +Set~int~ usedSlots
+        +PieceTray~Piece~Color~~ tray
+        +IPieceSource pieces
+        +IRandomSource random
         +int score
         +int streak
+        +LinesTurn lastTurn
+        +LinesState.initial(board, pieces, random, traySize)$
     }
+    class LinesTurn {
+        +int cellsPlaced
+        +int linesCleared
+    }
+    class PieceTray~TPiece~
     class PlacePiece {
         +int slot
         +ICoord anchor
     }
-    class LinesScoring
+    class LinesScoring {
+        +streakFactor$ int
+        +streakThreshold$ int
+        +streakApplies(before, after)$ bool
+        +pointsFor(before, after) int
+    }
     class BonusMultiplierScoring~LinesState~
     class LinesPieceSource {
-        -catalog()$ Map~Piece, int~
-    }
-    class WeightedPieceSource~TPiece~ {
-        +WeightedPieceSource(Map~TPiece, int~ weights)
+        +LinesPieceSource(IGridGeometry geometry)
+        +next(IRandomSource random) Piece~Color~
     }
     class NoHistory
     class HighScoreProgress
-    class HexagonBoardBuilder~Color~
-    class HexGeometry
+    class RadialBoardBuilder~Color~
     class Color {
         <<enumeration>>
     }
@@ -80,20 +97,25 @@ classDiagram
     IDomainEvent <|.. LinesCleared
     IDomainEvent <|.. TrayRefilled
 
-    LinesFactory ..> LinesRules : creates
+    LinesFactory --> IGridGeometry : geometry
+    LinesFactory ..> LinesRules : creates, with the grid's axes
     LinesFactory ..> LinesState : creates
-    LinesFactory ..> BonusMultiplierScoring : creates
+    LinesFactory ..> BonusMultiplierScoring : creates, when streakApplies
     LinesFactory ..> LinesPieceSource : creates
-    LinesPieceSource *-- WeightedPieceSource : draws through
+    LinesPieceSource ..> IRandomSource : draws one of six, equally likely
+    LinesPieceSource ..> IGridGeometry : builds its shapes from
     LinesFactory ..> NoHistory : creates
     LinesFactory ..> HighScoreProgress : creates
-    LinesFactory ..> HexagonBoardBuilder : creates, radius 4
-    HexagonBoardBuilder --> HexGeometry
+    LinesFactory ..> RadialBoardBuilder : creates, radius 4
+    LinesState *-- PieceTray : tray
+    LinesState o-- IPieceSource : pieces
+    LinesState o-- IRandomSource : random
+    LinesState *-- LinesTurn : lastTurn
+    LinesScoring ..> LinesTurn : reads
     LinesRules ..> PlacePiece : plays
-    LinesRules ..> LinesPieceSource : deals from
     LinesState *-- Color : board cells
 
-    note for LinesFactory "Pattern: Abstract Factory, creates every part of a match"
+    note for LinesFactory "Pattern: Abstract Factory, creates every part of a match on the grid it is given"
     note for BonusMultiplierScoring "Pattern: Decorator, doubles the points while the streak is 2 or more"
     note for NoHistory "Pattern: Null Object, Lines has no undo"
-    note for LinesRules "Pattern: Template Method, fixed order of a turn"
+    note for LinesRules "Pattern: Template Method. Refills the tray in replenish once every slot is played"

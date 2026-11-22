@@ -28,9 +28,17 @@ abstract interface class IGameVariantFactory<
   GameId get gameId;
 
   /// The builder of this variant's board, already set up with its size.
+  ///
+  /// Today only the factory's own [createInitialState] uses it (and the
+  /// tests). It stays a product of the family because the assignment's
+  /// §3.3 lists the board shape among the Abstract Factory's products.
   IBoardBuilder<TCell> createBoardBuilder();
 
   /// The source of the pieces of this variant.
+  ///
+  /// Like [createBoardBuilder], only [createInitialState] uses it today: the
+  /// state keeps the source it is dealt from. It stays a product for the
+  /// same reason, §3.3 lists the piece source among them.
   IPieceSource<TPiece> createPieceSource();
 
   /// The scoring policy of this variant, already wrapped in its own scoring
@@ -41,21 +49,25 @@ abstract interface class IGameVariantFactory<
   IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
 
   /// The rules of this variant, scoring every turn with [scoring] (the policy
-  /// [createScoringPolicy] made). [moves], [time] and [random] are the
-  /// engine's counter, timer and single random generator; a variant that
-  /// needs none of them ignores them, the same trade-off as above. Rules that
-  /// draw keep [random] and draw from it: the engine restores it in place on
-  /// undo and redo, so the same draws come back.
+  /// [createScoringPolicy] made). [moves] and [time] are the match's move
+  /// count and playing time, both read-only; a variant that needs neither
+  /// ignores them, the same trade-off as above. No variant's rules read them
+  /// today; they stay so that rules with a move limit or a time limit can be
+  /// written without changing this interface. Rules receive no generator:
+  /// they draw from the one in the state they are handed each turn.
   IGameRules<TCell, TMove, TState> createRules(
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
   );
 
-  /// The state a new match starts from, drawing what it needs from [random],
-  /// the engine's generator (the same one [createRules] receives). A variant
-  /// with no randomness draws nothing.
+  /// The state a new match starts from. It deals its own opening with
+  /// [random], the match's only generator, and keeps it: every later draw
+  /// comes from the state, so a copy of the state is also a copy of what
+  /// comes next. A variant with no randomness (Fit) draws nothing from
+  /// [random], so any generator works for it and the caller never needs to
+  /// know which variants are random; `NoRandom` is the one that makes this
+  /// visible, for tests and screens that start such a variant.
   TState createInitialState(IRandomSource random);
 
   /// A new history for undo and redo, never null: a variant without undo

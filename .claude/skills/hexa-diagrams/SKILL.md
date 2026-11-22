@@ -1,6 +1,6 @@
 ---
 name: hexa-diagrams
-description: Produces HexaBlock Suite's required diagrams (assignment §4) as Mermaid sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area, one per variant and one sequence diagram per game, with generics written Name~T~, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram", "the sequence diagram" or to "update/render the diagrams", even if Mermaid isn't mentioned.
+description: Produces HexaBlock Suite's required diagrams (assignment §4) as Mermaid sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area and one per variant, with generics written Name~T~, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram", "the sequence diagram" or to "update/render the diagrams", even if Mermaid isn't mentioned.
 ---
 
 # hexa-diagrams
@@ -11,7 +11,7 @@ Everything lives in `docs/diagrams/`: each `<name>.mmd` has its `<name>.png` bes
 
 | Mode | Sources | Embedded by |
 |---|---|---|
-| class | `class-diagram.mmd` (full reference), `engine`, `variants`, `states`, `rules`, `moves`, one per variant (`lines`, `fit`, `merge`) and one sequence diagram per game (`lines-sequence`, `merge-sequence`, `fit-sequence`) | `hexa-design-docs` (Architecture) |
+| class | `class-diagram.mmd` (full reference), `engine`, `variants`, `states`, `rules`, `moves`, `board` and one per variant (`lines`, `fit`, `merge`) | `hexa-design-docs` (Architecture) |
 | layers | `layers-diagram.mmd` | `hexa-design-docs` (Architecture) |
 | extensibility | `extensibility-diagram.mmd` | `hexa-generic-engine-docs` (Generic Engine and `docs/EXTENSIBILITY.md`) |
 
@@ -40,7 +40,7 @@ title: Engine and context - updated 2026-11-11
 
 ## Mode: class (DIA-01, §4.1)
 
-- **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`), one per variant (`lines`, `fit`, `merge`), one sequence diagram per game (`lines-sequence`, `merge-sequence`, `fit-sequence`: create the match, one valid move, the next move that ends it; game over for Lines) and `class-diagram.mmd` with everything.
+- **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`, `board`), one per variant (`lines`, `fit`, `merge`) and `class-diagram.mmd` with everything. The team dropped the sequence diagrams on 2026-11-12. Update a diagram only when the team asks for it.
 - **Content.** The main classes of every layer: entities, use cases, ports, repositories, services, presenters. Leave out individual widgets.
 - **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps. Mark stereotypes with `<<interface>>`, `<<abstract>>` and `<<factory>>` inside the class body.
 - **Patterns.** Put the pattern role in a note, `note for Board "Iterator: aggregate"`, using the same role names as the code's doc comments.

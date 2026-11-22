@@ -10,7 +10,6 @@ import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/no_history.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/shared/game_id.dart';
@@ -18,13 +17,13 @@ import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
-import 'package:domain/board/hexagon_board_builder.dart';
+import 'package:domain/board/radial_board_builder.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/piece.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
+import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
@@ -46,49 +45,65 @@ final _five = Piece<Color>(
   Color.blue,
 );
 
+/// A source that deals the same piece forever and draws nothing, so a
+/// scripted session knows every piece it will be dealt.
+final class _FakeRepeatingPieceSource<TPiece extends Object>
+    implements IPieceSource<TPiece> {
+  _FakeRepeatingPieceSource(this._piece);
+
+  final TPiece _piece;
+
+  @override
+  bool get isExhausted => false;
+
+  @override
+  TPiece next(IRandomSource random) => _piece;
+
+  @override
+  _FakeRepeatingPieceSource<TPiece> clone() =>
+      _FakeRepeatingPieceSource<TPiece>(_piece);
+}
+
 /// A radius-1 Lines match whose tray is [tray], with the slots in
 /// [usedSlots] already played; a five-cell piece never fits.
 _FakeVariantFactory<Color, PlacePiece, LinesState> _linesFactory(
   List<Piece<Color>> tray, {
   Set<int> usedSlots = const {},
 }) => _FakeVariantFactory<Color, PlacePiece, LinesState>(
-  rules: (scoring, moves, time, random) => LinesRules(
-    WeightedPieceSource({_single: 1}),
-    const LinesScoring(),
-    random,
-    HexAxis.values,
-  ),
-  state: (_) => LinesState(
-    board: HexagonBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
-    tray: tray,
-    usedSlots: usedSlots,
+  rules: (scoring, moves, time) =>
+      LinesRules(const LinesScoring(), HexAxis.values),
+  state: (random) => LinesState(
+    board: RadialBoardBuilder<Color>(const HexGeometry(), radius: 1).build(),
+    tray: PieceTray(tray, used: usedSlots),
+    pieces: _FakeRepeatingPieceSource(_single),
+    random: random,
   ),
 );
 
 /// A radius-1 Merge match on [tiles], won on a 4, spawning only 2s.
-_FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>> _mergeFactory(
+_FakeVariantFactory<MergeTile, SlideMove, MergeState> _mergeFactory(
   Map<HexCoord, int> tiles,
-) => _FakeVariantFactory<MergeTile, SlideMove, MergeState<MergeTile>>(
-  rules: (scoring, moves, time, random) => MergeRules.standard(
-    WeightedPieceSource({MergeTile(2): 1}),
-    MergeScoring<MergeTile>((t) => t.value),
-    random,
-    HexDirection.values,
-    target: 4,
-  ),
-  state: (_) {
-    final board = HexagonBoardBuilder<MergeTile>(
+) => _FakeVariantFactory<MergeTile, SlideMove, MergeState>(
+  rules: (scoring, moves, time) =>
+      MergeRules(const MergeScoring(), HexDirection.values, target: 4),
+  state: (random) {
+    final board = RadialBoardBuilder<MergeTile>(
       const HexGeometry(),
       radius: 1,
     ).build();
     tiles.forEach((c, v) => board.place(c, MergeTile(v)));
-    return MergeState<MergeTile>(board: board);
+    return MergeState(
+      board: board,
+      pieces: _FakeRepeatingPieceSource(MergeTile(2)),
+      random: random,
+    );
   },
 );
 
 /// A variant factory whose rules and start state a test chooses, so a
-/// screen can play a scripted position. [rules] receive the engine's
-/// scoring, counter, timer and generator; [history] is the history it hands
+/// screen can play a scripted position. [rules] receive the match's
+/// scoring, counter and timer, and [state] its generator; [history] is the
+/// history it hands
 /// out (`NoHistory` by default); without
 /// [scoring] the factory hands itself over as a policy that must not be
 /// asked for points. The parts the engine never uses throw
@@ -112,7 +127,6 @@ final class _FakeVariantFactory<
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
   )
   rules;
   final TState Function(IRandomSource random) state;
@@ -129,8 +143,7 @@ final class _FakeVariantFactory<
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
-  ) => rules(scoring, moves, time, random);
+  ) => rules(scoring, moves, time);
 
   @override
   TState createInitialState(IRandomSource random) => state(random);
@@ -139,7 +152,7 @@ final class _FakeVariantFactory<
   ICommandHistory createHistory() => history;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
+  int pointsFor(TState before, TState after) =>
       throw UnsupportedError('This factory was given no scoring.');
 
   @override
@@ -335,6 +348,36 @@ void main() {
       // Assert
       expect(text, contains('placed tray piece 2 on row 1 pos 1 row 1 pos 2'));
       expect(text, contains('Solved! *** (3 of 3 stars) in 3 moves'));
+    });
+
+    // Guards the match assembly in startMatch: the stars drop only when the
+    // scoring reads the move counter the engine raises.
+    test('should_lose_two_stars_to_moves_when_level_one_takes_six_moves', () {
+      // Rule: FIT-10, FIT-13.
+      // Arrange: piece A is placed, taken back and placed again three times,
+      // which is four moves, before the usual two.
+      const inputs = [
+        '1',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'u',
+        '1 2 1',
+        'l 2',
+        '2 1 1',
+        '3 3 1',
+      ];
+
+      // Act
+      final text = _run(
+        (read, out) => playFit(read, out, clock: _FakeClock()),
+        inputs,
+      );
+
+      // Assert
+      expect(text, contains('(1 of 3 stars) in 6 moves'));
     });
 
     test('should_keep_a_turned_piece_when_a_redo_is_refused', () {

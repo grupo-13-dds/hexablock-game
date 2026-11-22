@@ -57,7 +57,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | End | victory when a 2048 tile appears; defeat when no slide changes the board |
 | Undo | one move |
 
-**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So the engine holds one `SeededRandom`, a mulberry32 generator started from a seed, and the rules draw every spawn from it. The rules see it as an `IRandomSource` (`nextInt`, and the `seed` every source must report, since tests replace the generator with a stub that has a fixed seed); the engine holds it as an [`IRestorableRandom`](packages/domain/lib/engine/i_restorable_random.dart), the only interface that can save and put back where the sequence is. The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. Every snapshot of a move keeps the generator's position, a number, and undo puts it back in place (`IRestorableRandom.moveTo`). Undoing and replaying a move therefore spawns the same tile on the same cell; undo cannot be used to reroll a spawn.
+**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each match has one `SeededRandom`, a mulberry32 generator started from a seed, and it lives in the game state, beside the piece source it feeds. Everyone sees it as an [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart) (`nextInt`, the `seed` every source must report, and `clone`). The seed comes from outside the domain: the play CLI takes it from `--seed` or the current time, and the app will take it in its composition root. A game with no randomness, such as Fit, draws nothing, so any generator works for it and the caller never needs to know which games are random; [`NoRandom`](packages/domain/lib/engine/no_random.dart), the Null Object whose every draw is 0, makes that visible where a screen or a test starts such a game. Every variant is built and played the same way. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. A snapshot of a move is a copy of the game state, so it copies the generator and the piece source with the board: undoing and replaying a move spawns the same tile on the same cell, and undo cannot be used to reroll a spawn.
 
 **Hexa Fit** (levels): fill a level's figure exactly with the level's pieces. Its score is its stars.
 
@@ -70,7 +70,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | Moves | only placements by hand count; undo never lowers the count and redo never raises it |
 | Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
 
-Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, implemented by the engine's `MoveCounter`, which only an accepted move raises: undo and redo never change it. The winning move is scored before the engine counts it, so `FitScoring` adds that move itself (`moves + 1`). The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which lowers the winning turn's stars by the playing time. Time is counted there only, never in `FitScoring`.
+Moves and time take stars on their own. `FitScoring` gives the winning turn its stars after the moves have taken theirs; it reads the move count through `IMoveCounted`, implemented by the engine's `MoveCounter`, which only an accepted move raises: undo and redo never change it. The winning move is scored before the engine counts it, so `FitScoring` adds that move itself (`moves + 1`). The time is a Decorator: `FitFactory` wraps `FitScoring` in `TimedScoring`, which reads the playing time and hands it to `FitScoring.starsAfterTime`, where the time penalty and the one-star floor are written. The level only holds its limits, as a `StarBrackets` a screen can show in the level's description.
 
 ## Demo / Screenshots
 
@@ -112,11 +112,17 @@ Editable source: [docs/diagrams/states.mmd](docs/diagrams/states.mmd).
 
 Editable source: [docs/diagrams/rules.mmd](docs/diagrams/rules.mmd).
 
-**Moves.** The actions a match accepts (`IMatchAction<TMove>` and the six classes implementing it), the `MoveCommand` a played move becomes, the `StateMemento` it keeps, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
+**Moves.** The `MoveCommand` a played move becomes, the `StateMemento` it keeps (one copy of the game state), the `TurnResult` it returns with its `ActionResult` verdict, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
 
-![Moves diagram: IMatchAction, MoveCommand, StateMemento, CommandHistory and NoHistory](docs/diagrams/moves.png)
+![Moves diagram: MoveCommand, StateMemento, TurnResult, CommandHistory and NoHistory](docs/diagrams/moves.png)
 
 Editable source: [docs/diagrams/moves.mmd](docs/diagrams/moves.mmd).
+
+**Board.** The board, its two builders (`RadialBoardBuilder`, `FixedBoardBuilder`), its iterators, the shapes, the grid geometry every factory is given, and the `PieceTray` of the tray games.
+
+![Board diagram: Board, its builders and iterators, the shapes, IGridGeometry and PieceTray](docs/diagrams/board.png)
+
+Editable source: [docs/diagrams/board.mmd](docs/diagrams/board.mmd).
 
 **Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit, one diagram each, with its factory and the types it binds to the engine's generics.
 
@@ -131,20 +137,6 @@ Editable source: [docs/diagrams/merge.mmd](docs/diagrams/merge.mmd).
 ![Hexa Fit: its factory and the types it binds to the engine's generics](docs/diagrams/fit.png)
 
 Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
-
-**Sequence diagrams.** One per game. Each shows creating that game's match, one valid move, and the next move that ends it: a win for Merge and Fit, game over for Lines, which is endless.
-
-![Lines sequence: creating the match, a valid move and the move that ends it](docs/diagrams/lines-sequence.png)
-
-Editable source: [docs/diagrams/lines-sequence.mmd](docs/diagrams/lines-sequence.mmd).
-
-![Merge sequence: creating the match, a valid move and the winning move](docs/diagrams/merge-sequence.png)
-
-Editable source: [docs/diagrams/merge-sequence.mmd](docs/diagrams/merge-sequence.mmd).
-
-![Fit sequence: creating the match, a valid move and the winning move](docs/diagrams/fit-sequence.png)
-
-Editable source: [docs/diagrams/fit-sequence.mmd](docs/diagrams/fit-sequence.mmd).
 
 ### The full class diagram
 
@@ -174,9 +166,11 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 
 ### The domain's folders
 
-Inside `packages/domain/lib`, each folder preferably imports only the folders before it. This is a best-practice guideline, not a hard rule: the domain may import from itself, and only imports between layers are hard rules.
+Inside `packages/domain/lib`, each folder preferably imports only the folders before it, and every folder may import `shared`. This is a best-practice guideline, not a hard rule: the domain may import from itself, and only imports between layers are hard rules.
 
-`contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← `shared` ← `variants/<name>`
+`contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← `variants/<name>`, with `shared` open to all of them
+
+`shared` holds what the engine and the variants have in common: the scoring policy that `TurnTemplate` asks for points, the piece source, the progress models and the factory interface. Sharing them is its point, so `engine` imports it (`TurnTemplate` and the scoring decorators import `IScoringPolicy`) and it imports `engine` back (the factory names `IGameRules`; the progress models read `GameResult`). The two folders depend on each other on purpose.
 
 A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import the core folders and itself, never another variant. A new variant needs no change to this rule.
 
@@ -224,7 +218,6 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
 | `TState` (engine, rules, match states, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states and reads their board and score; the second `TState` makes `clone()` return the concrete type without a cast. |
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
-| `TTile` (all Merge types) | `extends IMergeable<TTile>` | `MergeRules` uses only what the bound promises: it merges tiles through `canMergeWith` and `mergeWith`, and never compares two tiles with `==`. The win is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) (`isTarget`), and a slide counts as a change when a merge happens or a tile ends at another position, so a tile type that keeps Dart's default identity `==` still plays correctly. `IMergeable<T>` extends `IClonable<T>`, because Dart has no "A and B" bounds and a tile must be both. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
 | `T` in `IClonable`, `IMergeable`, `IRotatable`, `IBoardIterator` | none | These interfaces are the bounds; bounding them again would be circular. |
@@ -240,7 +233,7 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 | [`TurnTemplate<TCell, TMove, TState>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board and a score, and a typed `clone()` |
 | [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | Runs a match of any variant from ready-made parts (rules, start state, history, timer, move counter, generator, listener error sink): plays moves through the rules, keeps the state, and publishes events. It never sees the factory |
-| [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the outer layers see it: `dispatch` an action, read `phase`, `canUndo`, `canRedo`, `copyState()`, the moves and the time, and listen to events |
+| [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the outer layers see it: the six requests (`start`, `pause`, `resume`, `play`, `undo`, `redo`), then read `phase`, `canUndo`, `canRedo`, `copyState()`, the moves and the time, and listen to events |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
 | [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides how a finished play changes the saved progress |
@@ -258,7 +251,7 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 | Scoring | `LinesScoring`, wrapped in `BonusMultiplierScoring` | `MergeScoring` | `FitScoring` (stars), wrapped in `TimedScoring` | not built |
 | Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | not built |
 | Grid | `HexGeometry` | `HexGeometry` | `HexGeometry` | not built |
-| Board builder | `HexagonBoardBuilder`, radius 4 | `HexagonBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
+| Board builder | `RadialBoardBuilder`, radius 4 | `RadialBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | not built |
 | Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | not built |
 | History | `NoHistory()`, the Null Object: records nothing | `CommandHistory.limited(1)` | `CommandHistory()`, unlimited | not built |
 | Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | not built |
@@ -290,11 +283,11 @@ abstract interface class IGridGeometry {
 
 [`i_grid_geometry.dart`](packages/domain/lib/geometry/i_grid_geometry.dart), without its comments. Each variant's factory chooses the geometry and hands it on: `LinesFactory` gives `const HexGeometry().axes` to `LinesRules`, `MergeFactory` gives `const HexGeometry().directions` to `MergeRules`, and all three pass `const HexGeometry()` to their board builder. A slide in Merge is a `SlideMove(IDirection)`, so a move can only name a direction of the grid (MRG-03).
 
-A variant on a square grid would add a coordinate, its axes, its directions and a geometry, and have its factory choose them. `Board`, `IShape`, the iterators, `Piece`, `FixedBoardBuilder` (it places cells through `cellAt`) and the engine would not change. `HexagonBoardBuilder` would not serve it: it builds a hexagon out of `HexCoord`s, so that variant would use `FixedBoardBuilder` or its own `IBoardBuilder`.
+A game on a square grid adds a coordinate, its axes, its directions and a geometry, and passes that geometry to the game's factory: `const MergeFactory(squareGeometry)` instead of `const MergeFactory(HexGeometry())`. Every factory receives its grid in its constructor and builds the board (`RadialBoardBuilder` walks the grid's rings around its `origin`, so it builds a square on a square grid), the pieces (`LinesPieceSource` builds its shapes from the grid's origin and directions) and the rules' axes or directions from it. `Board`, `IShape`, the iterators, `Piece`, the builders, the rules and the engine do not change; a test plays a whole Merge match through `MergeFactory` on a test square grid.
 
 This is not listed as a GoF pattern. It is close to Bridge, because the board works through a geometry it is given, but the board has no family of its own that varies apart from the grid, so the team calls it what it is: the board depends on an abstraction of the grid (DIP), and the factory picks the implementation.
 
-The trade-off: "both coordinates belong to the same grid" is checked when the program runs, not when it compiles. `HexCoord.from` is the one place that reads another coordinate's numbers, and it throws an `ArgumentError` when their count is not two. A match has one grid, chosen once by its factory, so a coordinate of another grid has no way in. The alternative, a coordinate type parameter, was rejected: it would add a parameter to the board, the engine, the rules, the states and every variant to prevent a mix that cannot happen. No second grid is built, so the square-grid path above is the design's claim, not a tested one.
+The trade-off: "both coordinates belong to the same grid" is checked when the program runs, not when it compiles. `HexCoord.from` is the one place that reads another coordinate's numbers, and it throws an `ArgumentError` when their count is not two. A match has one grid, chosen once by its factory, so a coordinate of another grid has no way in. The alternative, a coordinate type parameter, was rejected: it would add a parameter to the board, the engine, the rules, the states and every variant to prevent a mix that cannot happen. No second grid is built in `lib/`, and no variant is played on one. The tests do run `Board`, its iterators and the rules of the three games on a small square grid written for them ([`fake_square_grid.dart`](packages/domain/test/geometry/fake_square_grid.dart)), so the path is tested with a test grid, not with a real variant.
 
 ### Adding a variant
 
@@ -313,7 +306,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 |---|---|---|---|
 | Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds |
 | Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, history and progress model |
-| Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`HexagonBoardBuilder`](packages/domain/lib/board/hexagon_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
+| Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`RadialBoardBuilder`](packages/domain/lib/board/radial_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`Board`](packages/domain/lib/board/board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IShape`](packages/domain/lib/geometry/i_shape.dart), [`ShapeCell`](packages/domain/lib/geometry/shape_cell.dart), [`ShapeComposite`](packages/domain/lib/geometry/shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
 | Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) | A bonus or a time penalty is added to any scoring policy without editing it |
@@ -323,7 +316,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Null Object | Behavioral | [`NoHistory`](packages/domain/lib/engine/commands/no_history.dart), made by [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | Lines has no undo, yet every factory produces a history: the empty one keeps the engine free of null and type checks |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
-| Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) (behind [`ICoord`](packages/domain/lib/geometry/i_coord.dart)), [`GameId`](packages/domain/lib/shared/game_id.dart), [`LevelId`](packages/domain/lib/shared/level_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up. `LevelId.none` is a Special Case: the level of a match outside any level, so a `GameResult` always has one and no reader handles a missing level |
+| Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) (behind [`ICoord`](packages/domain/lib/geometry/i_coord.dart)), [`GameId`](packages/domain/lib/shared/game_id.dart), [`LevelId`](packages/domain/lib/engine/level_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up. `LevelId.none` is a Special Case: the level of a match outside any level, so a `GameResult` always has one and no reader handles a missing level |
 
 ### Pending or not applied
 
@@ -341,9 +334,11 @@ The engine plays any variant through `IGameRules`, and the rules call an `IScori
 
 ```dart
 abstract interface class IScoringPolicy<TState> {
-  int pointsFor(TState before, TState after, List<IDomainEvent> events);
+  int pointsFor(TState before, TState after);
 }
 ```
+
+What the turn did is in `after`: Lines' and Merge's rules record it in their state's `lastTurn` (a `LinesTurn` with the cells placed and the lines cleared, a `MergeTurn` with the merged tiles), so no policy tells events apart by type.
 
 [`i_scoring_policy.dart`](packages/domain/lib/shared/i_scoring_policy.dart) has three implementations, [`LinesScoring`](packages/domain/lib/variants/lines/lines_scoring.dart), [`MergeScoring`](packages/domain/lib/variants/merge/merge_scoring.dart) and [`FitScoring`](packages/domain/lib/variants/fit/fit_scoring.dart). The factories choose them:
 
@@ -354,8 +349,8 @@ abstract interface class IScoringPolicy<TState> {
     ITimed time,
   ) => BonusMultiplierScoring<LinesState>(
     const LinesScoring(),
-    factor: LinesRules.streakFactor,
-    when: (before, after, events) => after.streak >= LinesRules.streakThreshold,
+    factor: LinesScoring.streakFactor,
+    when: LinesScoring.streakApplies,
   );
 ```
 
@@ -379,7 +374,6 @@ abstract interface class IGameVariantFactory<
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
-    IRandomSource random,
   );
   TState createInitialState(IRandomSource random);
   ICommandHistory createHistory();
@@ -387,9 +381,9 @@ abstract interface class IGameVariantFactory<
 }
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine never sees the factory. A match is assembled outside it, in this order: the move counter, the timer (from an `IClock`) and the generator (from the seed); then `createScoringPolicy(counter, timer)`, `createRules(scoring, counter, timer, random)`, `createInitialState(random)` and `createHistory()`; then `GameEngine(...)` with those parts. Today the CLI screens do it ([docs/TEMPORARY.md](docs/TEMPORARY.md)); later the application layer's generic `StartGameUseCase` does it once for every variant. No factory keeps state.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine never sees the factory. A match is assembled outside it, in this order: the move counter and the timer (from an `IClock`); then `createScoringPolicy(counter, timer)`, `createRules(scoring, counter, timer)`, `createInitialState(random)` with the match's generator (which the state keeps) and `createHistory()`; then `GameEngine(...)` with those parts. Today one CLI helper, [`start_match.dart`](tools/play_cli/lib/start_match.dart), does it for every screen ([docs/TEMPORARY.md](docs/TEMPORARY.md)); later the application layer's generic `StartGameUseCase` does it once for every variant. No factory keeps state.
 
-The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules, state and history. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its parts through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. The trade-off: every place that starts a match repeats the same assembly steps until `StartGameUseCase` exists, so today the CLI screens each do it.
+The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules, state and history. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its parts through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. The trade-off: until `StartGameUseCase` exists, the CLI keeps its own copy of the assembly in one helper.
 
 ### Builder
 
@@ -403,7 +397,7 @@ abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
 }
 ```
 
-[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `HexagonBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` gives it the geometry and `level.layout`; the builder asks the geometry which cell each position of the text is).
+[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `RadialBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` gives it the geometry and `level.layout`; the builder asks the geometry which cell each position of the text is).
 
 ### Prototype
 
@@ -442,12 +436,12 @@ abstract base class ScoringPolicyDecorator<TState>
   final IScoringPolicy<TState> inner;
 
   @override
-  int pointsFor(TState before, TState after, List<IDomainEvent> events) =>
-      inner.pointsFor(before, after, events);
+  int pointsFor(TState before, TState after) =>
+      inner.pointsFor(before, after);
 }
 ```
 
-[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
+[`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars with `FitScoring.starsAfterTime`, which the factory passes to it. Each rule is written in its scoring class (the streak condition in `LinesScoring.streakApplies`, the time penalty and the one-star floor in `FitScoring`); a factory only wires them. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
 
 The assignment places these decorators on the rules (PAT-06). They wrap the scoring policy instead, as the teacher allowed on 2026-11-09: a decorator only returns points, so it never rebuilds a `TurnResult`, and the rules stay free of points logic. Decorators on the rules were rejected because each one had to unwrap and rebuild the turn's result to change its points. The trade-off: a scoring decorator can change only points, never whether a move is legal. A rule such as "no moves after the time runs out" would have to live in the rules themselves.
 
@@ -463,7 +457,7 @@ abstract interface class IDomainEventListener {
 
 [`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). The only listeners today are in tests and in `tools/play_cli`; the UI, audio and analytics listeners are planned.
 
-The engine is the subject itself, with its own listener list. A separate event bus (a change manager between the engine and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the engine also owns the listener list and guards it, so a listener that acts during an announcement is refused, and a listener's error never reaches the caller of `dispatch`: the engine reports it to the [`IListenerErrorSink`](packages/domain/lib/engine/events/i_listener_error_sink.dart) it was created with and goes on, so every listener still hears every event and the action returns what the match decided. Whoever assembles the match chooses what a report does; the terminal tool prints it. A sink that throws breaks its contract, and the engine does not hide it: it still announces the whole action to every listener and keeps what the action did, then `dispatch` throws the sink's first error.
+The engine is the subject itself, with its own listener list. A separate event bus (a change manager between the engine and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the engine also owns the listener list and guards it, so a listener that acts during an announcement is refused, and a listener's error never reaches the caller of a request: the engine reports it to the [`IListenerErrorSink`](packages/domain/lib/engine/events/i_listener_error_sink.dart) it was created with and goes on, so every listener still hears every event and the action returns what the match decided. Whoever assembles the match chooses what a report does; the terminal tool prints it. A sink that throws breaks its contract, and the engine does not hide it: it still announces the whole action to every listener and keeps what the action did, then `dispatch` throws the sink's first error.
 
 ### Command and Memento
 
@@ -523,31 +517,29 @@ The team rejected four alternatives: a capability interface the composition root
 
 ### State
 
-The match lifecycle is a set of states, and `GameEngine` is their context. Every request is an [`IMatchAction`](packages/domain/lib/engine/states/match_actions.dart) (start, play a move, pause, resume, undo, redo) that the engine's `dispatch` passes to the current [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart), together with the engine as its [`IMatchContext`](packages/domain/lib/engine/i_match_context.dart). This is the classic GoF State: an `IMatchState` has only `phase`, `clockRuns` and `handle`, and `handle` changes the context directly. `ctx.transitionTo(next, events: ...)` makes another state current and announces `MatchStateChanged` before the events. `ctx.reject(reason)` announces `MoveRejected` and returns a rejected result. States are const and have no fields.
+The match lifecycle is a set of states, and `GameEngine` is their context. It has one method per request a match accepts (`start`, `pause`, `resume`, `play(move)`, `undo`, `redo`), and each one calls the method of the same name of the current [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart), together with the engine as its [`IMatchContext`](packages/domain/lib/engine/i_match_context.dart). This is the classic GoF State: an `IMatchState` has `phase`, `clockRuns` and one method per request, and each method changes the context directly. `ctx.transitionTo(next, events: ...)` makes another state current and announces `MatchStateChanged` before the events. `ctx.reject(reason)` announces `MoveRejected` and returns a rejected result. States are const and have no fields.
 
-Each `handle` switches on the actions its state accepts and refuses the rest in one default branch, so which actions a state accepts is written in one place. `PlayingState` hands a move, an undo or a redo to [`ResolvingState`](packages/domain/lib/engine/states/resolving_state.dart), the one place where the board changes:
+Every state answers every request: it does the work of the ones its phase accepts and refuses the rest, so no state asks which request it was given. `PlayingState` hands a move, an undo or a redo to [`ResolvingState`](packages/domain/lib/engine/states/resolving_state.dart), the one place where the board changes:
 
 ```dart
-) => switch (action) {
-  PlayMove<TMove>(:final move) =>
-    ResolvingState<TCell, TMove, TState>().resolvePlay(ctx, move),
-  UndoMove() when ctx.history.canUndo =>
-    ResolvingState<TCell, TMove, TState>().resolveUndo(ctx),
-  UndoMove() => ctx.reject('no move to undo'),
-  RedoMove() when ctx.history.canRedo =>
-    ResolvingState<TCell, TMove, TState>().resolveRedo(ctx),
-  RedoMove() => ctx.reject('no move to redo'),
-  PauseMatch() => ctx.transitionTo(
-    PausedState<TCell, TMove, TState>(),
-    events: const [MatchPaused()],
-  ),
-  _ => ctx.reject('${phase.name}: $action not allowed'),
-};
+@override
+ActionResult play(IMatchContext<TCell, TMove, TState> ctx, TMove move) =>
+    ResolvingState<TCell, TMove, TState>().resolvePlay(ctx, move);
+
+@override
+ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
+    ctx.history.canUndo
+    ? ResolvingState<TCell, TMove, TState>().resolveUndo(ctx)
+    : ctx.reject('no move to undo');
+
+@override
+ActionResult start(IMatchContext<TCell, TMove, TState> ctx) =>
+    ctx.reject('${phase.name}: start not allowed');
 ```
 
-[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), the end of `handle`. `resolvePlay` enters Resolving and runs the move as a `MoveCommand` through the history, so the rules take the turn exactly once (validate, apply, resolve, evaluate). If the rules reject the move, the command has already restored the state; the match goes back to Playing and is refused with the rules' reason. Otherwise `_leaveResolving` enters Playing, Victory or GameOver from the turn's outcome, with the turn's events, plus `MatchWon` or `MatchLost` when the match ends. `resolveUndo` and `resolveRedo` walk the history and ask the rules to evaluate the restored state. While the match is in Resolving, every action is refused. If the rules throw, the match goes back to Playing and the error reaches the caller.
+[`playing_state.dart`](packages/domain/lib/engine/states/playing_state.dart), three of its six requests. Playing filters every request: a move the rules' `validate` refuses is refused here, with the rules' reason, and never enters Resolving. `resolvePlay` enters Resolving and runs the move as a `MoveCommand` through the history, so the rules take the turn exactly once (validate again, apply, resolve, score, replenish, evaluate). If the rules still refuse the move (a rule that checks more than `validate`, such as a time limit), the command has already restored the state; the match goes back to Playing and is refused with the rules' reason. Otherwise `_leaveResolving` enters Playing, Victory or GameOver from the turn's outcome, with the turn's events, plus `MatchWon` or `MatchLost` when the match ends, carrying the `GameResult` the rules build with `conclude` (the score, whether it was won, the playing time, and a Fit level's id; Fit's score is its stars, FIT-14), for the layers that save progress and scores. `resolveUndo` and `resolveRedo` walk the history and ask the rules to evaluate the restored state. While the match is in Resolving, every request is refused: the engine refuses a listener's request itself while it announces events, so none actually reaches `ResolvingState`. If the rules throw, the match goes back to Playing and the error reaches the caller.
 
-| State | StartMatch | PlayMove | UndoMove | RedoMove | PauseMatch | ResumeMatch |
+| State | start | play | undo | redo | pause | resume |
 |---|---|---|---|---|---|---|
 | Menu | → Playing | refused | refused | refused | refused | refused |
 | Playing | refused | → Resolving (resolvePlay) | → Resolving if canUndo, else refused | → Resolving if canRedo, else refused | → Paused | refused |
@@ -556,20 +548,24 @@ Each `handle` switches on the actions its state accepts and refuses the rest in 
 | Victory | refused | refused | refused | refused | refused | refused |
 | GameOver | refused | refused | refused | refused | refused | refused |
 
-A parametrised test in [`match_states_test.dart`](packages/domain/test/engine/match_states_test.dart) dispatches every known action in every state and checks every cell. It fails when a `MatchPhase` has no state or no row, or when an action it lists has no column.
+A parametrised test in [`match_states_test.dart`](packages/domain/test/engine/match_states_test.dart) makes every request in every state and checks every cell. It fails when a `MatchPhase` has no state or no row, or when a request it lists has no column.
 
 Decisions and the alternatives the team rejected:
 
-- **The engine is the State context**, with no separate session class. A session object would hold the current state and forward every action to it, and the engine would still own the match's state and events. That is one more owner and a reference cycle between the session and the engine. The trade-off: `GameEngine` holds more (the state, the listeners, the counter, the timer and the history) in exchange for having no extra owner and no circular reference.
-- **States change the context directly**, through `transitionTo` and `reject` on `IMatchContext`. An earlier design had states return `Transition` values that the engine applied, with a hand-over loop that passed an action on to Resolving. It was a second mechanism for one job: Playing had to validate the move beforehand (so the move was validated twice), and one move was spread across Playing, the engine's loop and Resolving. The trade-off: states and the engine share the phase change, but only through the context's two methods, which outer layers never see.
-- **One `handle`, no `allows`.** A separate `allows` listed each state's accepted actions a second time, and the two lists could drift apart. `IGameEngine.canUndo` and `canRedo` return the history's answer. The UI combines them with `phase`, which it already shows, to enable its buttons; only Playing accepts an undo or a redo.
+- **The engine is the State context**, with no separate session class. A session that held the match's memory (the state, the phase, the history, the count and the time) was built and dropped on 2026-11-12: it saved no class (the engine, the session and the timer against the engine, the counter and the timer), the engine forwarded twelve members to it, and with one method per request every request would have gone from the engine to the session and back to the engine. The trade-off: `GameEngine` holds more (the state, the listeners, the counter, the timer and the history) in exchange for having no extra owner and no forwarding.
+- **States change the context directly**, through `transitionTo` and `reject` on `IMatchContext`. An earlier design had states return `Transition` values that the engine applied, with a hand-over loop that passed an action on to Resolving. It was a second mechanism for one job, and one move was spread across Playing, the engine's loop and Resolving. The trade-off: states and the engine share the phase change, but only through the context's two methods, which outer layers never see.
+- **One method per request, no `allows`.** A separate `allows` would list each state's accepted requests a second time, and the two lists could drift apart. `IGameEngine.canUndo` and `canRedo` return the history's answer. The UI combines them with `phase`, which it already shows, to enable its buttons; only Playing accepts an undo or a redo.
 - **Each state says whether the clock runs.** `IMatchState.clockRuns` is true for Playing and Resolving and false for Menu, Paused, Victory and GameOver. Before switching, `transitionTo` calls `next.clockRuns ? _timer.resume() : _timer.pause();`, so the engine never decides by phase and a new state needs no engine edit. `MatchTimer.resume()` starts a clock that has never run, and `resume()` and `pause()` do nothing when the clock is already running or already stopped, so the engine needs no separate start and no special cases. An earlier version switched on the entered phase inside `transitionTo`; a new state would have meant editing the engine.
 - **The phase is the [`MatchPhase`](packages/domain/lib/engine/states/match_phase.dart) enum**, not a string. Comparing text let a renamed state compile and still break the checks; the enum is checked by the compiler. The domain holds no display text for a phase.
 - **Undo and redo go through `ResolvingState`**, like a move, so it stays the single place where the board changes and the next phase is chosen. A shared helper function and an `IHistoryNavigator` class were rejected: both would duplicate what `ResolvingState` already does.
-- **Victory and GameOver are final.** Ending a game can't be undone (MRG-10); a new game, a retry or the next level creates a new engine, so there is no restart action.
-- **Two kinds of refusal.** An action the phase doesn't accept gets a technical reason built from the phase's name and the action's `toString()`, such as `'gameOver: PlayMove not allowed'`. The domain holds no display text, and the presentation layer will map each `MatchPhase` to translated words. Tests compare phases, never this text. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
-- **Open actions.** Variants and actions are both open. A new game brings its own `TMove`, rules, scoring and factory, and never changes the engine. A new action is a new class implementing `IMatchAction`, plus edits only to the states that accept it; every other state already refuses it in its default branch. `MatchAction` used to be sealed, which forced every action into the engine's own library. Its only benefit, exhaustive switches, went away once every state had a default refusal, so the table test is now the safety net. Actions that carry their own behaviour behind `IBoardChange` or `IHistoryChange` interfaces were rejected, since no planned feature needs them.
-- **Event order.** The engine announces `MatchStateChanged` for the next phase before that transition's events, so on the last move `MatchStateChanged(victory)` comes before the move's `PointsScored`. A UI reads the final score from the state, not from the event order; it can lock input from `MatchStateChanged(MatchPhase.resolving)` to the next one. A move the rules reject is heard as `MatchStateChanged(resolving)`, `MatchStateChanged(playing)`, then `MoveRejected`.
+- **Victory and GameOver are final.** Ending a game can't be undone (MRG-10); a new game, a retry or the next level creates a new engine, so there is no restart request.
+- **Two kinds of refusal.** A request the phase doesn't accept gets a technical reason built from the phase's name and the request's name, such as `'gameOver: play not allowed'`. The domain holds no display text, and the presentation layer will map each `MatchPhase` to translated words. Tests compare phases, never this text. A move the rules reject keeps the rules' own reason ("nothing moves"), so a player learns why.
+- **Closed requests, open variants.** A new game brings its own `TMove`, rules, scoring and factory, and never changes the engine. The requests are closed, like `MatchPhase`: a new request is a new method on `IMatchState` and `IGameEngine`, and every state that does not answer it fails to compile. Until 2026-11-12 each request was a class implementing an open `IMatchAction`, and each state switched on the request's class with a default refusal. That was a type check in the engine (AGENTS.md rule 7), a request forgotten by a state was refused in silence, and a request without a move had to be typed `IMatchAction<Never>`. The trade-offs:
+  - Thirty of the thirty-six state methods only refuse. They are written out in each state rather than inherited from a base class, because a default refusal in a base class would bring the silent refusal back.
+  - A new request edits seven files: `IMatchState`, `IGameEngine`, `GameEngine` and the six states minus the ones it does not touch. The compiler lists every one of them.
+  - The outer layers call one method per request instead of passing request objects, so a request can no longer be stored, queued or logged as a value. The application layer's use cases (`ApplyMove`, `UndoMove`) are the request objects of the outer layers, and the AOP decorators wrap those.
+- **Playing validates a move before Resolving takes it.** `PlayingState.play` asks the rules' `validate` first, so a refused move is announced as `MoveRejected` alone: it never enters Resolving, the command is never created and the state is never copied. Before, a refused move was heard as `MatchStateChanged(resolving)`, `MatchStateChanged(playing)`, `MoveRejected`, which a UI that locks input during Resolving would show as a flicker, and it cost two copies of the state. The trade-off: `takeTurn` validates again, so an accepted move is validated twice. It is kept because `takeTurn` is a public contract that must stay safe for any caller, and `validate` has no side effects; for Merge the second call is one trial slide on a copy of the board. Validating only in Playing and letting `takeTurn` trust its caller was rejected: any other caller of `takeTurn` could then apply an illegal move.
+- **Event order.** A transition's own events are announced first, while the phase being left is still current, and `MatchStateChanged` for the next phase comes last. A move is heard as `MatchStateChanged(resolving)`, the turn's events, `PointsScored`, `MatchWon` or `MatchLost` when the match ends, and then `MatchStateChanged` for playing, victory or game over. A UI that locks input from `MatchStateChanged(MatchPhase.resolving)` to the next one therefore hears everything the turn did while input is locked. The order changed on 2026-11-13: before, the next phase was announced first, so a UI unlocked before it heard the turn. A move `validate` refuses is heard as `MoveRejected` alone, since the match stays in Playing.
 
 ### Template Method
 
@@ -580,9 +576,10 @@ The order of a turn is written once and variants cannot change it.
     final events = <IDomainEvent>[];
     apply(next, move, events);
     resolve(next, events);
-    final points = _scoring.pointsFor(state, next, events);
+    final points = _scoring.pointsFor(state, next);
     next.score += points;
-    return TurnResult<TState>(
+    replenish(next, events);
+    return TurnResult<TState>.accepted(
       state: next,
       events: events,
       points: points,
@@ -590,7 +587,7 @@ The order of a turn is written once and variants cannot change it.
     );
 ```
 
-[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `evaluate` and, where needed, `resolve`. The points come only from the scoring policy the template receives, so no rules class holds points logic.
+[`turn_template.dart`](packages/domain/lib/engine/turn_template.dart), inside `takeTurn`. `LinesRules`, `MergeRules` and `FitRules` fill in `validate`, `apply`, `replenish` and `evaluate`, and Lines also `resolve`. Every game deals what comes next in the same step, `replenish`, after the turn is scored and before it is evaluated: Lines a new tray, Fit a refilled slot, Merge a spawned tile. The match validates a move in Playing, and `takeTurn` validates it again so the rules are safe for any caller; `validate` has no side effects, so the second call costs only time. The points come only from the scoring policy the template receives, so no rules class holds points logic.
 
 The decorators wrap the scoring policy (Lines' streak doubles the points), so the points the template gets are already final. The template adds them to the score once and only then evaluates the outcome, so the outcome always sees the final score, and returns both in the `TurnResult`. The engine then announces `PointsScored(points, score)` with the turn's events. One class writes the score, and decorators only change the points they return.
 
@@ -666,34 +663,25 @@ abstract base class ScoringPolicyDecorator<TState>
 
 [`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart)
 
-Hexa Merge works with any tile type that keeps the `IMergeable` contract, even one with Dart's default identity `==`. The win check is a [`TilePredicate`](packages/domain/lib/variants/merge/tile_predicate.dart) the rules receive:
+Hexa Merge's rules are written for its own tile, `MergeTile`, as Lines' are for `Color` and Fit's for `PieceId`. They merge tiles only through what `MergeTile` promises as an [`IMergeable`](packages/domain/lib/contracts/i_mergeable.dart) (`canMergeWith`, `mergeWith`), and the win check reads the tile's number:
 
 ```dart
-  static MergeRules<MergeTile> standard(
-    IPieceSource<MergeTile> pieces,
-    IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random, {
-    int target = 2048,
-  }) => MergeRules<MergeTile>(
-    pieces,
-    scoring,
-    random,
-    isTarget: (tile) => tile.value == target,
-  );
+MergeRules(super.scoring, this._directions, {int target = 2048})
+  : _target = target;
 ```
 
-[`merge_rules.dart`](packages/domain/lib/variants/merge/merge_rules.dart). Comparing a tile with a target tile through `==` was rejected because it would demand value equality the `IMergeable` bound does not promise, and a `sameAs` method was rejected because every tile type would carry a method only the win check uses. The same reason decides whether a slide moved anything: the slide keeps one `changed` flag, set when a merge happens or a tile is written to a position other than the one it was read from, so tiles are never compared. Positional records of index and tile, read through `$1` and `$2`, were rejected as a language shortcut (hard rule 7). The trade-off: a variant that wants another win condition passes another predicate, and the predicate's body reads the tile's own fields, here `value`. A test with a fake tile that overrides neither `==` nor `hashCode` pins MRG-03, MRG-08 and MRG-09.
+[`merge_rules.dart`](packages/domain/lib/variants/merge/merge_rules.dart). Until 2026-11-13 the rules, the state, the scoring, the turn record and the two events were generic over any tile bounded by `IMergeable`, with the win check and the tile's number passed in as functions. Only `MergeTile` ever used them, so the type parameter, the `TilePredicate` typedef and the two functions were removed; `MergeTile` still implements `IMergeable`, and the engine's own bounds are what GEN-06 justifies. Whether a slide moved anything is still decided without comparing tiles: the slide keeps one `changed` flag, set when a merge happens or a tile is written to a position other than the one it was read from. Positional records of index and tile, read through `$1` and `$2`, were rejected as a language shortcut (hard rule 7). The trade-off: another mergeable tile type would need its own rules, or the type parameter back.
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are four different interfaces. A seed is not a capability: every random source reports one through [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart). The engine itself has two faces: the outer layers hold [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart) (`dispatch`, `phase`, `canUndo`, `canRedo`, `copyState()`), which exposes no history, while the match states and commands hold `IMatchContext`. Hexa Lines has no undo: its factory returns `NoHistory`, the Null Object, so no Lines class implements `IUndoable` and its engine's `canUndo` is always false. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted`, implemented by the engine's `MoveCounter`. The engine itself holds the clock and the counter through [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart) and [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart), which add to those reading capabilities the controls only it uses (`pause`, `resume`, `increment`).
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are four different interfaces. A seed is not a capability: every random source reports one through [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart). The engine itself has two faces: the outer layers hold [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart) (the six requests, `phase`, `canUndo`, `canRedo`, `copyState()`), which exposes no history, while the match states and commands hold `IMatchContext`. `IUndoable` is implemented by the command history the engine holds, not by a game's own classes. Hexa Lines has no undo: its factory returns `NoHistory`, the Null Object, an `IUndoable` that never has a move to take back, so its engine's `canUndo` is always false and every undo is refused. `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted`, implemented by the engine's `MoveCounter`. The engine holds them through [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart) and [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart), implemented by [`MatchTimer`](packages/domain/lib/engine/match_timer.dart) and [`MoveCounter`](packages/domain/lib/engine/move_counter.dart), and is the only caller of their controls (`pause`, `resume`, `increment`); everyone else reads them through `ITimed` and `IMoveCounted`, which those two interfaces extend.
 
 ```dart
   @override
   ICommandHistory createHistory() => const NoHistory();
 ```
 
-[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory.limited(1)`. Its undo is a `dispatch(const UndoMove())` that goes through the match states, so it is refused while paused and always announced.
+[`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart). Merge returns `CommandHistory.limited(1)`. Its undo is the engine's `undo()` request, which goes through the match states, so it is refused while paused and always announced.
 
 Two alternatives were rejected:
 
@@ -702,9 +690,13 @@ Two alternatives were rejected:
 
 The trade-off accepted: the concrete `GameEngine` exposes the `IMatchContext` members publicly (the live `state`, `capture`, `restore`, `commit` and `history`). Outer layers are kept off them only because they hold `IGameEngine`, so only the composition root, which builds the engine, should hold the concrete type.
 
+A second trade-off, against §3.2's own example. The assignment illustrates ISP with "Lines doesn't implement `IUndoable`", which assumes one object per game that collects capabilities. Here every game is the same generic `GameEngine` plus a factory, and `undo` is one of the six requests every match answers, because the State pattern needs every match state to answer every request. So every match holds an `IUndoable` (its history), and what Lines lacks is not the interface but the behavior: its factory supplies the history that refuses. The capability is a strategy the factory picks, as AGENTS.md rule 2 asks (games differ only through their factories), not a type a game implements. The cost is that a Lines client sees an `undo()` that can never succeed, and that no client depends on `IUndoable` alone today.
+
+Making the example literal was considered and rejected on 2026-11-13: the history would leave `IMatchContext` for a context only undoable engines are, the undo and redo requests would take that context, a second engine (a subclass of `GameEngine`) would hold the history and answer undo, and an undoable factory interface would hand it out only for Fit and Merge, with an `UndoMoveUseCase` depending on `IUndoable` alone. That changes four engine interfaces and adds a second engine class and a second use of inheritance, to remove a refusal that the Null Object already gives.
+
 ### Dependency Inversion (DIP)
 
-High-level code depends on abstractions. `LinesRules` receives an `IPieceSource`, an `IScoringPolicy` (passed on to `TurnTemplate`) and an `IRandomSource`, never a concrete class, and `GameEngine` receives an `IGameRules`, an `IMatchTimer`, an `ICommandHistory` and an `IListenerErrorSink`, made by whoever assembles the match; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
+High-level code depends on abstractions. `LinesRules` receives an `IScoringPolicy` (passed on to `TurnTemplate`) and the grid's axes, and draws from the `IPieceSource` and the `IRandomSource` its state holds, never a concrete class; `GameEngine` receives an `IGameRules`, an `ICommandHistory` and an `IListenerErrorSink`, plus the match's move count and clock through [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart) and [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart), injected by whoever assembles the match (`MoveCounter` and `MatchTimer` in the game, fakes in tests); the same objects go to the factory's scoring policy and rules, which the assembler keeps true; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
 ```dart
   LinesRules(
@@ -779,7 +771,7 @@ TODO: the Flutter app's tests (`flutter test`), and a single command for the who
 
 ## AI Usage Documentation
 
-The team uses Claude Code (model `claude-opus-5-5`) and Claude projects on claude.ai for design consultation and for writing code, tests and documentation. César Sánchez also uses Engram for memory between sessions and gentle-ai to configure that workflow; the other members work without them. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
+The team uses Claude Code (models `claude-opus-5-5` and `claude-fable-5-2`) and Claude projects on claude.ai for design consultation and for writing code, tests and documentation. César Sánchez also uses Engram for memory between sessions and gentle-ai to configure that workflow; the other members work without them. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
 
 ## Contributing
 

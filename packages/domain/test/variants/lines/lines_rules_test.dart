@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/shape_cell.dart';
@@ -6,43 +7,39 @@ import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
+import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
+import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/lines_state.dart';
-import 'package:domain/variants/lines/piece_placed.dart';
+import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/lines/tray_refilled.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
+import '../../support/fake_repeating_piece_source.dart';
 import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
 IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
-  const factory = LinesFactory();
+  const factory = LinesFactory(HexGeometry());
   final moves = FakeMoveCounter();
   final time = FakeTimed();
   return factory.createRules(
     factory.createScoringPolicy(moves, time),
     moves,
     time,
-    SeededRandom(1),
   );
 }
 
 void main() {
-  final rules = LinesRules(
-    WeightedPieceSource({single: 1}),
-    const LinesScoring(),
-    SeededRandom(1),
-    HexAxis.values,
-  );
+  final rules = LinesRules(const LinesScoring(), HexAxis.values);
   // Radius 1: ring cells (1,-1), (-1,0), (0,1) and the center are filled, so
   // only the isolated cells (1,0), (0,-1), (-1,1) stay empty.
   const crowded = [
@@ -53,6 +50,38 @@ void main() {
   ];
 
   group('LinesRules', () {
+    test(
+      'should_deal_the_new_tray_after_clearing_when_the_last_slot_completes_a_line',
+      () {
+        // Rule: LIN-02, LIN-05.
+        // Arrange: slots 0 and 1 are played, and four cells of the row r = 0
+        // are filled, so the last piece completes the row.
+        final state = stateWith(
+          filled: const [
+            HexCoord(-2, 0),
+            HexCoord(-1, 0),
+            HexCoord(0, 0),
+            HexCoord(1, 0),
+          ],
+          usedSlots: {0, 1},
+        );
+
+        // Act
+        final result = rules.takeTurn(
+          state,
+          const PlacePiece(2, HexCoord(2, 0)),
+        );
+
+        // Assert: the line clears before the new tray is dealt.
+        expect(result.events.map((event) => event.runtimeType).toList(), [
+          PiecePlaced,
+          LinesCleared,
+          TrayRefilled,
+        ]);
+        expect(result.state.tray.usedSlots, isEmpty);
+      },
+    );
+
     test('should_clear_the_line_when_it_is_completed_on_the_q_axis', () {
       // Rule: LIN-05.
       // Arrange
@@ -210,7 +239,7 @@ void main() {
       );
 
       // Assert
-      expect(validation.isAccepted, isFalse);
+      expect(validation.accepted, isFalse);
       expect(validation.reason, contains('already used'));
     });
 
@@ -226,7 +255,7 @@ void main() {
       );
 
       // Assert
-      expect(validation.isAccepted, isFalse);
+      expect(validation.accepted, isFalse);
     });
 
     test('should_not_change_the_given_state_when_a_move_is_applied', () {
@@ -238,7 +267,7 @@ void main() {
 
       // Assert
       expect(state.board.cellCount, 0);
-      expect(state.usedSlots, isEmpty);
+      expect(state.tray.usedSlots, isEmpty);
     });
 
     test('should_refill_the_whole_tray_when_the_last_slot_is_played', () {
@@ -252,8 +281,8 @@ void main() {
       // Assert
       expect(result.events.whereType<PiecePlaced>(), hasLength(1));
       expect(result.events.whereType<TrayRefilled>(), hasLength(1));
-      expect(result.state.tray, hasLength(3));
-      expect(result.state.usedSlots, isEmpty);
+      expect(result.state.tray.pieces, hasLength(3));
+      expect(result.state.tray.usedSlots, isEmpty);
     });
 
     test('should_keep_the_slot_empty_when_other_slots_remain', () {
@@ -265,9 +294,9 @@ void main() {
       final result = rules.takeTurn(state, const PlacePiece(1, HexCoord(0, 0)));
 
       // Assert: the other pieces stay in their slots.
-      expect(result.state.usedSlots, {1});
+      expect(result.state.tray.usedSlots, {1});
       expect(
-        [for (final piece in result.state.tray) piece.footprint.size],
+        [for (final piece in result.state.tray.pieces) piece.footprint.size],
         [1, 2, 1],
       );
       expect(result.events.whereType<TrayRefilled>(), isEmpty);
@@ -321,7 +350,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert: validate accepts that anchor, so the match isn't lost.
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
       expect(outcome, Outcome.playing);
     });
 
@@ -422,20 +451,16 @@ void main() {
     test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
       // Rule: LIN-04, LIN-11.
       // Arrange
-      final random = SeededRandom(7);
-      final rules = LinesRules(
-        WeightedPieceSource({single: 1, twoInLine: 1}),
-        const LinesScoring(),
-        random,
-        HexAxis.values,
+      final state = stateWith(
+        pieces: LinesPieceSource(const HexGeometry()),
+        random: SeededRandom(7),
       );
-      final expected = random.clone().nextUint32();
 
       // Act
-      rules.validate(stateWith(), const PlacePiece(0, HexCoord(0, 0)));
+      rules.validate(state, const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert
-      expect(random.nextUint32(), expected);
+      expect(state.random.nextInt(1000), SeededRandom(7).nextInt(1000));
     });
 
     test('should_not_share_the_used_slots_when_cloned', () {
@@ -444,11 +469,11 @@ void main() {
       final state = stateWith(usedSlots: {0});
 
       // Act
-      final copy = state.clone()..usedSlots.add(1);
+      final copy = state.clone()..tray.use(1);
 
       // Assert
-      expect(state.usedSlots, {0});
-      expect(copy.usedSlots, {0, 1});
+      expect(state.tray.usedSlots, {0});
+      expect(copy.tray.usedSlots, {0, 1});
     });
   });
 
@@ -462,12 +487,8 @@ void main() {
 
     /// Fresh rules for each test, so no test draws from another's
     /// generator. The tray refills with square singles.
-    LinesRules squareRules() => LinesRules(
-      WeightedPieceSource({squareSingle: 1}),
-      const LinesScoring(),
-      SeededRandom(1),
-      const FakeSquareGeometry().axes,
-    );
+    LinesRules squareRules() =>
+        LinesRules(const LinesScoring(), const FakeSquareGeometry().axes);
     final squareDomino = Piece<Color>(
       ShapeComposite([
         const ShapeCell(FakeSquareCoord(0, 0)),
@@ -493,7 +514,12 @@ void main() {
       for (final coord in filled) {
         board.place(coord, Color.green);
       }
-      return LinesState(board: board, tray: tray);
+      return LinesState(
+        board: board,
+        tray: PieceTray(tray),
+        pieces: FakeRepeatingPieceSource(squareSingle),
+        random: SeededRandom(1),
+      );
     }
 
     test('should_clear_the_row_when_a_placement_completes_it', () {
@@ -545,7 +571,7 @@ void main() {
       expect(result.accepted, isTrue);
       expect(result.state.board.cellCount, 0);
       expect(result.events.whereType<LinesCleared>().single.lineCount, 1);
-      expect(result.state.usedSlots, {1});
+      expect(result.state.tray.usedSlots, {1});
     });
 
     test('should_clear_the_shared_cell_once_when_a_row_and_a_column_cross', () {

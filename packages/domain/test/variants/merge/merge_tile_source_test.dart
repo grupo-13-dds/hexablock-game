@@ -17,6 +17,11 @@ final class _FakeEveryValue implements IRandomSource {
     asked.add(max);
     return _next++ % max;
   }
+
+  /// A scripted source is shared, not copied: a copy would restart the
+  /// script the test is reading.
+  @override
+  IRandomSource clone() => this;
 }
 
 void main() {
@@ -55,5 +60,39 @@ void main() {
         expect(values.where((v) => v == 4), hasLength(1));
       },
     );
+
+    test('should_never_be_exhausted_when_it_has_spawned_many_tiles', () {
+      // Rule: MRG-05.
+      // Arrange
+      final source = MergeTileSource();
+      final random = SeededRandom(4);
+
+      // Act
+      for (var i = 0; i < 50; i++) {
+        source.next(random);
+      }
+
+      // Assert
+      expect(source.isExhausted, isFalse);
+    });
+
+    test('should_spawn_the_same_tiles_when_a_copy_draws_the_same_numbers', () {
+      // Rule: MRG-11.
+      // Arrange
+      final source = MergeTileSource();
+      final copy = source.clone();
+      final copyRandom = _FakeEveryValue();
+      final sourceRandom = _FakeEveryValue();
+
+      // Act: each side visits all ten outcomes, in the same order.
+      final fromCopy = [for (var i = 0; i < 10; i++) copy.next(copyRandom)];
+      final fromSource = [
+        for (var i = 0; i < 10; i++) source.next(sourceRandom),
+      ];
+
+      // Assert: a new object with the same odds.
+      expect(identical(copy, source), isFalse);
+      expect(fromCopy, fromSource);
+    });
   });
 }

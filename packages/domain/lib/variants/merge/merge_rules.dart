@@ -1,18 +1,14 @@
 import '../../board/board.dart';
-import '../../contracts/i_mergeable.dart';
-import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
-import '../../engine/validation.dart';
+import '../../engine/action_result.dart';
 import '../../geometry/i_coord.dart';
 import '../../geometry/i_direction.dart';
-import '../../shared/i_piece_source.dart';
-import '../../shared/i_scoring_policy.dart';
 import 'merge_tile.dart';
 import 'merge_state.dart';
+import 'merge_turn.dart';
 import 'slide_move.dart';
-import 'tile_predicate.dart';
 import 'tile_spawned.dart';
 import 'tiles_merged.dart';
 
@@ -21,92 +17,65 @@ import 'tiles_merged.dart';
 ///
 /// Template Method pattern: a concrete step set for `TurnTemplate`, which
 /// scores with the injected policy, so no points logic lives here. Strategy
-/// pattern: a concrete `IGameRules`. The rules use only what the bound
-/// `IMergeable<TTile>` promises, the bounded generic justified in the README's
-/// Generic Engine section: tiles are never compared with `==`. The target is a
-/// [TilePredicate], and a slide changes a line when a merge happens or a tile
-/// ends at another position.
-final class MergeRules<TTile extends IMergeable<TTile>>
-    extends TurnTemplate<TTile, SlideMove, MergeState<TTile>> {
+/// pattern: a concrete `IGameRules`. Tiles merge through what `MergeTile`
+/// promises as an `IMergeable` (`canMergeWith`, `mergeWith`), and a slide
+/// changes a line when a merge happens or a tile ends at another position.
+final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
   /// How many tiles a game starts with.
   static const int startingTiles = 2;
 
-  /// Creates the rules that end in victory when a tile satisfying [isTarget]
-  /// appears, spawning from [_pieces] with [_random] and scoring with
-  /// [scoring]. [_directions] are the directions of the board's grid: the
-  /// match is lost when a slide in none of them changes the board.
-  MergeRules(
-    this._pieces,
-    IScoringPolicy<MergeState<TTile>> scoring,
-    this._random,
-    this._directions, {
-    required TilePredicate<TTile> isTarget,
-  }) : _isTarget = isTarget,
-       super(scoring);
+  /// Creates the rules, scoring with `scoring`. The match is won when a
+  /// tile shows [_target], 2048 unless a caller asks for another number
+  /// (MRG-08). [_directions] are the directions of the board's grid: the
+  /// match is lost when a slide in none of them changes the board. The tiles
+  /// spawn from the state's own source and generator.
+  MergeRules(super.scoring, this._directions, {int target = 2048})
+    : _target = target;
 
-  /// The rules of the assignment's game: the match is won when a tile's
-  /// number reaches [target], 2048 unless a caller asks for another number.
-  static MergeRules<MergeTile> standard(
-    IPieceSource<MergeTile> pieces,
-    IScoringPolicy<MergeState<MergeTile>> scoring,
-    IRandomSource random,
-    List<IDirection> directions, {
-    int target = 2048,
-  }) => MergeRules<MergeTile>(
-    pieces,
-    scoring,
-    random,
-    directions,
-    isTarget: (tile) => tile.value == target,
-  );
-
-  final TilePredicate<TTile> _isTarget;
+  final int _target;
   final List<IDirection> _directions;
-  final IPieceSource<TTile> _pieces;
-
-  /// The engine's generator: the engine restores it in place on undo and
-  /// redo, so this reference stays valid.
-  final IRandomSource _random;
 
   @override
-  Validation validate(MergeState<TTile> state, SlideMove move) {
-    // The slide is tried on a copy: only whether it changes anything matters.
-    if (!_slideOn(state.clone().board, move.direction, {})) {
-      return const Validation.rejected('nothing moves');
+  ActionResult validate(MergeState state, SlideMove move) {
+    // The slide is tried on a copy of the board alone: only whether it
+    // changes anything matters, so the tile source and the generator are
+    // not copied.
+    if (!_slideOn(state.board.clone(), move.direction, {})) {
+      return const ActionResult.rejected('nothing moves');
     }
-    return const Validation.accepted();
+    return const ActionResult.accepted();
   }
 
   @override
-  void apply(
-    MergeState<TTile> state,
-    SlideMove move,
-    List<IDomainEvent> events,
-  ) {
-    final merged = <ICoord, TTile>{};
+  void apply(MergeState state, SlideMove move, List<IDomainEvent> events) {
+    final merged = <ICoord, MergeTile>{};
     _slideOn(state.board, move.direction, merged);
-    if (merged.isNotEmpty) events.add(TilesMerged<TTile>(merged));
+    state.lastTurn = MergeTurn(List.unmodifiable(merged.values));
+    if (merged.isNotEmpty) events.add(TilesMerged(merged));
   }
 
+  /// Spawns one tile from the state's source on an empty cell the state's
+  /// generator picks: the tile first, then its cell (MRG-05, MRG-11).
   @override
-  void resolve(MergeState<TTile> state, List<IDomainEvent> events) {
+  void replenish(MergeState state, List<IDomainEvent> events) {
     final empty = state.board.emptyCoords;
     if (empty.isEmpty) return;
-    final tile = _pieces.next(_random);
-    final at = empty[_random.nextInt(empty.length)];
+    final tile = state.pieces.next(state.random);
+    final at = empty[state.random.nextInt(empty.length)];
     state.board.place(at, tile);
-    events.add(TileSpawned<TTile>(at, tile));
+    events.add(TileSpawned(at, tile));
   }
 
   @override
-  Outcome evaluate(MergeState<TTile> state) {
+  Outcome evaluate(MergeState state) {
     for (final coord in state.board.outline.cells) {
-      if (!state.board.isEmpty(coord) && _isTarget(state.board.at(coord))) {
+      if (!state.board.isEmpty(coord) &&
+          state.board.at(coord).value == _target) {
         return Outcome.won;
       }
     }
     for (final direction in _directions) {
-      if (_slideOn(state.clone().board, direction, {})) return Outcome.playing;
+      if (_slideOn(state.board.clone(), direction, {})) return Outcome.playing;
     }
     return Outcome.lost;
   }
@@ -114,11 +83,12 @@ final class MergeRules<TTile extends IMergeable<TTile>>
   /// Slides every tile of [board] toward [direction], adds to [merged] each
   /// merged tile under its position, and returns whether anything moved or
   /// merged. To ask only whether a slide would change the board, a caller
-  /// passes a copy of it.
+  /// passes a copy of the board (`state.board.clone()`), not of the whole
+  /// state.
   bool _slideOn(
-    Board<TTile> board,
+    Board<MergeTile> board,
     IDirection direction,
-    Map<ICoord, TTile> merged,
+    Map<ICoord, MergeTile> merged,
   ) {
     var changed = false;
     final lines = board.axisLines([direction.axis]);
@@ -131,7 +101,7 @@ final class MergeRules<TTile extends IMergeable<TTile>>
       // The tiles packed toward the leading edge, in order. The line changed
       // when a merge happens or when a tile is written to an index other
       // than the one it was read from; tiles are never compared with ==.
-      final kept = <TTile>[];
+      final kept = <MergeTile>[];
       final mergedAt = <int>{};
       for (var read = 0; read < line.length; read++) {
         if (board.isEmpty(line[read])) continue;

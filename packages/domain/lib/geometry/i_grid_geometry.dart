@@ -16,6 +16,10 @@ abstract interface class IGridGeometry {
   /// Every axis along which lines of cells run.
   List<IAxis> get axes;
 
+  /// The cell every ring is walked around and every piece shape starts
+  /// from.
+  ICoord get origin;
+
   /// The cell a text layout shows at [column] of [row], both from 0.
   ICoord cellAt(int column, int row);
 

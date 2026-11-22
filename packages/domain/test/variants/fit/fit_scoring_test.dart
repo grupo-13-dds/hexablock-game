@@ -1,3 +1,4 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
@@ -11,10 +12,13 @@ import 'fit_test_support.dart';
 /// The states before and after the winning placement of [smallLevel].
 (FitState, FitState) _winningTurn() {
   final rules = FitRules(
-    FitScoring(smallLevel(), FakeMoveCounter()),
-    SeededRandom(1),
+    FitScoring(smallLevel().brackets, FakeMoveCounter()),
+    smallLevel().id,
   );
-  var state = FitFactory(smallLevel()).createInitialState(SeededRandom(1));
+  var state = FitFactory(
+    smallLevel(),
+    const HexGeometry(),
+  ).createInitialState(SeededRandom(1));
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
@@ -27,9 +31,9 @@ import 'fit_test_support.dart';
 int _starsFor(int moves) {
   final (before, after) = _winningTurn();
   return FitScoring(
-    smallLevel(),
+    smallLevel().brackets,
     FakeMoveCounter(moves - 1),
-  ).pointsFor(before, after, const []);
+  ).pointsFor(before, after);
 }
 
 void main() {
@@ -38,10 +42,10 @@ void main() {
       // Rule: FIT-14.
       // Arrange
       final (before, _) = _winningTurn();
-      final scoring = FitScoring(smallLevel(), FakeMoveCounter(3));
+      final scoring = FitScoring(smallLevel().brackets, FakeMoveCounter(3));
 
       // Act
-      final points = scoring.pointsFor(before, before, const []);
+      final points = scoring.pointsFor(before, before);
 
       // Assert
       expect(points, 0);
@@ -63,6 +67,47 @@ void main() {
 
       // Assert
       expect(stars, [2, 2]);
+    });
+
+    test('should_lose_no_star_when_the_time_is_exactly_the_first_limit', () {
+      // Rule: FIT-13.
+      // Arrange: three stars won; the limits are 30 s and 60 s.
+      final scoring = FitScoring(smallLevel().brackets, FakeMoveCounter());
+
+      // Act
+      final stars = [
+        scoring.starsAfterTime(3, const Duration(seconds: 30)),
+        scoring.starsAfterTime(3, const Duration(seconds: 45)),
+        scoring.starsAfterTime(3, const Duration(seconds: 60)),
+        scoring.starsAfterTime(3, const Duration(seconds: 61)),
+      ];
+
+      // Assert
+      expect(stars, [3, 2, 2, 1]);
+    });
+
+    test('should_keep_one_star_when_moves_and_time_take_more', () {
+      // Rule: FIT-12.
+      // Arrange: one star left after the moves; time takes two more.
+      final scoring = FitScoring(smallLevel().brackets, FakeMoveCounter());
+
+      // Act
+      final stars = scoring.starsAfterTime(1, const Duration(minutes: 5));
+
+      // Assert
+      expect(stars, 1);
+    });
+
+    test('should_keep_zero_when_the_turn_won_nothing', () {
+      // Rule: FIT-14.
+      // Arrange
+      final scoring = FitScoring(smallLevel().brackets, FakeMoveCounter());
+
+      // Act
+      final stars = scoring.starsAfterTime(0, const Duration(minutes: 5));
+
+      // Assert
+      expect(stars, 0);
     });
 
     test('should_lose_two_stars_when_moves_go_over_the_second_limit', () {

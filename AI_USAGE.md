@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-10
+**Last updated:** 2026-11-13
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -11,6 +11,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Tool | Version or model | Role in our workflow | Used by |
 |---|---|---|---|
 | Claude Code (Anthropic) | `claude-opus-5-5` | Design consultation, writing project documentation (README, agent instructions) and repository setup, always reviewed by the member who ran the session | César Sánchez |
+| Claude Code (Anthropic) | `claude-fable-5-2` | Auditing a simplification plan for the domain against the code and the team's decisions, and applying the approved part (entry 99), reviewed by the member who ran the session | César Sánchez |
 | Claude (Anthropic), claude.ai project | Sonnet 5.5 and Opus 5.5 | Reviewing the repository against the assignment, design consultation, and preparing the pull request that adds the `CLAUDE.md` bridge, the review subagents and the skills table, always reviewed by the member | César Reyes |
 | Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5` | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez |
@@ -1390,6 +1391,305 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** PENDING
 - **Lessons or limitations:** PENDING
 
+### 99. Domain simplification audit; createRules takes only what it uses (2026-11-12, César Sánchez)
+
+- **Task:** Audit a ten-item plan to simplify the domain against the code, the hard rules, the requirements and a teammate's use-case branch, and apply only what holds.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2`, with Engram.
+- **Prompt:** "Follow the intructions in the domain_simplification_audit_plan.md file, very specialized sub-agents are allowed as long a they follow the ruling of lower-cost and high specificity in prompting […] Make sure to evaluate against possible use cases from upper layers are not disrupted, like the one's on a teammates branch for example […]", then "accept 4 and explain the change on 7, particularly the _random being dropped on lines. the item 5 doc fix is also approved."
+- **Result:**
+  - A verdict per item, with the code line, rule or recorded decision behind it. Claude Code advised against items 1, 2, 3, 5, 6 and 8, found items 9 and 10 need no change, accepted item 4 and proposed a smaller version of item 7.
+  - Item 4: `IGameVariantFactory.createRules(scoring, random)` no longer receives the move count and the playing time, which no factory read. The three factories, the CLI screens, the tests, the README snippet, `docs/EXTENSIBILITY.md` and five diagrams follow.
+  - Item 5, documentation only: the comment on `IGameRules.validate` and step 7 of `docs/EXTENSIBILITY.md` no longer say the playing state calls `validate`.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass). The five diagrams were re-rendered and `variants.png` was opened to confirm the new signature.
+- **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
+- **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
+- **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
+
+### 100. Whole-domain audit before the application layer; why MatchPhase is closed (2026-11-12, César Sánchez)
+
+- **Task:** Audit the whole domain package, tests included: robustness, the engine, rules, moves and variants diagrams against the code, SOLID and GoF, the documented and undocumented trade-offs that matter for a new game, Clean Architecture and the project's rules, readiness for the application layer, and the cost of a later move to Value Objects and Entities. Also add the comment that says the set of match phases is closed on purpose.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2`, with Engram.
+- **Prompt:** "Agreed on adding the comment to prevent audit mistakes. Also Begin an extensive audit of the whole project's domain layer, tests included, is it robust, do the diagrams match the code (check only engine, rules, moves and variants, no need for too much specificity)? does it comply with SOLID and GoF patterns? Is every trade-off documented accordingly and does it follow Clean Architecture and also the project's guidelines? Is the client ready to move to higher layers (Teammate will hande Player and Leaderboard and connection to backend)? How bad/difficult will the refactoring to using Object Values and Entities be, will it be a nightmare? Please list every trade-off documented and ones found that are undocumented, only relevant ones to extension (new games for example)."
+- **Result:**
+  - One code change: three comment lines on `MatchPhase` saying the set is closed on purpose, unlike the open `IMatchAction`.
+  - The audit report, given in the conversation; it changed no other file. Its findings that need a decision:
+    - `const MenuState()` written inside generic code compiles as `MenuState<Never, Never, Never>` and throws a `TypeError` on the first `dispatch`. The planned generic `StartGameUseCase` is that case; it must write `MenuState<TCell, TMove, TState>()`.
+    - Nothing in `lib/` or the CLI builds a `GameResult`. A generic use case cannot fill its `stars` and `levelId` without knowing the game, and `FitLevel.id` is a `String` while `GameResult.levelId` is a `LevelId`.
+    - Rules that read the move count would see it before the commit during a turn and after it on undo and redo; only `FitScoring`'s `+ 1` is documented.
+    - A time limit can only end a match when an action arrives: the engine has no tick.
+    - A match in progress cannot be rebuilt from saved data: `MoveCounter` and `MatchTimer` always start at zero, and `FixedPieceSource` hides its position.
+    - Three stale documents: the `StateMemento` note in `docs/diagrams/moves.mmd` ("a copy of the generator"; the code keeps its position), the `MergeRules.standard` snippet in the README (it lacks the `directions` parameter), and the README and `docs/EXTENSIBILITY.md` saying the square-grid path is not tested (the tests run the board, `FixedBoardBuilder` and the three rules on a fake square grid).
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass). Line coverage computed from `dart test --coverage`: 839 of 883 lines, 95.0 %. The import checker reports no violation in 114 files and two `FOLDERS` guidelines. A throwaway script outside the repository played Merge and Lines with random moves for 300 seeds each (about 147,000 and 6,000 accepted moves), checking that a refused move changes nothing, that undo and redo restore the exact board and score, that the move count equals the accepted moves, that the same seed repeats the same game and that a Merge game with undo and redo ends like one without; no check failed. Class names of every diagram source were matched against the code by script.
+- **Team changes:** The member agreed to the comment before it was written. The audit's findings wait for the member's decisions; none was applied.
+- **Lessons or limitations:** (draft) The random-play script first passed `const MenuState()` from a generic function and failed at run time, which is how the first finding was found: the analyzer accepts it. The audit read every file of `lib/` but only sampled the tests (names, rule citations, coverage and the script above), and it checked the four diagrams the member named plus class names in the others. Fit was not played by the script.
+
+### 101. Fit's level id becomes a LevelId; stale diagrams and README text fixed (2026-11-12, César Sánchez)
+
+- **Task:** Apply two findings of the audit in entry 100: give `FitLevel` the same `LevelId` type a result reports, and correct the documents the audit found out of date.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2`, with Engram.
+- **Prompt:** "Fix the diagrams and the issue with FitLevel.id Hold on for now on the Score OV"
+- **Result:**
+  - `FitLevel.id` is a `LevelId`, no longer a `String`, so a level and the `GameResult.levelId` of a play of it are the same type. `FitFactory`'s error message prints `level.id.value`. The Fit tests and the CLI's sample levels build their ids with `LevelId(...)`.
+  - `docs/diagrams/moves.mmd`: the `StateMemento` note says the memento keeps the generator's position, not a copy of the generator.
+  - `docs/diagrams/fit.mmd`: `FitState` no longer shows a `level` field or an aggregation to `FitLevel`, which the code does not have (found while editing; entry 100 had only matched class names in this diagram); `FitLevel.id` is a `LevelId`, with its association.
+  - `docs/diagrams/class-diagram.mmd`: `FitLevel.id` is a `LevelId`, with its association.
+  - README: the `MergeRules.standard` snippet has its `directions` parameter again, and the grid section says the tests run the board, its iterators and the three games' rules on a test square grid. `docs/EXTENSIBILITY.md` says the same in its table of small rule changes.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports no violation. The three diagrams were rendered with `bash tools/render-diagrams fit moves class-diagram`; `fit.png` and `moves.png` were opened and show the changes, and `class-diagram.png` was checked to be a PNG of 24,376 by 12,196 pixels, too large to open here. No new test was written: the change is a type, and a wrong id type no longer compiles.
+- **Team changes:** The member chose these two fixes and put the `Score` value object on hold.
+- **Lessons or limitations:** (draft) A check of class names alone did not catch a field the diagram showed and the code lacked; a diagram check has to compare members too. `FitLevel` still accepts `LevelId.none` as its id; whether a level may have that id was not decided.
+
+### 102. The generator in the state, one method per request, and no session (2026-11-12, César Sánchez)
+
+- **Task:** Start the rebuild of the domain's wiring the member planned (feature document `odd/tasks/domain-engine-cesar-sanchez-v3.md`, tasks T1 and T2): put the random generator and the piece source in each game state, add an absent generator, assemble every match in one place, and evaluate whether a game session class is needed. In the same work, evaluate the classical State pattern (one method per request) against one `handle` that switches on request classes, and whether the domain should keep the Command pattern.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-fable-5-2` and then `claude-opus-5-5`, with Engram.
+- **Prompt:** "Start, at the end give a report containing: What changed, why and how it is fixed now [...] If i want to play merge with squares it should be easy to just replace the IGridGeometry form hex to square. Each name question make a question through this GUI", then, during the work, "The engine filtering through a sessions state seems like a demeter law violation", and "Continue and evaluate if there is an actual need for a game session or if it is just delegating the work that the engine would do just fine anyways. If the end result with the game session has less classes over all, then keep it. [...] If having the classical state pattern without the handle() method but the specific ones is cleaner overall even while having many empty methods, then change to that to reduce clutter. Only update diagrams when instructed and delete the sequence ones [...] Evaluate also, is "Wrapping moves in a command" refer to the act of wrapping them from upper layers of the use of command pattern on the domain, depending on which, making a case for removing or keeping the current one".
+- **Result:**
+  - `IRandomSource` and `IPieceSource` are clonable, and `isExhausted` moved up to `IPieceSource`. Each game state holds its piece source and the match's generator, deals its opening in its own constructor (`MergeState.initial` is new; `HexagonBoardBuilder.scatter` is gone) and copies both in `clone()`. The rules draw from the state they are given each turn, so `createRules` lost its `random` parameter and no rules class keeps a generator.
+  - `NoRandom`, the Null Object generator: every draw is 0 and a copy is itself. Fit's match is given it instead of `SeededRandom(0)`.
+  - A snapshot is one copy of the state: `IRestorableRandom` and the generator's position in `StateMemento` are gone.
+  - `IMoveCounter` and `IMatchTimer` are gone: the engine holds the concrete `MoveCounter` and `MatchTimer`, and everyone else still reads them through `IMoveCounted` and `ITimed`.
+  - A `GameSession` holding the match's memory was built and then removed. It saved no class (the engine, the session and the timer against the engine, the counter and the timer), the engine forwarded twelve members to it, and with one method per request every request would have gone from the engine to the session and back. The README already recorded a session as a rejected alternative.
+  - The classical State pattern: `IMatchState` and `IGameEngine` have one method per request (`start`, `pause`, `resume`, `play`, `undo`, `redo`), and `IMatchAction` with its six request classes is gone. No state checks a request's type any more (AGENTS.md rule 7), and a request without a move no longer needs the `IMatchAction<Never>` typing. A refusal now reads `'gameOver: play not allowed'`.
+  - The Command pattern stays in the domain: PAT-11 asks for "Each move as a Command, for history, undo and redo", and the undo history is a domain rule (LIN-10, MRG-10, FIT-09). The application's use cases will be command-like objects too, but they cannot undo.
+  - The CLI's three screens call one helper, `start_match.dart`, which assembles any variant's match.
+  - The three sequence diagrams are deleted, with their README section and their place in the diagrams skill. The engine, states and moves diagrams still show the old request classes and engine members; the member asked for diagrams to be updated only when instructed.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (471 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports no violation and the same two `FOLDERS` guidelines as before. A throwaway script outside the repository played Merge with random moves, undo and redo, and Lines, over 300 seeds each, on the base commit and on the new code: both give the same digest of every final board, score and move count (2340884860), so no seeded game changed. New tests cover `NoRandom`, `MergeState.initial`, the copies of both piece sources, and the clock not stopping while a move is resolved.
+- **Team changes:** The member approved the generator in the state, the clonable piece source and the session (entry 100's report), then proposed that the session hold the match state, objected that the engine reached through the session to its state (Law of Demeter), and finally set the rule that decided against the session: keep it only if it leaves fewer classes. The member chose the classical State pattern if it was cleaner, dropped the sequence diagrams and asked for diagrams to be updated only when instructed.
+- **Lessons or limitations:** (draft) The session looked like a separation of memory from processing, but counting classes and members showed it only moved the same fields behind twelve forwarding members. Removing the request classes makes the set of requests closed: a new request edits `IMatchState`, `IGameEngine` and all six states.
+
+### 103. One turn flow for every game: validation in Playing and a replenish step (2026-11-12, César Sánchez)
+
+- **Task:** Task T3 of the feature document: make the turn follow the member's flow (Playing validates; Resolving resolves, scores, replenishes and evaluates), keep one undo and redo check, and merge the two types that meant "accepted, or refused with a reason".
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after the member's turn flow ("2. Validate [...] 3. Record Command [...] 4. Apply [...] 5. Resolve [...] 6. Score [...] 7. Replenish: IPieceSource.next() (if needed) (following the random) 8. Evaluate") and the answer "Field named verdict (Recommended)" to the question of how `TurnResult` holds the merged type.
+- **Result:**
+  - `TurnTemplate.takeTurn` runs validate, apply, resolve, score, `replenish`, evaluate. `replenish` is the new step where every game deals what comes next: Lines a new tray (moved out of `apply`), Fit a refilled slot (moved out of `apply`) and Merge a spawned tile (moved out of `resolve`, which Merge no longer overrides). Lines now announces `TrayRefilled` after `LinesCleared`.
+  - `PlayingState.play` asks the rules' `validate` first, so a refused move is heard as `MoveRejected` alone and never enters Resolving; `IGameRules.validate` now has a caller in the engine. `takeTurn` still validates, so the rules stay safe for any caller.
+  - The undo and redo check and its texts live only in `PlayingState`; `ResolvingState` no longer checks again.
+  - `Validation` is gone: `validate` returns the same `ActionResult` the requests return, moved from `engine/states/` to `engine/`. `TurnResult` holds one as `verdict`, and its `accepted` and `reason` read it.
+  - The spec rows FIT-04, LIN-02 and MRG-05 name `replenish` as the place of their rule; README, `docs/EXTENSIBILITY.md` and PAT-13 describe the new order.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (470 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New test: the last slot of a Lines tray that completes a line clears it before the new tray is dealt. The two tests of Resolving's second undo and redo check were removed with the check; Playing's refusals keep their tests.
+- **Team changes:** The member chose the field name `verdict`.
+- **Lessons or limitations:** (draft) Validating in Playing and again in `takeTurn` runs `validate` twice for an accepted move; it was kept because `validate` has no side effects and `takeTurn` is a public contract.
+
+### 104. Scoring reads typed facts, and each scoring rule lives in its scoring class (2026-11-12, César Sánchez)
+
+- **Task:** Task T4 of the feature document: give the scoring policies a typed record of the turn instead of the event list, and move the rule bodies that the factories held as closures into the scoring classes.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after the member's choices "Scoring as a value in the state" and "the factories fix with the scoring", the names `LinesTurn` / `lastTurn` and `starsAfterTime`, and "i believe the level should just give it's "bracket", that way it can even be shown on a levels description in the UI".
+- **Result:**
+  - `IScoringPolicy.pointsFor(before, after)` lost its event list. Lines' rules record each turn in `LinesState.lastTurn` (a `LinesTurn` with `cellsPlaced` and `linesCleared`), Merge's in `MergeState.lastTurn` (a `MergeTurn` with the merged tiles). `LinesScoring` no longer uses `is` and `MergeScoring` no longer uses `whereType`.
+  - The streak rule is written in `LinesScoring`: `streakFactor`, `streakThreshold` (moved from `LinesRules`) and `streakApplies`, which `LinesFactory` passes to `BonusMultiplierScoring` instead of a closure.
+  - Fit's stars are written in `FitScoring`: the moves penalty, and `starsAfterTime` (the time penalty, the one-star floor and "a turn that won nothing stays at 0"), which `FitFactory` passes to `TimedScoring` instead of a closure. `FitScoring`'s unreachable floor is gone.
+  - `StarBrackets` holds a level's four limits and checks that each second limit is not below its first; `FitLevel.brackets` replaces the four fields and the two `starsLostTo...` methods. `FitScoring` receives only the brackets.
+  - Spec rows FIT-01, FIT-13 and LIN-08 name the new owners; the README's Strategy and Decorator snippets show the new signatures.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (472 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860), so every score is unchanged. New tests cover `streakApplies`, `starsAfterTime` (the time brackets, the one-star floor, zero on a non-winning turn) and two equal merges in one turn; FitLevel's two star tests moved to FitScoring.
+- **Team changes:** The member chose the record in the state over a fourth type parameter, kept the decorators, and asked that the level hold only its brackets.
+- **Lessons or limitations:** (draft) A rule's facts are now kept twice, in `lastTurn` and in the turn's events: the events tell listeners, the record tells the scoring.
+
+### 105. The rules build the result of a finished match (2026-11-12, César Sánchez)
+
+- **Task:** Task T5 of the feature document: let the rules build the `GameResult` when a move ends the match, so the layers that save progress and scores receive it without knowing the game.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after "The rules should be the one to make the GameResult after a finishing move, since they are the ones that give an "Outcome"." and the approved name `conclude`.
+- **Result:**
+  - `IGameRules.conclude(state, elapsed)` returns the match's `GameResult`. `TurnTemplate` gives every variant the default (the score, whether the state is won, the playing time); `FitRules` overrides it to add the level's id and, once won, its stars, so `FitRules` receives the `LevelId` from `FitFactory`.
+  - `MatchWon` and `MatchLost` carry that `GameResult` instead of a bare score; `ResolvingState` asks the rules for it when a move ends the match. `IMatchContext` exposes the playing time for it.
+  - `GameResult` and `LevelId` moved from `shared/` to `engine/`, since an engine contract now returns them; the progress models in `shared/` import them from there.
+  - The CLI prints the score from the result. FIT-14 names `FitRules.conclude`.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports the same two `FOLDERS` guidelines. New and changed tests check a won Fit level's result (score, won, stars, level id, playing time), a lost Lines game's result and a won Merge game's result.
+- **Team changes:** None beyond the member's decision that the rules build the result.
+- **Lessons or limitations:** (draft) `conclude` evaluates the state again to know whether it was won, although `ResolvingState` already knows the outcome; it keeps the method's signature to the state and the time.
+
+### 106. One tray class and one placement event for the tray games (2026-11-12, César Sánchez)
+
+- **Task:** Task T6 of the feature document: merge the tray that Lines and Fit each kept (pieces by slot, played slots, the same checks) into one class, and their two identical placement events into one.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", after "agree on merged concepts" and the approved names `PieceTray` and `PiecePlaced`.
+- **Result:**
+  - `PieceTray<TPiece>` in `shared/`: the pieces by slot and the played slots, with `dealt` (deals up to a size, stopping when the source runs out), `holds`, `isUsed`, `use`, `refill`, `isSpent` and `clone`. `LinesState` and `FitState` hold one instead of a list and a set; each game keeps its own rule for when a slot is refilled and its own refusal texts.
+  - `PiecePlaced` moved from `variants/lines/` to `shared/`, and `FitPiecePlaced` is gone: Fit now announces `PiecePlaced` too. The CLI prints one line for both.
+  - LIN-02 and FIT-04 name `PieceTray` among their owners.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (478 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests cover the tray: dealing stops when the source runs out, spent once every slot is played, a refilled slot is offered again, the slots it holds, and a copy that does not share the played slots.
+- **Team changes:** The member chose the names.
+- **Lessons or limitations:** (draft) The cell checks of a placement (inside the board, on empty cells) are still written in both `LinesRules.validate` and `FitRules.validate`.
+
+### 107. Any game on any grid: the factories receive their geometry (2026-11-12, César Sánchez)
+
+- **Task:** Task T7 of the feature document: remove the last dependencies on the hexagonal coordinate outside `geometry/`, so a game can be played on another grid by changing only the `IGridGeometry` it is given.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "If i want to play merge with squares it should be easy to just replace the IGridGeometry form hex to square", "want to make linespiecesource not depend on hexcoord but ICoord", and the approved names `origin` and `RadialBoardBuilder`.
+- **Result:**
+  - `IGridGeometry.origin`, the cell rings are walked around and piece shapes start from.
+  - `RadialBoardBuilder` replaces `HexagonBoardBuilder`: it builds the board from the grid's rings out to a radius (a hexagon on the hexagonal grid, a square on a square grid) and names no coordinate class. It sorts the cells in the grid's order, which on the hexagonal grid is exactly the order the old builder produced, so seeded games pick the same cells.
+  - `LinesPieceSource(geometry)` builds its six shapes from the grid's origin, first direction and last direction; on the hexagonal grid they are the same cells as before.
+  - `LinesFactory`, `MergeFactory` and `FitFactory` receive their `IGridGeometry` in their constructor and no longer write `const HexGeometry()`; the CLI and the tests pass `const HexGeometry()`.
+  - README and `docs/EXTENSIBILITY.md` describe playing an existing game on another grid; PAT-02 and the test conventions' example use the new builder's name.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests play a whole Merge match through `MergeFactory` on the test square grid (a 5 by 5 board, two starting tiles, accepted slides that spawn), build a square with `RadialBoardBuilder`, and deal Lines' six pieces on the square grid.
+- **Team changes:** The member chose `RadialBoardBuilder` over keeping `HexagonBoardBuilder` and asked that `LinesPieceSource` depend on `ICoord`.
+- **Lessons or limitations:** (draft) The full class diagram still shows `HexagonBoardBuilder` with `scatter`; the member asked for diagrams to be updated only when instructed.
+
+### 108. Sweep for comments that described the old design (2026-11-12, César Sánchez)
+
+- **Task:** Task T8 of the feature document: search the domain and the CLI for retired names and comments that still described the old wiring.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "continue", under the feature document's task "Sweep for retired names and stale comments".
+- **Result:** Six doc comments corrected: `FixedBoardBuilder` names `RadialBoardBuilder`; `IUndoable`, `IListenerErrorSink`, `MoveRejected` and `ICommand` speak of requests instead of `dispatch` and actions; `LinesState`'s comment rewrapped. A search for `IRestorableRandom`, `moveTo`, `dispatch`, `IMatchAction`, `Validation`, `scatter`, `HexagonBoardBuilder`, `FitPiecePlaced`, `IMoveCounter`, `IMatchTimer` and "engine's generator" finds nothing left in `lib/` or the CLI.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass); comments only, so no test changed.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The diagrams `engine`, `states`, `moves` and `class-diagram` still show the old design; the member asked for diagrams to be updated only when instructed.
+
+### 109. Diagrams redrawn after the rebuild, a board diagram, and the State pattern's trade-offs (2026-11-12, César Sánchez)
+
+- **Task:** Redraw every diagram the rebuild made out of date, add a board diagram, and write down the trade-offs of the classical State pattern and of validating a move in Playing.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the pinned Mermaid CLI.
+- **Prompt:** "Update the diagrams and the trade-off of state pattern", then, to the question of which diagrams, "Update all, add board", and "Also update the diagrams in the claude artifcat i've been using".
+- **Result:**
+  - Redrawn: `engine`, `states`, `moves`, `rules`, `variants`, `lines`, `merge`, `fit`, `class-diagram`, `extensibility-diagram` and `layers-diagram`, all dated 2026-11-12. They show one method per request, the generator and piece source in each state, `NoRandom`, the replenish step, `conclude` and `GameResult`, `ActionResult` and `TurnResult.verdict`, `LinesTurn`, `MergeTurn`, `StarBrackets`, `PieceTray`, `RadialBoardBuilder`, `IGridGeometry.origin` and the factories' geometry.
+  - New `board.mmd`: the board, its two builders, its iterators, the shapes, the grid geometry and `PieceTray`. The README shows it under Architecture; DIA-01 and the diagrams skill list it.
+  - README, State pattern: the trade-offs of closed requests (thirty refusing methods written out, a new request edits every state, requests are no longer values the outer layers can store) and a new decision, "Playing validates a move before Resolving takes it", with what it saves on a refused move and the second `validate` it costs an accepted one.
+  - The member's "HexaBlock Diagrams" artifact shows the current diagrams.
+- **Verification:** All twelve sources rendered with `bash tools/render-diagrams` (exit 0); `board.png` was opened and shows every class, and every image is several hundred KB, not an error render. A search of the sources finds none of the retired names.
+- **Team changes:** The member chose to update every diagram and add a board diagram.
+- **Lessons or limitations:** (draft) The full class diagram is about 18,900 by 14,700 pixels; it was checked by size, not opened.
+
+### 110. Hexa Merge written for its own tile instead of any mergeable tile (2026-11-13, César Sánchez)
+
+- **Task:** Make Merge's rules, state, scoring, turn record and events concrete on `MergeTile`, keep `IMergeable`, update the diagrams that show Merge's generics and the member's diagrams artifact, and push.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "why is MergeRules generic? it can implement the int value (or the mergeTile i see exists) no problem, since it is an implementation of a variant. Is there a reason? how much does that change things?", then "make it concrete, dont delete the IMergeable, update only the relevant diagrams after and push. I make the PR's" and "Don't forget the artifact".
+- **Result:**
+  - `MergeRules`, `MergeState`, `MergeScoring`, `MergeTurn`, `TilesMerged` and `TileSpawned` lost their `TTile` type parameter and use `MergeTile`, as Lines uses `Color` and Fit `PieceId`.
+  - `MergeRules(scoring, directions, {target = 2048})` checks `tile.value == target`; the `TilePredicate` typedef and the static `MergeRules.standard` are gone. `MergeScoring()` adds `tile.value`, so the factory no longer passes a function to read the number.
+  - `IMergeable` stays: `MergeTile` implements it and the rules merge through `canMergeWith` and `mergeWith`.
+  - Five tests that played a fake tile without value equality were removed with the generality they proved; the same behaviours stay covered with `MergeTile`.
+  - README: the `TTile` row of the bounds table is gone and the Merge passage explains the change and its trade-off; MRG-08 names `MergeRules` and its target. Diagrams `merge`, `rules`, `class-diagram` and `extensibility-diagram` redrawn; the member's "HexaBlock Diagrams" artifact shows them.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (476 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as before (2340884860). The four diagrams rendered; `merge.png` was opened and shows the concrete types.
+- **Team changes:** The member chose to keep `IMergeable`.
+- **Lessons or limitations:** (draft) Another mergeable tile type would now need its own rules or the type parameter back.
+
+### 111. Domain audit and its follow-up: injected counter and clock, no shared weighted source, one result field less (2026-11-13, César Sánchez)
+
+- **Task:** Audit `packages/domain` for SOLID, undocumented trade-offs, class explosion, misuse, extensibility and the match flow, without subagents; then fix what the member chose from the report, keeping the diagrams for the end.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill.
+- **Prompt:** An audit of nine points (paraphrase), then: "Fix the docs, the wrong wordings and the incomplete ones, wrong contracts like con IRotateable and the extensibility diagram […] Drop WeightedPieceSource and make those that implement it have their own logic about it, since that broke DIP, thus its one less class, the variant specific ones stay / MoveCounter and MatchTimer have to remain injectable, if that can be done through ownership then do, if not, then implement simple IMoveCounter and IMatchTimer interfaces / If there is no way to standardize GameResult without making it generic, then document the trade-off, i feel like there is no need to have both stars and score […] Promise the ICoord, test for it, if the code change touches anything big report back", and later "do make gameResult generic, but ONLY if it does not break or add more generics anywhere else".
+- **Result:**
+  - A written audit report, published as a private page for the member.
+  - `IMoveCounter` and `IMatchTimer` in `engine/`; `GameEngine` takes them injected, `MoveCounter` and `MatchTimer` implement them, and a test drives fakes through them.
+  - `WeightedPieceSource` removed: `LinesPieceSource` picks one of its six pieces, equally likely, and `MergeTileSource` a 2 nine times in ten, each from the state's generator; seeded games draw the same numbers as before. Tests use a new `FakeRepeatingPieceSource`.
+  - `GameResult.stars` removed: Fit's score is its stars, and `LevelStarsProgress` keeps it per level. A generic `GameResult` was not made, because the events and progress models that hold it would need the type parameter too; its doc comment records the trade-off.
+  - Merge copies only the board to test a slide.
+  - Every domain folder may import `shared/` (import checker, its skill and the README).
+  - Doc comments fixed in `IRotatable`, `Outcome`, the event classes, `IRandomSource`, `ResolvingState` and the factory interface; README, `docs/EXTENSIBILITY.md` (with a table of what a variant cannot add) and the LIN-11, MRG-11, FIT-10 and FIT-14 rows corrected.
+  - Seven diagrams redrawn and re-rendered, and the member's "HexaBlock Diagrams" page updated.
+  - Explanations with code of five flow findings, why `ICoord` is `Comparable`, and what a self-bounded `ICoord` would cost (about 45 files and a fourth engine type parameter), which was reported back and not done.
+- **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations; the seven diagrams rendered and were opened.
+- **Team changes:** The member kept the observer as it is ("Observer pattern does not automatically demand for a class that mediates between the observable and observers"), chose a fake piece source for the tests ("Lines and Merges have their own implementations and odds"), confirmed the name `FakeRepeatingPieceSource`, rejected an `is` guard in `HexCoord.from`, and asked for the diagrams only once every finding is resolved.
+- **Lessons or limitations:** (draft) The project's review tool rated the uncommitted change high-risk but needed an input whose format it does not document, so the review was moved to after the commit.
+
+### 112. A transition's events are heard before its new phase (2026-11-13, César Sánchez)
+
+- **Task:** Make the engine's event order match the flow a UI needs: what a turn did is heard while the match is still resolving, and the next phase is announced last.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Flow-1: Make the events match the correct UI flow"
+- **Result:**
+  - `GameEngine.transitionTo` announces the transition's events while the state being left is current, then switches the state and the clock, then announces `MatchStateChanged`. A move is heard as `MatchStateChanged(resolving)`, the turn's events, `PointsScored`, `MatchWon` or `MatchLost`, then `MatchStateChanged` of the next phase. Starting, pausing and resuming follow the same rule.
+  - No interface signature changed; the contract of `IMatchContext.transitionTo` and the doc comments of `MatchStateChanged`, `PointsScored` and `ResolvingState` describe the new order, and so does the README's "Event order" paragraph.
+  - A test reads the engine's phase as each event of a winning move arrives; the expected lists of 20 engine and state tests were reordered, and two Merge tests and three state tests now look for `MatchWon` or `MatchLost` among the events instead of at the end.
+- **Verification:** Red first (the new phase test failed with the old order), then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass).
+- **Team changes:** The member chose to change the order rather than let the UI queue its animations.
+- **Lessons or limitations:** (draft) The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
+
+> Note (2026-11-13): once the member asked for them, the notes of `states.mmd` and `class-diagram.mmd` were updated to this order and re-rendered, and the member's "HexaBlock Diagrams" page shows them.
+
+### 113. Coordinates without an order of their own (2026-11-13, César Sánchez)
+
+- **Task:** Answer whether a coordinate of another grid can reach a hexagonal one, and take `Comparable` out of `ICoord`.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I don't like is checking, is there a reasonable scenario where this might be an issue given that there is only one game at a time" and "No external libraries allowed, either make it and add it to contracts/capabilities or remove it and use another thing"
+- **Result:**
+  - `ICoord` no longer implements `Comparable`; `HexCoord` and the test's square coordinate lost `compareTo`. `RadialBoardBuilder` keeps its cells in the order the grid walks its rings, and `AxisLineIterator` walks the outline in the order the shape lists its cells, which `IShape.cells` now promises. A seeded game still repeats, but a Merge seed spawns on other cells than before.
+  - `ICoord`'s doc now promises only what is checked: a coordinate with another number of components throws, one with the same number is not detected, and one `IGridGeometry` makes every coordinate of a match, so no `is` check was added.
+  - A test checks that the board lists its cells ring by ring in walking order; the ordering test and the `compareTo` assertions were removed.
+- **Verification:** The suite was first run with the two sorts removed (473 pass), then the change was made; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations.
+- **Team changes:** The member rejected the `is` guard and asked for no type from outside the domain's own contracts.
+- **Lessons or limitations:** (draft) `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
+
+> Note (2026-11-13): the removal of `Comparable` was undone in entry 115; the narrower doc of `ICoord` stays.
+
+### 114. A test that guards the match assembly (2026-11-13, César Sánchez)
+
+- **Task:** Choose how to make sure the scoring reads the same move counter the engine raises, and answer three questions on the previous changes.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Options for flow-2 and what would that test be for or do", then "I chose A for now, keep it as a concern though", and "Is the different spawns I'm merge bad? Or just different than before. Is the loss off Comparable bad? Why does creating a new IComparable not work like the Comparable from dart?"
+- **Result:**
+  - Three options explained with code: a test of the shared assembly, a named rules factory given to the engine, or rules that build their own scoring. The member chose the test.
+  - `should_lose_two_stars_to_moves_when_level_one_takes_six_moves` in the play tool's screen tests solves sample level 1 in six moves and expects one star. `docs/TEMPORARY.md` says the test moves to `StartGameUseCase` with the assembly.
+  - Answers: the new Merge spawns are only different, since every empty cell stays equally likely; a domain `IComparable` would not work with Dart's `List.sort()` without a comparator, which casts to `Comparable` (checked with a scratch program that threw `type 'C' is not a subtype of type 'Comparable<dynamic>'`).
+- **Verification:** The test was run against a copy of `startMatch` that gave the scoring a second `MoveCounter`: it failed (the level was not reported solved with one star). With the real `startMatch`: `dart format`, `dart analyze --fatal-infos` and `dart test` in `tools/play_cli` (15 tests pass).
+- **Team changes:** The member keeps the engine change as an open concern, and keeps `GameResult` as it is, also as a concern.
+- **Lessons or limitations:** (draft) The test guards only the assembly it runs; another place that assembles a match would need its own.
+
+### 115. Comparable is back on coordinates (2026-11-13, César Sánchez)
+
+- **Task:** Answer whether Hexa Fill, the assignment's example of a fifth game, can be added without editing existing code, and whether `Comparable` breaks the rule against outside libraries; then bring `Comparable` back.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Would switching back to Comparable break our no libraries dependency?", "Of course a new game requires new parts. That is not an issue, re evaluate. The point is, is tbe extensibility there?", then "Bring back comparable then"
+- **Result:**
+  - Answers: `Comparable` lives in `dart:core`, imported by every Dart file, so it adds no dependency. A basic Hexa Fill adds only new files plus one line in `main`; the one existing file it may touch is `StarBrackets`, which would move to `shared/` if Fill reuses Fit's star limits, since one variant cannot import another.
+  - `ICoord` implements `Comparable` again, `HexCoord` and the test's square coordinate compare again, and the board and the line iterator sort their cells, as before entry 113. A Merge seed spawns on the same cells as before entry 113.
+  - `ICoord`'s doc keeps entry 113's narrower promise about other grids and says why `Comparable` is not a dependency.
+- **Verification:** The restored code matches the version before entry 113 except `ICoord`'s doc; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (15 tests pass); the import checker reports no violations.
+- **Team changes:** The member first asked to remove `Comparable` as an outside library, then asked to bring it back once it was clear it comes from `dart:core`.
+- **Lessons or limitations:** (draft) Claude Code removed `Comparable` without first saying it was part of `dart:core`; saying so before acting would have saved a change and its reversal.
+
+### 116. Why Lines still has an IUndoable, documented as a trade-off (2026-11-13, César Sánchez)
+
+- **Task:** Explain which interfaces are segregated per game, how §3.2's "Lines doesn't implement `IUndoable`" maps onto one generic engine, and document the result.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v3`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-design-docs` skill.
+- **Prompt:** "How can I segregate undoable to the variants", "I want a case like the one depicted in the project, \"Lines does not implement IUndoable\"", then "Is the idea that each variant may implement IUndoable wrong? Is that concept impossible in the current design?" and "Might be a trade off, document it for now"
+- **Result:**
+  - A survey of the interfaces: the splits are by role (read or control, outer or inner face), each with a client; the game-specific ones (`IMergeable`, `IRotatable`, `IUndoable`) have no client typed by them.
+  - Two designs for a literal "Lines does not implement `IUndoable`": an `IUndoable` face handed out only for undoable games, which hides undo but leaves it in Lines' engine, and a second engine holding the history, which removes it at the cost of four engine interfaces and a second use of inheritance. The member declined both.
+  - The README's ISP section now says the history, not a game's classes, implements `IUndoable`, and records the trade-off against §3.2's example and the rejected design. `IUndoable`'s doc comment no longer says only variants with undo have a history. SOL-01's status mentions it.
+- **Verification:** Documentation only: `dart analyze --fatal-infos` in `packages/domain` for the doc comment; the README section was reread against `lines_factory.dart`, `no_history.dart` and `i_command_history.dart`.
+- **Team changes:** The member chose to document the trade-off rather than change the engine ("Might be a trade off, document it for now").
+- **Lessons or limitations:** (draft) Claude Code's first design only hid undo behind a narrower type; the member saw that it would still refuse rather than be absent, which led to the honest comparison.
+
+### 117. A session that holds undo, evaluated and parked for the teacher (2026-11-13, César Sánchez)
+
+- **Task:** Evaluate an `IGameSession` that wraps the engine, holds the match state and implements `IUndoable` only for the games that undo, so Lines has no history and `NoHistory` goes away; then work out how the session's type reaches the use cases.
+- **Branch / PR:** None (no file changed; the proposal waits for the teacher's opinion and its own branch).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Implementing a GameSession class (IGameSession really) which wraps the engine. This session now also holds the IMatchState. […] Only a question remains, is it okay for the states of non-undoable games to have undo() in them even though they will never be able to call them? Is that a trade-off of state pattern? Does it break SOLID (SRP, OCP, DIP, ISP)?", then "Instead let's focus on the issue of the states in resolvingState always calling the history, what alternatives are there […]", "Alternatives to TSession?", "Is it defendable?" and "For now, stash it […] I'll consult the teacher for this as it seems like a design decision."
+- **Result:**
+  - The proposal: a plain session (Lines) and an undoable session (Fit, Merge) that holds the history and implements a request-level `IUndoable` (`undo()` and `redo()` return `ActionResult`). The engine keeps the game state, the mementos, the commit, the events, the clock and the move count, and knows nothing about undo. A state machine shared by composition keeps the two sessions from duplicating their requests.
+  - `ResolvingState` stops recording: it asks its context to play the turn, and only the undoable session wraps the turn in a `MoveCommand` and records it, before any event is announced. The states' `undo` and `redo` take an undoable context, so a plain session cannot send them.
+  - Rejected alternatives for the recording: an overridable hook in `ResolvingState` (its empty default is a Null Object), a wrapper around the plain session (the inner session passes itself to the states, so the wrapper's recording is skipped) and recording through events (it exposes commands to the outer layers).
+  - The factory carries the session's type with a fifth type parameter, bound to `IGameSession<TCell, TMove, TState>`, as it already carries `TState`; double dispatch through a receiver interface is the main alternative.
+  - Verdict: defendable and closer to §3.2's example than the Null Object, at the cost of five interface changes, more classes, and combined interfaces if a second capability appears. Every name is a placeholder.
+- **Verification:** Design only; nothing on disk changed. The claims were checked against `game_engine.dart`, `i_match_context.dart`, `playing_state.dart`, `resolving_state.dart`, `move_command.dart`, `command_history.dart`, `i_game_variant_factory.dart`, `lines_factory.dart`, `fit_factory.dart` and the CLI's `start_match.dart`.
+- **Team changes:** The member pushed for a type instead of a documented Null Object ("I believe this is the best, actual design choice that isn't just relying on a null object […]"), asked that `IGameSession` be an interface and that the factories build the sessions, and parked the proposal until the teacher is consulted, for its own branch and pull request.
+- **Lessons or limitations:** (draft) Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1510,6 +1810,11 @@ Each result was found by one of these:
 | D2 | The flow diagram missing the `GameEngine`–`IMatchState` link | Self-check | Shown in the proposal diagram |
 | D3 | Two links inferred from an image, not from the code | Self-check | Marked unverified, to confirm against the code |
 | D4 | Proposal diagrams briefly showing classes already dropped | Member (rule: update the diagrams with each fix) | Redrawn each time; titles carry their date |
+| 99 | Claude Code advised dropping the move count and the playing time from `createRules` as unused parameters, before reading `docs/EXTENSIBILITY.md`, which offers them to rules that need them | Claude Code found it while updating that document and told the member | The member chose to keep the extension point; the change was undone and the interface comment now says why the parameters stay |
+| 102 | Claude Code recommended a `GameSession` class, first as a wrapper around the engine and then holding the match's memory, and built it | The member asked whether the session only delegated work the engine already did, and to keep it only if it left fewer classes; Claude Code counted the classes and the forwarding members | The session was removed in the same work (entry 102) |
+| 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
+| 113 | Claude Code removed `Comparable` from `ICoord` on a request to drop outside libraries, mentioning only afterwards that it belongs to `dart:core` | The member asked whether bringing it back would break the no-libraries rule | `Comparable` restored (entry 115) |
+| 117 | Claude Code described the proposed sessions without showing the session class, and its first factory sketch bound the session type to a concrete class, which would put a concrete type in the generic use cases | The member asked "You omitted completely the session class, why." and said "IGameSession should be an interface" | Claude Code showed both session classes and bound the factories to the session interfaces |
 
 Lessons the member drew from this log:
 

@@ -1,10 +1,11 @@
-import '../../contracts/i_random_source.dart';
 import '../../engine/events/i_domain_event.dart';
+import '../../engine/game_result.dart';
+import '../../engine/level_id.dart';
 import '../../engine/outcome.dart';
 import '../../engine/turn_template.dart';
-import '../../engine/validation.dart';
+import '../../engine/action_result.dart';
 import '../../shared/piece.dart';
-import 'fit_piece_placed.dart';
+import '../../shared/piece_placed.dart';
 import 'fit_placement.dart';
 import 'fit_state.dart';
 import 'piece_id.dart';
@@ -14,39 +15,37 @@ import 'piece_id.dart';
 /// A level cannot be lost.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
-/// apply and evaluate. There is nothing to resolve, and the template scores
+/// apply, replenish and evaluate. There is nothing to resolve, and the template scores
 /// with the injected policy, so no points logic lives here. Strategy pattern:
 /// a concrete `IGameRules`, with the scoring policy injected.
 final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   /// How many pieces are offered at once (FIT-04).
   static const int traySize = 3;
 
-  /// Creates the rules, scoring with `scoring` and refilling the tray with
-  /// [_random] as the generator.
-  FitRules(super.scoring, this._random);
+  /// Creates the rules of the level [_levelId], scoring with `scoring`. The
+  /// tray refills from the state's own piece source.
+  FitRules(super.scoring, this._levelId);
 
-  /// The engine's generator, handed to the piece source on each refill. Fit's
-  /// fixed source draws nothing from it.
-  final IRandomSource _random;
+  final LevelId _levelId;
 
   @override
-  Validation validate(FitState state, FitPlacement move) {
-    if (move.slot < 0 || move.slot >= state.tray.length) {
-      return Validation.rejected('slot ${move.slot} is not in the tray');
+  ActionResult validate(FitState state, FitPlacement move) {
+    if (!state.tray.holds(move.slot)) {
+      return ActionResult.rejected('slot ${move.slot} is not in the tray');
     }
-    if (state.usedSlots.contains(move.slot)) {
-      return Validation.rejected('slot ${move.slot} is empty');
+    if (state.tray.isUsed(move.slot)) {
+      return ActionResult.rejected('slot ${move.slot} is empty');
     }
     final piece = _turned(state.tray[move.slot], move);
     for (final coord in piece.cellsAt(move.anchor)) {
       if (!state.board.contains(coord)) {
-        return Validation.rejected('$coord is outside the board');
+        return ActionResult.rejected('$coord is outside the board');
       }
       if (!state.board.isEmpty(coord)) {
-        return Validation.rejected('$coord is already filled');
+        return ActionResult.rejected('$coord is already filled');
       }
     }
-    return const Validation.accepted();
+    return const ActionResult.accepted();
   }
 
   @override
@@ -56,17 +55,33 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
-    if (state.pieces.isExhausted) {
-      state.usedSlots.add(move.slot);
-    } else {
-      state.tray[move.slot] = state.pieces.next(_random);
+    state.tray.use(move.slot);
+    events.add(PiecePlaced(move.slot, cells));
+  }
+
+  /// Refills each played slot with the level's next piece, while the level
+  /// has pieces left (FIT-04); a slot with nothing to refill it stays empty.
+  @override
+  void replenish(FitState state, List<IDomainEvent> events) {
+    for (final slot in state.tray.usedSlots.toList()..sort()) {
+      if (state.pieces.isExhausted) return;
+      state.tray.refill(slot, state.pieces.next(state.random));
     }
-    events.add(FitPiecePlaced(move.slot, cells));
   }
 
   @override
   Outcome evaluate(FitState state) =>
       state.isComplete ? Outcome.won : Outcome.playing;
+
+  /// The level's result: its id, and its score, which is its stars (FIT-14):
+  /// 0 until the winning turn earns them.
+  @override
+  GameResult conclude(FitState state, Duration elapsed) => GameResult(
+    state.score,
+    evaluate(state) == Outcome.won,
+    elapsed,
+    levelId: _levelId,
+  );
 
   static Piece<PieceId> _turned(Piece<PieceId> piece, FitPlacement move) =>
       move.rotation == 0 ? piece : piece.rotated(move.rotation);

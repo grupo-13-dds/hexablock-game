@@ -1,6 +1,6 @@
-import 'package:domain/shared/game_result.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/high_score_progress.dart';
-import 'package:domain/shared/level_id.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
@@ -37,11 +37,10 @@ void main() {
       // Arrange
       final saved = Progress(starsByLevel: {LevelId('l1'): 3});
       final worse = GameResult(
-        5,
+        2,
         true,
         Duration(seconds: 9),
         levelId: LevelId('l1'),
-        stars: 2,
       );
 
       // Act
@@ -55,11 +54,10 @@ void main() {
       // Arrange
       final saved = Progress(starsByLevel: {LevelId('l1'): 3});
       final first = GameResult(
-        5,
+        1,
         true,
         Duration(seconds: 9),
         levelId: LevelId('l2'),
-        stars: 1,
       );
 
       // Act
@@ -74,11 +72,10 @@ void main() {
       // Arrange
       final saved = Progress(highScore: 7);
       final result = GameResult(
-        99,
+        3,
         true,
         Duration(seconds: 9),
         levelId: LevelId('l1'),
-        stars: 3,
       );
 
       // Act
@@ -90,14 +87,14 @@ void main() {
     });
 
     test('should_raise_the_stars_when_the_result_beats_them', () {
-      // Arrange
+      // Rule: FIT-14.
+      // Arrange: Fit's score is its stars, so a score of 3 is 3 stars.
       final saved = Progress(starsByLevel: {LevelId('l1'): 1});
       final result = GameResult(
-        5,
+        3,
         true,
         Duration(seconds: 9),
         levelId: LevelId('l1'),
-        stars: 3,
       );
 
       // Act
@@ -110,7 +107,7 @@ void main() {
     test('should_keep_the_stars_under_no_level_when_the_result_has_none', () {
       // Arrange
       final saved = Progress(highScore: 7);
-      const result = GameResult(50, true, Duration(seconds: 9), stars: 3);
+      const result = GameResult(3, true, Duration(seconds: 9));
 
       // Act
       final next = const LevelStarsProgress().record(saved, result);
@@ -122,9 +119,10 @@ void main() {
     });
 
     test('should_change_nothing_when_the_result_has_no_stars', () {
-      // Arrange
+      // Rule: FIT-14.
+      // Arrange: a level not won scores 0, so it has no stars.
       final saved = Progress(highScore: 7);
-      const result = GameResult(50, true, Duration(seconds: 9));
+      const result = GameResult(0, false, Duration(seconds: 9));
 
       // Act
       final next = const LevelStarsProgress().record(saved, result);

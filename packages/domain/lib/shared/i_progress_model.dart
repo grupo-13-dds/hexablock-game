@@ -1,4 +1,4 @@
-import 'game_result.dart';
+import '../engine/game_result.dart';
 import 'progress.dart';
 
 /// Decides how a finished play changes the saved progress.

@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-11-11
+title: Hexa Fit - updated 2026-11-13
 ---
 classDiagram
     direction LR
@@ -18,10 +18,16 @@ classDiagram
     class IPieceSource~TPiece~ {
         <<interface>>
     }
+    class IRandomSource {
+        <<interface>>
+    }
     class ICommandHistory {
         <<interface>>
     }
     class IProgressModel {
+        <<interface>>
+    }
+    class IGridGeometry {
         <<interface>>
     }
     class IDomainEvent {
@@ -33,17 +39,20 @@ classDiagram
     class FitFactory {
         <<factory>>
         +FitLevel level
+        +FitFactory(FitLevel level, IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
         +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~PieceId~
     }
-    class FitRules
+    class FitRules {
+        +FitRules(IScoringPolicy scoring, LevelId levelId)
+        +conclude(FitState state, Duration elapsed) GameResult
+    }
     class FitState {
         +Board~PieceId~ board
-        +List~Piece~PieceId~~ tray
-        +Set~int~ usedSlots
-        +FixedPieceSource pieces
-        +FitLevel level
+        +PieceTray~Piece~PieceId~~ tray
+        +IPieceSource pieces
+        +IRandomSource random
         +bool isComplete
     }
     class FitPlacement {
@@ -52,13 +61,25 @@ classDiagram
         +int rotation
     }
     class FitLevel {
-        +String id
+        +LevelId id
         +String layout
         +List~Piece~PieceId~~ pieces
+        +StarBrackets brackets
     }
-    class FitScoring
+    class StarBrackets {
+        +int minimumMoves
+        +int secondMoveLimit
+        +Duration firstTimeLimit
+        +Duration secondTimeLimit
+    }
+    class FitScoring {
+        +FitScoring(StarBrackets brackets, IMoveCounted moves)
+        +starsAfterTime(int stars, Duration elapsed) int
+    }
     class TimedScoring~FitState~
     class FixedPieceSource~TPiece~
+    class NoRandom
+    class PieceTray~TPiece~
     class FixedBoardBuilder~PieceId~
     class CommandHistory
     class LevelStarsProgress
@@ -67,36 +88,45 @@ classDiagram
     }
     class LevelId
     class PieceId
-    class FitPiecePlaced
+    class PiecePlaced
 
     IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState
     TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
     IGameState <|.. FitState : PieceId, FitState
     IScoringPolicy <|.. FitScoring : FitState
     ScoringPolicyDecorator <|-- TimedScoring
-    TimedScoring o-- FitScoring : inner
+    TimedScoring o-- FitScoring : inner, adjust is starsAfterTime
     IPieceSource <|.. FixedPieceSource
+    IRandomSource <|.. NoRandom
     ICommandHistory <|.. CommandHistory
     IProgressModel <|.. LevelStarsProgress
-    IDomainEvent <|.. FitPiecePlaced
+    IDomainEvent <|.. PiecePlaced
 
     FitFactory o-- FitLevel : level
-    FitFactory ..> FitRules : creates
+    FitFactory --> IGridGeometry : geometry
+    FitFactory ..> FitRules : creates, with the level id
     FitFactory ..> FitState : creates
     FitFactory ..> TimedScoring : creates
     FitFactory ..> FixedPieceSource : creates
     FitFactory ..> CommandHistory : creates, unlimited
     FitFactory ..> LevelStarsProgress : creates
     FitFactory ..> FixedBoardBuilder : creates, from the level layout
-    FitScoring --> FitLevel : level
+    FitScoring --> StarBrackets : brackets
+    FitLevel *-- StarBrackets : brackets
     FitRules ..> FitPlacement : plays
+    FitRules ..> PiecePlaced : emits
+    FitState *-- PieceTray : tray
+    FitState o-- IPieceSource : pieces
+    FitState o-- IRandomSource : random, NoRandom for Fit
     FitState *-- PieceId : board cells
-    FitState o-- FitLevel : level
-    FitState o-- FixedPieceSource : pieces
+    FitLevel --> LevelId : id
     Progress --> LevelId
     LevelStarsProgress ..> Progress : updates
 
     note for FitFactory "Pattern: Abstract Factory, one factory per level"
-    note for TimedScoring "Pattern: Decorator, stars lost to time"
+    note for TimedScoring "Pattern: Decorator. The time penalty and the one-star floor are FitScoring.starsAfterTime"
+    note for StarBrackets "The level's limits, data only, for scoring and for a level description"
+    note for NoRandom "Pattern: Null Object, Fit draws nothing"
     note for CommandHistory "Pattern: Command and Memento, unlimited undo"
-    note for FitRules "Pattern: Template Method, fixed order of a turn"
+    note for FitRules "Pattern: Template Method. Refills a played slot in replenish; conclude adds the level id, and the score is the stars (FIT-14)"
+    note for LevelStarsProgress "Pattern: Strategy. Keeps the result's score as the level's stars"

@@ -1,12 +1,11 @@
 import '../../contracts/i_clonable.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import 'action_result.dart';
-import 'match_actions.dart';
+import '../action_result.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 
-/// The match was won. This is final: every action is refused, undo and redo
+/// The match was won. This is final: every request is refused, undo and redo
 /// included.
 ///
 /// State pattern: a concrete state, the last one of the match. A new game,
@@ -27,8 +26,26 @@ final class VictoryState<
   bool get clockRuns => false;
 
   @override
-  ActionResult handle(
-    IMatchContext<TCell, TMove, TState> ctx,
-    IMatchAction<TMove> action,
-  ) => ctx.reject('${phase.name}: $action not allowed');
+  ActionResult start(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: start not allowed');
+
+  @override
+  ActionResult pause(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: pause not allowed');
+
+  @override
+  ActionResult resume(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: resume not allowed');
+
+  @override
+  ActionResult play(IMatchContext<TCell, TMove, TState> ctx, TMove move) =>
+      ctx.reject('${phase.name}: play not allowed');
+
+  @override
+  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: undo not allowed');
+
+  @override
+  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
+      ctx.reject('${phase.name}: redo not allowed');
 }

@@ -1,12 +1,8 @@
 // TEMPORARY(cli): see docs/TEMPORARY.md
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/engine/states/match_actions.dart';
+import 'package:domain/engine/no_random.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
@@ -18,6 +14,7 @@ import 'ascii_board.dart';
 import 'event_text.dart';
 import 'fit_levels.dart';
 import 'printing_listener_error_sink.dart';
+import 'start_match.dart';
 import 'stopwatch_clock.dart';
 
 /// Plays one Hexa Fit level: asks which level, reads moves, calls the engine,
@@ -38,26 +35,17 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
   }
   final level = levels[choice - 1];
   // TEMPORARY(cli): see docs/TEMPORARY.md (match assembly: moves to StartGameUseCase)
-  // Fit draws nothing, so any seed deals the same level.
-  final factory = FitFactory(level);
-  final counter = MoveCounter();
-  final timer = MatchTimer(clock ?? StopwatchClock());
-  final random = SeededRandom(0);
-  final scoring = factory.createScoringPolicy(counter, timer);
-  final engine = GameEngine<PieceId, FitPlacement, FitState>(
-    factory.createRules(scoring, counter, timer, random),
-    factory.createInitialState(random),
-    random: random,
-    moveCounter: counter,
-    timer: timer,
-    history: factory.createHistory(),
+  // Fit draws nothing, so its match gets the generator that never draws.
+  final engine = startMatch(
+    FitFactory(level, const HexGeometry()),
+    random: const NoRandom(),
+    clock: clock ?? StopwatchClock(),
     listenerErrors: PrintingListenerErrorSink(out),
-    initial: const MenuState(),
   );
   final log = TurnLog();
   engine
     ..subscribe(log)
-    ..dispatch(const StartMatch());
+    ..start();
   log.take();
   out.writeln(
     'Fill the figure with every piece. "<slot> <row> <pos>" places a tray '
@@ -73,7 +61,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
     final elapsed = engine.elapsed;
     _draw(state, turns, out);
     out.writeln(
-      'Moves: ${engine.moves} (minimum ${level.minimumMoves})  '
+      'Moves: ${engine.moves} (minimum ${level.brackets.minimumMoves})  '
       'Time: ${_seconds(elapsed)}${paused ? ' (paused)' : ''}',
     );
     if (engine.phase == MatchPhase.victory) {
@@ -91,15 +79,15 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
       // The tray may change, so turns are forgotten, but only when the undo
       // or redo happened.
       case ['u']:
-        if (engine.dispatch(const UndoMove()).accepted) {
+        if (engine.undo().accepted) {
           turns.fillRange(0, turns.length, 0);
         }
       case ['y']:
-        if (engine.dispatch(const RedoMove()).accepted) {
+        if (engine.redo().accepted) {
           turns.fillRange(0, turns.length, 0);
         }
       case ['p']:
-        engine.dispatch(paused ? const ResumeMatch() : const PauseMatch());
+        paused ? engine.resume() : engine.pause();
       case [final side, final slotText] when side == 'l' || side == 'r':
         final slot = _slot(slotText, state, out);
         if (slot == null) continue;
@@ -119,7 +107,7 @@ void playFit(String? Function() read, StringSink out, {IClock? clock}) {
           continue;
         }
         final placement = FitPlacement(slot, anchor, rotation: turns[slot]);
-        if (engine.dispatch(PlayMove(placement)).accepted) {
+        if (engine.play(placement).accepted) {
           turns[slot] = 0;
         }
       default:
@@ -143,7 +131,7 @@ int? _slot(String text, FitState state, StringSink out) {
     out.writeln('Slot $text is not in the tray (1..${state.tray.length}).');
     return null;
   }
-  if (state.usedSlots.contains(slot - 1)) {
+  if (state.tray.isUsed(slot - 1)) {
     out.writeln('Slot $slot is empty.');
     return null;
   }
@@ -183,7 +171,7 @@ void _draw(FitState state, List<int> turns, StringSink out) {
     ..writeln(renderBoard<PieceId>(state.board, _letter))
     ..writeln('Tray (@ = anchor):');
   for (var slot = 0; slot < state.tray.length; slot++) {
-    if (state.usedSlots.contains(slot)) {
+    if (state.tray.isUsed(slot)) {
       out.writeln('  [${slot + 1}] empty');
       continue;
     }

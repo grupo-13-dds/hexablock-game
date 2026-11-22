@@ -1,6 +1,5 @@
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
@@ -8,24 +7,23 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
+import '../../support/fake_repeating_piece_source.dart';
+import '../../support/match_support.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
@@ -36,15 +34,11 @@ final class _FakeRecorder implements IDomainEventListener {
   void onEvent(IDomainEvent event) => events.add(event);
 }
 
-/// The factory's scoring over a source that deals only [piece], drawing
-/// from [random].
-IGameRules<Color, PlacePiece, LinesState> _rulesOver(
-  Piece<Color> piece,
-  IRandomSource random,
-) => LinesRules(
-  WeightedPieceSource({piece: 1}),
-  const LinesFactory().createScoringPolicy(FakeMoveCounter(), FakeTimed()),
-  random,
+/// The rules with the factory's scoring; the trays come from the state.
+IGameRules<Color, PlacePiece, LinesState> _rules() => LinesRules(
+  const LinesFactory(
+    HexGeometry(),
+  ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
   HexAxis.values,
 );
 
@@ -56,31 +50,26 @@ LinesState _startOver(
   int traySize = 3,
 }) => LinesState.initial(
   board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
-  pieces: WeightedPieceSource({piece: 1}),
+  pieces: FakeRepeatingPieceSource(piece),
   random: random,
   traySize: traySize,
 );
 
-/// A started engine whose rules deal only [piece], from the start [state]
-/// (by default [_startOver] with [piece]), both drawing from the engine's
-/// generator.
+/// A started engine from the start [state] (by default [_startOver] with
+/// [piece], so every tray deals only [piece]), drawing from a generator
+/// seeded with 42.
 GameEngine<Color, PlacePiece, LinesState> _engineFor(
   Piece<Color> piece,
   _FakeRecorder recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
   final random = SeededRandom(42);
-  final engine = GameEngine<Color, PlacePiece, LinesState>(
-    _rulesOver(piece, random),
+  final engine = engineFor<Color, PlacePiece, LinesState>(
+    (_, _) => _rules(),
     state?.call(random) ?? _startOver(piece, random),
-    random: random,
-    moveCounter: MoveCounter(),
-    timer: MatchTimer(FakeClock()),
-    history: const LinesFactory().createHistory(),
-    listenerErrors: FakeListenerErrorSink.expectingNone(),
-    initial: const MenuState(),
+    history: const LinesFactory(HexGeometry()).createHistory(),
   )..subscribe(recorder);
-  engine.dispatch(const StartMatch());
+  engine.start();
   return engine;
 }
 
@@ -88,7 +77,7 @@ void main() {
   group('LinesFactory', () {
     test('should_expose_the_lines_id_when_created', () {
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final id = factory.gameId;
@@ -100,7 +89,7 @@ void main() {
     test('should_offer_the_null_object_history_when_asked_to_create_one', () {
       // Rule: LIN-10.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final history = factory.createHistory();
@@ -113,7 +102,7 @@ void main() {
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
       // Rule: LIN-01, LIN-02.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final state = factory.createInitialState(SeededRandom(7));
@@ -121,14 +110,14 @@ void main() {
       // Assert (assignment: radius 4 = 61 cells, 3 pieces)
       expect(state.board.outline.size, 61);
       expect(state.board.cellCount, 0);
-      expect(state.tray, hasLength(LinesRules.traySize));
-      expect(state.usedSlots, isEmpty);
+      expect(state.tray.pieces, hasLength(LinesRules.traySize));
+      expect(state.tray.usedSlots, isEmpty);
     });
 
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
       // Rule: LIN-11.
       // Arrange
-      final factory = LinesFactory();
+      final factory = LinesFactory(const HexGeometry());
 
       // Act
       final a = factory.createInitialState(SeededRandom(99));
@@ -136,8 +125,8 @@ void main() {
 
       // Assert
       expect(
-        [for (final p in a.tray) p.fill],
-        [for (final p in b.tray) p.fill],
+        [for (final p in a.tray.pieces) p.fill],
+        [for (final p in b.tray.pieces) p.fill],
       );
     });
   });
@@ -164,9 +153,7 @@ void main() {
       ];
 
       // Act
-      final accepted = [
-        for (final move in script) engine.dispatch(PlayMove(move)).accepted,
-      ];
+      final accepted = [for (final move in script) engine.play(move).accepted];
 
       // Assert
       final state = engine.state;
@@ -185,23 +172,15 @@ void main() {
       // Arrange
       final recorder = _FakeRecorder();
       final engine = _engineFor(single, recorder);
-      engine.dispatch(PlayMove(const PlacePiece(0, HexCoord(0, 0))));
+      engine.play(PlacePiece(0, HexCoord(0, 0)));
       final scoreBefore = engine.state.score;
 
       // Act
       final results = [
-        engine
-            .dispatch(PlayMove(const PlacePiece(1, HexCoord(3, 0))))
-            .accepted, // outside
-        engine
-            .dispatch(PlayMove(const PlacePiece(1, HexCoord(0, 0))))
-            .accepted, // filled
-        engine
-            .dispatch(PlayMove(const PlacePiece(0, HexCoord(1, 0))))
-            .accepted, // used slot
-        engine
-            .dispatch(PlayMove(const PlacePiece(5, HexCoord(1, 0))))
-            .accepted, // no such slot
+        engine.play(PlacePiece(1, HexCoord(3, 0))).accepted, // outside
+        engine.play(PlacePiece(1, HexCoord(0, 0))).accepted, // filled
+        engine.play(PlacePiece(0, HexCoord(1, 0))).accepted, // used slot
+        engine.play(PlacePiece(5, HexCoord(1, 0))).accepted, // no such slot
       ];
 
       // Assert
@@ -210,7 +189,7 @@ void main() {
       expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
       expect(state.board.cellCount, 1);
-      expect(state.usedSlots, hasLength(1));
+      expect(state.tray.usedSlots, hasLength(1));
     });
 
     test('should_end_the_match_and_refuse_every_move_when_nothing_fits', () {
@@ -228,17 +207,16 @@ void main() {
       );
 
       // Act
-      final losing = engine
-          .dispatch(PlayMove(const PlacePiece(0, HexCoord(-1, 0))))
-          .accepted;
-      final afterwards = engine
-          .dispatch(PlayMove(const PlacePiece(0, HexCoord(0, -1))))
-          .accepted;
+      final losing = engine.play(PlacePiece(0, HexCoord(-1, 0))).accepted;
+      final afterwards = engine.play(PlacePiece(0, HexCoord(0, -1))).accepted;
 
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
       expect(engine.phase, MatchPhase.gameOver);
-      expect(recorder.events.whereType<MatchLost>().single.score, 2);
+      final result = recorder.events.whereType<MatchLost>().single.result;
+      expect(result.score, 2);
+      expect(result.won, isFalse);
+      expect(result.levelId, LevelId.none);
       expect(afterwards, isFalse);
       expect(engine.state.score, 2);
     });
@@ -252,29 +230,17 @@ void main() {
         // Arrange: a match assembled only from the factory's products, the same
         // path every variant takes; Lines' factory produces no history.
         final recorder = _FakeRecorder();
-        const factory = LinesFactory();
-        final counter = MoveCounter();
-        final timer = MatchTimer(FakeClock());
-        final random = SeededRandom(7);
-        final scoring = factory.createScoringPolicy(counter, timer);
-        final rules = factory.createRules(scoring, counter, timer, random);
-        final engine = GameEngine<Color, PlacePiece, LinesState>(
-          rules,
-          factory.createInitialState(random),
-          random: random,
-          moveCounter: counter,
-          timer: timer,
-          history: factory.createHistory(),
-          listenerErrors: FakeListenerErrorSink.expectingNone(),
-          initial: const MenuState(),
+        final engine = startMatch(
+          const LinesFactory(HexGeometry()),
+          random: SeededRandom(7),
         )..subscribe(recorder);
-        engine.dispatch(const StartMatch());
-        engine.dispatch(const PlayMove(PlacePiece(0, HexCoord(0, 0))));
+        engine.start();
+        engine.play(PlacePiece(0, HexCoord(0, 0)));
         final before = engine.copyState();
         recorder.events.clear();
 
         // Act
-        final undone = engine.dispatch(const UndoMove()).accepted;
+        final undone = engine.undo().accepted;
 
         // Assert: no undo offered, nothing undone, one rejection, state
         // unchanged.

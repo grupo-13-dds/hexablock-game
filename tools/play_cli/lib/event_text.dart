@@ -7,11 +7,9 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/variants/fit/fit_piece_placed.dart';
+import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/lines/lines_cleared.dart';
-import 'package:domain/variants/lines/piece_placed.dart';
 import 'package:domain/variants/lines/tray_refilled.dart';
-import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/tile_spawned.dart';
 import 'package:domain/variants/merge/tiles_merged.dart';
 
@@ -37,16 +35,14 @@ String? describeEvent(IDomainEvent event) => switch (event) {
   LinesCleared(:final lineCount, :final cells) =>
     'cleared $lineCount line(s), ${cells.length} cell(s)',
   TrayRefilled() => 'tray refilled',
-  FitPiecePlaced(:final slot, :final cells) =>
-    'placed tray piece $slot on ${_coords(cells)}',
-  TileSpawned<MergeTile>(:final at, :final tile) =>
+  TileSpawned(:final at, :final tile) =>
     'spawned ${tile.value} at ${_coord(at)}',
-  TilesMerged<MergeTile>(:final cells) =>
+  TilesMerged(:final cells) =>
     'merged: ${cells.entries.map((e) => '${e.value.value} at ${_coord(e.key)}').join(', ')}',
   StateRestored(:final wasUndo) => wasUndo ? 'move undone' : 'move redone',
   MoveRejected(:final reason) => 'REJECTED: $reason',
-  MatchWon(:final score) => 'VICTORY with $score points',
-  MatchLost(:final score) => 'GAME OVER with $score points',
+  MatchWon(:final result) => 'VICTORY with ${result.score} points',
+  MatchLost(:final result) => 'GAME OVER with ${result.score} points',
   _ => null,
 };
 

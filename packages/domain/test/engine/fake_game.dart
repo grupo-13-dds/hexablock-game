@@ -8,10 +8,19 @@ import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/no_history.dart';
+import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_state.dart';
+import 'package:domain/engine/states/i_match_state.dart';
+import 'package:domain/engine/states/menu_state.dart';
+import 'package:domain/engine/no_random.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_template.dart';
-import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
@@ -28,12 +37,20 @@ final class FakeCell implements IClonable<FakeCell> {
   FakeCell clone() => FakeCell();
 }
 
+/// The state of the fake game. It holds a [random] like every variant's
+/// state; by default the one that never draws.
 final class FakeState implements IGameState<FakeCell, FakeState> {
-  FakeState({this.counter = 0, this.score = 0, Board<FakeCell>? board})
-    : board =
-          board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
+  FakeState({
+    this.counter = 0,
+    this.score = 0,
+    Board<FakeCell>? board,
+    this.random = const NoRandom(),
+  }) : board =
+           board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
 
   int counter;
+
+  final IRandomSource random;
 
   @override
   int score;
@@ -42,8 +59,12 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   final Board<FakeCell> board;
 
   @override
-  FakeState clone() =>
-      FakeState(counter: counter, score: score, board: board.clone());
+  FakeState clone() => FakeState(
+    counter: counter,
+    score: score,
+    board: board.clone(),
+    random: random.clone(),
+  );
 }
 
 final class FakeEvent implements IDomainEvent {
@@ -56,34 +77,30 @@ final class FakeEvent implements IDomainEvent {
 
 /// Records the order of the template steps through the shared [log]. It
 /// scores with `scoring` when one is given, and otherwise with a policy that
-/// logs `score` and earns the distance the counter moved. Given a [random],
-/// apply draws one number from it, so a test can see whether a turn's draws
-/// are rewound or kept; validate never draws (it has no side effects).
+/// logs `score` and earns the distance the counter moved. Apply draws one
+/// number from the state's generator, so a test can see whether a turn's
+/// draws are rewound or kept; validate never draws (it has no side effects).
 final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
-  FakeRules([
-    List<String>? log,
-    IScoringPolicy<FakeState>? scoring,
-    IRandomSource? random,
-  ]) : this._(log ?? [], scoring, random);
+  FakeRules([List<String>? log, IScoringPolicy<FakeState>? scoring])
+    : this._(log ?? [], scoring);
 
-  FakeRules._(this.log, IScoringPolicy<FakeState>? scoring, this.random)
+  FakeRules._(this.log, IScoringPolicy<FakeState>? scoring)
     : super(scoring ?? _FakeDistanceScoring(log));
 
   final List<String> log;
-  final IRandomSource? random;
 
   @override
-  Validation validate(FakeState state, int move) {
+  ActionResult validate(FakeState state, int move) {
     log.add('validate');
     return move == 0
-        ? const Validation.rejected('zero is not a move')
-        : const Validation.accepted();
+        ? const ActionResult.rejected('zero is not a move')
+        : const ActionResult.accepted();
   }
 
   @override
   void apply(FakeState state, int move, List<IDomainEvent> events) {
     log.add('apply');
-    random?.nextInt(1000);
+    state.random.nextInt(1000);
     state.counter += move;
     state.board.place(HexCoord.origin, const FakeCell());
     events.add(FakeEvent(move));
@@ -92,6 +109,11 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   @override
   void resolve(FakeState state, List<IDomainEvent> events) {
     log.add('resolve');
+  }
+
+  @override
+  void replenish(FakeState state, List<IDomainEvent> events) {
+    log.add('replenish');
   }
 
   @override
@@ -110,7 +132,7 @@ final class _FakeDistanceScoring implements IScoringPolicy<FakeState> {
   final List<String> _log;
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) {
+  int pointsFor(FakeState before, FakeState after) {
     _log.add('score');
     return (after.counter - before.counter).abs();
   }
@@ -138,6 +160,29 @@ final class FakeClock implements IClock {
   @override
   Duration now() => time;
 }
+
+/// An engine for the fake game: [rules] are plain
+/// [FakeRules] by default, [state] is the start state, [matchState] the
+/// match state it starts in (the menu by default), [history] the history
+/// ([NoHistory] by default), [clock] times the match, and [listenerErrors]
+/// takes the listeners' errors (by default a sink that fails the test when
+/// it gets one).
+GameEngine<FakeCell, int, FakeState> fakeEngine({
+  IGameRules<FakeCell, int, FakeState>? rules,
+  FakeState? state,
+  IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
+  ICommandHistory history = const NoHistory(),
+  IClock? clock,
+  IListenerErrorSink? listenerErrors,
+}) => GameEngine<FakeCell, int, FakeState>(
+  rules ?? FakeRules(),
+  state ?? FakeState(),
+  moveCounter: MoveCounter(),
+  timer: MatchTimer(clock ?? FakeClock()),
+  history: history,
+  listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
+  initial: matchState,
+);
 
 /// Collects every event in order; [onEachEvent] runs after each one.
 final class FakeRecordingListener implements IDomainEventListener {

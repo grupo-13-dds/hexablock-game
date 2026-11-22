@@ -1,4 +1,3 @@
-import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
@@ -6,50 +5,40 @@ import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/match_timer.dart';
-import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/events/state_restored.dart';
-import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/i_match_timer.dart';
+import 'package:domain/engine/i_move_counter.dart';
+import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/engine/states/match_actions.dart';
 import 'package:domain/engine/turn_template.dart';
-import 'package:domain/engine/validation.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:domain/engine/seeded_random.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
 
-/// An engine for the fake game, assembled from its parts: [rules] make the
-/// rules from the engine's generator (plain [FakeRules] by default), [state]
-/// is the start state, [history] the history ([NoHistory] by default),
-/// [clock] times the match, and [listenerErrors] takes the listeners' errors
-/// (by default a sink that fails the test when it gets one).
+/// An engine for the fake game in the menu; see [fakeEngine].
 GameEngine<FakeCell, int, FakeState> _engine({
   ICommandHistory history = const NoHistory(),
   FakeState? state,
   FakeClock? clock,
   IListenerErrorSink? listenerErrors,
-  IGameRules<FakeCell, int, FakeState> Function(IRandomSource random)? rules,
-}) {
-  final random = SeededRandom(1);
-  return GameEngine<FakeCell, int, FakeState>(
-    rules?.call(random) ?? FakeRules(),
-    state ?? FakeState(),
-    random: random,
-    moveCounter: MoveCounter(),
-    timer: MatchTimer(clock ?? FakeClock()),
-    history: history,
-    listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
-    initial: const MenuState(),
-  );
-}
+  IGameRules<FakeCell, int, FakeState>? rules,
+}) => fakeEngine(
+  rules: rules,
+  state: state,
+  history: history,
+  clock: clock,
+  listenerErrors: listenerErrors,
+);
 
 /// A sink that breaks its contract: it throws on every report.
 final class _FakeThrowingErrorSink implements IListenerErrorSink {
@@ -74,7 +63,7 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
   bool get _expired => _clock.now() >= _limit;
 
   @override
-  Validation validate(FakeState state, int move) =>
+  ActionResult validate(FakeState state, int move) =>
       _inner.validate(state, move);
 
   @override
@@ -95,6 +84,10 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
   @override
   Outcome evaluate(FakeState state) =>
       _expired ? Outcome.lost : _inner.evaluate(state);
+
+  @override
+  GameResult conclude(FakeState state, Duration elapsed) =>
+      _inner.conclude(state, elapsed);
 }
 
 /// Test-only rules that add each move to the counter and win once the score
@@ -106,7 +99,8 @@ final class _FakeScoreTargetRules
   final int _target;
 
   @override
-  Validation validate(FakeState state, int move) => const Validation.accepted();
+  ActionResult validate(FakeState state, int move) =>
+      const ActionResult.accepted();
 
   @override
   void apply(FakeState state, int move, List<IDomainEvent> events) {
@@ -125,23 +119,73 @@ final class _FakeFixedScoring implements IScoringPolicy<FakeState> {
   final int _points;
 
   @override
-  int pointsFor(FakeState before, FakeState after, List<IDomainEvent> events) =>
-      _points;
+  int pointsFor(FakeState before, FakeState after) => _points;
+}
+
+/// A move counter that records each increment, injected in place of
+/// `MoveCounter`.
+final class _FakeMoveCounter implements IMoveCounter {
+  @override
+  int moves = 0;
+
+  @override
+  void increment() => moves++;
+}
+
+/// A match timer that records each call, injected in place of `MatchTimer`.
+final class _FakeMatchTimer implements IMatchTimer {
+  final List<String> calls = [];
+
+  @override
+  Duration get elapsed => Duration.zero;
+
+  @override
+  void pause() => calls.add('pause');
+
+  @override
+  void resume() => calls.add('resume');
 }
 
 void main() {
+  group('GameEngine with an injected counter and timer', () {
+    test('should_drive_the_injected_counter_and_timer_when_a_match_runs', () {
+      // Rule: FIT-10, FIT-11.
+      // Arrange: the engine holds them through IMoveCounter and IMatchTimer.
+      final counter = _FakeMoveCounter();
+      final timer = _FakeMatchTimer();
+      final engine = GameEngine<FakeCell, int, FakeState>(
+        FakeRules(),
+        FakeState(),
+        moveCounter: counter,
+        timer: timer,
+        history: const NoHistory(),
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
+        initial: const MenuState(),
+      );
+
+      // Act
+      engine
+        ..start()
+        ..play(4)
+        ..pause();
+
+      // Assert: one committed move; the clock resumed on playing and
+      // resolving, and paused on pausing.
+      expect(counter.moves, 1);
+      expect(engine.moves, 1);
+      expect(timer.calls, ['resume', 'resume', 'resume', 'pause']);
+    });
+  });
+
   group('GameEngine states', () {
     test('should_play_a_whole_match_when_the_cell_type_is_a_fake', () {
       // Rule: TST-02.
       // Arrange: the fake cell and fake game; no variant is built or
       // imported, so the engine depends on none.
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
 
       // Act
-      final results = [
-        engine.dispatch(const PlayMove(4)),
-        engine.dispatch(const PlayMove(6)),
-      ];
+      final results = [engine.play(4), engine.play(6)];
 
       // Assert
       expect([for (final r in results) r.accepted], [true, true]);
@@ -166,11 +210,11 @@ void main() {
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(const StartMatch());
+      engine.start();
 
       // Assert
       expect(engine.phase, MatchPhase.playing);
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
 
     test('should_reject_the_move_when_match_has_not_started', () {
@@ -180,7 +224,7 @@ void main() {
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(1)).accepted;
+      final played = engine.play(1).accepted;
 
       // Assert
       expect(played, isFalse);
@@ -190,12 +234,12 @@ void main() {
 
     test('should_reject_a_second_start_when_already_playing', () {
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(const StartMatch());
+      engine.start();
 
       // Assert
       expect(listener.names, ['MoveRejected']);
@@ -204,77 +248,75 @@ void main() {
 
     test('should_move_to_victory_and_announce_when_outcome_is_won', () {
       // Arrange
-      final engine = _engine(state: FakeState(counter: 8))
-        ..dispatch(const StartMatch());
+      final engine = _engine(state: FakeState(counter: 8))..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(2)).accepted;
+      final played = engine.play(2).accepted;
 
       // Assert
       expect(played, isTrue);
       expect(engine.phase, MatchPhase.victory);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
     });
 
     test('should_move_to_game_over_and_announce_when_outcome_is_lost', () {
       // Arrange
-      final engine = _engine(state: FakeState(counter: -4))
-        ..dispatch(const StartMatch());
+      final engine = _engine(state: FakeState(counter: -4))..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(PlayMove(-1));
+      engine.play(-1);
 
       // Assert
       expect(engine.phase, MatchPhase.gameOver);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchLost',
+        'MatchStateChanged',
       ]);
     });
 
     test('should_pause_and_resume_with_announcements_when_requested', () {
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(const PauseMatch());
+      engine.pause();
       final pausedName = engine.phase;
-      engine.dispatch(const ResumeMatch());
+      engine.resume();
 
       // Assert
       expect(pausedName, MatchPhase.paused);
       expect(engine.phase, MatchPhase.playing);
       expect(listener.names, [
-        'MatchStateChanged',
         'MatchPaused',
         'MatchStateChanged',
         'MatchResumed',
+        'MatchStateChanged',
       ]);
     });
 
     test('should_reject_resume_when_the_match_is_not_paused', () {
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(const ResumeMatch());
+      engine.resume();
 
       // Assert
       expect(listener.names, ['MoveRejected']);
@@ -284,7 +326,7 @@ void main() {
       'should_reject_a_nested_play_without_a_second_rejection_when_listener_replays',
       () {
         // Arrange
-        final engine = _engine()..dispatch(const StartMatch());
+        final engine = _engine()..start();
         final listener = FakeRecordingListener();
         final seenStates = <MatchPhase>[];
         bool? nestedResult;
@@ -293,25 +335,25 @@ void main() {
           if (event.name == 'FakeEvent' && !replayed) {
             replayed = true;
             seenStates.add(engine.phase);
-            nestedResult = engine.dispatch(PlayMove(5)).accepted;
+            nestedResult = engine.play(5).accepted;
           }
         };
         engine.subscribe(listener);
 
         // Act
-        final played = engine.dispatch(PlayMove(1)).accepted;
+        final played = engine.play(1).accepted;
 
         // Assert
-        expect(seenStates, [MatchPhase.playing]);
+        expect(seenStates, [MatchPhase.resolving]);
         expect(nestedResult, isFalse);
         expect(played, isTrue);
         expect(engine.state.counter, 1);
         expect(engine.phase, MatchPhase.playing);
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
+          'MatchStateChanged',
         ]);
       },
     );
@@ -322,20 +364,20 @@ void main() {
       // Rule: APP-08.
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove());
+        ..start()
+        ..play(3)
+        ..undo();
       final listener = FakeRecordingListener();
       bool? nested;
       listener.onEachEvent = (event) {
         if (event.name == 'StateRestored') {
-          nested = engine.dispatch(PlayMove(5)).accepted;
+          nested = engine.play(5).accepted;
         }
       };
       engine.subscribe(listener);
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert
       expect(redone, isTrue);
@@ -343,11 +385,11 @@ void main() {
       expect(engine.state.counter, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
       expect(engine.canRedo, isFalse);
-      expect(engine.dispatch(const UndoMove()).accepted, isTrue);
+      expect(engine.undo().accepted, isTrue);
       expect(engine.state.counter, 0);
     });
 
@@ -356,28 +398,28 @@ void main() {
       () {
         // Arrange
         final engine = _engine(history: CommandHistory())
-          ..dispatch(const StartMatch())
-          ..dispatch(PlayMove(3))
-          ..dispatch(PlayMove(2));
+          ..start()
+          ..play(3)
+          ..play(2);
         final listener = FakeRecordingListener();
         final nested = <bool>[];
         listener.onEachEvent = (event) {
           nested
-            ..add(engine.dispatch(const UndoMove()).accepted)
-            ..add(engine.dispatch(const RedoMove()).accepted);
+            ..add(engine.undo().accepted)
+            ..add(engine.redo().accepted);
         };
         engine.subscribe(listener);
 
         // Act
-        engine.dispatch(PlayMove(1));
+        engine.play(1);
 
         // Assert
         expect(nested, List.filled(8, false));
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'FakeEvent',
           'PointsScored',
+          'MatchStateChanged',
         ]);
         expect(engine.state.counter, 6);
       },
@@ -391,31 +433,31 @@ void main() {
         final clock = FakeClock();
         final history = CommandHistory();
         final engine = _engine(
-          rules: (_) => _FakeExpiringRules(
+          rules: _FakeExpiringRules(
             FakeRules(),
             clock,
             const Duration(seconds: 10),
           ),
           history: history,
           clock: clock,
-        )..dispatch(const StartMatch());
+        )..start();
         engine
-          ..dispatch(PlayMove(3))
-          ..dispatch(const UndoMove());
+          ..play(3)
+          ..undo();
         final listener = FakeRecordingListener();
         engine.subscribe(listener);
         clock.time = const Duration(seconds: 11);
 
         // Act
-        final redone = engine.dispatch(const RedoMove()).accepted;
+        final redone = engine.redo().accepted;
 
         // Assert: the rules evaluate the restored state; they play no turn.
         expect(redone, isTrue);
         expect(listener.names, [
           'MatchStateChanged',
-          'MatchStateChanged',
           'StateRestored',
           'MatchLost',
+          'MatchStateChanged',
         ]);
         expect(engine.phase, MatchPhase.gameOver);
         expect(history.canRedo, isFalse);
@@ -429,16 +471,19 @@ void main() {
       // time is up, so the refusal happens inside resolving.
       final clock = FakeClock();
       final engine = _engine(
-        rules: (_) =>
-            _FakeExpiringRules(FakeRules(), clock, const Duration(seconds: 10)),
+        rules: _FakeExpiringRules(
+          FakeRules(),
+          clock,
+          const Duration(seconds: 10),
+        ),
         clock: clock,
-      )..dispatch(const StartMatch());
+      )..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
       clock.time = const Duration(seconds: 11);
 
       // Act
-      final result = engine.dispatch(const PlayMove(1));
+      final result = engine.play(1);
 
       // Assert: the result of the last transition, not of the hand-over.
       expect(result.accepted, isFalse);
@@ -460,13 +505,13 @@ void main() {
         history: history,
         state: FakeState(counter: 9),
         listenerErrors: errors,
-      )..dispatch(const StartMatch());
+      )..start();
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(1)).accepted;
+      final played = engine.play(1).accepted;
 
       // Assert: the error is reported, never thrown at the caller.
       expect(played, isTrue);
@@ -480,17 +525,16 @@ void main() {
     test('should_accept_new_actions_when_a_listener_threw_before', () {
       // Rule: PAT-10.
       // Arrange
-      final engine = _engine(listenerErrors: FakeListenerErrorSink())
-        ..dispatch(const StartMatch());
+      final engine = _engine(listenerErrors: FakeListenerErrorSink())..start();
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       engine
         ..subscribe(listener)
-        ..dispatch(PlayMove(2))
+        ..play(2)
         ..unsubscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(1)).accepted;
+      final played = engine.play(1).accepted;
 
       // Assert
       expect(played, isTrue);
@@ -499,28 +543,24 @@ void main() {
 
     test('should_not_recurse_when_a_listener_plays_on_every_rejection', () {
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
       final listener = FakeRecordingListener();
       final nested = <bool>[];
       listener.onEachEvent = (event) {
         if (event.name == 'MoveRejected') {
-          nested.add(engine.dispatch(PlayMove(0)).accepted);
+          nested.add(engine.play(0).accepted);
         }
       };
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(0)).accepted;
+      final played = engine.play(0).accepted;
 
       // Assert
       expect(played, isFalse);
       expect(nested, [false]);
-      // The rules check the move once, in resolving; the match goes back.
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
+      // Playing refuses the move itself: the match never enters resolving.
+      expect(listener.names, ['MoveRejected']);
       expect(engine.phase, MatchPhase.playing);
     });
   });
@@ -528,12 +568,12 @@ void main() {
   group('GameEngine moves', () {
     test('should_apply_the_move_and_publish_rule_events_when_accepted', () {
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(3)).accepted;
+      final played = engine.play(3).accepted;
 
       // Assert
       expect(played, isTrue);
@@ -541,31 +581,26 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
+        'MatchStateChanged',
       ]);
     });
 
     test('should_keep_state_and_publish_rejection_when_move_is_invalid', () {
       // Arrange
-      final engine = _engine(state: FakeState(counter: 2))
-        ..dispatch(const StartMatch());
+      final engine = _engine(state: FakeState(counter: 2))..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(0)).accepted;
+      final played = engine.play(0).accepted;
 
       // Assert
       expect(played, isFalse);
       expect(engine.state.counter, 2);
-      // The rules check the move once, in resolving; the match goes back.
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
+      // Playing refuses the move itself: the match never enters resolving.
+      expect(listener.names, ['MoveRejected']);
       expect(engine.phase, MatchPhase.playing);
       expect(
         listener.events.whereType<MoveRejected>().single.reason,
@@ -577,7 +612,7 @@ void main() {
     test('should_return_a_copy_when_the_state_is_copied', () {
       // Rule: PAT-04.
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
 
       // Act
       engine.copyState().counter = 99;
@@ -591,10 +626,10 @@ void main() {
       () {
         // Arrange
         final initial = FakeState();
-        final engine = _engine(state: initial)..dispatch(const StartMatch());
+        final engine = _engine(state: initial)..start();
 
         // Act
-        engine.dispatch(PlayMove(4));
+        engine.play(4);
 
         // Assert
         expect(initial.counter, 0);
@@ -614,13 +649,12 @@ void main() {
 
       // Act
       engine
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(1))
-        ..dispatch(const PauseMatch());
+        ..start()
+        ..play(1)
+        ..pause();
 
       // Assert
       expect(a.names, [
-        'MatchStateChanged',
         'MatchStarted',
         'MatchStateChanged',
         'MatchStateChanged',
@@ -628,6 +662,7 @@ void main() {
         'PointsScored',
         'MatchStateChanged',
         'MatchPaused',
+        'MatchStateChanged',
       ]);
       expect(b.names, a.names);
     });
@@ -637,14 +672,14 @@ void main() {
       final engine = _engine();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
-      engine.dispatch(const StartMatch());
+      engine.start();
 
       // Act
       engine.unsubscribe(listener);
-      engine.dispatch(PlayMove(1));
+      engine.play(1);
 
       // Assert
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
 
     test('should_deliver_once_when_listener_subscribes_twice', () {
@@ -656,10 +691,10 @@ void main() {
         ..subscribe(listener);
 
       // Act
-      engine.dispatch(const StartMatch());
+      engine.start();
 
       // Assert
-      expect(listener.names, ['MatchStateChanged', 'MatchStarted']);
+      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
     });
   });
 
@@ -668,11 +703,11 @@ void main() {
       // Rule: LIN-10.
       // Arrange
       final engine = _engine()
-        ..dispatch(const StartMatch())
-        ..dispatch(const PlayMove(1));
+        ..start()
+        ..play(1);
 
       // Act
-      final result = engine.dispatch(const UndoMove());
+      final result = engine.undo();
 
       // Assert: a move was played, but the default NoHistory keeps nothing,
       // so the undo is refused as "no move to undo" and the move stays
@@ -685,14 +720,14 @@ void main() {
     test('should_restore_exact_state_and_publish_when_undone', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(PlayMove(2));
+        ..start()
+        ..play(3)
+        ..play(2);
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final undone = engine.dispatch(const UndoMove()).accepted;
+      final undone = engine.undo().accepted;
 
       // Assert
       expect(undone, isTrue);
@@ -700,8 +735,8 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
       expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
@@ -710,14 +745,14 @@ void main() {
       // Rule: PAT-11, APP-08.
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove());
+        ..start()
+        ..play(3)
+        ..undo();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert
       expect(redone, isTrue);
@@ -725,21 +760,21 @@ void main() {
       expect(engine.state.score, 3);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
     });
 
     test('should_forget_the_redo_when_a_new_move_is_played', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove())
-        ..dispatch(PlayMove(1));
+        ..start()
+        ..play(3)
+        ..undo()
+        ..play(1);
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert
       expect(redone, isFalse);
@@ -749,13 +784,13 @@ void main() {
     test('should_undo_only_one_move_when_max_depth_is_one', () {
       // Arrange
       final engine = _engine(history: CommandHistory.limited(1))
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(PlayMove(2));
+        ..start()
+        ..play(3)
+        ..play(2);
 
       // Act
-      final first = engine.dispatch(const UndoMove()).accepted;
-      final second = engine.dispatch(const UndoMove()).accepted;
+      final first = engine.undo().accepted;
+      final second = engine.undo().accepted;
 
       // Assert
       expect(first, isTrue);
@@ -767,8 +802,8 @@ void main() {
       // Arrange
       final history = CommandHistory();
       final engine = _engine(history: history)
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(0));
+        ..start()
+        ..play(0);
 
       // Act
       final canUndo = engine.canUndo;
@@ -782,11 +817,11 @@ void main() {
       // Arrange
       final engine =
           _engine(history: CommandHistory(), state: FakeState(counter: -4))
-            ..dispatch(const StartMatch())
-            ..dispatch(PlayMove(-1));
+            ..start()
+            ..play(-1);
 
       // Act
-      final result = engine.dispatch(const UndoMove());
+      final result = engine.undo();
 
       // Assert
       expect(result.accepted, isFalse);
@@ -801,11 +836,11 @@ void main() {
       // Arrange
       final engine =
           _engine(history: CommandHistory(), state: FakeState(counter: 9))
-            ..dispatch(const StartMatch())
-            ..dispatch(PlayMove(1));
+            ..start()
+            ..play(1);
 
       // Act
-      final result = engine.dispatch(const UndoMove());
+      final result = engine.undo();
 
       // Assert
       expect(result.accepted, isFalse);
@@ -818,12 +853,12 @@ void main() {
     test('should_reject_undo_when_the_match_is_paused', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(1))
-        ..dispatch(const PauseMatch());
+        ..start()
+        ..play(1)
+        ..pause();
 
       // Act
-      final undone = engine.dispatch(const UndoMove()).accepted;
+      final undone = engine.undo().accepted;
 
       // Assert
       expect(undone, isFalse);
@@ -832,21 +867,21 @@ void main() {
     test('should_announce_the_undo_when_it_is_dispatched', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3));
+        ..start()
+        ..play(3);
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final undone = engine.dispatch(const UndoMove()).accepted;
+      final undone = engine.undo().accepted;
 
       // Assert
       expect(undone, isTrue);
       expect(engine.state.counter, 0);
       expect(listener.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'StateRestored',
+        'MatchStateChanged',
       ]);
     });
 
@@ -854,15 +889,14 @@ void main() {
       // Rule: PAT-11.
       // Arrange
       final log = <String>[];
-      final engine =
-          _engine(rules: (_) => FakeRules(log), history: CommandHistory())
-            ..dispatch(const StartMatch())
-            ..dispatch(PlayMove(3))
-            ..dispatch(const UndoMove());
+      final engine = _engine(rules: FakeRules(log), history: CommandHistory())
+        ..start()
+        ..play(3)
+        ..undo();
       log.clear();
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert: no turn step runs; only the outcome is evaluated again.
       expect(redone, isTrue);
@@ -871,54 +905,56 @@ void main() {
 
     test('should_restore_the_state_and_the_next_draw_when_undo_is_redone', () {
       // Rule: PAT-11, APP-08.
-      // Arrange: the rules draw one number from the engine's generator on
+      // Arrange: the rules draw one number from the state's generator on
       // every move; a generator with the same seed gives the expected draws.
-      late final FakeRules rules;
       final engine =
           _engine(
-              rules: (random) => rules = FakeRules(null, null, random),
+              state: FakeState(random: SeededRandom(1)),
               history: CommandHistory(),
             )
-            ..dispatch(const StartMatch())
-            ..dispatch(PlayMove(3));
+            ..start()
+            ..play(3);
       final played = engine.copyState();
       final expected = SeededRandom(1)..nextInt(1000);
-      engine.dispatch(const UndoMove());
+      engine.undo();
 
       // Act
-      engine.dispatch(const RedoMove());
+      engine.redo();
 
       // Assert
       expect(engine.state.counter, played.counter);
       expect(engine.state.score, played.score);
-      expect(rules.random!.nextInt(1000), expected.nextInt(1000));
+      expect(engine.copyState().random.nextInt(1000), expected.nextInt(1000));
     });
 
     test(
-      'should_rewind_the_generator_when_take_turn_refuses_after_drawing',
+      'should_leave_the_next_draw_unchanged_when_take_turn_refuses_after_drawing',
       () {
         // Rule: PAT-11.
         // Arrange: the move is valid, so playing hands it over; taking the turn
         // draws one number, then the turn is refused because the time is up.
         final clock = FakeClock();
-        late final FakeRules rules;
         final engine = _engine(
-          rules: (random) => _FakeExpiringRules(
-            rules = FakeRules(null, null, random),
+          rules: _FakeExpiringRules(
+            FakeRules(),
             clock,
             const Duration(seconds: 10),
           ),
+          state: FakeState(random: SeededRandom(1)),
           clock: clock,
-        )..dispatch(const StartMatch());
+        )..start();
         clock.time = const Duration(seconds: 11);
 
         // Act
-        final result = engine.dispatch(const PlayMove(1));
+        final result = engine.play(1);
 
         // Assert: the next draw is the first of the seed, as if none was
         // made.
         expect(result.accepted, isFalse);
-        expect(rules.random!.nextInt(1000), SeededRandom(1).nextInt(1000));
+        expect(
+          engine.copyState().random.nextInt(1000),
+          SeededRandom(1).nextInt(1000),
+        );
       },
     );
 
@@ -926,13 +962,13 @@ void main() {
       // Rule: APP-08.
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove())
-        ..dispatch(PlayMove(0));
+        ..start()
+        ..play(3)
+        ..undo()
+        ..play(0);
 
       // Act
-      final redone = engine.dispatch(const RedoMove()).accepted;
+      final redone = engine.redo().accepted;
 
       // Assert
       expect(redone, isTrue);
@@ -946,18 +982,18 @@ void main() {
       () {
         // Arrange: 3 points doubled to 6 by the bonus; the match is won at 6.
         final engine = _engine(
-          rules: (_) => _FakeScoreTargetRules(
+          rules: _FakeScoreTargetRules(
             BonusMultiplierScoring<FakeState>(
               const _FakeFixedScoring(3),
               factor: 2,
-              when: (before, after, events) => true,
+              when: (before, after) => true,
             ),
             6,
           ),
-        )..dispatch(const StartMatch());
+        )..start();
 
         // Act
-        engine.dispatch(PlayMove(3));
+        engine.play(3);
 
         // Assert
         expect(engine.state.score, 6);
@@ -968,21 +1004,21 @@ void main() {
     test('should_announce_the_points_after_the_bonus_when_a_move_scores', () {
       // Arrange: 3 points doubled to 6, on a score of 10.
       final engine = _engine(
-        rules: (_) => FakeRules(
+        rules: FakeRules(
           null,
           BonusMultiplierScoring<FakeState>(
             const _FakeFixedScoring(3),
             factor: 2,
-            when: (before, after, events) => true,
+            when: (before, after) => true,
           ),
         ),
         state: FakeState(score: 10),
-      )..dispatch(const StartMatch());
+      )..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      engine.dispatch(PlayMove(3));
+      engine.play(3);
 
       // Assert
       final scored = listener.events.whereType<PointsScored>().single;
@@ -993,14 +1029,13 @@ void main() {
 
     test('should_not_announce_points_when_an_accepted_move_scores_none', () {
       // Arrange
-      final engine = _engine(
-        rules: (_) => FakeRules(null, const _FakeFixedScoring(0)),
-      )..dispatch(const StartMatch());
+      final engine = _engine(rules: FakeRules(null, const _FakeFixedScoring(0)))
+        ..start();
       final listener = FakeRecordingListener();
       engine.subscribe(listener);
 
       // Act
-      final played = engine.dispatch(PlayMove(3)).accepted;
+      final played = engine.play(3).accepted;
 
       // Assert
       expect(played, isTrue);
@@ -1012,12 +1047,12 @@ void main() {
     test('should_add_the_points_once_when_a_move_is_redone', () {
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove());
+        ..start()
+        ..play(3)
+        ..undo();
 
       // Act
-      engine.dispatch(const RedoMove());
+      engine.redo();
 
       // Assert
       expect(engine.state.score, 3);
@@ -1039,21 +1074,18 @@ void main() {
       expect(engine.state.counter, 4);
     });
 
-    test('should_rewind_the_same_generator_when_a_snapshot_is_restored', () {
+    test('should_rewind_the_generator_when_a_snapshot_is_restored', () {
       // Rule: PAT-04.
-      // Arrange
-      late final FakeRules rules;
-      final engine = _engine(
-        rules: (random) => rules = FakeRules(null, null, random),
-      );
+      // Arrange: a draw made after the snapshot moves the state's generator.
+      final engine = _engine(state: FakeState(random: SeededRandom(1)));
       final memento = engine.capture();
-      final first = rules.random!.nextInt(1000);
+      final first = engine.state.random.nextInt(1000);
 
       // Act
       engine.restore(memento);
 
       // Assert
-      expect(rules.random!.nextInt(1000), first);
+      expect(engine.state.random.nextInt(1000), first);
     });
 
     test(
@@ -1079,13 +1111,13 @@ void main() {
     test('should_not_count_paused_time_when_match_is_paused', () {
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock: clock)..dispatch(const StartMatch());
+      final engine = _engine(clock: clock)..start();
 
       // Act
       clock.time = const Duration(seconds: 5);
-      engine.dispatch(const PauseMatch());
+      engine.pause();
       clock.time = const Duration(seconds: 50);
-      engine.dispatch(const ResumeMatch());
+      engine.resume();
       clock.time = const Duration(seconds: 52);
 
       // Assert
@@ -1096,11 +1128,11 @@ void main() {
       // Rule: FIT-11.
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock: clock)..dispatch(const StartMatch());
+      final engine = _engine(clock: clock)..start();
       clock.time = const Duration(seconds: 5);
 
       // Act
-      engine.dispatch(PlayMove(10));
+      engine.play(10);
       clock.time = const Duration(seconds: 40);
 
       // Assert
@@ -1111,11 +1143,11 @@ void main() {
       // Rule: FIT-11.
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock: clock)..dispatch(const StartMatch());
+      final engine = _engine(clock: clock)..start();
       clock.time = const Duration(seconds: 5);
 
       // Act
-      engine.dispatch(PlayMove(-5));
+      engine.play(-5);
       clock.time = const Duration(seconds: 40);
 
       // Assert
@@ -1127,10 +1159,10 @@ void main() {
     test('should_count_one_move_when_a_move_is_accepted', () {
       // Rule: FIT-10.
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
 
       // Act
-      engine.dispatch(PlayMove(3));
+      engine.play(3);
 
       // Assert
       expect(engine.moves, 1);
@@ -1139,10 +1171,10 @@ void main() {
     test('should_not_count_a_move_when_it_is_rejected', () {
       // Rule: FIT-10.
       // Arrange
-      final engine = _engine()..dispatch(const StartMatch());
+      final engine = _engine()..start();
 
       // Act
-      engine.dispatch(PlayMove(0));
+      engine.play(0);
 
       // Assert
       expect(engine.moves, 0);
@@ -1152,18 +1184,18 @@ void main() {
       // Rule: FIT-10.
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(PlayMove(2));
+        ..start()
+        ..play(3)
+        ..play(2);
 
       // Act
       engine
-        ..dispatch(const UndoMove())
-        ..dispatch(const UndoMove());
+        ..undo()
+        ..undo();
       final afterUndo = engine.moves;
       engine
-        ..dispatch(const RedoMove())
-        ..dispatch(const RedoMove());
+        ..redo()
+        ..redo();
 
       // Assert
       expect(afterUndo, 2);
@@ -1174,12 +1206,12 @@ void main() {
       // Rule: FIT-10.
       // Arrange
       final engine = _engine(history: CommandHistory())
-        ..dispatch(const StartMatch())
-        ..dispatch(PlayMove(3))
-        ..dispatch(const UndoMove());
+        ..start()
+        ..play(3)
+        ..undo();
 
       // Act
-      engine.dispatch(PlayMove(2));
+      engine.play(2);
 
       // Assert
       expect(engine.moves, 2);
@@ -1191,16 +1223,15 @@ void main() {
       // Rule: FIT-11.
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock: clock, history: CommandHistory())
-        ..dispatch(const StartMatch());
+      final engine = _engine(clock: clock, history: CommandHistory())..start();
       clock.time = const Duration(seconds: 5);
-      engine.dispatch(PlayMove(3));
+      engine.play(3);
       clock.time = const Duration(seconds: 8);
 
       // Act
       engine
-        ..dispatch(const UndoMove())
-        ..dispatch(const RedoMove());
+        ..undo()
+        ..redo();
       clock.time = const Duration(seconds: 10);
 
       // Assert
@@ -1215,7 +1246,7 @@ void main() {
       final engine = _engine(
         state: FakeState(counter: 8),
         listenerErrors: const _FakeThrowingErrorSink(),
-      )..dispatch(const StartMatch());
+      )..start();
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       final recorder = FakeRecordingListener();
@@ -1224,7 +1255,7 @@ void main() {
         ..subscribe(recorder);
 
       // Act
-      void play() => engine.dispatch(PlayMove(2));
+      void play() => engine.play(2);
 
       // Assert: the sink's error surfaces only after the whole action was
       // announced to everyone, and the move stays played.
@@ -1236,10 +1267,10 @@ void main() {
       );
       expect(recorder.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
       expect(engine.state.counter, 10);
       expect(engine.phase, MatchPhase.victory);
@@ -1249,19 +1280,19 @@ void main() {
       // Rule: PAT-10.
       // Arrange
       final engine = _engine(listenerErrors: const _FakeThrowingErrorSink())
-        ..dispatch(const StartMatch());
+        ..start();
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       engine.subscribe(failing);
       try {
-        engine.dispatch(PlayMove(2));
+        engine.play(2);
       } on StateError {
         // The sink's error ends this first play.
       }
       engine.unsubscribe(failing);
 
       // Act
-      final played = engine.dispatch(PlayMove(1)).accepted;
+      final played = engine.play(1).accepted;
 
       // Assert: the first move stayed, and the old error is not thrown again.
       expect(played, isTrue);
@@ -1276,7 +1307,7 @@ void main() {
       final engine = _engine(
         state: FakeState(counter: 8),
         listenerErrors: errors,
-      )..dispatch(const StartMatch());
+      )..start();
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       final recorder = FakeRecordingListener();
@@ -1285,7 +1316,7 @@ void main() {
         ..subscribe(recorder);
 
       // Act
-      final played = engine.dispatch(PlayMove(2)).accepted;
+      final played = engine.play(2).accepted;
 
       // Assert: everyone heard everything, and each error was reported with
       // the event it was thrown on.
@@ -1294,10 +1325,10 @@ void main() {
       expect([for (final event in errors.events) event.name], failing.names);
       expect(failing.names, [
         'MatchStateChanged',
-        'MatchStateChanged',
         'FakeEvent',
         'PointsScored',
         'MatchWon',
+        'MatchStateChanged',
       ]);
       expect(recorder.names, failing.names);
       expect(engine.phase, MatchPhase.victory);

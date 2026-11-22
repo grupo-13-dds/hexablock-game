@@ -1,13 +1,10 @@
 import 'package:domain/geometry/hex_direction.dart';
-import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/board/board.dart';
-import 'package:domain/contracts/i_mergeable.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/shared/weighted_piece_source.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -17,9 +14,9 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/tiles_merged.dart';
 import 'package:test/test.dart';
 
-import '../../support/test_shapes.dart';
 import 'merge_test_support.dart';
 import '../../geometry/fake_square_grid.dart';
+import '../../support/fake_repeating_piece_source.dart';
 
 // Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
 // the edge, equal tiles merge into their double, a new tile after each valid
@@ -66,7 +63,7 @@ void main() {
         final edge = direction.step.scaled(2);
         expect(result.state.board.at(edge).value, 4);
         expect(result.points, 4);
-        final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+        final merged = result.events.whereType<TilesMerged>().single;
         expect(merged.cells, {edge: MergeTile(4)});
       });
     }
@@ -101,7 +98,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      final merged = result.events.whereType<TilesMerged>().single;
       expect(merged.cells, {const HexCoord(2, 0): MergeTile(4)});
       expect(result.state.board.at(const HexCoord(2, 0)), MergeTile(4));
     });
@@ -237,7 +234,7 @@ void main() {
       final validation = rules.validate(state, _right);
 
       // Assert
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
     });
   });
 
@@ -252,7 +249,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      final spawned = result.events.whereType<TileSpawned<dynamic>>().single;
+      final spawned = result.events.whereType<TileSpawned>().single;
       expect(spawned.tile.value, 2);
       expect(result.state.board.at(spawned.at).value, 2);
       expect(result.state.board.cellCount, 2);
@@ -268,19 +265,24 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(result.events.whereType<TileSpawned<dynamic>>(), isEmpty);
+      expect(result.events.whereType<TileSpawned>(), isEmpty);
       expect(result.state.board.cellCount, 1);
     });
 
     test('should_spawn_the_same_tile_when_the_seed_is_the_same', () {
       // Rule: MRG-05, MRG-11.
-      // Arrange: two rules, each with its own generator seeded by 5.
-      final firstRules = rulesWithTarget(2048, 5);
-      final secondRules = rulesWithTarget(2048, 5);
+      // Arrange: two states, each with its own generator seeded by 5.
+      final rules = rulesWithTarget();
 
       // Act
-      final first = firstRules.takeTurn(stateOf({HexCoord.origin: 2}), _left);
-      final second = secondRules.takeTurn(stateOf({HexCoord.origin: 2}), _left);
+      final first = rules.takeTurn(
+        stateOf({HexCoord.origin: 2}, seed: 5),
+        _left,
+      );
+      final second = rules.takeTurn(
+        stateOf({HexCoord.origin: 2}, seed: 5),
+        _left,
+      );
 
       // Assert
       expect(numbersOn(first.state.board), numbersOn(second.state.board));
@@ -383,141 +385,7 @@ void main() {
     });
   });
 
-  group('MergeRules with tiles that have no value equality', () {
-    test(
-      'should_win_when_a_tile_without_value_equality_reaches_the_target',
-      () {
-        // Rule: MRG-08.
-        // Arrange: 4 + 4 makes the target 8
-        final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource({_FakeIdentityTile(2): 1}),
-          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
-          SeededRandom(1),
-          HexDirection.values,
-          isTarget: (tile) => tile.value == 8,
-        );
-        final board =
-            Board<_FakeIdentityTile>(TestShapes.hexagon(2), const HexGeometry())
-              ..place(const HexCoord(-1, 0), _FakeIdentityTile(4))
-              ..place(const HexCoord(0, 0), _FakeIdentityTile(4));
-        final state = MergeState<_FakeIdentityTile>(board: board);
-
-        // Act
-        final result = rules.takeTurn(state, _right);
-
-        // Assert
-        expect(result.accepted, isTrue);
-        expect(rules.evaluate(result.state), Outcome.won);
-      },
-    );
-
-    test(
-      'should_reject_the_slide_when_no_tile_without_value_equality_moves',
-      () {
-        // Rule: MRG-03.
-        // Arrange: a lone tile already at the right edge
-        final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource({_FakeIdentityTile(2): 1}),
-          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
-          SeededRandom(1),
-          HexDirection.values,
-          isTarget: (tile) => tile.value == 8,
-        );
-        final board = Board<_FakeIdentityTile>(
-          TestShapes.hexagon(2),
-          const HexGeometry(),
-        )..place(const HexCoord(2, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(board: board);
-
-        // Act
-        final result = rules.takeTurn(state, _right);
-
-        // Assert
-        expect(result.accepted, isFalse);
-        expect(result.state.board.cellCount, 1);
-      },
-    );
-
-    test(
-      'should_accept_the_slide_when_tiles_without_value_equality_only_merge',
-      () {
-        // Rule: MRG-03.
-        // Arrange: two 2s side by side at the right edge, so nothing slides
-        final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource({_FakeIdentityTile(2): 1}),
-          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
-          SeededRandom(1),
-          HexDirection.values,
-          isTarget: (tile) => tile.value == 8,
-        );
-        final board =
-            Board<_FakeIdentityTile>(TestShapes.hexagon(2), const HexGeometry())
-              ..place(const HexCoord(1, 0), _FakeIdentityTile(2))
-              ..place(const HexCoord(2, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(board: board);
-
-        // Act
-        final result = rules.takeTurn(state, _right);
-
-        // Assert
-        expect(result.accepted, isTrue);
-        expect(result.state.board.at(const HexCoord(2, 0)).value, 4);
-      },
-    );
-
-    test(
-      'should_accept_the_slide_when_a_tile_without_value_equality_only_moves',
-      () {
-        // Rule: MRG-03.
-        // Arrange: a lone tile one step from the right edge
-        final rules = MergeRules<_FakeIdentityTile>(
-          WeightedPieceSource({_FakeIdentityTile(2): 1}),
-          MergeScoring<_FakeIdentityTile>((tile) => tile.value),
-          SeededRandom(1),
-          HexDirection.values,
-          isTarget: (tile) => tile.value == 8,
-        );
-        final board = Board<_FakeIdentityTile>(
-          TestShapes.hexagon(2),
-          const HexGeometry(),
-        )..place(const HexCoord(1, 0), _FakeIdentityTile(2));
-        final state = MergeState<_FakeIdentityTile>(board: board);
-
-        // Act
-        final result = rules.takeTurn(state, _right);
-
-        // Assert
-        expect(result.accepted, isTrue);
-        expect(result.state.board.at(const HexCoord(2, 0)).value, 2);
-      },
-    );
-
-    test('should_lose_when_no_slide_moves_a_tile_without_value_equality', () {
-      // Rule: MRG-09.
-      // Arrange: the blocked radius-1 board, built from identity tiles
-      final rules = MergeRules<_FakeIdentityTile>(
-        WeightedPieceSource({_FakeIdentityTile(2): 1}),
-        MergeScoring<_FakeIdentityTile>((tile) => tile.value),
-        SeededRandom(1),
-        HexDirection.values,
-        isTarget: (tile) => tile.value == 2048,
-      );
-      final board = Board<_FakeIdentityTile>(
-        TestShapes.hexagon(1),
-        const HexGeometry(),
-      );
-      _blockedRadiusOne.forEach(
-        (coord, value) => board.place(coord, _FakeIdentityTile(value)),
-      );
-      final state = MergeState<_FakeIdentityTile>(board: board);
-
-      // Act
-      final outcome = rules.evaluate(state);
-
-      // Assert
-      expect(outcome, Outcome.lost);
-    });
-
+  group('MergeRules purity', () {
     test('should_not_change_the_given_state_when_a_slide_is_validated', () {
       // Rule: MRG-03.
       // Arrange: two equal tiles a slide east would move and merge.
@@ -528,7 +396,7 @@ void main() {
       final validation = rules.validate(state, _right);
 
       // Assert
-      expect(validation.isAccepted, isTrue);
+      expect(validation.accepted, isTrue);
       expect(numbersOn(state.board), {
         HexCoord.origin: 2,
         const HexCoord(-1, 0): 2,
@@ -557,38 +425,25 @@ void main() {
     test('should_leave_the_next_draw_unchanged_when_a_slide_is_validated', () {
       // Rule: MRG-03, MRG-11.
       // Arrange
-      final random = SeededRandom(7);
-      final rules = MergeRules.standard(
-        WeightedPieceSource<MergeTile>({MergeTile(2): 9, MergeTile(4): 1}),
-        MergeScoring<MergeTile>((tile) => tile.value),
-        random,
-        HexDirection.values,
-      );
-      final expected = random.clone().nextUint32();
+      final rules = rulesWithTarget();
+      final state = stateOf({const HexCoord(-1, 0): 2}, seed: 7);
 
       // Act
-      rules.validate(stateOf({const HexCoord(-1, 0): 2}), _right);
+      rules.validate(state, _right);
 
       // Assert
-      expect(random.nextUint32(), expected);
+      expect(state.random.nextInt(1000), SeededRandom(7).nextInt(1000));
     });
   });
 
   group('MergeRules on a square grid', () {
     /// Fresh rules for each test, so no test draws from another's
     /// generator.
-    MergeRules<MergeTile> squareRules() => MergeRules.standard(
-      WeightedPieceSource<MergeTile>({MergeTile(2): 1}),
-      MergeScoring<MergeTile>((tile) => tile.value),
-      SeededRandom(1),
-      const FakeSquareGeometry().directions,
-    );
+    MergeRules squareRules() =>
+        MergeRules(const MergeScoring(), const FakeSquareGeometry().directions);
 
     /// A [size] by [size] square board holding the given [tiles].
-    MergeState<MergeTile> squareState(
-      Map<FakeSquareCoord, int> tiles, {
-      int size = 4,
-    }) {
+    MergeState squareState(Map<FakeSquareCoord, int> tiles, {int size = 4}) {
       final board = Board<MergeTile>(
         ShapeComposite([
           for (var y = 0; y < size; y++)
@@ -597,7 +452,11 @@ void main() {
         const FakeSquareGeometry(),
       );
       tiles.forEach((coord, value) => board.place(coord, MergeTile(value)));
-      return MergeState<MergeTile>(board: board);
+      return MergeState(
+        board: board,
+        pieces: FakeRepeatingPieceSource(MergeTile(2)),
+        random: SeededRandom(1),
+      );
     }
 
     // Where a tile on (1, 1) of a 4 by 4 board ends when it slides.
@@ -625,10 +484,7 @@ void main() {
           expect(result.state.board.at(edges[direction]!).value, 2);
           expect(result.state.board.isEmpty(start), isTrue);
           expect(result.state.board.cellCount, 2); // the slid tile + the spawn
-          expect(
-            result.events.whereType<TileSpawned<MergeTile>>(),
-            hasLength(1),
-          );
+          expect(result.events.whereType<TileSpawned>(), hasLength(1));
         },
       );
 
@@ -648,9 +504,7 @@ void main() {
           expect(result.state.board.at(edge).value, 4);
           expect(result.points, 4);
           expect(result.state.score, 4);
-          final merged = result.events
-              .whereType<TilesMerged<MergeTile>>()
-              .single;
+          final merged = result.events.whereType<TilesMerged>().single;
           expect(merged.cells, {edge: MergeTile(4)});
         },
       );
@@ -675,7 +529,7 @@ void main() {
       // Assert: 2 2 2 2 becomes _ _ 4 4, not _ _ _ 8.
       expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 4);
       expect(result.state.board.at(const FakeSquareCoord(2, 0)).value, 4);
-      final merged = result.events.whereType<TilesMerged<MergeTile>>().single;
+      final merged = result.events.whereType<TilesMerged>().single;
       expect(merged.cells, {
         const FakeSquareCoord(3, 0): MergeTile(4),
         const FakeSquareCoord(2, 0): MergeTile(4),
@@ -700,7 +554,7 @@ void main() {
       // Assert
       expect(result.state.board.at(const FakeSquareCoord(2, 0)).value, 2);
       expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 4);
-      expect(result.events.whereType<TilesMerged<MergeTile>>(), isEmpty);
+      expect(result.events.whereType<TilesMerged>(), isEmpty);
       expect(result.points, 0);
     });
 
@@ -790,21 +644,3 @@ final _blockedRadiusOne = {
   HexCoord(-1, 1): 4,
   HexCoord(0, 1): 2,
 };
-
-/// A tile that overrides neither `==` nor `hashCode`, so two tiles are equal
-/// only when they are the same object. The rules must still work with it.
-final class _FakeIdentityTile implements IMergeable<_FakeIdentityTile> {
-  _FakeIdentityTile(this.value);
-
-  final int value;
-
-  @override
-  _FakeIdentityTile clone() => _FakeIdentityTile(value);
-
-  @override
-  bool canMergeWith(_FakeIdentityTile other) => value == other.value;
-
-  @override
-  _FakeIdentityTile mergeWith(_FakeIdentityTile other) =>
-      _FakeIdentityTile(value + other.value);
-}

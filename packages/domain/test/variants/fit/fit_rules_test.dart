@@ -1,14 +1,17 @@
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/engine/outcome.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
-import 'package:domain/variants/fit/fit_piece_placed.dart';
+import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';
@@ -20,12 +23,16 @@ import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
 
-FitRules _rules() =>
-    FitRules(FitScoring(smallLevel(), FakeMoveCounter()), SeededRandom(1));
+FitRules _rules() => FitRules(
+  FitScoring(smallLevel().brackets, FakeMoveCounter()),
+  smallLevel().id,
+);
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() =>
-    FitFactory(smallLevel()).createInitialState(SeededRandom(1));
+FitState _start() => FitFactory(
+  smallLevel(),
+  const HexGeometry(),
+).createInitialState(SeededRandom(1));
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -46,7 +53,7 @@ void main() {
         final state = _start();
 
         // Act
-        final offered = [for (final piece in state.tray) piece.fill];
+        final offered = [for (final piece in state.tray.pieces) piece.fill];
 
         // Assert
         expect(offered, const [PieceId(0), PieceId(1), PieceId(2)]);
@@ -63,7 +70,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         HexCoord(0, 1),
         HexCoord(1, 1),
@@ -168,7 +175,7 @@ void main() {
 
       // Assert
       expect(state.tray[0].fill, const PieceId(3));
-      expect(state.usedSlots, {1, 2});
+      expect(state.tray.usedSlots, {1, 2});
     });
 
     test('should_reject_when_the_slot_is_empty', () {
@@ -221,18 +228,17 @@ void main() {
       () {
         // Rule: FIT-05.
         // Arrange
-        final random = SeededRandom(7);
-        final rules = FitRules(
-          FitScoring(smallLevel(), FakeMoveCounter()),
-          random,
-        );
-        final expected = random.clone().nextUint32();
+        final rules = _rules();
+        final state = FitFactory(
+          smallLevel(),
+          const HexGeometry(),
+        ).createInitialState(SeededRandom(7));
 
         // Act
-        rules.validate(_start(), solution.first);
+        rules.validate(state, solution.first);
 
         // Assert
-        expect(random.nextUint32(), expected);
+        expect(state.random.nextInt(1000), SeededRandom(7).nextInt(1000));
       },
     );
 
@@ -251,8 +257,8 @@ void main() {
       );
 
       // Assert
-      expect(state.tray, hasLength(2));
-      expect(state.usedSlots, isEmpty);
+      expect(state.tray.pieces, hasLength(2));
+      expect(state.tray.usedSlots, isEmpty);
       expect(state.isComplete, isFalse);
     });
 
@@ -289,11 +295,11 @@ void main() {
       final state = _played(rules, solution.sublist(0, 3));
 
       // Act
-      final copy = state.clone()..usedSlots.remove(1);
+      final copy = state.clone()..tray.refill(1, state.tray[1]);
 
       // Assert
-      expect(state.usedSlots, {1, 2});
-      expect(copy.usedSlots, {2});
+      expect(state.tray.usedSlots, {1, 2});
+      expect(copy.tray.usedSlots, {2});
     });
   });
 
@@ -311,19 +317,21 @@ void main() {
       PieceId(id),
     );
     final level = FitLevel(
-      id: 'square-1',
+      id: LevelId('square-1'),
       layout: figure,
       pieces: [domino(0), domino(1), domino(2)],
-      minimumMoves: 3,
-      secondMoveLimit: 5,
-      firstTimeLimit: const Duration(seconds: 30),
-      secondTimeLimit: const Duration(seconds: 60),
+      brackets: StarBrackets(
+        minimumMoves: 3,
+        secondMoveLimit: 5,
+        firstTimeLimit: const Duration(seconds: 30),
+        secondTimeLimit: const Duration(seconds: 60),
+      ),
     );
 
     /// Fresh rules, counter and generator for each match; a test that plays
     /// several moves binds one match for all of them.
     FitRules rules() =>
-        FitRules(FitScoring(level, FakeMoveCounter()), SeededRandom(1));
+        FitRules(FitScoring(level.brackets, FakeMoveCounter()), level.id);
 
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(
@@ -354,7 +362,7 @@ void main() {
       // Assert
       expect(state.board.outline.size, 6);
       expect(state.board.cellCount, 0);
-      expect(state.tray, hasLength(3));
+      expect(state.tray.pieces, hasLength(3));
     });
 
     test('should_fill_the_cells_when_a_piece_fits_inside_the_figure', () {
@@ -367,7 +375,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),
@@ -388,7 +396,7 @@ void main() {
 
       // Assert: the horizontal domino stands on the right column.
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells.toSet(), {
         const FakeSquareCoord(2, 0),
         const FakeSquareCoord(2, 1),
@@ -407,7 +415,7 @@ void main() {
       );
 
       // Assert
-      final placed = result.events.whereType<FitPiecePlaced>().single;
+      final placed = result.events.whereType<PiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),

@@ -1,10 +1,13 @@
+import 'action_result.dart';
 import 'events/i_domain_event.dart';
 import 'outcome.dart';
 
 /// What one turn produced: the new state, its events, the points it earned
 /// and how the match stands after it. A rejected turn carries the original
 /// state, no points, no events, its [reason] and the outcome of the
-/// unchanged state.
+/// unchanged state. Whether it was accepted, and why not, is its [verdict]:
+/// the same [ActionResult] the rules' `validate` and the match's requests
+/// give back.
 ///
 /// The points are already in the state's score: the turn template adds the
 /// final points (after every scoring decorator) once, then evaluates the
@@ -21,16 +24,15 @@ final class TurnResult<TState> {
     this.events = const [],
     this.points = 0,
     required this.outcome,
-  }) : accepted = true,
-       reason = 'accepted';
+  }) : verdict = const ActionResult.accepted();
 
   /// The result of a refused turn: the unchanged [state], the [reason] it was
   /// refused and the [outcome] of that state; no events and no points.
-  const TurnResult.rejected(
-    this.reason, {
+  TurnResult.rejected(
+    String reason, {
     required this.state,
     required this.outcome,
-  }) : accepted = false,
+  }) : verdict = ActionResult.rejected(reason),
        events = const [],
        points = 0;
 
@@ -43,12 +45,15 @@ final class TurnResult<TState> {
   /// The points the turn earned.
   final int points;
 
-  /// Whether the rules accepted the move.
-  final bool accepted;
+  /// Whether the rules accepted the move and, if not, why.
+  final ActionResult verdict;
 
-  /// Why the move was refused, or `'accepted'` when it was accepted. Never
-  /// null; callers branch on [accepted], never on the text.
-  final String reason;
+  /// Whether the rules accepted the move.
+  bool get accepted => verdict.accepted;
+
+  /// Why the move was refused, or `'accepted'` when it was accepted.
+  /// Callers branch on [accepted], never on the text.
+  String get reason => verdict.reason;
 
   /// How the match stands in [state]: the template's evaluate step.
   final Outcome outcome;

@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-11
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-13
 ---
 classDiagram
 direction TB
@@ -18,6 +18,7 @@ namespace contracts {
     <<interface>>
     +seed int
     +nextInt(int max) int
+    +clone() IRandomSource
   }
   class IClock {
     <<interface>>
@@ -67,6 +68,7 @@ namespace geometry {
     <<interface>>
     +directions List~IDirection~
     +axes List~IAxis~
+    +origin ICoord
     +cellAt(int column, int row) ICoord
     +ring(ICoord center, int distance) List~ICoord~
   }
@@ -132,8 +134,8 @@ namespace board {
     +place(ICoord coord, TCell cell) IBoardBuilder
     +build() Board~TCell~
   }
-  class HexagonBoardBuilder~TCell~ {
-    +scatter(int count, nextCell, IRandomSource random) HexagonBoardBuilder
+  class RadialBoardBuilder~TCell~ {
+    +RadialBoardBuilder(IGridGeometry geometry, int radius)
   }
   class FixedBoardBuilder~TCell~
 }
@@ -146,26 +148,38 @@ namespace engine {
   }
   class IGameRules~TCell, TMove, TState~ {
     <<interface>>
-    +validate(TState state, TMove move) Validation
+    +validate(TState state, TMove move) ActionResult
     +takeTurn(TState state, TMove move) TurnResult~TState~
     +evaluate(TState state) Outcome
+    +conclude(TState state, Duration elapsed) GameResult
   }
   class TurnTemplate~TCell, TMove, TState~ {
     <<abstract>>
     +takeTurn(TState state, TMove move) TurnResult~TState~
     +apply(TState state, TMove move, List events) void
     +resolve(TState state, List events) void
+    +replenish(TState state, List events) void
   }
   class TurnResult~TState~ {
+    +verdict ActionResult
     +state TState
     +events List~IDomainEvent~
     +points int
     +outcome Outcome
-    +accepted bool
   }
-  class Validation {
+  class ActionResult {
+    +accepted bool
     +reason String
-    +isAccepted bool
+  }
+  class GameResult {
+    +score int
+    +won bool
+    +elapsed Duration
+    +levelId LevelId
+  }
+  class LevelId {
+    +value String
+    +none LevelId
   }
   class Outcome {
     <<enumeration>>
@@ -175,7 +189,12 @@ namespace engine {
   }
   class IGameEngine~TCell, TMove, TState~ {
     <<interface>>
-    +dispatch(IMatchAction action) ActionResult
+    +start() ActionResult
+    +pause() ActionResult
+    +resume() ActionResult
+    +play(TMove move) ActionResult
+    +undo() ActionResult
+    +redo() ActionResult
     +phase MatchPhase
     +canUndo bool
     +canRedo bool
@@ -185,32 +204,27 @@ namespace engine {
     <<interface>>
     +state TState
     +history ICommandHistory
+    +elapsed Duration
     +capture() StateMemento
     +restore(StateMemento memento) void
     +commit(TurnResult result) void
     +transitionTo(IMatchState next, events) ActionResult
     +reject(String reason) ActionResult
   }
-  class GameEngine~TCell, TMove, TState~ {
-    +dispatch(IMatchAction action) ActionResult
-  }
+  class GameEngine~TCell, TMove, TState~
   class IMatchTimer {
     <<interface>>
     +pause() void
     +resume() void
   }
-  class MatchTimer
-  class IRestorableRandom {
-    <<interface>>
-    +position int
-    +moveTo(int position) void
-  }
   class IMoveCounter {
     <<interface>>
     +increment() void
   }
+  class MatchTimer
   class MoveCounter
   class SeededRandom
+  class NoRandom
 }
 
 namespace engine_states {
@@ -218,7 +232,12 @@ namespace engine_states {
     <<interface>>
     +phase MatchPhase
     +clockRuns bool
-    +handle(IMatchContext ctx, IMatchAction action) ActionResult
+    +start(ctx) ActionResult
+    +pause(ctx) ActionResult
+    +resume(ctx) ActionResult
+    +play(ctx, TMove move) ActionResult
+    +undo(ctx) ActionResult
+    +redo(ctx) ActionResult
   }
   class MenuState
   class PlayingState
@@ -230,10 +249,6 @@ namespace engine_states {
   class PausedState
   class VictoryState
   class GameOverState
-  class ActionResult {
-    +accepted bool
-    +reason String
-  }
   class MatchPhase {
     <<enumeration>>
     menu
@@ -243,17 +258,6 @@ namespace engine_states {
     victory
     gameOver
   }
-  class IMatchAction~TMove~ {
-    <<interface>>
-  }
-  class StartMatch
-  class PauseMatch
-  class ResumeMatch
-  class PlayMove~TMove~ {
-    +move TMove
-  }
-  class UndoMove
-  class RedoMove
 }
 
 namespace engine_commands {
@@ -303,8 +307,12 @@ namespace engine_events {
   class StateRestored
   class MatchPaused
   class MatchResumed
-  class MatchWon
-  class MatchLost
+  class MatchWon {
+    +result GameResult
+  }
+  class MatchLost {
+    +result GameResult
+  }
 }
 
 namespace engine_decorators {
@@ -314,6 +322,7 @@ namespace engine_decorators {
   }
   class BonusMultiplierScoring~TState~ {
     +factor int
+    +when(TState before, TState after) bool
   }
   class TimedScoring~TState~
 }
@@ -325,17 +334,25 @@ namespace shared {
   }
   class IPieceSource~TPiece~ {
     <<interface>>
-    +next(IRandomSource random) TPiece
-  }
-  class WeightedPieceSource~TPiece~ {
-    +WeightedPieceSource(Map~TPiece, int~ weights)
-  }
-  class FixedPieceSource~TPiece~ {
     +isExhausted bool
+    +next(IRandomSource random) TPiece
+    +clone() IPieceSource
   }
+  class PieceTray~TPiece~ {
+    +holds(int slot) bool
+    +isUsed(int slot) bool
+    +use(int slot) void
+    +refill(int slot, TPiece piece) void
+    +isSpent bool
+  }
+  class PiecePlaced {
+    +slot int
+    +cells List~ICoord~
+  }
+  class FixedPieceSource~TPiece~
   class IScoringPolicy~TState~ {
     <<interface>>
-    +pointsFor(TState before, TState after, List events) int
+    +pointsFor(TState before, TState after) int
   }
   class IProgressModel {
     <<interface>>
@@ -347,16 +364,6 @@ namespace shared {
     +highScore int
     +starsByLevel Map~LevelId, int~
   }
-  class LevelId {
-    +value String
-    +none LevelId
-  }
-  class GameResult {
-    +score int
-    +won bool
-    +levelId LevelId
-    +stars int
-  }
   class GameId {
     +value String
   }
@@ -366,7 +373,7 @@ namespace shared {
     +createBoardBuilder() IBoardBuilder
     +createPieceSource() IPieceSource
     +createScoringPolicy(moves, time) IScoringPolicy
-    +createRules(scoring, moves, time, random) IGameRules
+    +createRules(scoring, moves, time) IGameRules
     +createInitialState(random) TState
     +createHistory() ICommandHistory
     +createProgressModel() IProgressModel
@@ -377,20 +384,31 @@ namespace variants_lines {
   class Color {
     <<enumeration>>
   }
-  class LinesPieceSource
+  class LinesPieceSource {
+    +LinesPieceSource(IGridGeometry geometry)
+  }
   class LinesState {
-    +tray List~Piece~
-    +usedSlots Set~int~
+    +tray PieceTray
+    +pieces IPieceSource
+    +random IRandomSource
     +streak int
+    +lastTurn LinesTurn
+  }
+  class LinesTurn {
+    +cellsPlaced int
+    +linesCleared int
   }
   class PlacePiece {
     +slot int
     +anchor ICoord
   }
   class LinesRules
-  class LinesScoring
-  class LinesFactory
-  class PiecePlaced
+  class LinesScoring {
+    +streakApplies(before, after)$ bool
+  }
+  class LinesFactory {
+    +LinesFactory(IGridGeometry geometry)
+  }
   class LinesCleared
   class TrayRefilled
 }
@@ -400,20 +418,26 @@ namespace variants_merge {
     +value int
   }
   class MergeTileSource
-  class MergeState~TTile~
+  class MergeState {
+    +pieces IPieceSource
+    +random IRandomSource
+    +lastTurn MergeTurn
+  }
+  class MergeTurn {
+    +merged List~MergeTile~
+  }
   class SlideMove {
     +direction IDirection
   }
-  class MergeRules~TTile~
-  class TilePredicate~T~ {
-    <<typedef>>
+  class MergeRules
+  class MergeScoring
+  class MergeFactory {
+    +MergeFactory(IGridGeometry geometry)
   }
-  class MergeScoring~TTile~
-  class MergeFactory
-  class TilesMerged~TTile~ {
-    +cells Map~ICoord, TTile~
+  class TilesMerged {
+    +cells Map~ICoord, MergeTile~
   }
-  class TileSpawned~TTile~
+  class TileSpawned
 }
 
 namespace variants_fit {
@@ -421,9 +445,15 @@ namespace variants_fit {
     +value int
   }
   class FitLevel {
-    +id String
+    +id LevelId
     +layout String
+    +brackets StarBrackets
+  }
+  class StarBrackets {
     +minimumMoves int
+    +secondMoveLimit int
+    +firstTimeLimit Duration
+    +secondTimeLimit Duration
   }
   class FitPlacement {
     +slot int
@@ -431,14 +461,18 @@ namespace variants_fit {
     +rotation int
   }
   class FitState {
-    +tray List~Piece~
-    +usedSlots Set~int~
+    +tray PieceTray
+    +pieces IPieceSource
+    +random IRandomSource
     +isComplete bool
   }
   class FitRules
-  class FitScoring
-  class FitFactory
-  class FitPiecePlaced
+  class FitScoring {
+    +starsAfterTime(int stars, Duration elapsed) int
+  }
+  class FitFactory {
+    +FitFactory(FitLevel level, IGridGeometry geometry)
+  }
 }
 
 %% contracts and capabilities
@@ -456,7 +490,8 @@ ShapeComposite o-- "1..*" IShape : children
 
 %% board
 Board *-- IShape : outline
-IBoardBuilder <|.. HexagonBoardBuilder
+IBoardBuilder <|.. RadialBoardBuilder
+RadialBoardBuilder --> IGridGeometry : rings around origin
 IBoardBuilder <|.. FixedBoardBuilder
 
 %% engine
@@ -464,6 +499,15 @@ IGameState *-- Board : board
 IGameRules <|.. TurnTemplate
 TurnTemplate o-- IScoringPolicy : scoring
 IGameRules ..> TurnResult : returns
+IGameRules ..> GameResult : concludes
+TurnResult *-- ActionResult : verdict
+GameResult --> LevelId : levelId
+IGameState o-- IPieceSource : pieces
+IGameState o-- IRandomSource : random
+IClonable <|-- IPieceSource
+IClonable <|-- IRandomSource
+IRandomSource <|.. SeededRandom
+IRandomSource <|.. NoRandom
 IDomainEventPublisher <|-- IGameEngine
 IGameEngine <|.. GameEngine
 IMatchContext <|.. GameEngine
@@ -475,20 +519,19 @@ GameEngine o-- IMatchTimer : timer
 GameEngine o-- IMoveCounter : moveCounter
 IMoveCounted <|-- IMoveCounter
 IMoveCounter <|.. MoveCounter
-GameEngine o-- IRestorableRandom : random
-IRandomSource <|-- IRestorableRandom
-IRestorableRandom <|.. SeededRandom
 GameEngine o-- "0..*" IDomainEventListener : listeners
 GameEngine o-- IListenerErrorSink : listenerErrors
+ITimed <|-- IMatchTimer
 IMatchTimer <|.. MatchTimer
+MatchTimer --> IClock : clock
 
 %% states and actions
 IMatchState <|.. MenuState
 IMatchState <|.. PlayingState
 IMatchState <|.. ResolvingState
 IMatchState ..> IMatchContext : works through
-IMatchAction <|.. PlayMove
 PlayingState ..> ResolvingState : resolvePlay, resolveUndo, resolveRedo
+ResolvingState ..> MatchWon : with the GameResult of the rules
 ResolvingState ..> MoveCommand : creates, executes
 
 %% commands, mementos, null object
@@ -509,58 +552,69 @@ ScoringPolicyDecorator <|-- TimedScoring
 
 %% shared
 Piece *-- IShape : footprint
-IPieceSource <|.. WeightedPieceSource
 IPieceSource <|.. FixedPieceSource
 IProgressModel <|.. HighScoreProgress
 IProgressModel <|.. LevelStarsProgress
+PieceTray o-- "0..*" Piece : by slot
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IGameRules : creates
 
 %% Lines: TCell = Color, TMove = PlacePiece, TState = LinesState
 IGameState <|.. LinesState
 TurnTemplate <|-- LinesRules
-LinesRules o-- IPieceSource : pieces
+LinesState *-- PieceTray : tray
+LinesState *-- LinesTurn : lastTurn
 LinesRules ..> PlacePiece : plays
+LinesRules ..> PiecePlaced : emits
 IScoringPolicy <|.. LinesScoring
 IGameVariantFactory <|.. LinesFactory
 IPieceSource <|.. LinesPieceSource
-LinesPieceSource *-- WeightedPieceSource : delegates
-LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring
+LinesPieceSource ..> IRandomSource : draws one of six, equally likely
+LinesPieceSource ..> IGridGeometry : shapes from origin and directions
+LinesFactory --> IGridGeometry : geometry
+LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring, when streakApplies
 LinesFactory ..> NoHistory : createHistory
 
-%% Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState of MergeTile
+%% Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState
 IMergeable <|.. MergeTile
 IGameState <|.. MergeState
 TurnTemplate <|-- MergeRules
-MergeRules o-- IPieceSource : spawns
+MergeState *-- MergeTurn : lastTurn
 MergeRules ..> SlideMove : plays
 IScoringPolicy <|.. MergeScoring
 IGameVariantFactory <|.. MergeFactory
 IPieceSource <|.. MergeTileSource
-MergeTileSource *-- WeightedPieceSource : delegates
+MergeTileSource ..> IRandomSource : draws a 2 nine times in ten, else a 4
 MergeFactory ..> CommandHistory : limited(1)
+MergeFactory --> IGridGeometry : geometry
 
 %% Fit: TCell = PieceId, TMove = FitPlacement, TState = FitState
 IGameState <|.. FitState
-FitState *-- FixedPieceSource : pieces
+FitState *-- PieceTray : tray
 TurnTemplate <|-- FitRules
+FitRules ..> PiecePlaced : emits
 FitRules ..> FitPlacement : plays
 IScoringPolicy <|.. FitScoring
-FitScoring --> FitLevel : level
+FitScoring --> StarBrackets : brackets
+FitLevel *-- StarBrackets : brackets
 IGameVariantFactory <|.. FitFactory
 FitFactory o-- FitLevel : level
+FitLevel --> LevelId : id
 FitFactory ..> TimedScoring : wraps FitScoring
 FitFactory ..> CommandHistory : unlimited
+FitFactory --> IGridGeometry : geometry
 
 %% pattern roles
-note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned, FitPiecePlaced"
-note for IMatchState "State: the state. Implemented by the six<br/>states, each with its own phase"
-note for IClonable "Prototype: the prototype. Implemented by<br/>Board, Piece, SeededRandom, IShape,<br/>IGameState and the cell types"
+note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned. A transition's<br/>events come first, MatchStateChanged last"
+note for IMatchState "State: the state, one method per request.<br/>Implemented by the six states, each with<br/>its own phase"
+note for IRotatable "Turns in the grid's own steps:<br/>six per turn on a hexagonal grid,<br/>four on a square one"
+note for IClonable "Prototype: the prototype. Implemented by<br/>Board, Piece, PieceTray, IShape,<br/>IGameState, IPieceSource, IRandomSource<br/>and the cell types"
 note for Board "Iterator: the aggregate. Prototype."
-note for IGridGeometry "The extension point for another grid shape"
-note for TurnTemplate "Template Method: the template"
-note for GameEngine "State: the context. Command: the receiver.<br/>Memento: the originator. Observer: the<br/>concrete subject"
+note for IGridGeometry "The extension point for another grid shape;<br/>each factory is given one"
+note for TurnTemplate "Template Method: the template. validate,<br/>apply, resolve, score, replenish, evaluate"
+note for GameEngine "State: the context, one method per request.<br/>Command: the receiver. Memento: the<br/>originator, a snapshot is one copy of the<br/>state. Observer: the concrete subject"
 note for MoveCommand "Command: the concrete command. Memento: a<br/>caretaker"
 note for ScoringPolicyDecorator "Decorator: the base decorator"
+note for NoRandom "Null Object: the generator of Fit"
 note for IGameRules "Strategy: the strategy"
 note for IGameVariantFactory "Abstract Factory: the abstract factory"

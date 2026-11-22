@@ -7,10 +7,9 @@ import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_context.dart';
-import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
-import 'package:domain/engine/states/action_result.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/turn_result.dart';
 
 import 'fake_game.dart';
@@ -41,6 +40,9 @@ final class FakeMatchContext
   final ICommandHistory history;
 
   @override
+  Duration get elapsed => Duration.zero;
+
+  @override
   StateMemento<FakeState> capture() =>
       throw UnsupportedError('FakeMatchContext keeps no snapshots.');
 
@@ -66,7 +68,7 @@ final class FakeMatchContext
     List<IDomainEvent> events = const [],
   }) {
     current = next;
-    this.events.addAll([MatchStateChanged(next.phase), ...events]);
+    this.events.addAll([...events, MatchStateChanged(next.phase)]);
     return const ActionResult.accepted();
   }
 
@@ -75,20 +77,6 @@ final class FakeMatchContext
     events.add(MoveRejected(reason));
     return ActionResult.rejected(reason);
   }
-}
-
-/// A match clock that records the calls the states make on it, in order.
-final class FakeMatchTimer implements IMatchTimer {
-  final List<String> calls = [];
-
-  @override
-  Duration get elapsed => Duration.zero;
-
-  @override
-  void pause() => calls.add('pause');
-
-  @override
-  void resume() => calls.add('resume');
 }
 
 /// A history whose answers a test sets by hand; it records every call.
