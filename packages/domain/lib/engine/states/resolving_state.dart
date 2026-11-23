@@ -1,28 +1,23 @@
 import '../../contracts/i_clonable.dart';
 import '../commands/move_command.dart';
-import '../events/i_domain_event.dart';
-import '../events/match_lost.dart';
-import '../events/match_won.dart';
 import '../events/points_scored.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
-import '../outcome.dart';
 import '../action_result.dart';
-import 'game_over_state.dart';
 import 'i_match_state.dart';
 import 'match_phase.dart';
 import 'playing_state.dart';
-import 'victory_state.dart';
 
 /// A play, an undo or a redo is being resolved: the one place where the
 /// board changes.
 ///
 /// State pattern: a concrete state. [PlayingState] calls [resolvePlay],
 /// [resolveUndo] or [resolveRedo]; each one enters this phase, changes the
-/// board and leaves for playing, victory or game over with the turn's
-/// events. If the rules throw, the match goes back to playing and the error
-/// reaches the caller.
+/// board and hands the match to the outcome the rules give (`IOutcome`),
+/// which leaves for playing, victory or game over with the turn's events.
+/// This state never switches over outcomes. If the rules throw, the match
+/// goes back to playing and the error reaches the caller.
 ///
 /// It refuses every request, as every state must answer them all, but in
 /// practice none reaches it. The phase is entered and left inside one
@@ -90,7 +85,7 @@ final class ResolvingState<
         return ctx.reject(result.reason);
       }
       ctx.history.record(command);
-      return _leaveResolving(ctx, result.outcome, [
+      return result.outcome.leave(ctx, [
         ...result.events,
         if (result.points != 0) PointsScored(result.points, result.state.score),
       ]);
@@ -106,7 +101,7 @@ final class ResolvingState<
     ctx.transitionTo(this);
     try {
       ctx.history.undo();
-      return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
+      return ctx.rules.evaluate(ctx.state).leave(ctx, const [
         StateRestored(wasUndo: true),
       ]);
     } catch (_) {
@@ -121,42 +116,12 @@ final class ResolvingState<
     ctx.transitionTo(this);
     try {
       ctx.history.redo();
-      return _leaveResolving(ctx, ctx.rules.evaluate(ctx.state), const [
+      return ctx.rules.evaluate(ctx.state).leave(ctx, const [
         StateRestored(wasUndo: false),
       ]);
     } catch (_) {
       ctx.transitionTo(PlayingState<TCell, TMove, TState>());
       rethrow;
     }
-  }
-
-  /// Leaves this phase for the one [outcome] names, announcing [events] and,
-  /// when the match ends, `MatchWon` or `MatchLost` with the result the rules
-  /// conclude.
-  ActionResult _leaveResolving(
-    IMatchContext<TCell, TMove, TState> ctx,
-    Outcome outcome,
-    List<IDomainEvent> events,
-  ) {
-    return switch (outcome) {
-      Outcome.playing => ctx.transitionTo(
-        PlayingState<TCell, TMove, TState>(),
-        events: events,
-      ),
-      Outcome.won => ctx.transitionTo(
-        VictoryState<TCell, TMove, TState>(),
-        events: [
-          ...events,
-          MatchWon(ctx.rules.conclude(ctx.state, ctx.elapsed)),
-        ],
-      ),
-      Outcome.lost => ctx.transitionTo(
-        GameOverState<TCell, TMove, TState>(),
-        events: [
-          ...events,
-          MatchLost(ctx.rules.conclude(ctx.state, ctx.elapsed)),
-        ],
-      ),
-    };
   }
 }

@@ -21,7 +21,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP, and why Lines' undo is a Null Object history instead of a missing `IUndoable` (§3.2's example); DIP for use cases and ports pending until the application layer exists) |
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP, and why Lines' undo is a Null Object history instead of a missing `IUndoable` (§3.2's example), with a table of every accepted trade-off at the end of the SOLID section; DIP for use cases and ports pending until the application layer exists) |
 
 ## Design patterns (§3.3)
 
@@ -38,7 +38,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
 | PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests) |
 | PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
-| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (classic GoF State: the engine has one method per request and each state one method per request, changing the match through `IMatchContext.transitionTo` and `reject`; the requests are closed, so no state checks a request's type; undo and redo are resolved in Resolving like a move; Victory and GameOver are final; a parametrised test covers the state × request table) |
+| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (classic GoF State: the engine has one method per request and each state one method per request, changing the match through `IMatchContext.transitionTo` and `reject`; the requests are closed, so no state checks a request's type; undo and redo are resolved in Resolving like a move; the outcome the rules give (`IOutcome`) names the phase that follows, so Resolving has no switch; Victory and GameOver are final; a parametrised test covers the state × request table) |
 | PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests; the turn is validate, apply, resolve, score, replenish, evaluate) |
 | PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (a hand-written `IBoardIterator` with `hasNext` and `next`, no language iteration protocol; domain code and tests) |
 | PAT-15 | README entry per pattern: justification + snippet: — | Partial (the patterns in the code, Null Object included, are documented with snippets, the alternatives rejected and the trade-off accepted; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |

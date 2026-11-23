@@ -5,7 +5,10 @@ import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/engine/turn_result.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
@@ -76,18 +79,18 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
         ? TurnResult<FakeState>.rejected(
             'expired',
             state: state,
-            outcome: Outcome.lost,
+            outcome: const Lost(),
           )
         : result;
   }
 
   @override
-  Outcome evaluate(FakeState state) =>
-      _expired ? Outcome.lost : _inner.evaluate(state);
+  IOutcome evaluate(FakeState state) =>
+      _expired ? const Lost() : _inner.evaluate(state);
 
   @override
-  GameResult conclude(FakeState state, Duration elapsed) =>
-      _inner.conclude(state, elapsed);
+  GameResult conclude(FakeState state, Duration elapsed, {required bool won}) =>
+      _inner.conclude(state, elapsed, won: won);
 }
 
 /// Test-only rules that add each move to the counter and win once the score
@@ -108,8 +111,37 @@ final class _FakeScoreTargetRules
   }
 
   @override
-  Outcome evaluate(FakeState state) =>
-      state.score >= _target ? Outcome.won : Outcome.playing;
+  IOutcome evaluate(FakeState state) =>
+      state.score >= _target ? const Won() : const StillPlaying();
+}
+
+/// Test-only rules that play as [_inner] and record the `won` flag each
+/// conclusion receives, so a test can see who decided it.
+final class _FakeConcludeRecordingRules
+    implements IGameRules<FakeCell, int, FakeState> {
+  _FakeConcludeRecordingRules(this._inner);
+
+  final IGameRules<FakeCell, int, FakeState> _inner;
+
+  /// The `won` flag of every conclusion, in order.
+  final List<bool> concluded = [];
+
+  @override
+  ActionResult validate(FakeState state, int move) =>
+      _inner.validate(state, move);
+
+  @override
+  TurnResult<FakeState> takeTurn(FakeState state, int move) =>
+      _inner.takeTurn(state, move);
+
+  @override
+  IOutcome evaluate(FakeState state) => _inner.evaluate(state);
+
+  @override
+  GameResult conclude(FakeState state, Duration elapsed, {required bool won}) {
+    concluded.add(won);
+    return _inner.conclude(state, elapsed, won: won);
+  }
 }
 
 /// Earns a fixed number of points on every turn.
@@ -286,6 +318,39 @@ void main() {
         'MatchStateChanged',
       ]);
     });
+
+    test('should_tell_conclude_the_match_was_won_when_the_outcome_is_won', () {
+      // Rule: PAT-12.
+      // Arrange: one move of 2 takes the counter from 8 to 10, a win.
+      final rules = _FakeConcludeRecordingRules(FakeRules());
+      final engine = _engine(state: FakeState(counter: 8), rules: rules)
+        ..start();
+
+      // Act
+      engine.play(2);
+
+      // Assert: the outcome told the rules; they did not judge it again.
+      expect(engine.phase, MatchPhase.victory);
+      expect(rules.concluded, [true]);
+    });
+
+    test(
+      'should_tell_conclude_the_match_was_lost_when_the_outcome_is_lost',
+      () {
+        // Rule: PAT-12.
+        // Arrange: one move of -1 takes the counter from -4 to -5, a loss.
+        final rules = _FakeConcludeRecordingRules(FakeRules());
+        final engine = _engine(state: FakeState(counter: -4), rules: rules)
+          ..start();
+
+        // Act
+        engine.play(-1);
+
+        // Assert
+        expect(engine.phase, MatchPhase.gameOver);
+        expect(rules.concluded, [false]);
+      },
+    );
 
     test('should_pause_and_resume_with_announcements_when_requested', () {
       // Arrange

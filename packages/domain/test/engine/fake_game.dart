@@ -18,7 +18,10 @@ import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/no_random.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -117,11 +120,11 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   }
 
   @override
-  Outcome evaluate(FakeState state) {
+  IOutcome evaluate(FakeState state) {
     log.add('evaluate');
-    if (state.counter >= 10) return Outcome.won;
-    if (state.counter <= -5) return Outcome.lost;
-    return Outcome.playing;
+    if (state.counter >= 10) return const Won();
+    if (state.counter <= -5) return const Lost();
+    return const StillPlaying();
   }
 }
 

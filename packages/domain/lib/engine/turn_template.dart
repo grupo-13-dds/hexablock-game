@@ -5,7 +5,7 @@ import 'events/i_domain_event.dart';
 import 'game_result.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
-import 'outcome.dart';
+import 'i_outcome.dart';
 import 'turn_result.dart';
 
 /// The fixed order of a turn; each variant fills in its steps.
@@ -65,13 +65,13 @@ abstract base class TurnTemplate<
   ActionResult validate(TState state, TMove move);
 
   @override
-  Outcome evaluate(TState state);
+  IOutcome evaluate(TState state);
 
-  /// The score, whether [state] is won and the playing time. A variant with
-  /// levels or stars overrides it to add them.
+  /// The score, whether the match was [won] and the playing time. A variant
+  /// with levels or stars overrides it to add them.
   @override
-  GameResult conclude(TState state, Duration elapsed) =>
-      GameResult(state.score, evaluate(state) == Outcome.won, elapsed);
+  GameResult conclude(TState state, Duration elapsed, {required bool won}) =>
+      GameResult(state.score, won, elapsed);
 
   /// Applies [move] to [state], which is already a copy, adding what happened
   /// to [events].

@@ -1,7 +1,7 @@
 import '../contracts/i_clonable.dart';
 import 'game_result.dart';
 import 'i_game_state.dart';
-import 'outcome.dart';
+import 'i_outcome.dart';
 import 'turn_result.dart';
 import 'action_result.dart';
 
@@ -28,9 +28,11 @@ abstract interface class IGameRules<
   TurnResult<TState> takeTurn(TState state, TMove move);
 
   /// Tells whether the match is still going, won or lost in [state].
-  Outcome evaluate(TState state);
+  IOutcome evaluate(TState state);
 
   /// The result of a match that ended in [state] after [elapsed] of playing
-  /// time. The engine asks for it once, when a move ends the match.
-  GameResult conclude(TState state, Duration elapsed);
+  /// time. It is asked for once, when a move ends the match, by the outcome
+  /// that ended it, which says whether the match was [won]; the rules never
+  /// judge the end of the match a second time.
+  GameResult conclude(TState state, Duration elapsed, {required bool won});
 }

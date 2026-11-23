@@ -1,5 +1,7 @@
 import '../../engine/events/i_domain_event.dart';
-import '../../engine/outcome.dart';
+import '../../engine/i_outcome.dart';
+import '../../engine/lost.dart';
+import '../../engine/still_playing.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
 import '../../geometry/i_axis.dart';
@@ -99,12 +101,12 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   }
 
   @override
-  Outcome evaluate(LinesState state) {
+  IOutcome evaluate(LinesState state) {
     for (var slot = 0; slot < state.tray.length; slot++) {
       if (state.tray.isUsed(slot)) continue;
-      if (_fitsSomewhere(state, state.tray[slot])) return Outcome.playing;
+      if (_fitsSomewhere(state, state.tray[slot])) return const StillPlaying();
     }
-    return Outcome.lost;
+    return const Lost();
   }
 
   bool _fitsSomewhere(LinesState state, Piece<Color> piece) {

@@ -1690,6 +1690,36 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member pushed for a type instead of a documented Null Object ("I believe this is the best, actual design choice that isn't just relying on a null object […]"), asked that `IGameSession` be an interface and that the factories build the sessions, and parked the proposal until the teacher is consulted, for its own branch and pull request.
 - **Lessons or limitations:** (draft) Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
 
+### 118. Undo as a session capability: options, report and decisions (2026-11-23, César Sánchez)
+
+- **Task:** Turn the parked "a session holds undo" idea into a plan the teacher can review, compare the alternatives, list every SOLID trade-off the design accepts, and decide what to implement.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram, a private claude.ai page for the report, and the `hexa-design-docs` skill.
+- **Prompt:** "Alright. Now begin a small draft or report on how it will be done. [...] Is this a justifiable approach?", then "Are there any other choices that also break a SOLID principle or document it as a trade-off", "Trade-offs shoud be on the readme. you decide where it makes most sense.", "Make the final draft" and "i agree. After that, begin implementations and after each important one make a draft and evaluate if a new branch is needed."
+- **Result:**
+  - A design report for the teacher, in four versions from a first draft to a final draft: two sessions, the factory's `TSession` parameter, outcome objects, the start code assembling the factory's parts, a check against the Abstract Factory pattern and SOLID, the alternatives, and questions for the teacher.
+  - Four places where "this game can undo" could live were compared: today's Null Object history, a type parameter on the factory, run-time dispatch, and an undo add-on wired in `main`. The type parameter was chosen.
+  - The README's SOLID section gained a "Trade-offs accepted" table with nine rows and links. The `GameResult` row explains the cost a generic result would put on listeners; the move count and time row cites the Strategy pattern's consequence (some strategies don't use all the information passed to them). The grid section and `docs/EXTENSIBILITY.md` record that `HexCoord.from` only counts components, so a second two-number grid must compare a grid identity.
+  - Decisions: two independent sessions, each owning its phase; undo and redo handlers receive the history; each factory binds its own session class; `createSession` receives the starting phase; outcomes become objects; the start code assembles the factory's parts; the factory keeps passing the move count and time (the per-match factory was dropped); resuming a saved match is compatible with the design but not planned.
+- **Verification:** Design and documentation only. The claims were checked against `i_game_variant_factory.dart`, `fit_scoring.dart`, `timed_scoring.dart`, `hex_coord.dart`, `i_coord.dart`, `game_engine.dart`, the README's recorded decisions and the teammate's branch `origin/feat/application-use-cases`.
+- **Team changes:** The member rejected the combined `IUndoableGameSession`, the `IUndoableMatchContext`, the `MatchStateMachine`, a private context and a wrapper session; dropped the per-match factory; and asked that every mistake be recorded with how it was resolved ("remember to state the mistakes and how they were made", then "I meant resolved not made").
+- **Lessons or limitations:** (draft) Claude Code proposed several new types and pattern labels before checking the README's recorded decisions and the code's own contracts; each was caught by the member's questions. The ten cases are in the table of incorrect or suboptimal results.
+
+### 119. Outcome objects instead of a closed enum (2026-11-23, César Sánchez)
+
+- **Task:** Replace the `Outcome` enum with outcome objects, so `ResolvingState` no longer switches over outcomes (task T1 of the undo-sessions refactor).
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "add 2 to the plan" and "begin implementations"; asked how `conclude` should learn whether the match was won, the member chose "Outcome tells conclude (Recommended)".
+- **Result:**
+  - `IOutcome` with `StillPlaying`, `Won` and `Lost` in `lib/engine`. `IGameRules.evaluate` returns one, and its `leave(ctx, events)` moves the match to its next phase, so `ResolvingState` has no switch.
+  - `conclude(state, elapsed, {required bool won})` receives its flag from the outcome, so `TurnTemplate` and `FitRules` no longer evaluate the state a second time. The three games' rules return const outcomes.
+  - Two new engine tests check the flag `conclude` receives on a win and on a loss; the other tests assert outcomes with `isA`.
+  - The README's State section, its trade-offs row and `docs/EXTENSIBILITY.md` describe the open outcomes. The diagrams are updated once at the end of the refactor.
+- **Verification:** RED first: the two new tests failed to compile before `IOutcome` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 475 tests pass. In `tools/play_cli`: analyzer clean, 15 tests pass.
+- **Team changes:** The member chose that the outcome tells `conclude` whether the match was won, over comparing const values or postponing the task.
+- **Lessons or limitations:** (draft) The plan had not counted that `conclude` also compared outcomes; it was found while implementing, and Claude Code asked before changing `IGameRules` further.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1815,6 +1845,17 @@ Each result was found by one of these:
 | 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
 | 113 | Claude Code removed `Comparable` from `ICoord` on a request to drop outside libraries, mentioning only afterwards that it belongs to `dart:core` | The member asked whether bringing it back would break the no-libraries rule | `Comparable` restored (entry 115) |
 | 117 | Claude Code described the proposed sessions without showing the session class, and its first factory sketch bound the session type to a concrete class, which would put a concrete type in the generic use cases | The member asked "You omitted completely the session class, why." and said "IGameSession should be an interface" | Claude Code showed both session classes and bound the factories to the session interfaces |
+| 118 | Claude Code presented a combined `IUndoableGameSession` interface as needed | The member asked whether the session could just implement `IGameSession` and `IUndoable` | Removed: each factory binds its own session class and `main` hands each consumer one role |
+| 118 | Claude Code called a per-match Fit factory "stateful", called it an open tension, and recommended per-game providers before weighing the Strategy pattern's known consequence | The member asked why Fit's factory was not stateless and whether a new game already creates a new counter and timer | The per-match factory was dropped; the parameters stay as a documented Strategy trade-off in the README |
+| 118 | Claude Code called "factories created once at startup" a hypothetical case, although it is the documented design | The member asked "is this not false? The games are started with the use case" | Corrected with the factory interface's own doc comment |
+| 118 | Claude Code called the check on coordinates of two grids an LSP breach | Reading `ICoord`'s contract, which already states the precondition | Reclassified as a compile-time against run-time trade-off; the detection gap is documented in the README and `docs/EXTENSIBILITY.md` |
+| 118 | Claude Code listed the outcome objects as an open item after the member had added them to the plan | The member said he had already accepted it | Removed from the open items |
+| 118 | Claude Code proposed an `IUndoableMatchContext` | The member asked why it existed | The undo and redo handlers receive the history as a parameter instead |
+| 118 | Claude Code proposed a `MatchStateMachine`, so the match would no longer own its phase | The member asked why the match would not own the state | Each session owns its phase |
+| 118 | Claude Code proposed a private context object although the README records it as a rejected alternative | The member asked how the engine did it | `GameSession` implements `IMatchContext` itself, as the engine does; the README's trade-off row is reworded for the session |
+| 118 | Claude Code called a wrapping session a Decorator | The member said it is not a decorator | The wrapper was dropped for two independent sessions; a true Decorator was evaluated and rejected because undo would leave the State pattern |
+| 118 | Claude Code used the temporary command-line tool as evidence for the real layers | The member said the CLI is crude and doesn't represent them | Arguments rest on the domain and the planned layers only |
+| 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
 
 Lessons the member drew from this log:
 

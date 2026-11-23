@@ -1,6 +1,7 @@
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_axis.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/still_playing.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/board/board.dart';
@@ -316,7 +317,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.lost);
+      expect(outcome, isA<Lost>());
     });
 
     test('should_be_playing_when_one_tray_piece_still_fits', () {
@@ -332,7 +333,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.playing);
+      expect(outcome, isA<StillPlaying>());
     });
 
     test('should_be_playing_when_only_an_off_outline_anchor_fits', () {
@@ -351,7 +352,7 @@ void main() {
 
       // Assert: validate accepts that anchor, so the match isn't lost.
       expect(validation.accepted, isTrue);
-      expect(outcome, Outcome.playing);
+      expect(outcome, isA<StillPlaying>());
     });
 
     test('should_double_the_points_when_the_streak_reaches_two', () {
@@ -674,7 +675,7 @@ void main() {
       // Assert
       expect(result.accepted, isTrue);
       expect(result.events.whereType<LinesCleared>(), isEmpty);
-      expect(result.outcome, Outcome.lost);
+      expect(result.outcome, isA<Lost>());
     });
 
     test('should_keep_playing_when_a_remaining_piece_still_fits', () {
@@ -693,7 +694,7 @@ void main() {
       );
 
       // Assert
-      expect(result.outcome, Outcome.playing);
+      expect(result.outcome, isA<StillPlaying>());
     });
   });
 }

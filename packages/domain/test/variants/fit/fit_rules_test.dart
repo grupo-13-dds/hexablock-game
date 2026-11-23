@@ -1,5 +1,7 @@
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
@@ -207,7 +209,7 @@ void main() {
       ];
 
       // Assert
-      expect(outcomes, everyElement(Outcome.playing));
+      expect(outcomes, everyElement(isA<StillPlaying>()));
     });
 
     test('should_report_won_when_every_piece_is_placed', () {
@@ -219,7 +221,7 @@ void main() {
       final state = _played(rules, solution);
 
       // Assert
-      expect(rules.evaluate(state), Outcome.won);
+      expect(rules.evaluate(state), isA<Won>());
       expect(state.board.emptyCoords, isEmpty);
     });
 
@@ -383,7 +385,7 @@ void main() {
       for (final cell in placed.cells) {
         expect(result.state.board.at(cell), const PieceId(0));
       }
-      expect(result.outcome, Outcome.playing);
+      expect(result.outcome, isA<StillPlaying>());
     });
 
     test('should_turn_the_piece_a_quarter_when_it_is_placed_rotated', () {
@@ -462,7 +464,7 @@ void main() {
       // and generator.
       final match = rules();
       var state = start();
-      final outcomes = <Outcome>[];
+      final outcomes = <IOutcome>[];
       final points = <int>[];
 
       // Act
@@ -475,7 +477,7 @@ void main() {
 
       // Assert: the level is won exactly on the last placement, which earns
       // the stars (3: it took the minimum of 3 moves).
-      expect(outcomes, [Outcome.playing, Outcome.playing, Outcome.won]);
+      expect(outcomes, [isA<StillPlaying>(), isA<StillPlaying>(), isA<Won>()]);
       expect(points, [0, 0, 3]);
       expect(state.board.cellCount, 6);
       expect(state.board.emptyCoords, isEmpty);

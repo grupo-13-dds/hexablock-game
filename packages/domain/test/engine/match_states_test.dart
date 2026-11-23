@@ -12,7 +12,7 @@ import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_engine.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
@@ -744,9 +744,9 @@ final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
       throw StateError('the rules failed');
 
   @override
-  Outcome evaluate(FakeState state) => throw StateError('the rules failed');
+  IOutcome evaluate(FakeState state) => throw StateError('the rules failed');
 
   @override
-  GameResult conclude(FakeState state, Duration elapsed) =>
+  GameResult conclude(FakeState state, Duration elapsed, {required bool won}) =>
       throw StateError('the rules failed');
 }

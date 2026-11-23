@@ -1,6 +1,6 @@
 import 'action_result.dart';
 import 'events/i_domain_event.dart';
-import 'outcome.dart';
+import 'i_outcome.dart';
 
 /// What one turn produced: the new state, its events, the points it earned
 /// and how the match stands after it. A rejected turn carries the original
@@ -56,5 +56,5 @@ final class TurnResult<TState> {
   String get reason => verdict.reason;
 
   /// How the match stands in [state]: the template's evaluate step.
-  final Outcome outcome;
+  final IOutcome outcome;
 }
