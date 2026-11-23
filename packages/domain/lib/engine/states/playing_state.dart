@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../commands/i_command_history.dart';
 import '../events/match_paused.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -12,8 +13,9 @@ import 'resolving_state.dart';
 ///
 /// State pattern: a concrete state. It filters every request: a move the
 /// rules do not accept is refused here with the rules' reason, and an undo
-/// or a redo is refused when the history has nothing to take back or put
-/// back. An accepted one goes to [ResolvingState], which resolves it. A pause moves to
+/// or a redo is refused when the history the session handed in has nothing
+/// to take back or put back. An accepted one goes to [ResolvingState],
+/// which resolves it. A pause moves to
 /// [PausedState]; a start or a resume is refused.
 final class PlayingState<
   TCell extends IClonable<TCell>,
@@ -39,15 +41,19 @@ final class PlayingState<
   }
 
   @override
-  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.history.canUndo
-      ? ResolvingState<TCell, TMove, TState>().resolveUndo(ctx)
+  ActionResult undo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => history.canUndo
+      ? ResolvingState<TCell, TMove, TState>().resolveUndo(ctx, history)
       : ctx.reject('no move to undo');
 
   @override
-  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.history.canRedo
-      ? ResolvingState<TCell, TMove, TState>().resolveRedo(ctx)
+  ActionResult redo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => history.canRedo
+      ? ResolvingState<TCell, TMove, TState>().resolveRedo(ctx, history)
       : ctx.reject('no move to redo');
 
   @override

@@ -14,7 +14,7 @@ import 'i_outcome.dart';
 /// state, so [outcome] always sees the final score.
 ///
 /// One channel per fact: the rules report a refusal only through
-/// [reason]; the engine is the one that announces it to listeners as a
+/// [reason]; the session is the one that announces it to listeners as a
 /// `MoveRejected` event, the same way it announces refusals of its own.
 final class TurnResult<TState> {
   /// The result of an accepted turn: the new [state], its [events], the

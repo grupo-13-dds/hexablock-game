@@ -1,12 +1,16 @@
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/contracts/i_random_source.dart';
-import 'package:domain/engine/commands/no_history.dart';
+import 'package:domain/capabilities/i_undoable.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/states/match_phase.dart';
@@ -55,22 +59,22 @@ LinesState _startOver(
   traySize: traySize,
 );
 
-/// A started engine from the start [state] (by default [_startOver] with
+/// A started session from the start [state] (by default [_startOver] with
 /// [piece], so every tray deals only [piece]), drawing from a generator
 /// seeded with 42.
-GameEngine<Color, PlacePiece, LinesState> _engineFor(
+GameSession<Color, PlacePiece, LinesState> _engineFor(
   Piece<Color> piece,
   _FakeRecorder recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
   final random = SeededRandom(42);
-  final engine = engineFor<Color, PlacePiece, LinesState>(
+  final session = sessionFor(
+    const LinesFactory(HexGeometry()),
     (_, _) => _rules(),
     state?.call(random) ?? _startOver(piece, random),
-    history: const LinesFactory(HexGeometry()).createHistory(),
   )..subscribe(recorder);
-  engine.start();
-  return engine;
+  session.start();
+  return session;
 }
 
 void main() {
@@ -86,17 +90,31 @@ void main() {
       expect(id.value, 'lines');
     });
 
-    test('should_offer_the_null_object_history_when_asked_to_create_one', () {
-      // Rule: LIN-10.
+    test('should_create_a_session_in_the_given_phase_when_asked_for_one', () {
+      // Rule: PAT-01, PAT-12.
       // Arrange
-      final factory = LinesFactory(const HexGeometry());
+      const factory = LinesFactory(HexGeometry());
+      final timer = MatchTimer(FakeClock());
 
       // Act
-      final history = factory.createHistory();
+      final session = factory.createSession(
+        GameEngine(
+          factory.createRules(
+            factory.createScoringPolicy(MoveCounter(), timer),
+            MoveCounter(),
+            timer,
+          ),
+          factory.createInitialState(SeededRandom(7)),
+        ),
+        const PlayingState(),
+        moveCounter: MoveCounter(),
+        timer: timer,
+        listenerErrors: FakeListenerErrorSink.expectingNone(),
+      );
 
       // Assert
-      expect(history, isA<NoHistory>());
-      expect(history.canUndo, isFalse);
+      expect(session.phase, MatchPhase.playing);
+      expect(session.moves, 0);
     });
 
     test('should_build_a_61_cell_board_and_a_full_tray_when_default', () {
@@ -136,7 +154,7 @@ void main() {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
       final recorder = _FakeRecorder();
-      final engine = _engineFor(single, recorder);
+      final session = _engineFor(single, recorder);
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
         PlacePiece(1, HexCoord(1, -2)), // +1, score 2
@@ -153,10 +171,10 @@ void main() {
       ];
 
       // Act
-      final accepted = [for (final move in script) engine.play(move).accepted];
+      final accepted = [for (final move in script) session.play(move).accepted];
 
       // Assert
-      final state = engine.state;
+      final state = session.state;
       expect(accepted, everyElement(isTrue));
       expect(state.score, 38);
       expect(state.streak, 0);
@@ -171,20 +189,20 @@ void main() {
       // Rule: LIN-04.
       // Arrange
       final recorder = _FakeRecorder();
-      final engine = _engineFor(single, recorder);
-      engine.play(PlacePiece(0, HexCoord(0, 0)));
-      final scoreBefore = engine.state.score;
+      final session = _engineFor(single, recorder);
+      session.play(PlacePiece(0, HexCoord(0, 0)));
+      final scoreBefore = session.state.score;
 
       // Act
       final results = [
-        engine.play(PlacePiece(1, HexCoord(3, 0))).accepted, // outside
-        engine.play(PlacePiece(1, HexCoord(0, 0))).accepted, // filled
-        engine.play(PlacePiece(0, HexCoord(1, 0))).accepted, // used slot
-        engine.play(PlacePiece(5, HexCoord(1, 0))).accepted, // no such slot
+        session.play(PlacePiece(1, HexCoord(3, 0))).accepted, // outside
+        session.play(PlacePiece(1, HexCoord(0, 0))).accepted, // filled
+        session.play(PlacePiece(0, HexCoord(1, 0))).accepted, // used slot
+        session.play(PlacePiece(5, HexCoord(1, 0))).accepted, // no such slot
       ];
 
       // Assert
-      final state = engine.state;
+      final state = session.state;
       expect(results, everyElement(isFalse));
       expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
@@ -198,7 +216,7 @@ void main() {
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
       final recorder = _FakeRecorder();
-      final engine = _engineFor(
+      final session = _engineFor(
         twoInLine,
         recorder,
         state: (random) => _startOver(twoInLine, random, radius: 1, traySize: 1)
@@ -207,49 +225,33 @@ void main() {
       );
 
       // Act
-      final losing = engine.play(PlacePiece(0, HexCoord(-1, 0))).accepted;
-      final afterwards = engine.play(PlacePiece(0, HexCoord(0, -1))).accepted;
+      final losing = session.play(PlacePiece(0, HexCoord(-1, 0))).accepted;
+      final afterwards = session.play(PlacePiece(0, HexCoord(0, -1))).accepted;
 
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
-      expect(engine.phase, MatchPhase.gameOver);
+      expect(session.phase, MatchPhase.gameOver);
       final result = recorder.events.whereType<MatchLost>().single.result;
       expect(result.score, 2);
       expect(result.won, isFalse);
       expect(result.levelId, LevelId.none);
       expect(afterwards, isFalse);
-      expect(engine.state.score, 2);
+      expect(session.state.score, 2);
     });
   });
 
   group('Hexa Lines undo (assignment §1.5: no undo)', () {
-    test(
-      'should_refuse_undo_and_keep_the_state_when_a_lines_match_is_played',
-      () {
-        // Rule: LIN-10.
-        // Arrange: a match assembled only from the factory's products, the same
-        // path every variant takes; Lines' factory produces no history.
-        final recorder = _FakeRecorder();
-        final engine = startMatch(
-          const LinesFactory(HexGeometry()),
-          random: SeededRandom(7),
-        )..subscribe(recorder);
-        engine.start();
-        engine.play(PlacePiece(0, HexCoord(0, 0)));
-        final before = engine.copyState();
-        recorder.events.clear();
+    test('should_offer_no_undo_when_a_lines_match_is_assembled', () {
+      // Rule: LIN-10, SOL-01.
+      // Arrange / Act: a match assembled only from the factory's products,
+      // the same path every variant takes.
+      final session = startMatch(
+        const LinesFactory(HexGeometry()),
+        random: SeededRandom(7),
+      );
 
-        // Act
-        final undone = engine.undo().accepted;
-
-        // Assert: no undo offered, nothing undone, one rejection, state
-        // unchanged.
-        expect(engine.canUndo, isFalse);
-        expect(undone, isFalse);
-        expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
-        expect(engine.state.score, before.score);
-        expect(engine.state.board.cellCount, before.board.cellCount);
-      },
-    );
+      // Assert: Lines' session has no undo or redo request at all.
+      expect(session, isNot(isA<IUndoable>()));
+    });
   });
 }

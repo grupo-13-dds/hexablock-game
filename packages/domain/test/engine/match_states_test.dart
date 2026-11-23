@@ -1,5 +1,3 @@
-import 'package:domain/engine/commands/i_command_history.dart';
-import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
@@ -9,7 +7,10 @@ import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/i_game_engine.dart';
+import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_outcome.dart';
@@ -30,16 +31,12 @@ import 'fakes.dart';
 
 typedef _State = IMatchState<FakeCell, int, FakeState>;
 
-/// An engine whose match starts in [state], heard by [listener].
-GameEngine<FakeCell, int, FakeState> _engineIn(
+/// A session without undo whose match starts in [state], heard by
+/// [listener].
+GameSession<FakeCell, int, FakeState> _sessionIn(
   _State state,
-  FakeRecordingListener listener, {
-  ICommandHistory history = const NoHistory(),
-}) => fakeEngine(matchState: state, history: history)..subscribe(listener);
-
-/// An engine in the menu whose playing time is read from [clock].
-GameEngine<FakeCell, int, FakeState> _engineTimedBy(FakeClock clock) =>
-    fakeEngine(clock: clock);
+  FakeRecordingListener listener,
+) => fakeSession(matchState: state)..subscribe(listener);
 
 /// The reasons of the `MoveRejected` events in [events].
 List<String> _reasons(List<IDomainEvent> events) => [
@@ -76,29 +73,15 @@ void main() {
   });
 
   group('PlayingState', () {
-    test('should_refuse_undo_and_redo_when_there_is_no_history', () {
-      // Rule: LIN-10, PAT-12.
-      // Arrange
-      final ctx = FakeMatchContext();
-      const playing = PlayingState<FakeCell, int, FakeState>();
-
-      // Act
-      final results = [playing.undo(ctx), playing.redo(ctx)];
-
-      // Assert: refused, staying in playing.
-      expect([for (final r in results) r.accepted], [false, false]);
-      expect(_phases(ctx.events), isEmpty);
-    });
-
     test('should_refuse_undo_and_redo_when_there_is_nothing_to_take_back', () {
       // Rule: APP-08, PAT-12.
       // Arrange
       final history = FakeCommandHistory();
-      final ctx = FakeMatchContext(history: history);
+      final ctx = FakeMatchContext();
       const playing = PlayingState<FakeCell, int, FakeState>();
 
       // Act
-      final results = [playing.undo(ctx), playing.redo(ctx)];
+      final results = [playing.undo(ctx, history), playing.redo(ctx, history)];
 
       // Assert
       expect(
@@ -113,11 +96,11 @@ void main() {
       // Rule: APP-08, PAT-12.
       // Arrange
       final history = FakeCommandHistory(canUndo: true, canRedo: true);
-      final ctx = FakeMatchContext(history: history);
+      final ctx = FakeMatchContext();
       const playing = PlayingState<FakeCell, int, FakeState>();
 
       // Act
-      final results = [playing.undo(ctx), playing.redo(ctx)];
+      final results = [playing.undo(ctx, history), playing.redo(ctx, history)];
 
       // Assert: each one passes through resolving and lands in playing.
       expect([for (final r in results) r.accepted], [true, true]);
@@ -164,18 +147,18 @@ void main() {
   group('ResolvingState', () {
     test('should_run_the_move_and_stay_in_play_when_the_match_goes_on', () {
       // Rule: PAT-11, PAT-12.
-      // Arrange: a real engine is the context, so the move can be saved.
+      // Arrange: a real session is the context, so the move can be saved.
       final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
+      final session = _sessionIn(const PlayingState(), listener);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
-          .resolvePlay(engine, 1);
+          .resolvePlay(session, 1);
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(engine.phase, MatchPhase.playing);
-      expect(engine.state.counter, 1);
+      expect(session.phase, MatchPhase.playing);
+      expect(session.state.counter, 1);
       expect(_phases(listener.events), [
         MatchPhase.resolving,
         MatchPhase.playing,
@@ -186,15 +169,15 @@ void main() {
       // Rule: PAT-11, PAT-12.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
+      final session = _sessionIn(const PlayingState(), listener);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
-          .resolvePlay(engine, 10);
+          .resolvePlay(session, 10);
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(engine.phase, MatchPhase.victory);
+      expect(session.phase, MatchPhase.victory);
       expect(listener.events, anyElement(isA<MatchWon>()));
     });
 
@@ -202,32 +185,32 @@ void main() {
       // Rule: PAT-11, PAT-12.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
+      final session = _sessionIn(const PlayingState(), listener);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
-          .resolvePlay(engine, -5);
+          .resolvePlay(session, -5);
 
       // Assert
       expect(result.accepted, isTrue);
-      expect(engine.phase, MatchPhase.gameOver);
-      expect(engine.state.counter, -5);
+      expect(session.phase, MatchPhase.gameOver);
+      expect(session.state.counter, -5);
     });
 
     test('should_stay_in_playing_and_refuse_when_the_rules_reject', () {
       // Rule: PAT-12.
       // Arrange: Playing validates the move before handing it over.
       final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
+      final session = _sessionIn(const PlayingState(), listener);
 
       // Act
-      final result = engine.play(0);
+      final result = session.play(0);
 
       // Assert
       expect(result.accepted, isFalse);
       expect(result.reason, 'zero is not a move');
-      expect(engine.phase, MatchPhase.playing);
-      expect(engine.state.counter, 0);
+      expect(session.phase, MatchPhase.playing);
+      expect(session.state.counter, 0);
       expect(listener.names, ['MoveRejected']);
       expect(_reasons(listener.events), ['zero is not a move']);
     });
@@ -236,20 +219,23 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = _engineIn(
-        const PlayingState(),
-        listener,
-        history: CommandHistory(),
-      );
-      engine.play(3);
+      final history = CommandHistory();
+      final session = fakeUndoableSession(
+        matchState: const PlayingState(),
+        history: history,
+      )..subscribe(listener);
+      session.play(3);
       listener.events.clear();
 
       // Act
-      const ResolvingState<FakeCell, int, FakeState>().resolveUndo(engine);
+      const ResolvingState<FakeCell, int, FakeState>().resolveUndo(
+        session,
+        history,
+      );
 
       // Assert
-      expect(engine.state.counter, 0);
-      expect(engine.phase, MatchPhase.playing);
+      expect(session.state.counter, 0);
+      expect(session.phase, MatchPhase.playing);
       expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
 
@@ -257,22 +243,25 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = _engineIn(
-        const PlayingState(),
-        listener,
-        history: CommandHistory(),
-      );
-      engine
+      final history = CommandHistory();
+      final session = fakeUndoableSession(
+        matchState: const PlayingState(),
+        history: history,
+      )..subscribe(listener);
+      session
         ..play(3)
         ..undo();
       listener.events.clear();
 
       // Act
-      const ResolvingState<FakeCell, int, FakeState>().resolveRedo(engine);
+      const ResolvingState<FakeCell, int, FakeState>().resolveRedo(
+        session,
+        history,
+      );
 
       // Assert
-      expect(engine.state.counter, 3);
-      expect(engine.phase, MatchPhase.playing);
+      expect(session.state.counter, 3);
+      expect(session.phase, MatchPhase.playing);
       expect(
         listener.events.whereType<StateRestored>().single.wasUndo,
         isFalse,
@@ -282,55 +271,17 @@ void main() {
     test('should_end_in_victory_and_announce_the_win_when_a_redo_wins', () {
       // Rule: PAT-12.
       // Arrange: the fake history changes nothing; the state is already won.
-      final ctx = FakeMatchContext(
-        state: FakeState(counter: 10),
-        history: FakeCommandHistory(canRedo: true),
-      );
+      final ctx = FakeMatchContext(state: FakeState(counter: 10));
 
       // Act
-      const ResolvingState<FakeCell, int, FakeState>().resolveRedo(ctx);
+      const ResolvingState<FakeCell, int, FakeState>().resolveRedo(
+        ctx,
+        FakeCommandHistory(canRedo: true),
+      );
 
       // Assert
       expect(ctx.current, isA<VictoryState<FakeCell, int, FakeState>>());
       expect(ctx.events, anyElement(isA<MatchWon>()));
-    });
-
-    test('should_not_record_the_move_when_the_rules_reject', () {
-      // Rule: PAT-11.
-      // Arrange: a real engine is the context, so the move can be saved.
-      final history = FakeCommandHistory();
-      final engine = _engineIn(
-        const PlayingState(),
-        FakeRecordingListener(),
-        history: history,
-      );
-
-      // Act
-      final result = const ResolvingState<FakeCell, int, FakeState>()
-          .resolvePlay(engine, 0);
-
-      // Assert
-      expect(result.accepted, isFalse);
-      expect(history.calls, isEmpty);
-    });
-
-    test('should_record_the_move_once_when_the_rules_accept', () {
-      // Rule: PAT-11.
-      // Arrange: a real engine is the context, so the move can be saved.
-      final history = FakeCommandHistory();
-      final engine = _engineIn(
-        const PlayingState(),
-        FakeRecordingListener(),
-        history: history,
-      );
-
-      // Act
-      final result = const ResolvingState<FakeCell, int, FakeState>()
-          .resolvePlay(engine, 1);
-
-      // Assert
-      expect(result.accepted, isTrue);
-      expect(history.calls, ['record']);
     });
 
     test(
@@ -338,14 +289,11 @@ void main() {
       () {
         // Rule: PAT-12.
         // Arrange: the history can undo; the rules' evaluate throws.
-        final ctx = FakeMatchContext(
-          rules: const _FakeThrowingRules(),
-          history: FakeCommandHistory(canUndo: true),
-        );
+        final ctx = FakeMatchContext(rules: const _FakeThrowingRules());
 
         // Act
-        void undo() =>
-            const ResolvingState<FakeCell, int, FakeState>().resolveUndo(ctx);
+        void undo() => const ResolvingState<FakeCell, int, FakeState>()
+            .resolveUndo(ctx, FakeCommandHistory(canUndo: true));
 
         // Assert
         expect(undo, throwsStateError);
@@ -359,14 +307,11 @@ void main() {
       () {
         // Rule: PAT-12.
         // Arrange: the history can redo; the rules' evaluate throws.
-        final ctx = FakeMatchContext(
-          rules: const _FakeThrowingRules(),
-          history: FakeCommandHistory(canRedo: true),
-        );
+        final ctx = FakeMatchContext(rules: const _FakeThrowingRules());
 
         // Act
-        void redo() =>
-            const ResolvingState<FakeCell, int, FakeState>().resolveRedo(ctx);
+        void redo() => const ResolvingState<FakeCell, int, FakeState>()
+            .resolveRedo(ctx, FakeCommandHistory(canRedo: true));
 
         // Assert
         expect(redo, throwsStateError);
@@ -379,17 +324,17 @@ void main() {
       // Rule: PAT-12.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = fakeEngine(
+      final session = fakeSession(
         rules: const _FakeThrowingRules(),
         matchState: const PlayingState(),
       )..subscribe(listener);
 
       // Act
-      void play() => engine.play(1);
+      void play() => session.play(1);
 
       // Assert
       expect(play, throwsStateError);
-      expect(engine.phase, MatchPhase.playing);
+      expect(session.phase, MatchPhase.playing);
       expect(_phases(listener.events), [
         MatchPhase.resolving,
         MatchPhase.playing,
@@ -412,15 +357,18 @@ void main() {
       const VictoryState(),
       const GameOverState(),
     ];
-    // Each request the engine accepts, by name.
+    // Each request the undoable session accepts, by name.
     final requests =
-        <String, ActionResult Function(IGameEngine<FakeCell, int, FakeState>)>{
-          'start': (engine) => engine.start(),
-          'play': (engine) => engine.play(1),
-          'undo': (engine) => engine.undo(),
-          'redo': (engine) => engine.redo(),
-          'pause': (engine) => engine.pause(),
-          'resume': (engine) => engine.resume(),
+        <
+          String,
+          ActionResult Function(UndoableGameSession<FakeCell, int, FakeState>)
+        >{
+          'start': (session) => session.start(),
+          'play': (session) => session.play(1),
+          'undo': (session) => session.undo(),
+          'redo': (session) => session.redo(),
+          'pause': (session) => session.pause(),
+          'resume': (session) => session.resume(),
         };
     const table = <MatchPhase, Map<String, String>>{
       MatchPhase.menu: {
@@ -496,12 +444,14 @@ void main() {
         test('should_be_${expected}_when_${_snake(state.phase.name)}_gets_'
             '${request.key}', () {
           // Rule: PAT-12.
-          // Arrange: a real engine as the context, with a move to undo and
-          // a taken-back move to redo.
+          // Arrange: a real undoable session as the context, with a move
+          // to undo and a taken-back move to redo.
           final listener = FakeRecordingListener();
-          final history = CommandHistory();
-          final engine = _engineIn(state, listener, history: history);
-          history
+          final engine = GameEngine<FakeCell, int, FakeState>(
+            FakeRules(),
+            FakeState(),
+          );
+          final history = CommandHistory()
             ..record(
               MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
             )
@@ -509,9 +459,17 @@ void main() {
               MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
             )
             ..undo();
+          final session = UndoableGameSession<FakeCell, int, FakeState>(
+            engine,
+            state,
+            moveCounter: MoveCounter(),
+            timer: MatchTimer(FakeClock()),
+            listenerErrors: FakeListenerErrorSink.expectingNone(),
+            history: history,
+          )..subscribe(listener);
 
           // Act
-          final result = request.value(engine);
+          final result = request.value(session);
 
           // Assert
           final entered = _phases(listener.events);
@@ -519,7 +477,7 @@ void main() {
             expect(result.accepted, isFalse);
             expect(entered, isEmpty);
             expect(_reasons(listener.events), hasLength(1));
-            expect(engine.phase, state.phase);
+            expect(session.phase, state.phase);
           } else {
             expect(result.accepted, isTrue);
             expect(entered.first.name, expected);
@@ -529,162 +487,7 @@ void main() {
     }
   });
 
-  group('Engine transitions', () {
-    test(
-      'should_announce_the_turn_in_resolving_and_the_new_phase_last_when_won',
-      () {
-        // Rule: PAT-10, PAT-12.
-        // Arrange
-        final listener = FakeRecordingListener();
-        final engine = _engineIn(const PlayingState(), listener);
-        engine.play(8);
-        listener.events.clear();
-        final heard = <MatchPhase>[];
-        listener.onEachEvent = (_) => heard.add(engine.phase);
-
-        // Act
-        engine.play(2);
-
-        // Assert
-        expect(listener.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchWon',
-          'MatchStateChanged',
-        ]);
-        expect(heard, [
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.victory,
-        ]);
-      },
-    );
-
-    test('should_start_the_clock_when_the_match_goes_from_menu_to_playing', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engineTimedBy(clock);
-
-      // Act
-      engine.start();
-      clock.time = const Duration(seconds: 7);
-
-      // Assert
-      expect(engine.elapsed, const Duration(seconds: 7));
-    });
-
-    test('should_never_pause_the_clock_when_a_move_goes_through_resolving', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange: five seconds pass while the move is in resolving; a clock
-      // stopped there would not count them.
-      final clock = FakeClock();
-      final listener = FakeRecordingListener()
-        ..onEachEvent = (event) {
-          if (event is MatchStateChanged &&
-              event.phase == MatchPhase.resolving) {
-            clock.time += const Duration(seconds: 5);
-          }
-        };
-      final engine = _engineTimedBy(clock)
-        ..subscribe(listener)
-        ..start();
-
-      // Act: Playing -> Resolving -> Playing.
-      engine.play(1);
-
-      // Assert
-      expect(engine.phase, MatchPhase.playing);
-      expect(engine.elapsed, const Duration(seconds: 5));
-    });
-
-    test('should_count_on_from_the_paused_total_when_the_match_resumes', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange: 3 s playing, then paused until 10 s.
-      final clock = FakeClock();
-      final engine = _engineTimedBy(clock)..start();
-      clock.time = const Duration(seconds: 3);
-      engine.pause();
-      clock.time = const Duration(seconds: 10);
-
-      // Act: resume, then 4 s more of playing.
-      engine.resume();
-      clock.time = const Duration(seconds: 14);
-
-      // Assert: only the playing time, 3 + 4.
-      expect(engine.elapsed, const Duration(seconds: 7));
-    });
-
-    test(
-      'should_keep_the_clock_growing_when_a_move_goes_through_resolving',
-      () {
-        // Rule: FIT-11, PAT-12.
-        // Arrange
-        final clock = FakeClock();
-        final engine = _engineTimedBy(clock)..start();
-        clock.time = const Duration(seconds: 5);
-
-        // Act: Playing -> Resolving -> Playing, then 3 s more.
-        engine.play(1);
-        final afterMove = engine.elapsed;
-        clock.time = const Duration(seconds: 8);
-
-        // Assert: no reset and no pause across the move.
-        expect(afterMove, const Duration(seconds: 5));
-        expect(engine.elapsed, const Duration(seconds: 8));
-      },
-    );
-
-    test('should_stop_the_clock_when_the_match_is_paused', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engineTimedBy(clock)..start();
-      clock.time = const Duration(seconds: 2);
-
-      // Act
-      engine.pause();
-      clock.time = const Duration(seconds: 50);
-
-      // Assert
-      expect(engine.elapsed, const Duration(seconds: 2));
-    });
-
-    test('should_stop_the_clock_when_the_match_is_won', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engineTimedBy(clock)..start();
-      clock.time = const Duration(seconds: 3);
-
-      // Act
-      engine.play(10);
-      clock.time = const Duration(seconds: 40);
-
-      // Assert
-      expect(engine.phase, MatchPhase.victory);
-      expect(engine.elapsed, const Duration(seconds: 3));
-    });
-
-    test('should_stop_the_clock_when_the_match_is_lost', () {
-      // Rule: FIT-11, PAT-12.
-      // Arrange
-      final clock = FakeClock();
-      final engine = _engineTimedBy(clock)..start();
-      clock.time = const Duration(seconds: 4);
-
-      // Act
-      engine.play(-5);
-      clock.time = const Duration(seconds: 40);
-
-      // Assert
-      expect(engine.phase, MatchPhase.gameOver);
-      expect(engine.elapsed, const Duration(seconds: 4));
-    });
-
+  group('IMatchState', () {
     test('should_run_the_clock_only_in_playing_and_resolving', () {
       // Rule: PAT-12.
       // Arrange
@@ -705,27 +508,6 @@ void main() {
 
       // Assert
       expect(running, [MatchPhase.playing, MatchPhase.resolving]);
-    });
-
-    test('should_refuse_without_events_when_asked_while_announcing', () {
-      // Rule: PAT-10.
-      // Arrange
-      final listener = FakeRecordingListener();
-      final engine = _engineIn(const PlayingState(), listener);
-      final nested = <bool>[];
-      listener.onEachEvent = (_) => nested.add(engine.play(1).accepted);
-
-      // Act
-      engine.play(1);
-
-      // Assert
-      expect(nested, everyElement(isFalse));
-      expect(listener.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchStateChanged',
-      ]);
     });
   });
 }

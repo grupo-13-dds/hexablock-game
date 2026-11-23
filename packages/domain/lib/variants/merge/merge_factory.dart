@@ -4,7 +4,12 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/commands/i_command_history.dart';
+import '../../engine/events/i_listener_error_sink.dart';
+import '../../engine/i_game_engine.dart';
+import '../../engine/i_match_timer.dart';
+import '../../engine/i_move_counter.dart';
+import '../../engine/states/i_match_state.dart';
+import '../../engine/undoable_game_session.dart';
 import '../../engine/i_game_rules.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../shared/game_id.dart';
@@ -23,11 +28,18 @@ import 'slide_move.dart';
 /// Builds the family of objects that make up one Hexa Merge game.
 ///
 /// Abstract Factory pattern: a concrete factory. It only produces the board
-/// builder, piece source (Strategy), scoring policy, rules and progress model
-/// of the variant, and assembles the initial state from them.
+/// builder, piece source (Strategy), scoring policy, rules, session and
+/// progress model of the variant, and assembles the initial state from
+/// them.
 final class MergeFactory
     implements
-        IGameVariantFactory<MergeTile, SlideMove, MergeTile, MergeState> {
+        IGameVariantFactory<
+          MergeTile,
+          SlideMove,
+          MergeTile,
+          MergeState,
+          UndoableGameSession<MergeTile, SlideMove, MergeState>
+        > {
   /// Creates the factory of Hexa Merge on the grid [geometry] describes.
   const MergeFactory(this.geometry);
 
@@ -74,9 +86,23 @@ final class MergeFactory
     startingTiles: MergeRules.startingTiles,
   );
 
-  /// One move of undo, with its redo (MRG-10).
+  /// A session with undo, whose new history keeps one move, with its redo
+  /// (MRG-10).
   @override
-  ICommandHistory createHistory() => CommandHistory.limited(1);
+  UndoableGameSession<MergeTile, SlideMove, MergeState> createSession(
+    IGameEngine<MergeTile, SlideMove, MergeState> engine,
+    IMatchState<MergeTile, SlideMove, MergeState> initial, {
+    required IMoveCounter moveCounter,
+    required IMatchTimer timer,
+    required IListenerErrorSink listenerErrors,
+  }) => UndoableGameSession<MergeTile, SlideMove, MergeState>(
+    engine,
+    initial,
+    moveCounter: moveCounter,
+    timer: timer,
+    listenerErrors: listenerErrors,
+    history: CommandHistory.limited(1),
+  );
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

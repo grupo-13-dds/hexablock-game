@@ -85,7 +85,7 @@ final class HexCoord implements ICoord {
   ///
   /// The turn follows the order of `HexDirection.values`: one step sends
   /// each direction to the next one (east to north-east). Drawn with
-  /// rows going down the screen, as the play CLI does, a positive step turns
+  /// rows going down the screen, as a screen usually draws them, a positive step turns
   /// counter-clockwise and a negative step turns clockwise, so a piece can be
   /// rotated either way. Six steps, in either direction, are the identity.
   @override

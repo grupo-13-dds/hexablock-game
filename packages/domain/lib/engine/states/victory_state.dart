@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../commands/i_command_history.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import '../action_result.dart';
@@ -9,7 +10,7 @@ import 'match_phase.dart';
 /// included.
 ///
 /// State pattern: a concrete state, the last one of the match. A new game,
-/// a retry or the next level is a new engine.
+/// a retry or the next level is a new session.
 final class VictoryState<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -42,10 +43,14 @@ final class VictoryState<
       ctx.reject('${phase.name}: play not allowed');
 
   @override
-  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: undo not allowed');
+  ActionResult undo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: undo not allowed');
 
   @override
-  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: redo not allowed');
+  ActionResult redo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: redo not allowed');
 }

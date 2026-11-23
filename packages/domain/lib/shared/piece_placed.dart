@@ -3,7 +3,7 @@ import '../geometry/i_coord.dart';
 
 /// A tray piece was put on the board (Lines, Fit).
 ///
-/// Observer pattern: an event the engine publishes to its listeners.
+/// Observer pattern: an event the session publishes to its listeners.
 final class PiecePlaced implements IDomainEvent {
   /// Creates the event for the tray [slot] and the board [cells] it now fills.
   const PiecePlaced(this.slot, this.cells);

@@ -1734,6 +1734,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) The AI log's earlier entries still describe the tool; they are history and stay as written.
 
+### 121. Sessions own the match, the engine owns the board (2026-11-23, César Sánchez)
+
+- **Task:** Task T2 of the undo-sessions refactor: move the match phases, the clock, the move counter and the listeners out of the engine into two sessions, give only the undoable one a history, and let each game's factory return its own session.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; two bounded writer subagents (one for the code and tests, one for the documentation), each with its edit surfaces, reviewed by the parent session, which owned git.
+- **Prompt:** "Make a case on why the engine should own the board and why the state owns the history. Because if this is wrong the whole idea of having a session is too", then "Okay, i get it. Make sure to please document this completely and very up the README.md since this is kind of core. and keep going through the refactor"
+- **Result:**
+  - `GameEngine` and `IGameEngine` own the board only: the state, its rules, `capture`, `restore` and `commit`. `GameSession` (Lines) and `UndoableGameSession` (Fit, Merge) each implement `IGameSession` and `IMatchContext`, own the phase, the listeners with the re-entry guard and the listener error sink, the clock and the move counter, and repeat that code on purpose. Only `UndoableGameSession` implements `IUndoable` and holds an `ICommandHistory`, recording each accepted move before its events are announced. `NoHistory` is deleted, so Lines has no undo at all (§3.2).
+  - `IUndoable` became a request (`ActionResult undo()` and `redo()`); `ICommandHistory` declares its own members. The match states' `undo` and `redo` receive the history. `ResolvingState` calls `ctx.playTurn` and never touches a history on a play. `MoveCommand`'s receiver is the engine.
+  - `IGameVariantFactory` gained `TSession` and `createSession(engine, initial, …)` in place of `createHistory()`; each factory binds its own session class.
+  - The README's Architecture section opens with "Who owns what in a match": the three facts that justify the split, the owner of every responsibility, why the undoable session (not the game state, the engine or the application layer) owns the history, how a move and an undo travel, and the costs accepted. The other sections, `docs/EXTENSIBILITY.md`, the specs' "where" column and the requirement statuses follow the new design.
+- **Verification:** The code writer reported RED first (the new session tests failed to compile before the classes existed). The parent re-ran `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 523 tests pass (the shared match scenarios run once per session class). The parent reviewed the writers' diffs against their edit surfaces.
+- **Team changes:** The member asked for the ownership case before approving it, and asked for it to be documented "very up the README".
+- **Lessons or limitations:** (draft) The code writer staged a file deletion with `git rm` although the parent owned git, and unstaged it at once; the index was clean when the parent checked. It also found that the engine's old doc comment said `MatchStateChanged` came before a transition's events, while the code announced it after them; the sessions' comments say "after".
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1870,6 +1885,7 @@ Each result was found by one of these:
 | 118 | Claude Code called a wrapping session a Decorator | The member said it is not a decorator | The wrapper was dropped for two independent sessions; a true Decorator was evaluated and rejected because undo would leave the State pattern |
 | 118 | Claude Code used the temporary command-line tool as evidence for the real layers | The member said the CLI is crude and doesn't represent them | Arguments rest on the domain and the planned layers only |
 | 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
+| 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
 
 Lessons the member drew from this log:
 

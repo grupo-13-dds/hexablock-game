@@ -3,9 +3,14 @@ import '../capabilities/i_move_counted.dart';
 import '../capabilities/i_timed.dart';
 import '../contracts/i_random_source.dart';
 import '../contracts/i_clonable.dart';
-import '../engine/commands/i_command_history.dart';
+import '../engine/events/i_listener_error_sink.dart';
+import '../engine/i_game_engine.dart';
 import '../engine/i_game_rules.dart';
+import '../engine/i_game_session.dart';
 import '../engine/i_game_state.dart';
+import '../engine/i_match_timer.dart';
+import '../engine/i_move_counter.dart';
+import '../engine/states/i_match_state.dart';
 import 'game_id.dart';
 import 'i_piece_source.dart';
 import 'i_progress_model.dart';
@@ -16,13 +21,20 @@ import 'i_scoring_policy.dart';
 /// Abstract Factory pattern: the abstract factory. It only produces the objects
 /// of a variant; board creation, pieces and points live in those objects. Each variant has one
 /// concrete factory, created once in `main`; its configuration or level data
-/// goes to the factory constructor. The engine and the use cases only
-/// see this interface.
+/// goes to the factory constructor. The use cases only see this interface.
+///
+/// [TSession] is the session the variant's matches run in, one of the
+/// family's products: each factory binds its own, `GameSession` for a
+/// variant without undo (Lines) and `UndoableGameSession` for one with undo
+/// (Fit, Merge). Code generic over the factory therefore hands each match's
+/// consumer exactly the session type the variant has, so a Lines match has
+/// no undo request to call, by type.
 abstract interface class IGameVariantFactory<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TPiece extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TSession extends IGameSession<TCell, TMove, TState>
 > {
   /// The identifier of the variant.
   GameId get gameId;
@@ -44,8 +56,8 @@ abstract interface class IGameVariantFactory<
   /// The scoring policy of this variant, already wrapped in its own scoring
   /// decorators. The policy reads the moves made from [moves] and the playing
   /// time from [time], both read-only; a variant that needs neither ignores
-  /// them. One signature for every variant is the trade-off: the engine
-  /// builds every variant the same way.
+  /// them. One signature for every variant is the trade-off: every variant
+  /// is assembled the same way.
   IScoringPolicy<TState> createScoringPolicy(IMoveCounted moves, ITimed time);
 
   /// The rules of this variant, scoring every turn with [scoring] (the policy
@@ -70,10 +82,20 @@ abstract interface class IGameVariantFactory<
   /// visible, for tests and screens that start such a variant.
   TState createInitialState(IRandomSource random);
 
-  /// A new history for undo and redo, never null: a variant without undo
-  /// returns a `NoHistory`, the Null Object, so whoever assembles a match
-  /// passes it on without checking which variant it is.
-  ICommandHistory createHistory();
+  /// The session of one new match, played on [engine] and starting in the
+  /// match state [initial] (normally `MenuState`; the caller passes it, so
+  /// no factory names a concrete state). [moveCounter] and [timer] are the
+  /// match's count and clock, the same objects the caller passed to
+  /// [createScoringPolicy] and [createRules]; [listenerErrors] takes every
+  /// error a listener throws. A variant with undo also gives its session a
+  /// new history of its own depth; one without undo gives it none.
+  TSession createSession(
+    IGameEngine<TCell, TMove, TState> engine,
+    IMatchState<TCell, TMove, TState> initial, {
+    required IMoveCounter moveCounter,
+    required IMatchTimer timer,
+    required IListenerErrorSink listenerErrors,
+  });
 
   /// The progress model of this variant.
   IProgressModel createProgressModel();

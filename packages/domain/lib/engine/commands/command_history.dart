@@ -4,11 +4,11 @@ import 'i_command_history.dart';
 /// Keeps the commands that took effect so they can be undone and redone.
 ///
 /// Command pattern: the history of done commands. It decides when a kept
-/// command is taken back or done again, and never looks inside one; the
-/// match state that runs a command records it here. Only the match states
-/// drive it, through the match context, so every undo and redo follows the
-/// match's rules and is announced. It counts nothing: the engine's move
-/// counter does.
+/// command is taken back or done again, and never looks inside one;
+/// `UndoableGameSession` records each move command that took effect here.
+/// Only the match states take moves back or put them back, with the history
+/// the session hands them, so every undo and redo follows the match's rules
+/// and is announced. It counts nothing: the session's move counter does.
 final class CommandHistory implements ICommandHistory {
   /// Creates a history that keeps every command (Fit uses it).
   CommandHistory() : _limit = null;

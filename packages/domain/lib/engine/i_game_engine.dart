@@ -1,57 +1,44 @@
-import '../capabilities/i_move_counted.dart';
-import '../capabilities/i_timed.dart';
 import '../contracts/i_clonable.dart';
-import 'events/i_domain_event_publisher.dart';
+import 'game_engine.dart';
+import 'i_game_rules.dart';
 import 'i_game_state.dart';
-import 'action_result.dart';
-import 'states/match_phase.dart';
+import 'turn_result.dart';
 
-/// The engine's face for the outer layers: make requests, read the match.
+/// The board of one match: the game state, the rules that change it, and
+/// its saved points.
 ///
-/// Interface Segregation: the outer layers hold this interface; the match
-/// states and commands hold `IMatchContext`, the other face of the same
-/// engine. Through this one, the only way to change the match is
-/// its six requests, so undo and redo follow the match's rules and are
-/// announced;
-/// it exposes no history. Observer pattern: the subject, through
-/// [IDomainEventPublisher]. It also reports the moves made ([IMoveCounted])
-/// and the playing time ([ITimed]).
+/// Ownership: the engine owns the board only. It holds no phase, no
+/// history, no listeners, no clock and no move counter, and it answers no
+/// request; the match is the session's (`IGameSession`), which holds an
+/// engine. Memento pattern: the originator; [capture] and [restore] save
+/// and put back the game state, which holds the match's piece source and
+/// random generator. Command pattern: the receiver of each `MoveCommand`,
+/// which asks the [rules] for a turn on the live [state] and [commit]s it.
+/// The engine depends only on [IGameRules], so it knows no variant.
 abstract interface class IGameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TState extends IGameState<TCell, TState>
->
-    implements IDomainEventPublisher, IMoveCounted, ITimed {
-  /// Starts the match. Each request gives back its [ActionResult]: whether
-  /// the match accepted it in its phase and, if not, the reason.
-  ActionResult start();
-
-  /// Pauses the match and its clock.
-  ActionResult pause();
-
-  /// Resumes a paused match.
-  ActionResult resume();
-
-  /// Plays [move].
-  ActionResult play(TMove move);
-
-  /// Takes the last move back.
-  ActionResult undo();
-
-  /// Puts the last taken-back move back.
-  ActionResult redo();
-
-  /// Whether the history has a move to take back. The UI combines it with
-  /// [phase] to enable its undo button: only playing accepts an undo.
-  bool get canUndo;
-
-  /// Whether the history has a taken-back move to put back. The UI combines
-  /// it with [phase] to enable its redo button: only playing accepts a redo.
-  bool get canRedo;
-
-  /// The phase the match is in.
-  MatchPhase get phase;
+> {
+  /// The live game state, not a copy: the session, its match states and the
+  /// move commands read it.
+  TState get state;
 
   /// A copy of the current game state: changing it changes nothing.
   TState copyState();
+
+  /// The rules of the variant being played.
+  IGameRules<TCell, TMove, TState> get rules;
+
+  /// Saves the game state as it is now. The state holds its piece source
+  /// and its random generator, so they are saved with it.
+  StateMemento<TState> capture();
+
+  /// Puts back the game state saved in [memento], and with it what comes
+  /// next. A memento can be restored more than once.
+  void restore(StateMemento<TState> memento);
+
+  /// Makes the accepted turn [result] part of the board: its state becomes
+  /// the game state. It counts nothing; the session counts the move.
+  void commit(TurnResult<TState> result);
 }

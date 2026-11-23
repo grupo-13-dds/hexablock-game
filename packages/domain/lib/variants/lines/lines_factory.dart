@@ -4,8 +4,12 @@ import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
-import '../../engine/commands/i_command_history.dart';
-import '../../engine/commands/no_history.dart';
+import '../../engine/events/i_listener_error_sink.dart';
+import '../../engine/game_session.dart';
+import '../../engine/i_game_engine.dart';
+import '../../engine/i_match_timer.dart';
+import '../../engine/i_move_counter.dart';
+import '../../engine/states/i_match_state.dart';
 import '../../engine/decorators/bonus_multiplier_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/game_id.dart';
@@ -23,13 +27,19 @@ import 'lines_state.dart';
 import 'place_piece.dart';
 
 /// Produces every part of a Hexa Lines game: board builder, piece source,
-/// scoring policy, rules, initial state and progress model.
+/// scoring policy, rules, initial state, session and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Lines family.
 /// Decorator pattern: wraps the scoring policy in the streak multiplier.
 final class LinesFactory
     implements
-        IGameVariantFactory<Color, PlacePiece, Piece<Color>, LinesState> {
+        IGameVariantFactory<
+          Color,
+          PlacePiece,
+          Piece<Color>,
+          LinesState,
+          GameSession<Color, PlacePiece, LinesState>
+        > {
   /// Creates the factory of Hexa Lines on the grid [geometry] describes.
   const LinesFactory(this.geometry);
 
@@ -80,10 +90,22 @@ final class LinesFactory
     traySize: LinesRules.traySize,
   );
 
-  /// The Null Object history: Lines has no undo (LIN-10), so its moves run
-  /// and none is kept.
+  /// A session without undo: Lines has no undo (LIN-10), so its session has
+  /// no undo or redo request and keeps no history.
   @override
-  ICommandHistory createHistory() => const NoHistory();
+  GameSession<Color, PlacePiece, LinesState> createSession(
+    IGameEngine<Color, PlacePiece, LinesState> engine,
+    IMatchState<Color, PlacePiece, LinesState> initial, {
+    required IMoveCounter moveCounter,
+    required IMatchTimer timer,
+    required IListenerErrorSink listenerErrors,
+  }) => GameSession<Color, PlacePiece, LinesState>(
+    engine,
+    initial,
+    moveCounter: moveCounter,
+    timer: timer,
+    listenerErrors: listenerErrors,
+  );
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();

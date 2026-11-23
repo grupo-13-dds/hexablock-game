@@ -3,7 +3,7 @@ import '../../geometry/i_coord.dart';
 /// The only move of Hexa Lines: put the tray piece in [slot] on the board with
 /// its footprint's origin on [anchor].
 ///
-/// Command pattern: the request the engine wraps in a command and hands to the
+/// Command pattern: the request the session wraps in a command and hands to the
 /// rules.
 final class PlacePiece {
   /// Creates the move for the tray [slot] and the board [anchor].

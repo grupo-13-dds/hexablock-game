@@ -4,7 +4,7 @@ import 'level_id.dart';
 ///
 /// The rules build it when a move ends the match (`IGameRules.conclude`),
 /// since they decide the outcome and know the variant's own facts (a Fit
-/// level's id); the engine announces it with `MatchWon` or `MatchLost`, for
+/// level's id); the session announces it with `MatchWon` or `MatchLost`, for
 /// the layers that save progress and scores.
 ///
 /// One shape for every variant, not a generic type: what [score] means is

@@ -1,7 +1,5 @@
-import 'package:domain/engine/commands/no_history.dart';
 import 'package:domain/engine/commands/i_command.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
-import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -14,18 +12,16 @@ import 'package:domain/engine/turn_result.dart';
 
 import 'fake_game.dart';
 
-/// A match context for testing one state on its own: a fake game state, the
-/// fake rules and an optional [history]. It records the [current] state each
-/// [transitionTo] sets and every event announced, in [events]; it drives no
-/// clock. It keeps no snapshots: [capture] and [restore] are not supported,
-/// so a test that needs them (a move run by `ResolvingState`) uses a real
-/// engine as the context.
+/// A match context for testing one state on its own: a fake game state and
+/// the fake rules. It records the [current] state each [transitionTo] sets
+/// and every event announced, in [events]; it drives no clock and keeps no
+/// snapshots: [playTurn] asks the rules for the turn and keeps its state
+/// when it was accepted.
 final class FakeMatchContext
     implements IMatchContext<FakeCell, int, FakeState> {
   FakeMatchContext({
     FakeState? state,
     IGameRules<FakeCell, int, FakeState>? rules,
-    this.history = const NoHistory(),
   }) : state = state ?? FakeState(),
        rules = rules ?? FakeRules(),
        current = const MenuState();
@@ -37,18 +33,7 @@ final class FakeMatchContext
   final IGameRules<FakeCell, int, FakeState> rules;
 
   @override
-  final ICommandHistory history;
-
-  @override
   Duration get elapsed => Duration.zero;
-
-  @override
-  StateMemento<FakeState> capture() =>
-      throw UnsupportedError('FakeMatchContext keeps no snapshots.');
-
-  @override
-  void restore(StateMemento<FakeState> memento) =>
-      throw UnsupportedError('FakeMatchContext keeps no snapshots.');
 
   /// The state the last [transitionTo] made current, or the one the test
   /// started from.
@@ -58,8 +43,10 @@ final class FakeMatchContext
   final List<IDomainEvent> events = [];
 
   @override
-  void commit(TurnResult<FakeState> result) {
-    state = result.state;
+  TurnResult<FakeState> playTurn(int move) {
+    final result = rules.takeTurn(state, move);
+    if (result.accepted) state = result.state;
+    return result;
   }
 
   @override

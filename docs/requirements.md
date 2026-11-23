@@ -10,24 +10,24 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | GEN-01 | `HexBoard<TCell>`: axial coordinates, configurable shape, neighbors, axis walks, rotation; one class reused by every variant | Done (domain code and tests; the class is `Board<TCell>`, which holds `ICoord` and is given an `IGridGeometry`, hexagonal for every variant) |
 | GEN-02 | `IGameRules<TCell, TMove, TState>`: valid moves, apply, resolve, end condition; one implementation per variant | Done (domain code and tests) |
-| GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | Done (domain code and tests; given ready-made parts by whoever assembles the match, never the factory, and seen by the outer layers as `IGameEngine`) |
+| GEN-03 | `GameEngine<TCell, TMove, TState>`: orchestrates initialize → receive move → validate → apply → resolve → evaluate → notify; independent of the variant and of the UI framework | Done (domain code and tests; since 2026-11-23 the work is split: `GameEngine` owns the board (validate, apply, resolve and evaluate run through its rules, and it commits each turn), and a session (`GameSession`, or `UndoableGameSession` with undo) receives the moves and notifies. Both are given ready-made parts by whoever assembles the match, never the factory; the outer layers see the session as `IGameSession`) |
 | GEN-04 | `IPieceSource<TPiece>`: seeded random generator, fixed list per level | Done (domain code and tests) |
 | GEN-05 | `IScoringPolicy<TState>` and `IProgressModel`, interchangeable | Done (domain code and tests) |
-| GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section) |
-| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` aligned with the domain code on 2026-11-13, with a table of what a variant cannot add without editing the engine, with an acceptance checklist that a fifth variant changes no engine file; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
+| GEN-06 | Bounded generics where the engine needs capabilities of the content; the README justifies each bound | Done (bounds justified in the README's Generic Engine section, including the factory's `TSession extends IGameSession<TCell, TMove, TState>`, added on 2026-11-23) |
+| GEN-07 | `docs/EXTENSIBILITY.md`: which files to create and which not to touch for a 5th variant, with real class names | Partial (`docs/EXTENSIBILITY.md` aligned with the domain code on 2026-11-13, and its factory and assembly steps again on 2026-11-23 for the two sessions, with a table of what a variant cannot add without editing the engine, with an acceptance checklist that a fifth variant changes no engine file; steps for use cases, screens and `main` are planned; not yet tried on a throwaway variant) |
 | GEN-08 | At the defense, a small rule change (board size, scoring policy, piece shape) stays in new classes or configuration | Designed (board size is a builder parameter; scoring and piece sources are swappable Strategies) |
 
 ## SOLID (§3.2)
 
 | ID | Requirement | Status |
 |---|---|---|
-| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete engine's public `IMatchContext` members under ISP, and why Lines' undo is a Null Object history instead of a missing `IUndoable` (§3.2's example), with a table of every accepted trade-off at the end of the SOLID section; DIP for use cases and ports pending until the application layer exists) |
+| SOL-01 | The README documents each principle with a concrete example from the code: class or module, and why | Partial (five principles documented with domain examples and their trade-offs, including the concrete sessions' public `IMatchContext` members under ISP, and §3.2's example holding by type since 2026-11-23 (Lines' `GameSession` does not implement `IUndoable`; only `UndoableGameSession` does), plus the two sessions' repeated match code as a recorded duplication, with a table of every accepted trade-off at the end of the SOLID section; DIP for use cases and ports pending until the application layer exists) |
 
 ## Design patterns (§3.3)
 
 | ID | Requirement | Status |
 |---|---|---|
-| PAT-01 | Abstract Factory: One factory per variant: rules, piece source, scoring, board shape | Done (domain code and tests) |
+| PAT-01 | Abstract Factory: One factory per variant: rules, piece source, scoring, board shape | Done (domain code and tests; since 2026-11-23 the family also includes the session, `TSession` from `createSession`, which replaced `createHistory`) |
 | PAT-02 | Builder: Fit and Sort levels from JSON/YAML | Partial (`IBoardBuilder` with `RadialBoardBuilder` and `FixedBoardBuilder`, both checking each placed cell at once and giving every board its own copies; level builders for Fit and Sort pending) |
 | PAT-03 | Singleton, or single-scope DI: AudioManager, SessionManager | Designed (outline) |
 | PAT-04 | Prototype: Clone pieces and board states for rotation, preview, undo | Done (domain code and tests) |
@@ -36,12 +36,12 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | PAT-07 | Adapter: Wrap external database, analytics and network libraries | Designed (outline) |
 | PAT-08 | Facade: Simplified interface to audio, persistence or network | Designed (outline) |
 | PAT-09 | Strategy: Rules, scoring and piece source swappable at runtime | Done (domain code and tests) |
-| PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests) |
-| PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests) |
-| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (classic GoF State: the engine has one method per request and each state one method per request, changing the match through `IMatchContext.transitionTo` and `reject`; the requests are closed, so no state checks a request's type; undo and redo are resolved in Resolving like a move; the outcome the rules give (`IOutcome`) names the phase that follows, so Resolving has no switch; Victory and GameOver are final; a parametrised test covers the state × request table) |
+| PAT-10 | Observer: Notify UI, scoring, audio, analytics on events (LineCleared, StackMerged, GameOver) | Done (domain code and tests; the subject is each session, `GameSession` and `UndoableGameSession`, since 2026-11-23) |
+| PAT-11 | Command: Each move as a Command, for history, undo and redo | Done (domain code and tests; the session's `playTurn` is the invoker, the engine the receiver, and only `UndoableGameSession` keeps a history) |
+| PAT-12 | State: Match lifecycle: Menu, Playing, Resolving, Paused, GameOver, Victory | Done (classic GoF State: each session is the context, since 2026-11-23, with one method per request, and each state has one method per request, changing the match through `IMatchContext.transitionTo` and `reject`; the requests are closed, so no state checks a request's type; undo and redo are resolved in Resolving like a move; the outcome the rules give (`IOutcome`) names the phase that follows, so Resolving has no switch; Victory and GameOver are final; a parametrised test covers the state × request table) |
 | PAT-13 | Template Method: Turn skeleton (validate, apply, resolve, evaluate) in an abstract class | Done (domain code and tests; the turn is validate, apply, resolve, score, replenish, evaluate) |
 | PAT-14 | Iterator: Walk the board by axes, rings, neighbors without exposing its representation | Done (a hand-written `IBoardIterator` with `hasNext` and `next`, no language iteration protocol; domain code and tests) |
-| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the patterns in the code, Null Object included, are documented with snippets, the alternatives rejected and the trade-off accepted; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
+| PAT-15 | README entry per pattern: justification + snippet: — | Partial (the patterns in the code are documented with snippets, the alternatives rejected and the trade-off accepted; the Null Object entry shows `NoRandom`, since `NoHistory` was deleted on 2026-11-23; Singleton, Adapter, Facade and the Fit/Sort level Builder are listed as pending) |
 
 ## Clean Architecture (§3.4)
 
@@ -93,7 +93,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedScoring` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
-| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines: `NoHistory`, the Null Object, whose refusal is tested; Sort: not built; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
+| APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines: no undo, by type, since its `GameSession` does not implement `IUndoable`, tested; Sort: not built; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
 | APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |

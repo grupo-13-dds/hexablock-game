@@ -3,7 +3,7 @@ import '../../geometry/i_coord.dart';
 
 /// One or more complete lines were removed from the board in one turn.
 ///
-/// Observer pattern: an event the engine publishes to its listeners, for the
+/// Observer pattern: an event the session publishes to its listeners, for the
 /// UI. Scoring does not read it: the rules record the lines cleared in the
 /// state's `lastTurn`, which `LinesScoring` reads.
 final class LinesCleared implements IDomainEvent {

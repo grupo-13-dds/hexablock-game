@@ -9,8 +9,12 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
-import 'package:domain/engine/commands/no_history.dart';
+import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/i_match_timer.dart';
+import 'package:domain/engine/i_move_counter.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/i_game_rules.dart';
@@ -164,27 +168,52 @@ final class FakeClock implements IClock {
   Duration now() => time;
 }
 
-/// An engine for the fake game: [rules] are plain
-/// [FakeRules] by default, [state] is the start state, [matchState] the
-/// match state it starts in (the menu by default), [history] the history
-/// ([NoHistory] by default), [clock] times the match, and [listenerErrors]
-/// takes the listeners' errors (by default a sink that fails the test when
-/// it gets one).
-GameEngine<FakeCell, int, FakeState> fakeEngine({
+/// A session without undo for the fake game, on a new engine: [rules] are
+/// plain [FakeRules] by default, [state] is the start state, [matchState]
+/// the match state it starts in (the menu by default), [clock] times the
+/// match, and [listenerErrors] takes the listeners' errors (by default a
+/// sink that fails the test when it gets one). [moveCounter] and [timer]
+/// replace the session's own counter and timer when a test injects fakes.
+GameSession<FakeCell, int, FakeState> fakeSession({
   IGameRules<FakeCell, int, FakeState>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
-  ICommandHistory history = const NoHistory(),
   IClock? clock,
   IListenerErrorSink? listenerErrors,
-}) => GameEngine<FakeCell, int, FakeState>(
-  rules ?? FakeRules(),
-  state ?? FakeState(),
-  moveCounter: MoveCounter(),
-  timer: MatchTimer(clock ?? FakeClock()),
-  history: history,
+  IMoveCounter? moveCounter,
+  IMatchTimer? timer,
+}) => GameSession<FakeCell, int, FakeState>(
+  GameEngine<FakeCell, int, FakeState>(
+    rules ?? FakeRules(),
+    state ?? FakeState(),
+  ),
+  matchState,
+  moveCounter: moveCounter ?? MoveCounter(),
+  timer: timer ?? MatchTimer(clock ?? FakeClock()),
   listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
-  initial: matchState,
+);
+
+/// A session with undo for the fake game, built like [fakeSession];
+/// [history] keeps its moves (a [CommandHistory] with no limit by default).
+UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
+  IGameRules<FakeCell, int, FakeState>? rules,
+  FakeState? state,
+  IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
+  IClock? clock,
+  IListenerErrorSink? listenerErrors,
+  IMoveCounter? moveCounter,
+  IMatchTimer? timer,
+  ICommandHistory? history,
+}) => UndoableGameSession<FakeCell, int, FakeState>(
+  GameEngine<FakeCell, int, FakeState>(
+    rules ?? FakeRules(),
+    state ?? FakeState(),
+  ),
+  matchState,
+  moveCounter: moveCounter ?? MoveCounter(),
+  timer: timer ?? MatchTimer(clock ?? FakeClock()),
+  listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
+  history: history ?? CommandHistory(),
 );
 
 /// Collects every event in order; [onEachEvent] runs after each one.
@@ -201,7 +230,7 @@ final class FakeRecordingListener implements IDomainEventListener {
   }
 }
 
-/// A sink that collects what the engine reports: each listener error in
+/// A sink that collects what the session reports: each listener error in
 /// [errors] and the event it was thrown on, at the same index, in [events].
 final class FakeListenerErrorSink implements IListenerErrorSink {
   /// A sink the test reads itself.

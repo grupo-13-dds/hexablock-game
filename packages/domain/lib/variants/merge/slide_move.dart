@@ -3,7 +3,7 @@ import '../../geometry/i_direction.dart';
 /// The only move of Hexa Merge: slide every tile toward one of the
 /// directions of the board's grid.
 ///
-/// Command pattern: the request the engine wraps in a `MoveCommand`. A
+/// Command pattern: the request the session wraps in a `MoveCommand`. A
 /// [direction] is one of the grid's own directions, so a slide toward
 /// anything else cannot be written (MRG-03).
 final class SlideMove {

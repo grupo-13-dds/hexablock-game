@@ -8,7 +8,7 @@ import '../../geometry/i_coord.dart';
 /// Rotating is not a move of its own (FIT-06, FIT-10): the player turns the
 /// piece before placing it, and the placement carries the turn.
 ///
-/// Command pattern: the request the engine wraps in a command and hands to the
+/// Command pattern: the request the session wraps in a command and hands to the
 /// rules.
 final class FitPlacement {
   /// Creates the move for the tray [slot], the board [anchor] and the
