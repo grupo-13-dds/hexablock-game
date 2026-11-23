@@ -197,9 +197,8 @@ String? _ruleFor(String package, String target, Set<String> internal) {
 }
 
 /// Whether [uri], imported by [file], is a relative path that leaves the
-/// package's [lib] folder, for example into `tools/play_cli`. The domain must
-/// never import the temporary play tool (docs/TEMPORARY.md), and no package
-/// reaches another one by path.
+/// package's [lib] folder, for example into another package or a tool. No
+/// package reaches another one by path.
 bool _escapesLib(Directory lib, File file, String uri) {
   if (uri.startsWith('dart:') || uri.startsWith('package:')) return false;
   final target = file.absolute.uri.resolve(uri).normalizePath().path;

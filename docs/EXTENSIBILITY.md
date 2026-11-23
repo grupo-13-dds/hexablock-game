@@ -4,7 +4,7 @@ This guide says how to add a fifth variant, which files it creates, which files 
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](diagrams/extensibility-diagram.png)
 
-Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
+Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet.
 
 ## What a variant is
 
@@ -111,7 +111,7 @@ A fifth variant adds files; it edits none of the engine's. After adding one, che
 - [ ] `docs/specs/<game>.md` is new, with its own rule prefix.
 - [ ] Every new domain file is under `packages/domain/lib/variants/<name>/`: the cell, the move, the state, the events, the rules, the scoring, any piece source of its own and the factory.
 - [ ] Every new test is under `packages/domain/test/variants/<name>/`.
-- [ ] The composition root that starts its matches names the new factory: today a screen in `tools/play_cli` (temporary, see [TEMPORARY.md](TEMPORARY.md)); later `main`.
+- [ ] The composition root that starts its matches names the new factory: `main`, once the app exists; until then only the tests build its matches.
 - [ ] `packages/domain/lib/engine/**` is untouched, and so are `board/`, `geometry/`, `contracts/`, `capabilities/`, `shared/` and the other variants. From the commit before the variant, `git diff --stat <before>..HEAD -- packages/domain/lib/engine packages/domain/lib/board packages/domain/lib/geometry packages/domain/lib/contracts packages/domain/lib/capabilities packages/domain/lib/shared` prints nothing. The other variants are checked the same way, with `git diff --stat <before>..HEAD -- packages/domain/lib/variants`, which must list only the new variant's folder.
 
 What a variant consists of today, taking [Hexa Merge](../packages/domain/lib/variants/merge) as the example: ten files in `variants/merge/` (`merge_tile.dart` the cell and piece, `slide_move.dart` the move, `merge_state.dart`, `tiles_merged.dart` and `tile_spawned.dart` the events, `merge_rules.dart`, `merge_scoring.dart`, `merge_tile_source.dart`, `merge_turn.dart` (what a turn did, for the scoring) and `merge_factory.dart`), six test files in `test/variants/merge/`, and [`docs/specs/merge.md`](specs/merge.md). Lines has ten files and Fit eight, in the same shape.

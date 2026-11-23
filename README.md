@@ -162,8 +162,6 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
-`tools/play_cli` is a temporary terminal tool to play the three finished games against the domain (Fit through two sample levels). It is not part of the product. Everything in it is listed in [docs/TEMPORARY.md](docs/TEMPORARY.md), with what replaces it.
-
 ### The domain's folders
 
 Inside `packages/domain/lib`, each folder preferably imports only the folders before it, and every folder may import `shared`. This is a best-practice guideline, not a hard rule: the domain may import from itself, and only imports between layers are hard rules.
@@ -295,7 +293,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root, which the temporary CLI screens play today.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet.
 
 
 ## Design Patterns
@@ -325,7 +323,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
 | Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
 | Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code yet. |
-| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand (the play CLI has two sample levels); Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
+| Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand in the tests; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
 
 ### Strategy
@@ -381,7 +379,7 @@ abstract interface class IGameVariantFactory<
 }
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine never sees the factory. A match is assembled outside it, in this order: the move counter and the timer (from an `IClock`); then `createScoringPolicy(counter, timer)`, `createRules(scoring, counter, timer)`, `createInitialState(random)` with the match's generator (which the state keeps) and `createHistory()`; then `GameEngine(...)` with those parts. Today one CLI helper, [`start_match.dart`](tools/play_cli/lib/start_match.dart), does it for every screen ([docs/TEMPORARY.md](docs/TEMPORARY.md)); later the application layer's generic `StartGameUseCase` does it once for every variant. No factory keeps state.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed to the members that make the family. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it. The engine never sees the factory. A match is assembled outside it, in this order: the move counter and the timer (from an `IClock`); then `createScoringPolicy(counter, timer)`, `createRules(scoring, counter, timer)`, `createInitialState(random)` with the match's generator (which the state keeps) and `createHistory()`; then `GameEngine(...)` with those parts. Today only the tests assemble a match; the application layer's generic `StartGameUseCase` will do it once for every variant. No factory keeps state.
 
 The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules, state and history. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its parts through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. The trade-off: until `StartGameUseCase` exists, the CLI keeps its own copy of the assembly in one helper.
 
@@ -455,7 +453,7 @@ abstract interface class IDomainEventListener {
 }
 ```
 
-[`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). The only listeners today are in tests and in `tools/play_cli`; the UI, audio and analytics listeners are planned.
+[`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). The only listeners today are in tests; the UI, audio and analytics listeners are planned.
 
 The engine is the subject itself, with its own listener list. A separate event bus (a change manager between the engine and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the engine also owns the listener list and guards it, so a listener that acts during an announcement is refused, and a listener's error never reaches the caller of a request: the engine reports it to the [`IListenerErrorSink`](packages/domain/lib/engine/events/i_listener_error_sink.dart) it was created with and goes on, so every listener still hears every event and the action returns what the match decided. Whoever assembles the match chooses what a report does; the terminal tool prints it. A sink that throws breaks its contract, and the engine does not hide it: it still announces the whole action to every listener and keeps what the action did, then `dispatch` throws the sink's first error.
 

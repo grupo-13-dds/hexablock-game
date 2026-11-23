@@ -1720,6 +1720,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose that the outcome tells `conclude` whether the match was won, over comparing const values or postponing the task.
 - **Lessons or limitations:** (draft) The plan had not counted that `conclude` also compared outcomes; it was found while implementing, and Claude Code asked before changing `IGameRules` further.
 
+### 120. The temporary command-line tool removed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the temporary terminal tool `tools/play_cli` and everything that existed only for it.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Remove the CLI and all it entails please, do not commit updates on it" and "It should be removed now"
+- **Result:**
+  - Deleted `tools/play_cli` (its screens, renderer, sample Fit levels, match assembly, clock and error-sink stand-ins, and tests) and `docs/TEMPORARY.md`, which only listed the tool's temporary code.
+  - The README, `docs/EXTENSIBILITY.md`, the layers diagram's source and the import checker's comment no longer mention the tool; the composition root is `main`, which doesn't exist yet, and until then only the tests assemble matches.
+  - The writer working on the sessions was told to stop editing the tool before it was deleted, so no update to it was committed.
+- **Verification:** A search for the tool's path, `TEMPORARY.md` and `TEMPORARY(cli)` outside `AI_USAGE.md` finds nothing; `packages/domain` doesn't depend on the tool. The layers diagram's image is re-rendered with the other diagrams at the end of the refactor.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The AI log's earlier entries still describe the tool; they are history and stay as written.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

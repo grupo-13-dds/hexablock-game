@@ -7,7 +7,6 @@ flowchart TB
         FlutterApp["Flutter screens and widgets<br/>planned"]
         Main["main: chooses the variant's factory<br/>planned"]
         ClockAdapter["IClock adapter, real time<br/>planned"]
-        Cli["tools/play_cli: temporary terminal tool<br/>stands in for main today, see docs/TEMPORARY.md"]
 
         subgraph AD["Interface adapters - planned, packages/adapters is empty"]
             direction TB
@@ -50,9 +49,6 @@ flowchart TB
     Engine --> DomainPorts
     Shared --> Engine
     Variants --> Shared
-    Cli --> Variants
-    Cli --> Engine
-    Cli -->|StopwatchClock implements IClock| DomainPorts
 
     classDef domain fill:#FFF2B3,stroke:#7A6A00,color:#222
     classDef application fill:#F8C6C6,stroke:#AA3333,color:#222
@@ -62,7 +58,7 @@ flowchart TB
     class Engine,Shared,Board,DomainPorts,Variants domain
     class StartGame,UseCases,Ports application
     class Presenters,Repos,Mappers adapters
-    class FlutterApp,Main,ClockAdapter,Cli frameworks
+    class FlutterApp,Main,ClockAdapter frameworks
     class FlutterApp,Main,ClockAdapter,StartGame,UseCases,Ports,Presenters,Repos,Mappers planned
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
     style AP fill:#FCE3E3,stroke:#AA3333,stroke-dasharray:6 4
