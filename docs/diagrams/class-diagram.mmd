@@ -390,6 +390,10 @@ namespace shared {
   class GameId {
     +value String
   }
+  class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+    <<interface>>
+    +forLevel(TLevel level) IGameVariantFactory
+  }
   class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
     <<interface · Abstract Factory>>
     +gameId GameId
@@ -495,6 +499,9 @@ namespace variants_fit {
   }
   class FitFactory {
     +FitFactory(FitLevel level, IGridGeometry geometry)
+  }
+  class FitLevelFactorySource {
+    +forLevel(FitLevel level) FitFactory
   }
 }
 
@@ -648,6 +655,9 @@ FitScoring --> StarBrackets : brackets
 FitLevel *-- StarBrackets : brackets
 IGameVariantFactory <|.. FitFactory
 FitFactory o-- FitLevel : level
+ILevelFactorySource ..> IGameVariantFactory : creates
+ILevelFactorySource <|.. FitLevelFactorySource
+FitLevelFactorySource ..> FitFactory : creates one per level
 FitLevel --> LevelId : id
 FitFactory ..> TimedScoring : wraps FitScoring
 FitFactory ..> UndoableGameSession : createSession, TSession

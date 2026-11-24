@@ -28,6 +28,7 @@ Read [`AGENTS.md`](AGENTS.md) first. Its hard rules bind everything below, and i
 | `SaveProgressUseCase(repository, gameId, model)` | `GameResult` | `Progress` | `main` builds one per game from its factory (`gameId`, `createProgressModel()`). |
 | `LoadProgressUseCase(repository)` | `GameId` | `Progress` | An empty progress when the game was never saved. |
 | `ListLevelsUseCase(catalog, repository)` | `GameId` | `List<LevelEntry>` | One grid tile per level: number, best stars, unlocked (FIT-16). |
+| `StartLevelUseCase(catalog, source, clock)` | `LevelId` | the level's session type | `main` gives it the game's catalog and `ILevelFactorySource` (Fit: `FitLevelFactorySource(HexGeometry())`). |
 
 **Ports** (in `lib/ports/`, no adapter yet): `IProgressRepository` (`load`, `save` per `GameId`), `ILevelCatalog<TLevel>` (`levelIds()` in order, `level(id)`), `ILogger` (`log`).
 
@@ -126,7 +127,7 @@ The HTTP adapters can be written against the documented API and tested with a fa
 - **Sync progress and leaderboard** (the integration point). Turns the local bests into marks (table above) and posts them. A retry is harmless. It runs after Save progress, never inside it, so a match still saves offline.
 - **Read the leaderboard**, overall and per level.
 - **Log in and register.**
-- **List levels: built** (`ListLevelsUseCase`). **Start a level:** not built yet (section 5).
+- **List levels and start a level: built** (`ListLevelsUseCase`, `StartLevelUseCase`).
 
 **Also pending in this layer:**
 
@@ -141,7 +142,7 @@ Today a `FitFactory` is built for one `FitLevel`, and `StartGameUseCase` is buil
 
 1. **Chosen by the team on 2026-11-23: a level catalog port and a "start a level" use case.**
    - The catalog loads a `FitLevel` by its `LevelId`.
-   - A `FitFactory` is built for one level, so the use case needs something from `main` that makes a level's factory after the tap: a maker interface (`ILevelFactorySource`, with Fit's `FitLevelFactorySource`) or a function. **Which one is still being decided.**
+   - A `FitFactory` is built for one level, so `main` gives the use case an `ILevelFactorySource` (Fit's is `FitLevelFactorySource`), which makes a new factory for the level after the tap. Chosen on 2026-11-24; built.
    - The use case then runs `StartGameUseCase` with that factory (the team chose to reuse it, not copy its assembly), with a fixed seed: Fit's factory ignores it and gives the match a `NoRandom`.
    - It works for Sort with no change. Lines and Merge keep using `StartGameUseCase`, since they have no levels.
 2. **The factory takes the level per call.** Adding a level parameter to `IGameVariantFactory` would force Lines and Merge to accept a level they ignore, and it changes an engine interface. Not recommended.

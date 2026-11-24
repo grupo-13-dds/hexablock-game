@@ -42,6 +42,14 @@ classDiagram
     class ScoringPolicyDecorator~TState~ {
         <<abstract>>
     }
+    class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+        <<interface>>
+        +forLevel(TLevel level) IGameVariantFactory
+    }
+    class FitLevelFactorySource {
+        +IGridGeometry geometry
+        +forLevel(FitLevel level) FitFactory
+    }
     class FitFactory {
         <<factory · Abstract Factory>>
         +FitLevel level
@@ -123,6 +131,8 @@ classDiagram
     IDomainEvent <|.. PiecePlaced
 
     FitFactory o-- FitLevel : level
+    ILevelFactorySource <|.. FitLevelFactorySource : FitLevel, PieceId, FitPlacement, Piece of PieceId, FitState, UndoableGameSession
+    FitLevelFactorySource ..> FitFactory : creates one per level
     FitFactory --> IGridGeometry : geometry
     FitFactory ..> FitRules : creates, with the level id
     FitFactory ..> FitState : creates, checks the pieces cover the figure
