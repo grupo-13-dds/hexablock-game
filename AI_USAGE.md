@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-13
+**Last updated:** 2026-11-24
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -1875,6 +1875,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member proposed passing the seed to the factory, approved every Tier 1 name, chose to reuse `StartGameUseCase` for starting a level, and kept the work on this branch. He stopped the start-a-level work until it was agreed, weighed three alternatives (the factory received as a parameter, its level changed at runtime, a level parameter on every factory method) and chose the level factory source.
 - **Progress and Fit's time (follow-up):** the member chose no level titles (a tile shows its number) and the tie rule "more stars, or the same stars in less time" for FIT-14. Asked whether one `Progress` for every game breaks SOLID, he got the honest answer (SRP, ISP and OCP strain from fields only some games use) and a design that removes it: `Progress` keeps the best `GameResult` of each stage (`LevelId.none` for Lines and Merge), and `IProgressModel` narrows from `record(saved, result)` to `beats(candidate, best)`, the per-game ranking. LIN-12 and MRG-12 were added for the high score, which had no rule ID, and every progress test now cites a rule. A first proposal of a new `BestResult` type was dropped when the member pointed out it repeated `GameResult`.
 - **Lessons or limitations:** (draft) Explaining why a level needs something that builds its factory later took several rounds: the first explanations named the options before showing the timeline (main runs before the player picks a level, and only main may name `FitFactory`), which is the actual reason.
+
+### 130. The adapters package: a clock and the progress stores (2026-11-24, César Sánchez)
+
+- **Task:** Decide how the adapters layer may use Flutter and where progress is stored, then build the first adapters (build items 10 to 12), as the start of Blocks 1 and 2 fused into one branch.
+- **Branch / PR:** `feat/playable-lines-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I think I'm this one we can fuse block 1 and 2. But first, which option should we choose to comply with Clean architecture. Or at this point I'm adapters can we choose any without issues"; then "Pure dart yes, but what is the store or file storage you talk about", "This store has nothing to do with saving this data in the backend or does it? Is there a way to sync these files regularly and to restore then from the backend?", "This can be changed later to not be JSON based right?" and "Yeah go with JSON".
+- **Result:**
+  - The answer: the adapters must be pure Dart. Flutter is the outermost layer, so an adapter importing it would point outward (ARC-01) and tie the adapters to the framework (ARC-05); the import checker only looks for Flutter in the domain and the application, so it would not catch it.
+  - Storage options compared (a JSON file per game, `shared_preferences` behind a small interface, a database), with a walk-through of a player saving and reopening the app, how the local store meets the backend's sync (Tier 3, item 23: the store is local only, and a sync merges the bests both ways), and how the format could change later (one new class and one line in `main`, plus a one-time migration once players have saved data).
+  - `packages/adapters`, depending on `application` and `domain` only: `StopwatchClock` (the domain's `IClock` over `Stopwatch`), `ProgressJsonMapper` (`Progress` to JSON and back, every `GameResult` field kept), `InMemoryProgressRepository` and `JsonFileProgressRepository` (one `<gameId>_progress.json` per game in a folder `main` passes in; nothing saved gives an empty progress; an unreadable file throws `FormatException` instead of resetting the player's progress; each save writes a temporary file and then renames it over the old one).
+  - The README's layer table, dependency rule, ports and adapters, Getting Started and Design Patterns (an Adapter row and section with a snippet) describe them; PAT-07 and ARC-04 are Partial, and APP-09, TST-05 and PAT-15 note the new classes.
+- **Verification:** RED first: the four new test files failed to load before their classes existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/adapters`: 15 tests pass, among them a progress read back by a new store from the same folder (a restart) and a save over an existing file on Windows. The import checker finds no violation in 144 files of 3 packages (two existing guideline notes).
+- **Team changes:** The member chose pure Dart adapters, the JSON file, and the names `JsonFileProgressRepository`, `StopwatchClock`, `InMemoryProgressRepository`, `ProgressJsonMapper` and the branch name. The member accepted folders by role on the condition that the Flutter app gets its own folder outside `packages/adapters`, since "presenters" in the adapters had been confusing, and skipped the review of the Tier 1 commits.
+- **Lessons or limitations:** (draft) "Store" and "presenter" were used before being explained; the member asked what each one was. Showing a player's day with the app before naming the classes made the choice clear.
 
 ## Critical evaluation
 

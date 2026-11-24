@@ -1,0 +1,24 @@
+name: adapters
+description: >-
+  HexaBlock Suite's interface adapters in pure Dart: the classes that
+  implement the application's ports (storage, time) and the mappers between
+  the domain and outside formats.
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+# The adapters depend only on the inner layers (Clean Architecture's
+# dependency rule). No Flutter: the framework is the outermost layer, so it
+# depends on the adapters and never the other way round. The dev
+# dependencies are only for tests and static analysis, at the other
+# packages' versions.
+dependencies:
+  application:
+    path: ../application
+  domain:
+    path: ../domain
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0
