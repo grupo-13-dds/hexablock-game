@@ -87,7 +87,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | APP-01 | Home screen: suite name, settings, game selector | Not started |
-| APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Not started (the unlock rule is set: FIT-16 in `docs/specs/fit.md`, 2026-11-23; the level catalog design is chosen, not built) |
+| APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Partial (`ListLevelsUseCase` gives one entry per level for a grid: number, best stars, and whether it is unlocked by FIT-16 (`LevelUnlockRule`); the `ILevelCatalog` port has no adapter yet, and the screen does not exist) |
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
