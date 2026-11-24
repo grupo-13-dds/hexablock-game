@@ -7,8 +7,6 @@ direction TB
 class IGameSession~TCell, TMove, TState~ {
   <<interface · Observer subject>>
   +start() ActionResult
-  +pause() ActionResult
-  +resume() ActionResult
   +play(TMove move) ActionResult
   +phase MatchPhase
   +copyState() TState
@@ -71,6 +69,11 @@ class IDomainEventPublisher {
 class IDomainEventListener {
   <<interface>>
 }
+class IPausable {
+  <<interface>>
+  +pause() ActionResult
+  +resume() ActionResult
+}
 class IMoveCounted {
   <<interface>>
   +moves int
@@ -103,6 +106,7 @@ class MatchPhase {
   <<enumeration>>
 }
 
+IPausable <|-- IGameSession
 IDomainEventPublisher <|-- IGameSession
 IMoveCounted <|-- IGameSession
 ITimed <|-- IGameSession

@@ -1805,7 +1805,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The test fake `FakeListenerFailures` listens for `ListenerFailed`; its `expectingNone()` form fails a test that hears any, as the old sink fake did, so an error inside a test listener is never lost. Four delivery tests per session kind became `ListenerFailed` tests.
   - The README's Observer, Abstract Factory and DIP sections and `docs/EXTENSIBILITY.md` follow; the engine, variants, Lines, Fit, Merge and full class diagrams lose the sink (the full class diagram gains `ListenerFailed`) and were re-rendered, and the member's diagrams page got the new images.
 - **Verification:** RED first: the session tests failed to compile before `ListenerFailed` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass. The six diagrams re-rendered; the parent looked at the engine diagram.
-- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram.
+- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram. He approved the names `ListenerFailed` and `FakeListenerFailures` afterwards (entry 127).
 - **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
 
 ### 126. The application layer's first use cases (2026-11-23, César Sánchez)
@@ -1824,6 +1824,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first: every test failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/application`: 10 tests pass. The `hexa-clean-architecture-check` import checker finds no violation in either package.
 - **Team changes:** The member approved the branch name, the names, the package's dependencies, and an asynchronous `execute`.
 - **Lessons or limitations:** (draft) `StartGameUseCase` creates the domain's `MoveCounter`, `MatchTimer`, `SeededRandom`, `GameEngine` and `MenuState` itself, as the README already describes; the seed comes from the caller, and the app will draw it through a port. Fit's level is fixed by the factory, so one start use case serves one level until a level port exists.
+
+### 127. Redo, pause and resume, and the integration handoff (2026-11-23, César Sánchez)
+
+- **Task:** Add use cases to redo a move and to pause and resume a match; map the team's NestJS backend; answer how a level could be chosen and what else the application layer needs; and write a temporary file that lays out the integration work for the teammate who built the backend.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; one read-only exploration subagent mapped the backend.
+- **Prompt:** "Ways to choose a level, the backend is at an advanced stage, its almost the same repo, difference is just called back, you can check. What other use cases and things should i worry about in this layer. Implement redo, pause and resume too. [...] it woul be nice to lay out some of the work ahead for him, should make a temporary file where the know-how is detailed"
+- **Result:**
+  - `IPausable` in the domain's `capabilities/` (`pause()`, `resume()`): `IGameSession` now implements it instead of declaring the two requests itself, so neither session's code changed.
+  - `RedoMoveUseCase` (input `IUndoable`), `PauseGameUseCase` and `ResumeGameUseCase` (input `IPausable`), each implementing `IUseCase<TInput, ActionResult>`, with no type parameters.
+  - Eight tests: a redo that puts the piece back without counting it (FIT-10) and a refused redo; a Lines match that pauses without having undo, moves refused while paused, a refused second pause; a resume that leaves the paused time out of the playing time (FIT-11), moves accepted again, a refused resume while playing.
+  - The engine and full class diagrams draw `IPausable`; the README's layer table, `IGameSession` row, ISP and DIP paragraphs and ARC-03's status name the new use cases.
+  - The backend, mapped on its unmerged `feat/infrastructure` branch: endpoints, auth, the progress sync and its marks per game, and level listing; level content for Fit and Sort is still a free JSON object (Q-4).
+  - `HANDOFF.md` at the root, temporary: what exists, how to drive a match, the backend contract seen from the client, and the ports, adapters and open questions ahead.
+- **Verification:** RED first: the three new test files failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in both packages: 18 application tests and 524 domain tests pass. The import checker finds no violation. The re-rendered engine diagram was looked at.
+- **Team changes:** The member approved the three use-case names, `IPausable` and the handoff's name and place, and corrected the wording "extends" to "implements": in Dart an `abstract interface class` takes on another interface with `implements`. He also approved `ListenerFailed` and `FakeListenerFailures` (entry 125).
+- **Lessons or limitations:** (draft) Choosing a level, saving progress and syncing are designed in the handoff but not built; the unlock rule for levels is not in any spec, so it is listed as a question for the team, not as a rule.
 
 ## Critical evaluation
 

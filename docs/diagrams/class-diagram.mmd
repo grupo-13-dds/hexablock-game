@@ -38,6 +38,11 @@ namespace capabilities {
     <<interface>>
     +elapsed Duration
   }
+  class IPausable {
+    <<interface>>
+    +pause() ActionResult
+    +resume() ActionResult
+  }
   class IMoveCounted {
     <<interface>>
     +moves int
@@ -204,8 +209,6 @@ namespace engine {
   class IGameSession~TCell, TMove, TState~ {
     <<interface>>
     +start() ActionResult
-    +pause() ActionResult
-    +resume() ActionResult
     +play(TMove move) ActionResult
     +phase MatchPhase
     +copyState() TState
@@ -539,6 +542,7 @@ GameEngine *-- IGameState : state
 GameEngine ..> StateMemento : capture, restore
 
 %% sessions
+IPausable <|-- IGameSession
 IDomainEventPublisher <|-- IGameSession
 IMoveCounted <|-- IGameSession
 ITimed <|-- IGameSession
