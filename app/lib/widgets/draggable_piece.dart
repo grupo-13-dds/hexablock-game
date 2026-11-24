@@ -7,9 +7,11 @@ import 'board_painter.dart';
 /// pieces.
 ///
 /// It is drawn small in the tray and at the board's size while dragged.
-/// The finger holds the piece by its first footprint cell, whose center
-/// stays under the finger, so the board can tell which of its cells that
-/// footprint cell was dropped on ([grabPoint]). The drag carries [slot].
+/// The finger holds the piece by its middle, a finger's height below it
+/// ([dragAnchor]), so the whole piece stays in sight. Where it lands is read
+/// from the dragged piece itself, not from the finger: the board finds the
+/// cell under the piece's first footprint cell ([firstCellCenter]). The drag
+/// carries [slot].
 final class DraggablePiece extends StatelessWidget {
   /// Creates the draggable [piece] of tray [slot], painted with [color],
   /// [traySize] pixels per layout unit in the tray and [boardScale] while
@@ -38,9 +40,22 @@ final class DraggablePiece extends StatelessWidget {
   /// Pixels per layout unit on the board, the size of the dragged piece.
   final double boardScale;
 
+  /// How far below the dragged piece's lowest edge the finger is, in
+  /// pixels: about a fingertip, so the finger never covers the piece.
+  static const double _lift = 40;
+
+  /// Where the finger holds a piece dragged at [scale], measured from the
+  /// dragged piece's top-left corner: centered across it, [_lift] pixels
+  /// below it.
+  static Offset dragAnchor(PieceView<Object> piece, double scale) {
+    final size = BoardPainter.boundsOf(piece.cells).size * scale;
+    return Offset(size.width / 2, size.height + _lift);
+  }
+
   /// Where, on a piece dragged at [scale], the center of its first
-  /// footprint cell is, measured from the dragged piece's top-left corner.
-  static Offset grabPoint(PieceView<Object> piece, double scale) {
+  /// footprint cell is, measured from the dragged piece's top-left corner;
+  /// a screen adds it to the drop's position to find the cell it lands on.
+  static Offset firstCellCenter(PieceView<Object> piece, double scale) {
     final bounds = BoardPainter.boundsOf(piece.cells);
     final first = BoardPainter.boundsOf([piece.cells.first]).center;
     return (first - bounds.topLeft) * scale;
@@ -49,7 +64,12 @@ final class DraggablePiece extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Draggable<int>(
     data: slot,
-    dragAnchorStrategy: (_, _, _) => grabPoint(piece, boardScale),
+    dragAnchorStrategy: (_, _, _) => dragAnchor(piece, boardScale),
+    // Flutter looks for the board under the finger, which is below the
+    // piece; this moves that look to the piece's first cell, so a drop on
+    // the board's lowest row still reaches the board.
+    feedbackOffset:
+        firstCellCenter(piece, boardScale) - dragAnchor(piece, boardScale),
     feedback: _drawn(boardScale),
     childWhenDragging: Opacity(opacity: 0.3, child: _drawn(traySize)),
     child: _drawn(traySize),

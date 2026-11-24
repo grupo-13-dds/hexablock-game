@@ -2064,6 +2064,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the ten shapes with each shape equally likely, and asked that the turn come from the seed as well.
 - **Lessons or limitations:** (draft) Equal odds per shape make the line of 5 as common as one cell; whether that feels right is for the next phone run.
 
+### 143. Pieces held by their middle above the finger, and a margin around the board (2026-11-24, César Sánchez)
+
+- **Task:** Fix what felt off on the phone: "board size on the screen" and "the pieces are under the finger and held by what i assume to be the 0,0 coord and not \"the middle\" of the shape".
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez` (stacked on `feat/lines-pieces-cesar-sanchez`)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** the member's feedback above, after the second phone run; "Two, and I'll stack them with the other pending one's" for the branches.
+- **Result:**
+  - The member's guess was right: `DraggablePiece` held a piece by its first footprint cell, the piece's origin. It now holds it by its middle, 40 pixels below its lowest edge (`dragAnchor`), so the finger never covers it. Where it lands is still read from the piece's first cell (`firstCellCenter`, the old `grabPoint`), so the screens' drop math did not change.
+  - Flutter finds the drop target under the finger, which is now below the piece: a drop on the board's lowest row would have missed the board. `feedbackOffset` moves that look to the piece's first cell.
+  - `BoardPainter.widthShare` (0.92) leaves an equal margin on each side of every board (Lines, Merge, Fit).
+  - Two overflows the new 360-dp-wide test found on Fit: the tray (a small figure's large scale drew pieces wider than the screen), now one equal share per slot with pieces shrunk to fit; and the header, whose counters now shrink before the buttons do.
+- **Verification:** RED first: the new `DraggablePiece` tests did not compile and the Lines margin test failed at phone width. Then `flutter analyze --no-pub` no issues and `flutter test --no-pub` 39 pass (new: three for the hold point, a margin test per screen at 360 dp; the Fit drag test now aims with the new helpers and wins). Not yet felt on the phone.
+- **Team changes:** The member found the cause by playing; the margin's size (4% each side) and the 40-pixel lift are Claude's values, to tune on the phone.
+- **Lessons or limitations:** (draft) The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

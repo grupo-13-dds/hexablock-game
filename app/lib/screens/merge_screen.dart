@@ -165,7 +165,7 @@ final class _MergeScreenState extends State<MergeScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
-        constraints.maxWidth / bounds.width,
+        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.7 / bounds.height,
       );
       return Column(

@@ -204,5 +204,21 @@ void main() {
       // Assert
       expect(find.text('Retry'), findsOneWidget);
     });
+
+    testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
+      tester,
+    ) async {
+      // Arrange
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      // Act
+      await _openScreen(tester);
+
+      // Assert: the board never touches the screen's sides.
+      final board = tester.getRect(find.byKey(const Key('board')));
+      expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
+    });
   });
 }

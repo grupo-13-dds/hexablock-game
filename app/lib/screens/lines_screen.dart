@@ -134,7 +134,7 @@ final class _LinesScreenState extends State<LinesScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
-        constraints.maxWidth / bounds.width,
+        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.6 / bounds.height,
       );
       return Column(
@@ -251,7 +251,7 @@ final class _LinesScreenState extends State<LinesScreen>
         ?.findAncestorRenderObjectOfType<RenderBox>();
     if (board == null) return;
     final pixel = board.globalToLocal(
-      details.offset + DraggablePiece.grabPoint(piece, scale),
+      details.offset + DraggablePiece.firstCellCenter(piece, scale),
     );
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
