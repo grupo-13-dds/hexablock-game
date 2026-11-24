@@ -58,7 +58,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial (`LoggedUseCase<TInput, TOutput>` in `packages/application/lib/aspects/`, a decorator over `IUseCase` that logs through the `ILogger` port; tested over `ApplyMoveUseCase`; documented in the README; applying it in `main` waits for the app) |
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial (`LoggedUseCase<TInput, TOutput>` in `packages/application/lib/aspects/`, a decorator over `IUseCase` that logs through the `ILogger` port; tested over `ApplyMoveUseCase`; documented in the README; `app/lib/main.dart` wraps every use case Lines uses with it, writing through `ConsoleLogger`) |
 
 ## Tests (§3.6)
 
@@ -69,9 +69,9 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
 | TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Partial (an in-memory `FakeProgressRepository` behind the progress use cases, and `InMemoryProgressRepository` in `packages/adapters` for integration tests; a Fit level played through the use cases and its stars saved; a whole Lines game and a whole Merge game played through the use cases, saved into `InMemoryProgressRepository` and their high score loaded back (`packages/adapters/test/integration/save_and_restore_progress_test.dart`); loading Fit's saved stars back end to end, Sort, and restoring a saved match pending) |
-| TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
+| TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Partial (`app/test/screens/lines_screen_test.dart`: the Lines match renders its board and tray, a piece dragged onto the board uses its slot, pause shows the match paused; home, game select, level select, victory and defeat pending) |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
-| TST-08 | Tests run in CI on every pull request | Done (CI runs format, analyze and the domain tests on every pull request) |
+| TST-08 | Tests run in CI on every pull request | Done for the Dart packages (CI runs format, analyze and the tests of every package under `packages/` on every pull request); the Flutter app's `flutter test` is not in CI yet |
 
 ## Diagrams (§4)
 
@@ -89,12 +89,12 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | APP-01 | Home screen: suite name, settings, game selector | Not started |
 | APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Partial (`ListLevelsUseCase` gives one entry per level for a grid: number, best stars, and whether it is unlocked by FIT-16 (`LevelUnlockRule`); `StartLevelUseCase` starts a level by its id; the `ILevelCatalog` port has no adapter yet, and the screen does not exist) |
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
-| APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
+| APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; Lines is playable in `app/`: pieces dragged from the tray, score, pause, game over and a new game, its high score saved on the device; the Merge screen is pending) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedScoring` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines: no undo, by type, since its `GameSession` does not implement `IUndoable`, tested; Sort: not built; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
-| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Partial (`Progress` keeps the best `GameResult` of each stage, score and time: the high score of Lines and Merge, the stars and time of each Fit level; the `IProgressRepository` port and `SaveProgressUseCase`/`LoadProgressUseCase` save and read it per game; `JsonFileProgressRepository` keeps it in one JSON file per game on the device, so it survives a restart once `main` wires it in; the app does not exist yet) |
+| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Partial (`Progress` keeps the best `GameResult` of each stage, score and time: the high score of Lines and Merge, the stars and time of each Fit level; the `IProgressRepository` port and `SaveProgressUseCase`/`LoadProgressUseCase` save and read it per game; `JsonFileProgressRepository` keeps it in one JSON file per game on the device, and `app/lib/main.dart` wires it in for Lines, whose high score survives a restart; Merge and Fit are not wired yet) |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |
 

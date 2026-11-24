@@ -1,0 +1,202 @@
+import 'dart:math';
+
+import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/lines/lines_view_model.dart';
+import 'package:adapters/presenters/match_presenter.dart';
+import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/variants/lines/color.dart' as lines;
+import 'package:domain/variants/lines/lines_state.dart';
+import 'package:domain/variants/lines/place_piece.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/board_painter.dart';
+import '../widgets/draggable_piece.dart';
+
+/// The Lines screen: the board, the tray, the score, pause and a new game.
+///
+/// It only draws what its presenter shows (it is the presenter's
+/// [IMatchView]) and passes the player's actions back to it; the rules
+/// decide every move (AGENTS.md, rule 9). The player drags a tray piece
+/// onto the board.
+final class LinesScreen extends StatefulWidget {
+  /// Creates the screen; [startMatch] starts each new match.
+  const LinesScreen({super.key, required this.startMatch});
+
+  /// Starts a match shown on the view it is given; `main` builds it.
+  final Future<
+    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+  >
+  Function(IMatchView<LinesViewModel> view)
+  startMatch;
+
+  @override
+  State<LinesScreen> createState() => _LinesScreenState();
+}
+
+final class _LinesScreenState extends State<LinesScreen>
+    implements IMatchView<LinesViewModel> {
+  late Future<
+    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+  >
+  _match;
+
+  /// The last view model the presenter showed; set before [_match]
+  /// completes, because starting a match shows it.
+  late LinesViewModel _shown;
+
+  final GlobalKey _boardKey = GlobalKey();
+
+  static Color _colorOf(lines.Color color) => switch (color) {
+    lines.Color.red => Colors.red,
+    lines.Color.orange => Colors.orange,
+    lines.Color.yellow => Colors.amber,
+    lines.Color.green => Colors.green,
+    lines.Color.blue => Colors.blue,
+    lines.Color.purple => Colors.purple,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _match = widget.startMatch(this);
+  }
+
+  @override
+  void show(LinesViewModel viewModel) {
+    if (!mounted) return;
+    setState(() => _shown = viewModel);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Hexa Lines')),
+    body: FutureBuilder(
+      future: _match,
+      builder: (context, snapshot) => switch (snapshot.data) {
+        final presenter? => _matchView(presenter),
+        null when snapshot.hasError => Center(
+          child: Text('The match could not start: ${snapshot.error}'),
+        ),
+        null => const Center(child: CircularProgressIndicator()),
+      },
+    ),
+  );
+
+  Widget _matchView(
+    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+    presenter,
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final bounds = BoardPainter.boundsOf(_shown.cells);
+      final scale = min(
+        constraints.maxWidth / bounds.width,
+        constraints.maxHeight * 0.6 / bounds.height,
+      );
+      return Column(
+        children: [
+          _header(presenter),
+          DragTarget<int>(
+            key: const Key('board'),
+            onAcceptWithDetails: (details) =>
+                _drop(presenter, details, bounds, scale),
+            builder: (context, _, _) => CustomPaint(
+              key: _boardKey,
+              size: bounds.size * scale,
+              painter: BoardPainter(
+                cells: _shown.cells,
+                fillOf: _fillOf,
+                scale: scale,
+                topLeft: bounds.topLeft,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          _tray(scale),
+        ],
+      );
+    },
+  );
+
+  Widget _header(
+    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+    presenter,
+  ) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Score: ${_shown.score}',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        switch (_shown.phase) {
+          MatchPhase.playing => IconButton(
+            key: const Key('pause'),
+            icon: const Icon(Icons.pause),
+            onPressed: presenter.pause,
+          ),
+          MatchPhase.paused => TextButton.icon(
+            key: const Key('resume'),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Paused: resume'),
+            onPressed: presenter.resume,
+          ),
+          _ => FilledButton(
+            key: const Key('new-game'),
+            onPressed: _newGame,
+            child: const Text('Game over: new game'),
+          ),
+        },
+      ],
+    ),
+  );
+
+  Widget _tray(double boardScale) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    children: [
+      for (var slot = 0; slot < _shown.tray.length; slot++)
+        _shown.usedSlots.contains(slot) || _shown.phase != MatchPhase.playing
+            ? SizedBox(key: Key('tray-slot-$slot-unavailable'), width: 48)
+            : DraggablePiece(
+                key: Key('tray-slot-$slot'),
+                piece: _shown.tray[slot],
+                slot: slot,
+                color: _colorOf(_shown.tray[slot].fill),
+                traySize: boardScale * 0.5,
+                boardScale: boardScale,
+              ),
+    ],
+  );
+
+  Color _fillOf(ICoord cell) => switch (_shown.fills[cell]) {
+    final color? => _colorOf(color),
+    null => Colors.grey.shade300,
+  };
+
+  /// Plays the dropped piece where its first footprint cell landed.
+  void _drop(
+    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+    presenter,
+    DragTargetDetails<int> details,
+    Rect bounds,
+    double scale,
+  ) {
+    final slot = details.data;
+    final piece = _shown.tray[slot];
+    final board = _boardKey.currentContext!.findRenderObject()! as RenderBox;
+    final pixel = board.globalToLocal(
+      details.offset + DraggablePiece.grabPoint(piece, scale),
+    );
+    final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
+    for (final CellView cell in _shown.cells) {
+      if (cell.contains(point)) {
+        presenter.play(PlacePiece(slot, cell.coord - piece.cells.first.coord));
+        return;
+      }
+    }
+  }
+
+  void _newGame() => setState(() => _match = widget.startMatch(this));
+}
