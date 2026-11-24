@@ -1,0 +1,153 @@
+import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/merge/merge_view_model.dart';
+import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/resume_game_use_case.dart';
+import 'package:application/use_cases/save_progress_use_case.dart';
+import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/variants/merge/merge_factory.dart';
+import 'package:domain/variants/merge/merge_state.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
+import 'package:domain/variants/merge/slide_move.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/screens/merge_screen.dart';
+
+/// A clock that never moves.
+final class _FakeClock implements IClock {
+  @override
+  Duration now() => Duration.zero;
+}
+
+/// Shows each view model on the screen and counts them, so a test can tell
+/// whether a move was accepted: the presenter shows nothing new for a
+/// refused one.
+final class _FakeCountingView implements IMatchView<MergeViewModel> {
+  _FakeCountingView(this._screen);
+
+  final IMatchView<MergeViewModel> _screen;
+
+  int shown = 0;
+
+  @override
+  void show(MergeViewModel viewModel) {
+    shown++;
+    _screen.show(viewModel);
+  }
+}
+
+const _geometry = HexGeometry();
+const _game = MergeFactory(_geometry);
+
+Future<MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel>> _start(
+  IMatchView<MergeViewModel> view,
+) => MatchPresenter.start(
+  startGame: StartGameUseCase(_game, _FakeClock()),
+  seed: 3,
+  applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
+  pause: PauseGameUseCase(),
+  resume: ResumeGameUseCase(),
+  saveProgress: SaveProgressUseCase(
+    InMemoryProgressRepository(),
+    _game.gameId,
+    _game.createProgressModel(),
+  ),
+  mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
+  view: view,
+);
+
+/// Opens the screen on a match counted by the view it gives back.
+Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
+  late _FakeCountingView counter;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MergeScreen(
+        startMatch: (view) => _start(counter = _FakeCountingView(view)),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return counter;
+}
+
+/// The numbers written on the board's tiles.
+Finder _tileNumbers() => find.descendant(
+  of: find.byKey(const Key('board')),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is Text && RegExp(r'^\d+$').hasMatch(widget.data ?? ''),
+  ),
+);
+
+void main() {
+  group('MergeScreen', () {
+    testWidgets('should_show_the_board_and_two_tiles_when_the_match_starts', (
+      tester,
+    ) async {
+      // Rule: MRG-01, MRG-06.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert
+      expect(
+        [
+          find.byKey(const Key('board')).evaluate().length,
+          _tileNumbers().evaluate().length,
+          find.text('Score: 0').evaluate().length,
+        ],
+        [1, 2, 1],
+      );
+    });
+
+    testWidgets('should_play_a_slide_when_the_board_is_swiped', (tester) async {
+      // Rule: MRG-03.
+      // Arrange
+      final counter = await _openScreen(tester);
+
+      // Act: seed 3's two starting tiles can slide left (west).
+      await tester.drag(find.byKey(const Key('board')), const Offset(-200, 0));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(counter.shown, 2);
+    });
+
+    testWidgets('should_play_nothing_when_the_swipe_is_too_short', (
+      tester,
+    ) async {
+      // Arrange
+      final counter = await _openScreen(tester);
+
+      // Act
+      await tester.drag(find.byKey(const Key('board')), const Offset(-5, 0));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(counter.shown, 1);
+    });
+
+    testWidgets('should_show_the_match_paused_when_pause_is_pressed', (
+      tester,
+    ) async {
+      // Arrange
+      await _openScreen(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('pause')));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.text('Paused: resume'), findsOneWidget);
+    });
+  });
+}

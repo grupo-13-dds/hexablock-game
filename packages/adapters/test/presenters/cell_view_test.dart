@@ -34,5 +34,14 @@ void main() {
       // Assert
       expect(contains, isFalse);
     });
+
+    test('should_give_the_middle_of_its_corners_when_asked_for_its_center', () {
+      // Arrange
+      // Act
+      final center = square.center;
+
+      // Assert
+      expect(center, const Point<double>(1, 1));
+    });
   });
 }
