@@ -1,175 +1,241 @@
 import 'package:domain/engine/game_result.dart';
-import 'package:domain/shared/high_score_progress.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/shared/high_score_progress.dart';
 import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
+/// A play of the level [level] that earned [stars] in [seconds].
+GameResult _fitWin(String level, int stars, int seconds) => GameResult(
+  stars,
+  true,
+  Duration(seconds: seconds),
+  levelId: LevelId(level),
+);
+
+/// A finished Lines or Merge game that scored [score].
+GameResult _endless(int score) =>
+    GameResult(score, false, const Duration(minutes: 3));
+
 void main() {
   group('HighScoreProgress', () {
-    test('should_raise_the_high_score_when_the_result_beats_it', () {
+    test('should_beat_the_best_when_the_score_is_higher', () {
+      // Rule: LIN-12, MRG-12.
       // Arrange
-      final saved = Progress(highScore: 10);
-      const result = GameResult(25, false, Duration(seconds: 30));
+      const model = HighScoreProgress();
 
       // Act
-      final next = const HighScoreProgress().record(saved, result);
+      final beats = model.beats(_endless(25), _endless(10));
 
       // Assert
-      expect(next.highScore, 25);
+      expect(beats, isTrue);
     });
 
-    test('should_keep_the_high_score_when_the_result_is_lower', () {
+    test('should_not_beat_the_best_when_the_score_is_not_higher', () {
+      // Rule: LIN-12, MRG-12.
       // Arrange
-      final saved = Progress(highScore: 40);
-      const result = GameResult(25, true, Duration(seconds: 30));
+      const model = HighScoreProgress();
 
       // Act
-      final next = const HighScoreProgress().record(saved, result);
+      final equal = model.beats(_endless(25), _endless(25));
+      final lower = model.beats(_endless(10), _endless(25));
 
       // Assert
-      expect(next.highScore, 40);
+      expect(equal, isFalse);
+      expect(lower, isFalse);
     });
   });
 
   group('LevelStarsProgress', () {
-    test('should_keep_the_best_stars_when_a_level_is_replayed', () {
-      // Arrange
-      final saved = Progress(starsByLevel: {LevelId('l1'): 3});
-      final worse = GameResult(
-        2,
-        true,
-        Duration(seconds: 9),
-        levelId: LevelId('l1'),
-      );
-
-      // Act
-      final next = const LevelStarsProgress().record(saved, worse);
-
-      // Assert
-      expect(next.starsFor(LevelId('l1')), 3);
-    });
-
-    test('should_add_the_level_when_it_was_never_played', () {
-      // Arrange
-      final saved = Progress(starsByLevel: {LevelId('l1'): 3});
-      final first = GameResult(
-        1,
-        true,
-        Duration(seconds: 9),
-        levelId: LevelId('l2'),
-      );
-
-      // Act
-      final next = const LevelStarsProgress().record(saved, first);
-
-      // Assert
-      expect(next.starsFor(LevelId('l2')), 1);
-      expect(next.starsFor(LevelId('l1')), 3);
-    });
-
-    test('should_leave_the_high_score_unchanged_when_stars_are_recorded', () {
-      // Arrange
-      final saved = Progress(highScore: 7);
-      final result = GameResult(
-        3,
-        true,
-        Duration(seconds: 9),
-        levelId: LevelId('l1'),
-      );
-
-      // Act
-      final next = const LevelStarsProgress().record(saved, result);
-
-      // Assert
-      expect(next.highScore, 7);
-      expect(next.starsFor(LevelId('l1')), 3);
-    });
-
-    test('should_raise_the_stars_when_the_result_beats_them', () {
+    test('should_beat_the_best_when_it_has_more_stars', () {
       // Rule: FIT-14.
-      // Arrange: Fit's score is its stars, so a score of 3 is 3 stars.
-      final saved = Progress(starsByLevel: {LevelId('l1'): 1});
-      final result = GameResult(
-        3,
-        true,
-        Duration(seconds: 9),
-        levelId: LevelId('l1'),
-      );
+      // Arrange: more stars wins, even when slower.
+      const model = LevelStarsProgress();
 
       // Act
-      final next = const LevelStarsProgress().record(saved, result);
+      final beats = model.beats(_fitWin('l1', 3, 90), _fitWin('l1', 2, 20));
 
       // Assert
-      expect(next.starsFor(LevelId('l1')), 3);
+      expect(beats, isTrue);
     });
 
-    test('should_keep_the_stars_under_no_level_when_the_result_has_none', () {
-      // Arrange
-      final saved = Progress(highScore: 7);
-      const result = GameResult(3, true, Duration(seconds: 9));
-
-      // Act
-      final next = const LevelStarsProgress().record(saved, result);
-
-      // Assert: the model compares nothing with LevelId.none; the stars go
-      // under it like under any level.
-      expect(next.starsFor(LevelId.none), 3);
-      expect(next.highScore, 7);
-    });
-
-    test('should_change_nothing_when_the_result_has_no_stars', () {
+    test('should_beat_the_best_when_it_has_the_same_stars_in_less_time', () {
       // Rule: FIT-14.
-      // Arrange: a level not won scores 0, so it has no stars.
-      final saved = Progress(highScore: 7);
-      const result = GameResult(0, false, Duration(seconds: 9));
+      // Arrange
+      const model = LevelStarsProgress();
 
       // Act
-      final next = const LevelStarsProgress().record(saved, result);
+      final beats = model.beats(_fitWin('l1', 2, 30), _fitWin('l1', 2, 45));
 
       // Assert
-      expect(next, same(saved));
+      expect(beats, isTrue);
+    });
+
+    test('should_not_beat_the_best_when_it_has_the_same_stars_and_time', () {
+      // Rule: FIT-14.
+      // Arrange
+      const model = LevelStarsProgress();
+
+      // Act
+      final slower = model.beats(_fitWin('l1', 2, 50), _fitWin('l1', 2, 45));
+      final same = model.beats(_fitWin('l1', 2, 45), _fitWin('l1', 2, 45));
+
+      // Assert
+      expect(slower, isFalse);
+      expect(same, isFalse);
+    });
+
+    test('should_not_beat_the_best_when_it_has_fewer_stars_even_if_faster', () {
+      // Rule: FIT-14.
+      // Arrange
+      const model = LevelStarsProgress();
+
+      // Act
+      final beats = model.beats(_fitWin('l1', 1, 5), _fitWin('l1', 3, 60));
+
+      // Assert
+      expect(beats, isFalse);
     });
   });
 
   group('Progress', () {
-    test('should_return_zero_stars_when_the_level_was_never_played', () {
+    test('should_record_the_game_as_the_high_score_when_it_beats_it', () {
+      // Rule: LIN-12.
+      // Arrange
+      final saved = Progress().record(_endless(10), const HighScoreProgress());
+
+      // Act
+      final next = saved.record(_endless(25), const HighScoreProgress());
+
+      // Assert: the best play is kept under no level, with its time.
+      expect(next.scoreFor(LevelId.none), 25);
+      expect(next.bests[LevelId.none]?.elapsed, const Duration(minutes: 3));
+    });
+
+    test('should_keep_the_high_score_when_the_game_scores_less', () {
+      // Rule: LIN-12, MRG-12.
+      // Arrange
+      final saved = Progress().record(_endless(40), const HighScoreProgress());
+
+      // Act
+      final next = saved.record(_endless(25), const HighScoreProgress());
+
+      // Assert
+      expect(next, same(saved));
+      expect(next.scoreFor(LevelId.none), 40);
+    });
+
+    test('should_record_the_stars_and_the_time_when_a_level_is_won', () {
+      // Rule: FIT-14.
+      // Arrange
+      final saved = Progress();
+
+      // Act
+      final next = saved.record(
+        _fitWin('l1', 3, 42),
+        const LevelStarsProgress(),
+      );
+
+      // Assert
+      expect(next.scoreFor(LevelId('l1')), 3);
+      expect(next.bests[LevelId('l1')]?.elapsed, const Duration(seconds: 42));
+    });
+
+    test('should_replace_the_record_when_the_same_stars_are_faster', () {
+      // Rule: FIT-14.
+      // Arrange
+      final saved = Progress().record(
+        _fitWin('l1', 2, 45),
+        const LevelStarsProgress(),
+      );
+
+      // Act
+      final next = saved.record(
+        _fitWin('l1', 2, 30),
+        const LevelStarsProgress(),
+      );
+
+      // Assert
+      expect(next.scoreFor(LevelId('l1')), 2);
+      expect(next.bests[LevelId('l1')]?.elapsed, const Duration(seconds: 30));
+    });
+
+    test('should_keep_the_other_levels_when_a_level_is_recorded', () {
+      // Rule: FIT-14.
+      // Arrange
+      final saved = Progress().record(
+        _fitWin('l1', 3, 20),
+        const LevelStarsProgress(),
+      );
+
+      // Act
+      final next = saved.record(
+        _fitWin('l2', 1, 70),
+        const LevelStarsProgress(),
+      );
+
+      // Assert
+      expect(next.scoreFor(LevelId('l1')), 3);
+      expect(next.scoreFor(LevelId('l2')), 1);
+    });
+
+    test('should_change_nothing_when_the_result_has_no_stars', () {
+      // Rule: FIT-14.
+      // Arrange: only a won level records; a play that is not won scores 0.
+      final saved = Progress();
+      final notWon = GameResult(
+        0,
+        false,
+        const Duration(seconds: 9),
+        levelId: LevelId('l1'),
+      );
+
+      // Act
+      final next = saved.record(notWon, const LevelStarsProgress());
+
+      // Assert
+      expect(next, same(saved));
+      expect(next.bests, isEmpty);
+    });
+
+    test('should_give_zero_when_a_stage_was_never_played', () {
+      // Rule: APP-09.
       // Arrange
       final progress = Progress();
 
       // Act
-      final stars = progress.starsFor(LevelId('x'));
+      final score = progress.scoreFor(LevelId('x'));
 
       // Assert
-      expect(stars, 0);
+      expect(score, 0);
     });
 
-    test('should_not_change_the_original_when_updated', () {
+    test('should_not_change_the_original_when_a_result_is_recorded', () {
+      // Rule: APP-09.
       // Arrange
-      final progress = Progress(highScore: 1);
+      final progress = Progress();
 
       // Act
-      final updated = progress.withHighScore(5).withStars(LevelId('a'), 2);
+      final updated = progress.record(_endless(5), const HighScoreProgress());
 
       // Assert
-      expect(progress.highScore, 1);
-      expect(progress.starsFor(LevelId('a')), 0);
-      expect(updated.highScore, 5);
-      expect(updated.starsFor(LevelId('a')), 2);
+      expect(progress.scoreFor(LevelId.none), 0);
+      expect(updated.scoreFor(LevelId.none), 5);
     });
 
-    test('should_expose_an_unmodifiable_map_when_stars_are_read', () {
+    test('should_expose_an_unmodifiable_map_when_the_bests_are_read', () {
+      // Rule: APP-09.
       // Arrange
-      final source = {LevelId('a'): 1};
-      final progress = Progress(starsByLevel: source);
+      final source = {LevelId('a'): _fitWin('a', 1, 10)};
+      final progress = Progress(bests: source);
 
       // Act
-      source[LevelId('a')] = 3;
+      source[LevelId('a')] = _fitWin('a', 3, 10);
 
       // Assert
-      expect(progress.starsFor(LevelId('a')), 1);
+      expect(progress.scoreFor(LevelId('a')), 1);
       expect(
-        () => progress.starsByLevel[LevelId('a')] = 3,
+        () => progress.bests[LevelId('a')] = _fitWin('a', 3, 10),
         throwsUnsupportedError,
       );
     });

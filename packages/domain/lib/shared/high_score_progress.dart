@@ -1,8 +1,8 @@
 import '../engine/game_result.dart';
 import 'i_progress_model.dart';
-import 'progress.dart';
 
-/// Keeps the best score.
+/// Ranks the plays of a game that keeps a high score (Lines, Merge): a
+/// higher score wins (LIN-12, MRG-12).
 ///
 /// Strategy pattern: a concrete strategy.
 final class HighScoreProgress implements IProgressModel {
@@ -10,8 +10,6 @@ final class HighScoreProgress implements IProgressModel {
   const HighScoreProgress();
 
   @override
-  Progress record(Progress saved, GameResult result) =>
-      result.score > saved.highScore
-      ? saved.withHighScore(result.score)
-      : saved;
+  bool beats(GameResult candidate, GameResult best) =>
+      candidate.score > best.score;
 }

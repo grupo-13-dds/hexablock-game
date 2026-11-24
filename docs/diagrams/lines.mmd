@@ -41,7 +41,7 @@ classDiagram
         +LinesFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
         +createBoardBuilder() IBoardBuilder~Color~
-        +createInitialState(board, pieces, random) LinesState
+        +createInitialState(board, pieces, int seed) LinesState
         +createSession(engine, initial, moveCounter, timer) GameSession
     }
     class LinesRules {

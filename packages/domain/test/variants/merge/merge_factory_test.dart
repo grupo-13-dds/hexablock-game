@@ -10,7 +10,6 @@ import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/shared/game_id.dart';
@@ -57,7 +56,7 @@ _Engine _engineWith(
   Map<HexCoord, int> tiles, {
   int seed = 7,
 }) {
-  final start = initialStateOf(factory, SeededRandom(seed));
+  final start = initialStateOf(factory, seed);
   tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
   return sessionFor(
     factory,
@@ -85,7 +84,7 @@ void main() {
       const factory = MergeFactory(HexGeometry());
 
       // Act
-      final state = initialStateOf(factory, SeededRandom(3));
+      final state = initialStateOf(factory, 3);
 
       // Assert: radius 2 has 19 cells, two tiles of 2 or 4 to begin with
       expect(state.board.outline.size, 19);
@@ -100,11 +99,23 @@ void main() {
       const factory = MergeFactory(HexGeometry());
 
       // Act
-      final first = initialStateOf(factory, SeededRandom(11));
-      final second = initialStateOf(factory, SeededRandom(11));
+      final first = initialStateOf(factory, 11);
+      final second = initialStateOf(factory, 11);
 
       // Assert
       expect(numbersOn(first.board), numbersOn(second.board));
+    });
+
+    test('should_seed_the_match_generator_with_the_seed_when_it_starts', () {
+      // Rule: MRG-11.
+      // Arrange
+      const factory = MergeFactory(HexGeometry());
+
+      // Act
+      final state = initialStateOf(factory, 11);
+
+      // Assert: the match draws from a generator seeded with 11.
+      expect(state.random.seed, 11);
     });
 
     test('should_recompute_the_slide_when_the_board_changed_after_validate', () {
@@ -152,10 +163,7 @@ void main() {
     test('should_offer_undo_when_a_merge_match_is_assembled', () {
       // Rule: MRG-10, SOL-01.
       // Arrange / Act
-      final session = startMatch(
-        const MergeFactory(HexGeometry()),
-        random: SeededRandom(3),
-      );
+      final session = startMatch(const MergeFactory(HexGeometry()), seed: 3);
 
       // Assert: its depth of one is pinned by the regular game's undo tests.
       expect(session, isA<IUndoable>());
@@ -467,7 +475,7 @@ void main() {
       // hexagonal one; nothing else changes.
       final session = startMatch(
         const MergeFactory(FakeSquareGeometry()),
-        random: SeededRandom(3),
+        seed: 3,
       )..start();
       final start = session.copyState();
 

@@ -38,6 +38,11 @@ namespace capabilities {
     <<interface>>
     +elapsed Duration
   }
+  class IPausable {
+    <<interface>>
+    +pause() ActionResult
+    +resume() ActionResult
+  }
   class IMoveCounted {
     <<interface>>
     +moves int
@@ -204,8 +209,6 @@ namespace engine {
   class IGameSession~TCell, TMove, TState~ {
     <<interface>>
     +start() ActionResult
-    +pause() ActionResult
-    +resume() ActionResult
     +play(TMove move) ActionResult
     +phase MatchPhase
     +copyState() TState
@@ -376,16 +379,21 @@ namespace shared {
   }
   class IProgressModel {
     <<interface>>
-    +record(Progress saved, GameResult result) Progress
+    +beats(GameResult candidate, GameResult best) bool
   }
   class HighScoreProgress
   class LevelStarsProgress
   class Progress {
-    +highScore int
-    +starsByLevel Map~LevelId, int~
+    +bests Map~LevelId, GameResult~
+    +scoreFor(LevelId stage) int
+    +record(GameResult result, IProgressModel model) Progress
   }
   class GameId {
     +value String
+  }
+  class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+    <<interface>>
+    +forLevel(TLevel level) IGameVariantFactory
   }
   class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
     <<interface · Abstract Factory>>
@@ -394,7 +402,7 @@ namespace shared {
     +createPieceSource() IPieceSource
     +createScoringPolicy(moves, time) IScoringPolicy
     +createRules(scoring, moves, time) IGameRules
-    +createInitialState(board, pieces, random) TState
+    +createInitialState(board, pieces, int seed) TState
     +createSession(engine, initial, moveCounter, timer) TSession
     +createProgressModel() IProgressModel
   }
@@ -493,6 +501,9 @@ namespace variants_fit {
   class FitFactory {
     +FitFactory(FitLevel level, IGridGeometry geometry)
   }
+  class FitLevelFactorySource {
+    +forLevel(FitLevel level) FitFactory
+  }
 }
 
 %% contracts and capabilities
@@ -539,6 +550,7 @@ GameEngine *-- IGameState : state
 GameEngine ..> StateMemento : capture, restore
 
 %% sessions
+IPausable <|-- IGameSession
 IDomainEventPublisher <|-- IGameSession
 IMoveCounted <|-- IGameSession
 ITimed <|-- IGameSession
@@ -598,6 +610,8 @@ Piece *-- IShape : footprint
 IPieceSource <|.. FixedPieceSource
 IProgressModel <|.. HighScoreProgress
 IProgressModel <|.. LevelStarsProgress
+Progress o-- GameResult : bests, one per stage
+Progress ..> IProgressModel : asks beats
 PieceTray o-- "0..*" Piece : by slot
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IGameRules : creates
@@ -644,6 +658,9 @@ FitScoring --> StarBrackets : brackets
 FitLevel *-- StarBrackets : brackets
 IGameVariantFactory <|.. FitFactory
 FitFactory o-- FitLevel : level
+ILevelFactorySource ..> IGameVariantFactory : creates
+ILevelFactorySource <|.. FitLevelFactorySource
+FitLevelFactorySource ..> FitFactory : creates one per level
 FitLevel --> LevelId : id
 FitFactory ..> TimedScoring : wraps FitScoring
 FitFactory ..> UndoableGameSession : createSession, TSession

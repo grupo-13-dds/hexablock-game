@@ -47,7 +47,7 @@ classDiagram
         +MergeFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~MergeState~
         +createBoardBuilder() IBoardBuilder~MergeTile~
-        +createInitialState(board, pieces, random) MergeState
+        +createInitialState(board, pieces, int seed) MergeState
         +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class MergeRules {

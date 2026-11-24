@@ -57,7 +57,7 @@ The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Deco
 | End | victory when a 2048 tile appears; defeat when no slide changes the board |
 | Undo | one move |
 
-**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each match has one `SeededRandom`, a mulberry32 generator started from a seed, and it lives in the game state, beside the piece source it feeds. Everyone sees it as an [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart) (`nextInt`, the `seed` every source must report, and `clone`). The seed comes from outside the domain: the app will take it in its composition root (planned), and today the tests pass fixed seeds. A game with no randomness, such as Fit, draws nothing, so any generator works for it and the caller never needs to know which games are random; [`NoRandom`](packages/domain/lib/engine/no_random.dart), the Null Object whose every draw is 0, makes that visible where a screen or a test starts such a game. Every variant is built and played the same way. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. A snapshot of a move is a copy of the game state, so it copies the generator and the piece source with the board: undoing and replaying a move spawns the same tile on the same cell, and undo cannot be used to reroll a spawn.
+**Random, yet repeatable.** §1.4 requires the spawns to be "injectable and reproducible (seeded)", and the project's rules forbid the domain from reading the clock or the operating system's randomness. So each match has one `SeededRandom`, a mulberry32 generator started from a seed, and it lives in the game state, beside the piece source it feeds. Everyone sees it as an [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart) (`nextInt`, the `seed` every source must report, and `clone`). The seed comes from outside the domain, as a number: `StartGameUseCase` takes it in its request, the app's adapters will draw it, and the tests pass fixed seeds. The variant's factory makes the generator from it, since only the variant knows whether it is random: `createInitialState(board, pieces, seed)` seeds a `SeededRandom` for Lines and Merge, and Fit's factory ignores the seed and gives its match [`NoRandom`](packages/domain/lib/engine/no_random.dart), the Null Object whose every draw is 0. The caller never needs to know which games are random, and every variant is built and played the same way. A given seed always yields the same sequence, so the same moves replay the same game, and tests use fixed seeds. A spawn draws twice: `nextInt(10)` picks the tile (0 to 8 give a 2, 9 gives a 4), then `nextInt(empty cells)` picks the cell. A snapshot of a move is a copy of the game state, so it copies the generator and the piece source with the board: undoing and replaying a move spawns the same tile on the same cell, and undo cannot be used to reroll a spawn.
 
 **Hexa Fit** (levels): fill a level's figure exactly with the level's pieces. Its score is its stars.
 
@@ -216,7 +216,7 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Planned: the folder has no Dart code and no `pubspec.yaml` |
+| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and six generic use cases, `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase` and `ResumeGameUseCase`, with tests that play a whole game of each variant through them; `SaveProgressUseCase` and `LoadProgressUseCase` over the [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart) port; `ListLevelsUseCase` over the [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) port and the domain's `LevelUnlockRule`; `StartLevelUseCase`, which starts a level by its id through the game's `ILevelFactorySource`; the logging aspect over the `ILogger` port |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
@@ -232,13 +232,13 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 
 ### How the dependency rule is enforced
 
-- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package will list only the layers it may depend on (`application` on `domain`; `adapters` on `application` and `domain`). Until `packages/application` and `packages/adapters` have a `pubspec.yaml`, that limit is not enforced.
+- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends on `domain` alone, and `adapters` will depend on `application` and `domain`. Until `packages/adapters` has a `pubspec.yaml`, its limit is not enforced.
 - **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` names concrete classes, are checked by review.
 
 ### Ports and adapters
 
-A use case declares the port it needs, for example `IProgressRepository` (planned), and an adapter implements it. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
+A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it (none exists yet: `packages/adapters` has no code, and the tests use an in-memory one). The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
 
 ### What changes to swap a framework or a database (ARC-05)
 
@@ -292,11 +292,11 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board and a score, and a typed `clone()` |
 | [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | The board of one match of any variant, created from its rules and its start state: it keeps the state, saves and restores snapshots, and commits each accepted turn. It answers no request and never sees the factory; see [Who owns what in a match](#who-owns-what-in-a-match) |
 | [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the sessions and the move commands see it: `state`, `copyState()`, `rules`, `capture()`, `restore()` and `commit()`. The outer layers never hold it |
-| [`IGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_session.dart) | One match as the outer layers see it: the requests `start`, `pause`, `resume` and `play`, then read `phase`, `copyState()`, the moves and the time, and listen to events |
+| [`IGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_session.dart) | One match as the outer layers see it: the requests `start` and `play`, plus `pause` and `resume` from [`IPausable`](packages/domain/lib/capabilities/i_pausable.dart), then read `phase`, `copyState()`, the moves and the time, and listen to events |
 | [`GameSession<TCell, TMove, TState>`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/undoable_game_session.dart) | The two sessions. Each owns its match's phase, listeners, clock and move counter, and plays turns on an engine. `UndoableGameSession` also holds an `ICommandHistory` and implements [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart) (`undo`, `redo`, `canUndo`, `canRedo`) |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
-| [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides how a finished play changes the saved progress |
+| [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides whether a finished play beats the best kept for its stage: the game's ranking rule |
 | [`IGameVariantFactory<TCell, TMove, TPiece, TState, TSession>`](packages/domain/lib/shared/i_game_variant_factory.dart) | Makes everything one variant is made of, its session included |
 
 ### How each variant instantiates the engine
@@ -365,15 +365,15 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
 | Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds |
-| Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, session and progress model |
+| Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart), with [`ILevelFactorySource`](packages/domain/lib/shared/i_level_factory_source.dart) and [`FitLevelFactorySource`](packages/domain/lib/variants/fit/fit_level_factory_source.dart) for Fit's one factory per level | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, session and progress model |
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`RadialBoardBuilder`](packages/domain/lib/board/radial_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`Board`](packages/domain/lib/board/board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IShape`](packages/domain/lib/geometry/i_shape.dart), [`ShapeCell`](packages/domain/lib/geometry/shape_cell.dart), [`ShapeComposite`](packages/domain/lib/geometry/shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
-| Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) | A bonus or a time penalty is added to any scoring policy without editing it |
+| Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart); [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart) in the application layer | A bonus or a time penalty is added to any scoring policy without editing it; logging is added to any use case the same way (the AOP aspect) |
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameSession`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart) | Screens, sound or analytics will hear what happened without the rules knowing them |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so neither session has `if` chains on the phase to decide what an action does |
-| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart) | Fit has no randomness, yet every game state is dealt from a generator: the one whose every draw is 0 lets Fit be started like any variant, with no null and no question of whether a game is random |
+| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart) | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
 | Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) (behind [`ICoord`](packages/domain/lib/geometry/i_coord.dart)), [`GameId`](packages/domain/lib/shared/game_id.dart), [`LevelId`](packages/domain/lib/engine/level_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up. `LevelId.none` is a Special Case: the level of a match outside any level, so a `GameResult` always has one and no reader handles a missing level |
@@ -384,7 +384,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 |---|---|
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
 | Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
-| Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code yet. |
+| Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code for it yet. |
 | Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand in the tests; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
 
@@ -416,6 +416,17 @@ What the turn did is in `after`: Lines' and Merge's rules record it in their sta
 
 [`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart)
 
+**Progress is the best play of each stage, and the progress model is only the ranking.** [`Progress`](packages/domain/lib/shared/progress.dart) keeps the best `GameResult` of each stage: each Fit level, or `LevelId.none` for Lines and Merge, whose one best is the high score. Every game fills that same shape fully, and the games differ only in what "better" means, which is the Strategy each factory makes:
+
+```dart
+@override
+bool beats(GameResult candidate, GameResult best) =>
+    candidate.score > best.score ||
+    (candidate.score == best.score && candidate.elapsed < best.elapsed);
+```
+
+[`level_stars_progress.dart`](packages/domain/lib/shared/level_stars_progress.dart): more stars, or the same stars in less time (FIT-14). [`HighScoreProgress`](packages/domain/lib/shared/high_score_progress.dart) compares the score alone (LIN-12, MRG-12). `Progress.record(result, model)` keeps the result when the model says it beats the stage's best, so storing is written once. Two other shapes were rejected: one `Progress` with a field per kind of game (a high score Fit never uses and per-level stars Lines never uses: a looser type and an edit for every new kind), and a progress type per game (a sixth type parameter on `IGameVariantFactory` and generics through the repository and the progress use cases). It is the same shape as the backend's progress, the best mark per stage.
+
 ### Abstract Factory
 
 A variant is a family of objects that must fit together. One factory makes all of them, so the rest of the code asks the factory and never names a concrete class. The factory is created once, in `main` (planned).
@@ -437,7 +448,7 @@ abstract interface class IGameVariantFactory<
   });
 ```
 
-[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed. The other products are `createBoardBuilder()`, `createPieceSource()`, `createScoringPolicy(moves, time)`, `createRules(scoring, moves, time)`, `createInitialState(board, pieces, random)` and `createProgressModel()`. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it.
+[`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed. The other products are `createBoardBuilder()`, `createPieceSource()`, `createScoringPolicy(moves, time)`, `createRules(scoring, moves, time)`, `createInitialState(board, pieces, seed)` and `createProgressModel()`. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it.
 
 The session is a product of the family, and `TSession` is its type. Each factory binds its own session class, so the session's real type reaches whoever starts the match: a Lines match is a `GameSession`, with no undo request at all, and a Fit or Merge match is an `UndoableGameSession`, which implements `IUndoable`. The factory also chooses the history's depth:
 
@@ -459,9 +470,25 @@ The session is a product of the family, and `TSession` is its type. Each factory
 
 [`merge_factory.dart`](packages/domain/lib/variants/merge/merge_factory.dart). Fit passes `CommandHistory()`, and Lines builds a `GameSession`, which takes no history. The caller passes the starting state (normally `MenuState`), so no factory names a concrete match state.
 
-The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, random)` combines the game's own way with the match's generator (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer. Today only the tests assemble a match, with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart); the application layer's generic `StartGameUseCase` (planned) will do it once for every variant. No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
+The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, seed)` combines the game's own way with the generator it makes from the seed (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer. The application layer's generic [`StartGameUseCase`](packages/application/lib/use_cases/start_game_use_case.dart) does it once for every variant, then starts the match; the domain's own tests do the same with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart). No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
 
-The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules and state. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its rules and its start state through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. Until 2026-11-23 the factory made a history (`createHistory()`) instead of a session, and Lines' was a Null Object; the [Interface Segregation](#interface-segregation-isp) section tells why that changed. The trade-off: every factory has a fifth type parameter, and until `StartGameUseCase` exists the tests keep the assembly in `sessionFor`.
+The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules and state. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its rules and its start state through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. Until 2026-11-23 the factory made a history (`createHistory()`) instead of a session, and Lines' was a Null Object; the [Interface Segregation](#interface-segregation-isp) section tells why that changed. The trade-off: every factory has a fifth type parameter.
+
+**Level-based games get their factory from a source.** A Fit factory is built for one level (`FitFactory(level, geometry)`): the level's figure, pieces, star limits and id shape five of its seven products. The player picks the level long after `main` has run, and only `main` may choose a concrete factory, so `main` hands the start code an [`ILevelFactorySource`](packages/domain/lib/shared/i_level_factory_source.dart) instead: [`FitLevelFactorySource`](packages/domain/lib/variants/fit/fit_level_factory_source.dart) makes a new, immutable `FitFactory` for whichever level it is given. The generic [`StartLevelUseCase`](packages/application/lib/use_cases/start_level_use_case.dart) loads the level by its id, asks the source for its factory, and runs `StartGameUseCase` with it, so the assembly is written once.
+
+```dart
+@override
+Future<TSession> execute(LevelId input) async {
+  final level = await _catalog.level(input);
+  final factory = _source.forLevel(level);
+  return StartGameUseCase(
+    factory,
+    _clock,
+  ).execute(const StartGameRequest(seed: _levelSeed));
+}
+```
+
+[`start_level_use_case.dart`](packages/application/lib/use_cases/start_level_use_case.dart). Three alternatives were rejected. A level parameter on the factory's methods would make Lines and Merge take a level they do not have in five methods each, and change the shared interface. One factory whose level is changed at runtime would make the factory stateful, and the setter would need code that knows the game is Fit. One factory per level built at startup works, but loads every level at launch and has to be rebuilt when a level changes. The difference with the seed, which the factory does take as a parameter: a seed reaches one product, a level reaches five.
 
 ### Builder
 
@@ -593,7 +620,7 @@ final class NoRandom implements IRandomSource {
 }
 ```
 
-[`no_random.dart`](packages/domain/lib/engine/no_random.dart), without its comments. It keeps the contract every source keeps (a positive `max`, a `seed`, a `clone`), so `createInitialState(board, pieces, random)` takes a required generator for every variant, and nobody asks whether a game is random. It has no position to keep, so a copy is the same object. The tests that start Fit pass it; any `SeededRandom` would work too, since Fit draws nothing.
+[`no_random.dart`](packages/domain/lib/engine/no_random.dart), without its comments. It keeps the contract every source keeps (a positive `max`, a `seed`, a `clone`), so every game state holds a generator, and nobody asks whether a game is random. It has no position to keep, so a copy is the same object. [`FitFactory.createInitialState`](packages/domain/lib/variants/fit/fit_factory.dart) gives it to every Fit match and ignores the seed it is given.
 
 Until 2026-11-23 the project had a second Null Object, `NoHistory`: Lines' factory made a history that never recorded a move, so every match could answer undo. It was deleted when the match moved into two sessions and Lines' `GameSession` stopped having a history at all ([Who owns what in a match](#who-owns-what-in-a-match)). The cost it carried, an undo request in Lines that could never succeed, went with it.
 
@@ -764,7 +791,7 @@ MergeRules(super.scoring, this._directions, {int target = 2048})
 
 ### Interface Segregation (ISP)
 
-Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are four different interfaces. A seed is not a capability: every random source reports one through [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart).
+Capabilities are small, separate interfaces, so a type implements only what it can do. [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart), [`IPausable`](packages/domain/lib/capabilities/i_pausable.dart), [`ITimed`](packages/domain/lib/capabilities/i_timed.dart), [`IRotatable`](packages/domain/lib/capabilities/i_rotatable.dart) and [`IMoveCounted`](packages/domain/lib/capabilities/i_move_counted.dart) are five different interfaces. Every session is `IPausable`, through `IGameSession`, so the pause and resume use cases ask for those two requests and nothing else of the match. A seed is not a capability: every random source reports one through [`IRandomSource`](packages/domain/lib/contracts/i_random_source.dart).
 
 A session has a face per client. The outer layers hold [`IGameSession`](packages/domain/lib/engine/i_game_session.dart) (`start`, `pause`, `resume`, `play`, `phase`, `copyState()`, the moves, the time, and `subscribe`), and the match states hold [`IMatchContext`](packages/domain/lib/engine/i_match_context.dart). `IUndoable` (`undo`, `redo`, `canUndo`, `canRedo`) is a third face, and only the session of a game with undo has it:
 
@@ -808,7 +835,7 @@ High-level code depends on abstractions. `LinesRules` receives an `IScoringPolic
   final List<IAxis> _axes;
 ```
 
-[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The planned use cases will depend on ports such as `IProgressRepository`, declared in the application layer, in the same way; that layer does not exist yet.
+[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The use cases depend on abstractions in the same way: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) and `RedoMoveUseCase` take only `IUndoable`, [`PauseGameUseCase`](packages/application/lib/use_cases/pause_game_use_case.dart) and `ResumeGameUseCase` take only `IPausable`, and `StartGameUseCase` takes the factory interface and an `IClock`. [`SaveProgressUseCase`](packages/application/lib/use_cases/save_progress_use_case.dart) takes the `IProgressRepository` port and the game's `IProgressModel`, never a storage class or a variant.
 
 ### Trade-offs accepted
 
@@ -827,16 +854,31 @@ The principles above hold in the examples shown. These are the places where the 
 
 ## AOP
 
-**Status: not implemented yet.** An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. The use cases live in `packages/application`, which has no code yet, so no aspect exists today. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01 (not started).
+An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. One aspect exists: logging, as [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart). The app's `main`, which will apply it, does not exist yet, so today only its tests wrap use cases with it. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01.
 
-### The planned strategy
+### The strategy
 
-- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, so one decorator, for example a logging one, can wrap any of them.
-- **Built in `main`.** The composition root wraps each use case with its aspects when it assembles the app. Business code contains no logger, timer or retry call.
-- **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends.
-- **Why it is SOLID.** The use case stays closed to modification (OCP) and each aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
+- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` implements it too, so it can wrap any of them and the caller cannot tell the difference.
+- **Built in `main`.** The composition root wraps each use case with its aspects when it assembles the app. Business code contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which an adapter implements.
+- **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends. The tests wrap `ApplyMoveUseCase`, §3.5's own example, and play a real Fit move through it.
+- **Why it is SOLID.** The use case stays closed to modification (OCP) and the aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
 
-The names of the decorators are not decided yet.
+```dart
+@override
+Future<TOutput> execute(TInput input) async {
+  _logger.log('$_name started');
+  try {
+    final output = await _inner.execute(input);
+    _logger.log('$_name finished');
+    return output;
+  } catch (error) {
+    _logger.log('$_name failed: $error');
+    rethrow;
+  }
+}
+```
+
+[`logged_use_case.dart`](packages/application/lib/aspects/logged_use_case.dart), the method. It logs only the name `main` gives it, never the input or the output, since a generic aspect knows nothing about what they hold. A failure is logged and passed on unchanged.
 
 ### What exists today
 
@@ -857,7 +899,7 @@ cd hexablock-game/packages/domain
 dart pub get
 ```
 
-TODO: the exact Flutter version, `dart pub get` for `packages/application` and `packages/adapters` once they have a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
+TODO: the exact Flutter version, `dart pub get` for `packages/adapters` once it has a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
 
 ## Running Tests
 

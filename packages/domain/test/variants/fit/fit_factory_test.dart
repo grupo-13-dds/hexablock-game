@@ -27,7 +27,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
 }) {
   final session = startMatch(
     FitFactory(smallLevel(), const HexGeometry()),
-    random: const NoRandom(),
+    seed: 1,
     clock: clock,
   );
   if (listener != null) session.subscribe(listener);
@@ -46,7 +46,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
     moves,
     time,
   );
-  var state = initialStateOf(factory, const NoRandom());
+  var state = initialStateOf(factory, 1);
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
@@ -69,7 +69,7 @@ void main() {
       // Arrange / Act
       final session = startMatch(
         FitFactory(smallLevel(), const HexGeometry()),
-        random: const NoRandom(),
+        seed: 1,
       );
 
       // Assert
@@ -207,7 +207,7 @@ void main() {
       );
 
       // Act
-      FitState create() => initialStateOf(factory, const NoRandom());
+      FitState create() => initialStateOf(factory, 1);
 
       // Assert
       expect(create, throwsArgumentError);
@@ -222,10 +222,25 @@ void main() {
       );
 
       // Act
-      FitState create() => initialStateOf(factory, const NoRandom());
+      FitState create() => initialStateOf(factory, 1);
 
       // Assert
       expect(create, throwsFormatException);
+    });
+
+    test('should_give_the_match_no_randomness_when_any_seed_is_given', () {
+      // Rule: FIT-03.
+      // Arrange
+      final factory = FitFactory(smallLevel(), const HexGeometry());
+
+      // Act
+      final first = initialStateOf(factory, 1);
+      final second = initialStateOf(factory, 99);
+
+      // Assert: no generator, and the same pieces whatever the seed.
+      expect(first.random, isA<NoRandom>());
+      expect(second.random, isA<NoRandom>());
+      expect(second.tray.pieces, first.tray.pieces);
     });
 
     test('should_give_the_same_stars_when_the_moves_and_time_are_the_same', () {

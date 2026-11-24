@@ -42,13 +42,21 @@ classDiagram
     class ScoringPolicyDecorator~TState~ {
         <<abstract>>
     }
+    class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+        <<interface>>
+        +forLevel(TLevel level) IGameVariantFactory
+    }
+    class FitLevelFactorySource {
+        +IGridGeometry geometry
+        +forLevel(FitLevel level) FitFactory
+    }
     class FitFactory {
         <<factory · Abstract Factory>>
         +FitLevel level
         +FitFactory(FitLevel level, IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
         +createBoardBuilder() IBoardBuilder~PieceId~
-        +createInitialState(board, pieces, random) FitState
+        +createInitialState(board, pieces, int seed) FitState
         +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class FitRules {
@@ -101,7 +109,8 @@ classDiagram
         <<Strategy>>
     }
     class Progress {
-        +Map~LevelId, int~ starsByLevel
+        +Map~LevelId, GameResult~ bests
+        +record(GameResult result, IProgressModel model) Progress
     }
     class LevelId
     class PieceId
@@ -123,6 +132,8 @@ classDiagram
     IDomainEvent <|.. PiecePlaced
 
     FitFactory o-- FitLevel : level
+    ILevelFactorySource <|.. FitLevelFactorySource : FitLevel, PieceId, FitPlacement, Piece of PieceId, FitState, UndoableGameSession
+    FitLevelFactorySource ..> FitFactory : creates one per level
     FitFactory --> IGridGeometry : geometry
     FitFactory ..> FitRules : creates, with the level id
     FitFactory ..> FitState : creates, checks the pieces cover the figure
@@ -142,4 +153,4 @@ classDiagram
     FitState *-- PieceId : board cells
     FitLevel --> LevelId : id
     Progress --> LevelId
-    LevelStarsProgress ..> Progress : updates
+    Progress ..> LevelStarsProgress : asks beats, more stars then less time

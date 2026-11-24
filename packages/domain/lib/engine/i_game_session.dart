@@ -1,4 +1,5 @@
 import '../capabilities/i_move_counted.dart';
+import '../capabilities/i_pausable.dart';
 import '../capabilities/i_timed.dart';
 import '../contracts/i_clonable.dart';
 import 'action_result.dart';
@@ -16,6 +17,7 @@ import 'states/match_phase.dart';
 /// every change follows the match's rules and is announced. A session that
 /// offers undo also implements `IUndoable` (`UndoableGameSession`); one that
 /// does not (`GameSession`, for Lines) has no undo or redo request at all.
+/// Every session can be paused and resumed ([IPausable]).
 /// Observer pattern: the subject, through [IDomainEventPublisher]. It also
 /// reports the moves made ([IMoveCounted]) and the playing time ([ITimed]).
 abstract interface class IGameSession<
@@ -23,16 +25,10 @@ abstract interface class IGameSession<
   TMove extends Object,
   TState extends IGameState<TCell, TState>
 >
-    implements IDomainEventPublisher, IMoveCounted, ITimed {
+    implements IPausable, IDomainEventPublisher, IMoveCounted, ITimed {
   /// Starts the match. Each request gives back its [ActionResult]: whether
   /// the match accepted it in its phase and, if not, the reason.
   ActionResult start();
-
-  /// Pauses the match and its clock.
-  ActionResult pause();
-
-  /// Resumes a paused match.
-  ActionResult resume();
 
   /// Plays [move].
   ActionResult play(TMove move);

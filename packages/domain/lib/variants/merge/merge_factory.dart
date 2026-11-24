@@ -3,7 +3,7 @@ import '../../board/i_board_builder.dart';
 import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
-import '../../contracts/i_random_source.dart';
+import '../../engine/seeded_random.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/i_game_engine.dart';
 import '../../engine/i_match_timer.dart';
@@ -76,17 +76,17 @@ final class MergeFactory
   ) => MergeRules(scoring, geometry.directions);
 
   /// [board] with its starting tiles, which the state draws from [pieces]
-  /// and places with [random]; the state keeps [pieces] and [random] for the
-  /// later spawns.
+  /// and places with a `SeededRandom` seeded with [seed] (MRG-11); the state
+  /// keeps [pieces] and the generator for the later spawns.
   @override
   MergeState createInitialState(
     Board<MergeTile> board,
     IPieceSource<MergeTile> pieces,
-    IRandomSource random,
+    int seed,
   ) => MergeState.initial(
     board: board,
     pieces: pieces,
-    random: random,
+    random: SeededRandom(seed),
     startingTiles: MergeRules.startingTiles,
   );
 

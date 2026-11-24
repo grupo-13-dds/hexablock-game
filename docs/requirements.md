@@ -49,7 +49,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 |---|---|---|
 | ARC-01 | Four layers; dependencies point inward only | Designed (outline) |
 | ARC-02 | Entities have no external dependencies and can be tested without UI or database | Designed |
-| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Not started (`packages/application` has no code) |
+| ARC-03 | Use cases (StartGame, ApplyMove, UndoMove, SaveProgress, SyncLeaderboard) are generic, none duplicated per variant, and depend only on ports defined in the application layer | Partial (`StartGameUseCase`, `StartLevelUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase`, `ResumeGameUseCase`, `SaveProgressUseCase`, `LoadProgressUseCase` and `ListLevelsUseCase` implement `IUseCase<TInput, TOutput>` in `packages/application`, one generic class each for every variant (undo and redo take `IUndoable`, pause and resume take `IPausable`, the progress and level use cases take the `IProgressRepository` and `ILevelCatalog` ports, and a level's factory comes from the game's `ILevelFactorySource`), with tests that play a whole Lines, Merge and Fit game through them; SyncLeaderboard not started) |
 | ARC-04 | Interface adapters: presenters, view models and controllers per screen; repository implementations; mappers, including per-variant state serialization | Designed (outline) |
 | ARC-05 | The frameworks layer can be replaced without touching the inner layers | Designed (outline) |
 | ARC-06 | Clean Architecture diagram: 4 concentric layers, dependency arrows, legend, ports and adapters; image in the README and editable source in `/docs` | Partial (`docs/diagrams/layers-diagram.mmd`/`.png` embedded in the README; every layer except the domain is drawn dashed as planned) |
@@ -58,7 +58,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Not started (no use cases yet; the README describes the planned strategy; domain rule decorators exist but are not the aspect) |
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial (`LoggedUseCase<TInput, TOutput>` in `packages/application/lib/aspects/`, a decorator over `IUseCase` that logs through the `ILogger` port; tested over `ApplyMoveUseCase`; documented in the README; applying it in `main` waits for the app) |
 
 ## Tests (§3.6)
 
@@ -68,7 +68,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | TST-02 | The generic engine tested with a test-double cell type | Done (a whole match plays to victory with `FakeCell` and the fake game, importing no variant; variant rule tests exist for Lines, Merge and Fit) |
 | TST-03 | Mocks or stubs for repositories, network and the seeded generator | Partial (a stub random source; repositories and network not yet built) |
 | TST-04 | AAA structure; names `should_[expected]_when_[condition]`; test behavior, not implementation | Partial (core tests follow AAA and the naming rule) |
-| TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Not started |
+| TST-05 | Integration: use cases with in-memory repositories; save and restore progress end to end, per variant | Partial (an in-memory `FakeProgressRepository` behind the progress use cases; a Fit level played through the use cases and its stars saved; restoring a saved match and the other variants end to end pending) |
 | TST-06 | Widget tests: rendering, interaction, navigation (home, game select, level select, match, victory, defeat) | Not started |
 | TST-07 | Contract tests with Pact (recommended) | Not started |
 | TST-08 | Tests run in CI on every pull request | Done (CI runs format, analyze and the domain tests on every pull request) |
@@ -87,14 +87,14 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | APP-01 | Home screen: suite name, settings, game selector | Not started |
-| APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Not started |
+| APP-02 | Level selection for Fit and Sort, with a progress indicator and locked levels | Partial (`ListLevelsUseCase` gives one entry per level for a grid: number, best stars, and whether it is unlocked by FIT-16 (`LevelUnlockRule`); `StartLevelUseCase` starts a level by its id; the `ILevelCatalog` port has no adapter yet, and the screen does not exist) |
 | APP-03 | One working generic engine shared by all variants | Done (domain code and tests) |
 | APP-04 | Lines (and, per the text, Merge) fully playable in endless mode, with high score | Partial (Lines and Merge rules complete and tested in the domain; no screens yet) |
 | APP-05 | Fit with at least 15 levels and Sort with at least 10, hand-designed, loaded from configuration files, with progressive difficulty | Not started |
 | APP-06 | A scoring system per variant, defined and documented by the team | Partial (Lines and Merge defined and documented in the README; Fit's stars built in `FitScoring` and `TimedScoring` (FIT-12 to FIT-14) and documented in the README; Sort pending) |
 | APP-07 | Victory screen (score, next level or new game); defeat screen (retry) | Not started |
 | APP-08 | Undo and redo in Fit (and, per the text, one-move undo in Merge) | Partial (Merge: one-move undo, tested; Lines: no undo, by type, since its `GameSession` does not implement `IUndoable`, tested; Sort: not built; Fit: unlimited undo and redo, tested, with a move count that undo and redo leave alone) |
-| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Not started |
+| APP-09 | Local persistence of progress per variant: completed levels, stars, scores | Partial (`Progress` keeps the best `GameResult` of each stage, score and time: the high score of Lines and Merge, the stars and time of each Fit level; the `IProgressRepository` port and `SaveProgressUseCase`/`LoadProgressUseCase` save and read it per game; no storage adapter yet, so nothing survives a restart) |
 | APP-10 | Sound effects and background music, with a mute option | Not started |
 | APP-11 | At least two languages: Spanish and English | Not started |
 

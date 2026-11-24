@@ -14,4 +14,5 @@ The rules of Hexa Lines (assignment §1.1), with the values the team approved on
 | LIN-08 | From the second turn in a row that clears at least one line, the turn's points are doubled (streak). A turn that clears nothing resets the streak. | `LinesScoring.streakApplies`, `BonusMultiplierScoring`, `LinesState.streak` |
 | LIN-09 | The game ends when no piece in the tray fits anywhere on the board. After that, every move is refused. | `LinesRules.evaluate` |
 | LIN-10 | There is no undo (assignment §1.5). | `LinesFactory.createSession` (returns a `GameSession`, which has no history and does not implement `IUndoable`) |
-| LIN-11 | The same seed deals the same pieces, so a game can be replayed. | `SeededRandom`, held by `LinesState` with its `LinesPieceSource`, which draws from it; `LinesRules.replenish` deals the trays |
+| LIN-11 | The same seed deals the same pieces, so a game can be replayed. | `SeededRandom`, made from the seed by `LinesFactory.createInitialState` and held by `LinesState` with its `LinesPieceSource`, which draws from it; `LinesRules.replenish` deals the trays |
+| LIN-12 | The high score is the best score of any finished game; a game with a higher score replaces it. | `Progress.record` (keeps the best result, under no level), `HighScoreProgress.beats` (a higher score) |

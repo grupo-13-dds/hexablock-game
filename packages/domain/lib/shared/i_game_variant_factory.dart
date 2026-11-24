@@ -2,7 +2,6 @@ import '../board/board.dart';
 import '../board/i_board_builder.dart';
 import '../capabilities/i_move_counted.dart';
 import '../capabilities/i_timed.dart';
-import '../contracts/i_random_source.dart';
 import '../contracts/i_clonable.dart';
 import '../engine/i_game_engine.dart';
 import '../engine/i_game_rules.dart';
@@ -78,17 +77,19 @@ abstract interface class IGameVariantFactory<
   /// [createBoardBuilder]) and dealt from [pieces] (from
   /// [createPieceSource]); the caller makes both, and this method combines
   /// them the variant's own way (its tray size, its starting tiles, its
-  /// checks). It deals its own opening with [random], the match's only
-  /// generator, and keeps it with [pieces]: every later draw comes from the
-  /// state, so a copy of the state is also a copy of what comes next. A
-  /// variant with no randomness (Fit) draws nothing from [random], so any
-  /// generator works for it and the caller never needs to know which
-  /// variants are random; `NoRandom` is the one that makes this visible,
-  /// for tests that start such a variant.
+  /// checks). It also makes the match's only generator from [seed], since
+  /// only the variant knows whether it is random: a random variant (Lines,
+  /// Merge) seeds a `SeededRandom` with it, and a variant with no randomness
+  /// (Fit) ignores [seed] and gives its state a `NoRandom` (Null Object), so
+  /// the caller never needs to know which variants are random. The state
+  /// deals its opening with that generator and keeps it with [pieces]:
+  /// every later draw comes from the state, so a copy of the state is also
+  /// a copy of what comes next. The seed is data from outside the domain;
+  /// the domain never draws one itself.
   TState createInitialState(
     Board<TCell> board,
     IPieceSource<TPiece> pieces,
-    IRandomSource random,
+    int seed,
   );
 
   /// The session of one new match, played on [engine] and starting in the

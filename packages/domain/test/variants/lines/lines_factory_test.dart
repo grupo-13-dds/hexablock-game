@@ -104,7 +104,7 @@ void main() {
             MoveCounter(),
             timer,
           ),
-          initialStateOf(factory, SeededRandom(7)),
+          initialStateOf(factory, 7),
         ),
         const PlayingState(),
         moveCounter: MoveCounter(),
@@ -122,7 +122,7 @@ void main() {
       final factory = LinesFactory(const HexGeometry());
 
       // Act
-      final state = initialStateOf(factory, SeededRandom(7));
+      final state = initialStateOf(factory, 7);
 
       // Assert (assignment: radius 4 = 61 cells, 3 pieces)
       expect(state.board.outline.size, 61);
@@ -142,11 +142,7 @@ void main() {
         final pieces = FakeRepeatingPieceSource<Piece<Color>>(piece);
 
         // Act
-        final state = factory.createInitialState(
-          board,
-          pieces,
-          SeededRandom(7),
-        );
+        final state = factory.createInitialState(board, pieces, 7);
 
         // Assert: the first tray is dealt from the given source, on that board.
         expect(state.board.outline.size, board.outline.size);
@@ -160,14 +156,26 @@ void main() {
       final factory = LinesFactory(const HexGeometry());
 
       // Act
-      final a = initialStateOf(factory, SeededRandom(99));
-      final b = initialStateOf(factory, SeededRandom(99));
+      final a = initialStateOf(factory, 99);
+      final b = initialStateOf(factory, 99);
 
       // Assert
       expect(
         [for (final p in a.tray.pieces) p.fill],
         [for (final p in b.tray.pieces) p.fill],
       );
+    });
+
+    test('should_seed_the_match_generator_with_the_seed_when_it_starts', () {
+      // Rule: LIN-11.
+      // Arrange
+      const factory = LinesFactory(HexGeometry());
+
+      // Act
+      final state = initialStateOf(factory, 99);
+
+      // Assert: the match draws from a generator seeded with 99.
+      expect(state.random.seed, 99);
     });
   });
 
@@ -267,10 +275,7 @@ void main() {
       // Rule: LIN-10, SOL-01.
       // Arrange / Act: a match assembled only from the factory's products,
       // the same path every variant takes.
-      final session = startMatch(
-        const LinesFactory(HexGeometry()),
-        random: SeededRandom(7),
-      );
+      final session = startMatch(const LinesFactory(HexGeometry()), seed: 7);
 
       // Assert: Lines' session has no undo or redo request at all.
       expect(session, isNot(isA<IUndoable>()));

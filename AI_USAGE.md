@@ -1805,8 +1805,76 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The test fake `FakeListenerFailures` listens for `ListenerFailed`; its `expectingNone()` form fails a test that hears any, as the old sink fake did, so an error inside a test listener is never lost. Four delivery tests per session kind became `ListenerFailed` tests.
   - The README's Observer, Abstract Factory and DIP sections and `docs/EXTENSIBILITY.md` follow; the engine, variants, Lines, Fit, Merge and full class diagrams lose the sink (the full class diagram gains `ListenerFailed`) and were re-rendered, and the member's diagrams page got the new images.
 - **Verification:** RED first: the session tests failed to compile before `ListenerFailed` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass. The six diagrams re-rendered; the parent looked at the engine diagram.
-- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram.
+- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram. He approved the names `ListenerFailed` and `FakeListenerFailures` afterwards (entry 127).
 - **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
+
+### 126. The application layer's first use cases (2026-11-23, César Sánchez)
+
+- **Task:** Start the application layer on a new branch: the generic use-case interface, a use case to start a game, one to play a move and one to undo it, and tests that complete a game of each variant through them.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez` (from `refactor/domain-engine-cesar-sanchez-v4` at 397999c)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Now make a new branch that is going to be the application layer's first iteration. Implement the StartGameUseCase, implement the generic UseCase<I,O> (use better names for the generics) or similar and each use case implements it, I want at lest StartGame, the one to make a move and undo it, and enough of them for a test to create a game and complete it, one for each variant."
+- **Result:**
+  - `packages/application` with its `pubspec.yaml` (it depends on `domain` alone; `test` and `lints` for development, at the domain's versions).
+  - `IUseCase<TInput, TOutput>`, the names AGENTS.md rule 3 already gives, with `Future<TOutput> execute(TInput input)`.
+  - `StartGameUseCase<TCell, TMove, TPiece, TState, TSession>`: assembles a match from the variant's factory (a new counter and timer, scoring, rules, the board and pieces combined into the start state with `SeededRandom(seed)`, the engine, the factory's session) and starts it; input `StartGameRequest(seed)`, output the factory's `TSession`.
+  - `ApplyMoveUseCase` (input `ApplyMoveRequest(session, move)`, output `ActionResult`) and `UndoMoveUseCase` (input `IUndoable`, output `ActionResult`), so a Lines match cannot be handed to the undo use case.
+  - Ten tests: starting Lines without undo and Fit with undo, the same seed dealing the same game, a legal and an illegal move, an undo and a refused undo, and one whole game per variant: Fit won by its solution, Lines played until nothing fits, Merge slid until no slide changes the board.
+  - The README's layer table, package dependencies, Abstract Factory, DIP and setup sections, and ARC-03's status, describe the started layer.
+- **Verification:** RED first: every test failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/application`: 10 tests pass. The `hexa-clean-architecture-check` import checker finds no violation in either package.
+- **Team changes:** The member approved the branch name, the names, the package's dependencies, and an asynchronous `execute`.
+- **Lessons or limitations:** (draft) `StartGameUseCase` creates the domain's `MoveCounter`, `MatchTimer`, `SeededRandom`, `GameEngine` and `MenuState` itself, as the README already describes; the seed comes from the caller, and the app will draw it through a port. Fit's level is fixed by the factory, so one start use case serves one level until a level port exists.
+
+### 127. Redo, pause and resume, and the integration handoff (2026-11-23, César Sánchez)
+
+- **Task:** Add use cases to redo a move and to pause and resume a match; map the team's NestJS backend; answer how a level could be chosen and what else the application layer needs; and write a temporary file that lays out the integration work for the teammate who built the backend.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; one read-only exploration subagent mapped the backend.
+- **Prompt:** "Ways to choose a level, the backend is at an advanced stage, its almost the same repo, difference is just called back, you can check. What other use cases and things should i worry about in this layer. Implement redo, pause and resume too. [...] it woul be nice to lay out some of the work ahead for him, should make a temporary file where the know-how is detailed"
+- **Result:**
+  - `IPausable` in the domain's `capabilities/` (`pause()`, `resume()`): `IGameSession` now implements it instead of declaring the two requests itself, so neither session's code changed.
+  - `RedoMoveUseCase` (input `IUndoable`), `PauseGameUseCase` and `ResumeGameUseCase` (input `IPausable`), each implementing `IUseCase<TInput, ActionResult>`, with no type parameters.
+  - Eight tests: a redo that puts the piece back without counting it (FIT-10) and a refused redo; a Lines match that pauses without having undo, moves refused while paused, a refused second pause; a resume that leaves the paused time out of the playing time (FIT-11), moves accepted again, a refused resume while playing.
+  - The engine and full class diagrams draw `IPausable`; the README's layer table, `IGameSession` row, ISP and DIP paragraphs and ARC-03's status name the new use cases.
+  - The backend, mapped on its unmerged `feat/infrastructure` branch: endpoints, auth, the progress sync and its marks per game, and level listing; level content for Fit and Sort is still a free JSON object (Q-4).
+  - `HANDOFF.md` at the root, temporary: what exists, how to drive a match, the backend contract seen from the client, and the ports, adapters and open questions ahead.
+- **Verification:** RED first: the three new test files failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in both packages: 18 application tests and 524 domain tests pass. The import checker finds no violation. The re-rendered engine diagram was looked at.
+- **Team changes:** The member approved the three use-case names, `IPausable` and the handoff's name and place, and corrected the wording "extends" to "implements": in Dart an `abstract interface class` takes on another interface with `implements`. He also approved `ListenerFailed` and `FakeListenerFailures` (entry 125).
+- **Lessons or limitations:** (draft) Choosing a level, saving progress and syncing are designed in the handoff but not built; the unlock rule for levels is not in any spec, so it is listed as a question for the team, not as a rule.
+
+### 128. The level unlock rule, aspects and ports without the backend (2026-11-23, César Sánchez)
+
+- **Task:** Answer whether a Fit match still gets a `NoRandom`, which aspects to add, whether logging is a use case and whether a "logged in" check is an aspect, whether the level catalog can feed a grid of locked and unlocked levels, whether SaveProgress and SyncLeaderboard belong in the handoff, and which ports can be built without the backend; record the unlock rule the member set.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Does a fitgame still get a NoRandom? What AOP should be added, is the logging a use case? is the fact to check if a user is logged in an AOP decorator too? Levels should be unlocked based on which the players has completed, say i complete lvl 1 which is always free, then lvl 2 is unlocked. I also approve the catalog for fit [...] which ports can be made without the backend yet?"
+- **Result:**
+  - FIT-16 in `docs/specs/fit.md`, in the member's terms: level 1 is always unlocked, and completing (winning) a level unlocks the next one in the level order.
+  - `HANDOFF.md`: the catalog marked as chosen; the level grid (one entry per level with its stars and whether it is locked, FIT-16 as a domain rule); the start-a-level use case giving `NoRandom`; logging and a "logged in" check as aspects; which ports need the backend; SaveProgress as local-only and the sync as the integration point.
+  - The README's AOP section no longer says the application layer has no code; APP-02's and AOP-01's statuses updated.
+- **Verification:** Documentation only; the claims were checked against the code (`StartGameUseCase` passes `SeededRandom`, `FitFactory`'s comment says `NoRandom`).
+- **Team changes:** The member set the unlock rule and chose the level catalog design.
+- **Lessons or limitations:** (draft) The answer found a stale claim in the README's AOP section ("no code yet") that the previous two commits had made false; it was fixed here. The assignment's list of aspects (§3.5) is not in the repository, so the aspects proposed are logging, the assignment's own example, and the login check the member asked about.
+
+### 129. Tier 1 of the application layer, and the factory making the generator from a seed (2026-11-24, César Sánchez)
+
+- **Task:** Build Tier 1 of the build list (domain and application work with no backend), starting with the change the member proposed: the factory receives the seed and makes the match's generator itself.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin implementation of the Tier 1. The seed change too. Make a draft of the changes in the end"
+- **Result:**
+  - Seed change: `IGameVariantFactory.createInitialState(board, pieces, int seed)` replaces the generator parameter. `LinesFactory` and `MergeFactory` seed a `SeededRandom`; `FitFactory` ignores the seed and gives its match a `NoRandom`, so `NoRandom` is used by production code for the first time and Fit's doc comment is true. `StartGameUseCase` passes the request's seed; the test helpers take a seed. One Fit rule test now builds its state with a real generator, since a factory-made Fit state no longer has one to watch.
+  - FIT-16 as `LevelUnlockRule` in the domain's `shared/`: the levels in order and the completed ones in, the unlocked ones out; four tests (none completed, one, two of four, no levels).
+  - The logging aspect: the `ILogger` port in `lib/ports/` and `LoggedUseCase<TInput, TOutput>` in `lib/aspects/`, a decorator over `IUseCase` that logs start, end and failure (and rethrows); three tests, one over a real Fit move through `ApplyMoveUseCase`. The README's AOP section now describes it with its code, and AOP-01 is Partial.
+  - Progress: the `IProgressRepository` port (`load`, `save` per `GameId`; an empty progress, never a missing one), `SaveProgressUseCase` (built per game with its `gameId` and progress model; `GameResult` in, the new `Progress` out) and `LoadProgressUseCase` (`GameId` in); an in-memory `FakeProgressRepository`; six tests, one saving the stars of a Fit level won through the use cases.
+  - Levels: the `ILevelCatalog<TLevel>` port (the level ids in order, and one level by id), `LevelEntry` (id, number, stars, unlocked) and `ListLevelsUseCase` (`GameId` in, one entry per level out), which treats a level with stars as completed and asks `LevelUnlockRule` for the locks; an in-memory `FakeLevelCatalog`; three tests.
+  - Starting a level: `ILevelFactorySource` in the domain's `shared/` (`forLevel(level)` gives a new factory for that level), `FitLevelFactorySource` in `variants/fit/`, and `StartLevelUseCase` (`LevelId` in, the level's session out), which loads the level, asks the source for its factory and runs `StartGameUseCase` with a fixed seed. Four tests: a new factory per level (FIT-01), the chosen level started on its own figure, its win reported under its id (FIT-14), an unknown id refused. The README's Abstract Factory section records why, and the three alternatives rejected.
+  - `HANDOFF.md` updated: what exists after Tier 1, the ports that exist, no seed port (the seed stays a request argument), and the open level-to-factory choice.
+  - The README (random section, Abstract Factory, the Null Object row and section), `docs/EXTENSIBILITY.md` (steps 12 and 16, which still called the start use case planned), the "Code" column of LIN-11 and MRG-11, and six diagrams describe the seed.
+- **Verification:** RED first: three new tests (Lines and Merge seed their generator with the seed, LIN-11 and MRG-11; Fit gets `NoRandom` whatever the seed, FIT-03) failed to compile against the old signature. Then `dart format`, `dart analyze --fatal-infos` and `dart test`: 527 domain tests and 18 application tests pass. The import checker finds no violation (two existing guideline notes: `capabilities/` importing `ActionResult` from `engine/`).
+- **Team changes:** The member proposed passing the seed to the factory, approved every Tier 1 name, chose to reuse `StartGameUseCase` for starting a level, and kept the work on this branch. He stopped the start-a-level work until it was agreed, weighed three alternatives (the factory received as a parameter, its level changed at runtime, a level parameter on every factory method) and chose the level factory source.
+- **Progress and Fit's time (follow-up):** the member chose no level titles (a tile shows its number) and the tie rule "more stars, or the same stars in less time" for FIT-14. Asked whether one `Progress` for every game breaks SOLID, he got the honest answer (SRP, ISP and OCP strain from fields only some games use) and a design that removes it: `Progress` keeps the best `GameResult` of each stage (`LevelId.none` for Lines and Merge), and `IProgressModel` narrows from `record(saved, result)` to `beats(candidate, best)`, the per-game ranking. LIN-12 and MRG-12 were added for the high score, which had no rule ID, and every progress test now cites a rule. A first proposal of a new `BestResult` type was dropped when the member pointed out it repeated `GameResult`.
+- **Lessons or limitations:** (draft) Explaining why a level needs something that builds its factory later took several rounds: the first explanations named the options before showing the timeline (main runs before the player picks a level, and only main may name `FitFactory`), which is the actual reason.
 
 ## Critical evaluation
 
