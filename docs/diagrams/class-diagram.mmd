@@ -1,12 +1,12 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-13
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-23
 ---
 classDiagram
 direction TB
 
 namespace contracts {
   class IClonable~T~ {
-    <<interface>>
+    <<interface · Prototype>>
     +clone() T
   }
   class IMergeable~T~ {
@@ -29,10 +29,10 @@ namespace contracts {
 namespace capabilities {
   class IUndoable {
     <<interface>>
+    +undo() ActionResult
+    +redo() ActionResult
     +canUndo bool
     +canRedo bool
-    +undo() bool
-    +redo() bool
   }
   class ITimed {
     <<interface>>
@@ -111,6 +111,7 @@ namespace geometry {
 
 namespace board {
   class Board~TCell~ {
+    <<Iterator aggregate · Prototype>>
     +outline IShape
     +at(ICoord coord) TCell
     +place(ICoord coord, TCell cell) void
@@ -147,14 +148,14 @@ namespace engine {
     +score int
   }
   class IGameRules~TCell, TMove, TState~ {
-    <<interface>>
+    <<interface · Strategy>>
     +validate(TState state, TMove move) ActionResult
     +takeTurn(TState state, TMove move) TurnResult~TState~
-    +evaluate(TState state) Outcome
-    +conclude(TState state, Duration elapsed) GameResult
+    +evaluate(TState state) IOutcome
+    +conclude(TState state, Duration elapsed, bool won) GameResult
   }
   class TurnTemplate~TCell, TMove, TState~ {
-    <<abstract>>
+    <<abstract · Template Method>>
     +takeTurn(TState state, TMove move) TurnResult~TState~
     +apply(TState state, TMove move, List events) void
     +resolve(TState state, List events) void
@@ -165,7 +166,7 @@ namespace engine {
     +state TState
     +events List~IDomainEvent~
     +points int
-    +outcome Outcome
+    +outcome IOutcome
   }
   class ActionResult {
     +accepted bool
@@ -181,37 +182,49 @@ namespace engine {
     +value String
     +none LevelId
   }
-  class Outcome {
-    <<enumeration>>
-    playing
-    won
-    lost
+  class IOutcome {
+    <<interface · State transition>>
+    +leave(IMatchContext ctx, List events) ActionResult
   }
+  class StillPlaying
+  class Won
+  class Lost
   class IGameEngine~TCell, TMove, TState~ {
+    <<interface>>
+    +state TState
+    +copyState() TState
+    +rules IGameRules
+    +capture() StateMemento
+    +restore(StateMemento memento) void
+    +commit(TurnResult result) void
+  }
+  class GameEngine~TCell, TMove, TState~ {
+    <<Memento originator · Command receiver>>
+  }
+  class IGameSession~TCell, TMove, TState~ {
     <<interface>>
     +start() ActionResult
     +pause() ActionResult
     +resume() ActionResult
     +play(TMove move) ActionResult
-    +undo() ActionResult
-    +redo() ActionResult
     +phase MatchPhase
-    +canUndo bool
-    +canRedo bool
     +copyState() TState
   }
   class IMatchContext~TCell, TMove, TState~ {
     <<interface>>
     +state TState
-    +history ICommandHistory
+    +rules IGameRules
     +elapsed Duration
-    +capture() StateMemento
-    +restore(StateMemento memento) void
-    +commit(TurnResult result) void
+    +playTurn(TMove move) TurnResult
     +transitionTo(IMatchState next, events) ActionResult
     +reject(String reason) ActionResult
   }
-  class GameEngine~TCell, TMove, TState~
+  class GameSession~TCell, TMove, TState~ {
+    <<State context · Observer subject · Command invoker>>
+  }
+  class UndoableGameSession~TCell, TMove, TState~ {
+    <<State context · Observer subject · Command invoker>>
+  }
   class IMatchTimer {
     <<interface>>
     +pause() void
@@ -224,27 +237,29 @@ namespace engine {
   class MatchTimer
   class MoveCounter
   class SeededRandom
-  class NoRandom
+  class NoRandom {
+    <<Null Object>>
+  }
 }
 
 namespace engine_states {
   class IMatchState~TCell, TMove, TState~ {
-    <<interface>>
+    <<interface · State>>
     +phase MatchPhase
     +clockRuns bool
     +start(ctx) ActionResult
     +pause(ctx) ActionResult
     +resume(ctx) ActionResult
     +play(ctx, TMove move) ActionResult
-    +undo(ctx) ActionResult
-    +redo(ctx) ActionResult
+    +undo(ctx, ICommandHistory history) ActionResult
+    +redo(ctx, ICommandHistory history) ActionResult
   }
   class MenuState
   class PlayingState
   class ResolvingState {
     +resolvePlay(ctx, TMove move) ActionResult
-    +resolveUndo(ctx) ActionResult
-    +resolveRedo(ctx) ActionResult
+    +resolveUndo(ctx, ICommandHistory history) ActionResult
+    +resolveRedo(ctx, ICommandHistory history) ActionResult
   }
   class PausedState
   class VictoryState
@@ -267,26 +282,27 @@ namespace engine_commands {
     +undo() void
     +redo() void
   }
-  class MoveCommand~TCell, TMove, TState~
+  class MoveCommand~TCell, TMove, TState~ {
+    <<Command · Memento caretaker>>
+  }
   class StateMemento~TState~
   class ICommandHistory {
     <<interface>>
     +record(ICommand command) void
+    +canUndo bool
+    +canRedo bool
+    +undo() bool
+    +redo() bool
   }
   class CommandHistory {
     +CommandHistory()
     +CommandHistory.limited(int depth)
   }
-  class NoHistory
 }
 
 namespace engine_events {
-  class IListenerErrorSink {
-    <<interface>>
-    +report(Object error, StackTrace trace, IDomainEvent event) void
-  }
   class IDomainEvent {
-    <<interface>>
+    <<interface · Observer message>>
     +name String
   }
   class IDomainEventListener {
@@ -305,6 +321,10 @@ namespace engine_events {
   class PointsScored
   class MoveRejected
   class StateRestored
+  class ListenerFailed {
+    +error Object
+    +event IDomainEvent
+  }
   class MatchPaused
   class MatchResumed
   class MatchWon {
@@ -317,7 +337,7 @@ namespace engine_events {
 
 namespace engine_decorators {
   class ScoringPolicyDecorator~TState~ {
-    <<abstract>>
+    <<abstract · Decorator>>
     +inner IScoringPolicy
   }
   class BonusMultiplierScoring~TState~ {
@@ -367,15 +387,15 @@ namespace shared {
   class GameId {
     +value String
   }
-  class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
-    <<interface>>
+  class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+    <<interface · Abstract Factory>>
     +gameId GameId
     +createBoardBuilder() IBoardBuilder
     +createPieceSource() IPieceSource
     +createScoringPolicy(moves, time) IScoringPolicy
     +createRules(scoring, moves, time) IGameRules
-    +createInitialState(random) TState
-    +createHistory() ICommandHistory
+    +createInitialState(board, pieces, random) TState
+    +createSession(engine, initial, moveCounter, timer) TSession
     +createProgressModel() IProgressModel
   }
 }
@@ -508,19 +528,40 @@ IClonable <|-- IPieceSource
 IClonable <|-- IRandomSource
 IRandomSource <|.. SeededRandom
 IRandomSource <|.. NoRandom
-IDomainEventPublisher <|-- IGameEngine
+IGameRules ..> IOutcome : evaluate returns
+TurnResult --> IOutcome : outcome
+IOutcome <|.. StillPlaying
+IOutcome <|.. Won
+IOutcome <|.. Lost
 IGameEngine <|.. GameEngine
-IMatchContext <|.. GameEngine
 GameEngine --> IGameRules : rules
 GameEngine *-- IGameState : state
-GameEngine --> IMatchState : current state
-GameEngine o-- ICommandHistory : history
-GameEngine o-- IMatchTimer : timer
-GameEngine o-- IMoveCounter : moveCounter
+GameEngine ..> StateMemento : capture, restore
+
+%% sessions
+IDomainEventPublisher <|-- IGameSession
+IMoveCounted <|-- IGameSession
+ITimed <|-- IGameSession
+IGameSession <|.. GameSession
+IMatchContext <|.. GameSession
+IGameSession <|.. UndoableGameSession
+IUndoable <|.. UndoableGameSession
+IMatchContext <|.. UndoableGameSession
+GameSession o-- IGameEngine : engine
+UndoableGameSession o-- IGameEngine : engine
+GameSession --> IMatchState : current phase
+UndoableGameSession --> IMatchState : current phase
+UndoableGameSession o-- ICommandHistory : history
+GameSession o-- IMatchTimer : timer
+UndoableGameSession o-- IMatchTimer : timer
+GameSession o-- IMoveCounter : moveCounter
+UndoableGameSession o-- IMoveCounter : moveCounter
+GameSession o-- "0..*" IDomainEventListener : listeners
+UndoableGameSession o-- "0..*" IDomainEventListener : listeners
+GameSession ..> MoveCommand : playTurn
+UndoableGameSession ..> MoveCommand : playTurn, records
 IMoveCounted <|-- IMoveCounter
 IMoveCounter <|.. MoveCounter
-GameEngine o-- "0..*" IDomainEventListener : listeners
-GameEngine o-- IListenerErrorSink : listenerErrors
 ITimed <|-- IMatchTimer
 IMatchTimer <|.. MatchTimer
 MatchTimer --> IClock : clock
@@ -531,15 +572,17 @@ IMatchState <|.. PlayingState
 IMatchState <|.. ResolvingState
 IMatchState ..> IMatchContext : works through
 PlayingState ..> ResolvingState : resolvePlay, resolveUndo, resolveRedo
-ResolvingState ..> MatchWon : with the GameResult of the rules
-ResolvingState ..> MoveCommand : creates, executes
+ResolvingState ..> IMatchContext : playTurn
+ResolvingState ..> ICommandHistory : undo, redo
+ResolvingState ..> IOutcome : leave
+Won ..> MatchWon : with the GameResult of the rules
+Lost ..> MatchLost : with the GameResult of the rules
 
-%% commands, mementos, null object
+%% commands and mementos
 ICommand <|.. MoveCommand
+MoveCommand --> IGameEngine : the receiver
 MoveCommand *-- "0..2" StateMemento : before, after
-IUndoable <|-- ICommandHistory
 ICommandHistory <|.. CommandHistory
-ICommandHistory <|.. NoHistory
 CommandHistory o-- "0..*" ICommand : done, undone
 
 %% events
@@ -558,6 +601,7 @@ IProgressModel <|.. LevelStarsProgress
 PieceTray o-- "0..*" Piece : by slot
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IGameRules : creates
+IGameVariantFactory ..> IGameSession : creates TSession
 
 %% Lines: TCell = Color, TMove = PlacePiece, TState = LinesState
 IGameState <|.. LinesState
@@ -573,7 +617,7 @@ LinesPieceSource ..> IRandomSource : draws one of six, equally likely
 LinesPieceSource ..> IGridGeometry : shapes from origin and directions
 LinesFactory --> IGridGeometry : geometry
 LinesFactory ..> BonusMultiplierScoring : wraps LinesScoring, when streakApplies
-LinesFactory ..> NoHistory : createHistory
+LinesFactory ..> GameSession : createSession, TSession
 
 %% Merge: TCell = TPiece = MergeTile, TMove = SlideMove, TState = MergeState
 IMergeable <|.. MergeTile
@@ -585,6 +629,7 @@ IScoringPolicy <|.. MergeScoring
 IGameVariantFactory <|.. MergeFactory
 IPieceSource <|.. MergeTileSource
 MergeTileSource ..> IRandomSource : draws a 2 nine times in ten, else a 4
+MergeFactory ..> UndoableGameSession : createSession, TSession
 MergeFactory ..> CommandHistory : limited(1)
 MergeFactory --> IGridGeometry : geometry
 
@@ -601,20 +646,8 @@ IGameVariantFactory <|.. FitFactory
 FitFactory o-- FitLevel : level
 FitLevel --> LevelId : id
 FitFactory ..> TimedScoring : wraps FitScoring
+FitFactory ..> UndoableGameSession : createSession, TSession
 FitFactory ..> CommandHistory : unlimited
 FitFactory --> IGridGeometry : geometry
 
 %% pattern roles
-note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned. A transition's<br/>events come first, MatchStateChanged last"
-note for IMatchState "State: the state, one method per request.<br/>Implemented by the six states, each with<br/>its own phase"
-note for IRotatable "Turns in the grid's own steps:<br/>six per turn on a hexagonal grid,<br/>four on a square one"
-note for IClonable "Prototype: the prototype. Implemented by<br/>Board, Piece, PieceTray, IShape,<br/>IGameState, IPieceSource, IRandomSource<br/>and the cell types"
-note for Board "Iterator: the aggregate. Prototype."
-note for IGridGeometry "The extension point for another grid shape;<br/>each factory is given one"
-note for TurnTemplate "Template Method: the template. validate,<br/>apply, resolve, score, replenish, evaluate"
-note for GameEngine "State: the context, one method per request.<br/>Command: the receiver. Memento: the<br/>originator, a snapshot is one copy of the<br/>state. Observer: the concrete subject"
-note for MoveCommand "Command: the concrete command. Memento: a<br/>caretaker"
-note for ScoringPolicyDecorator "Decorator: the base decorator"
-note for NoRandom "Null Object: the generator of Fit"
-note for IGameRules "Strategy: the strategy"
-note for IGameVariantFactory "Abstract Factory: the abstract factory"

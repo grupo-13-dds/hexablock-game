@@ -3,7 +3,8 @@ import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/i_game_rules.dart';
-import 'package:domain/engine/game_engine.dart';
+import 'package:domain/capabilities/i_undoable.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/engine/no_random.dart';
@@ -18,19 +19,19 @@ import '../../engine/fake_game.dart';
 import '../../support/match_support.dart';
 import 'fit_test_support.dart';
 
-/// A started engine for [smallLevel], timed by [clock], as `main` would
-/// assemble it from the factory.
-GameEngine<PieceId, FitPlacement, FitState> _engine(
+/// A started session for [smallLevel], timed by [clock], as the start-game
+/// use case will assemble it from the factory.
+UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
   FakeClock clock, {
   FakeRecordingListener? listener,
 }) {
-  final engine = startMatch(
+  final session = startMatch(
     FitFactory(smallLevel(), const HexGeometry()),
     random: const NoRandom(),
     clock: clock,
   );
-  if (listener != null) engine.subscribe(listener);
-  return engine..start();
+  if (listener != null) session.subscribe(listener);
+  return session..start();
 }
 
 /// The factory's rules for [smallLevel], scored with the factory's policy
@@ -45,7 +46,7 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
     moves,
     time,
   );
-  var state = factory.createInitialState(const NoRandom());
+  var state = initialStateOf(factory, const NoRandom());
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
@@ -53,28 +54,40 @@ GameEngine<PieceId, FitPlacement, FitState> _engine(
 }
 
 void _playAll(
-  GameEngine<PieceId, FitPlacement, FitState> engine,
+  UndoableGameSession<PieceId, FitPlacement, FitState> session,
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {
-    engine.play(move);
+    session.play(move);
   }
 }
 
 void main() {
   group('FitFactory', () {
+    test('should_offer_undo_when_a_fit_match_is_assembled', () {
+      // Rule: FIT-09, SOL-01.
+      // Arrange / Act
+      final session = startMatch(
+        FitFactory(smallLevel(), const HexGeometry()),
+        random: const NoRandom(),
+      );
+
+      // Assert
+      expect(session, isA<IUndoable>());
+    });
+
     test('should_win_with_three_stars_when_solved_fast_in_minimum_moves', () {
       // Rule: FIT-07, FIT-12, FIT-14.
       // Arrange
       final listener = FakeRecordingListener();
-      final engine = _engine(FakeClock(), listener: listener);
+      final session = _engine(FakeClock(), listener: listener);
 
       // Act
-      _playAll(engine, solution);
+      _playAll(session, solution);
 
       // Assert
-      expect(engine.phase, MatchPhase.victory);
-      expect(engine.state.score, 3);
+      expect(session.phase, MatchPhase.victory);
+      expect(session.state.score, 3);
       final result = listener.events.whereType<MatchWon>().single.result;
       expect(result.score, 3);
       expect(result.won, isTrue);
@@ -86,11 +99,11 @@ void main() {
       // Arrange: 20 s pass before the moves, within the first time limit.
       final clock = FakeClock();
       final listener = FakeRecordingListener();
-      final engine = _engine(clock, listener: listener);
+      final session = _engine(clock, listener: listener);
       clock.time = const Duration(seconds: 20);
 
       // Act
-      _playAll(engine, solution);
+      _playAll(session, solution);
 
       // Assert
       final result = listener.events.whereType<MatchWon>().single.result;
@@ -101,34 +114,34 @@ void main() {
     test('should_keep_the_move_count_when_moves_are_undone_and_redone', () {
       // Rule: FIT-09, FIT-10.
       // Arrange
-      final engine = _engine(FakeClock());
-      _playAll(engine, solution.sublist(0, 3));
+      final session = _engine(FakeClock());
+      _playAll(session, solution.sublist(0, 3));
 
       // Act: undo and redo everything, then win; still 4 moves.
-      final undone = [for (var i = 0; i < 3; i++) engine.undo().accepted];
-      final emptied = engine.state.board.cellCount;
-      final redone = [for (var i = 0; i < 3; i++) engine.redo().accepted];
-      _playAll(engine, [solution.last]);
+      final undone = [for (var i = 0; i < 3; i++) session.undo().accepted];
+      final emptied = session.state.board.cellCount;
+      final redone = [for (var i = 0; i < 3; i++) session.redo().accepted];
+      _playAll(session, [solution.last]);
 
       // Assert
       expect(undone, everyElement(isTrue));
       expect(emptied, 0);
       expect(redone, everyElement(isTrue));
-      expect(engine.state.score, 3);
+      expect(session.state.score, 3);
     });
 
     test('should_count_a_move_when_a_piece_is_placed_again_by_hand', () {
       // Rule: FIT-10, FIT-13.
       // Arrange
-      final engine = _engine(FakeClock());
-      _playAll(engine, [solution.first]);
-      engine.undo();
+      final session = _engine(FakeClock());
+      _playAll(session, [solution.first]);
+      session.undo();
 
       // Act: 5 placements by hand, one over the minimum of 4.
-      _playAll(engine, solution);
+      _playAll(session, solution);
 
       // Assert
-      expect(engine.state.score, 2);
+      expect(session.state.score, 2);
     });
 
     test(
@@ -137,16 +150,16 @@ void main() {
         // Rule: FIT-13.
         // Arrange
         final clock = FakeClock();
-        final engine = _engine(clock);
-        _playAll(engine, [solution.first]);
-        engine.undo();
+        final session = _engine(clock);
+        _playAll(session, [solution.first]);
+        session.undo();
         clock.time = const Duration(seconds: 31);
 
         // Act: one star lost to moves (5 > 4), one to time (31 s > 30 s).
-        _playAll(engine, solution);
+        _playAll(session, solution);
 
         // Assert
-        expect(engine.state.score, 1);
+        expect(session.state.score, 1);
       },
     );
 
@@ -154,35 +167,35 @@ void main() {
       // Rule: FIT-12, FIT-13.
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock);
+      final session = _engine(clock);
       for (var i = 0; i < 3; i++) {
-        _playAll(engine, [solution.first]);
-        engine.undo();
+        _playAll(session, [solution.first]);
+        session.undo();
       }
       clock.time = const Duration(seconds: 61);
 
       // Act: 7 moves (> 6) and 61 s (> 60 s).
-      _playAll(engine, solution);
+      _playAll(session, solution);
 
       // Assert
-      expect(engine.state.score, 1);
+      expect(session.state.score, 1);
     });
 
     test('should_not_count_paused_time_when_rating_the_level', () {
       // Rule: FIT-11.
       // Arrange
       final clock = FakeClock();
-      final engine = _engine(clock);
-      _playAll(engine, solution.sublist(0, 3));
-      engine.pause();
+      final session = _engine(clock);
+      _playAll(session, solution.sublist(0, 3));
+      session.pause();
       clock.time = const Duration(minutes: 5);
-      engine.resume();
+      session.resume();
 
       // Act
-      _playAll(engine, [solution.last]);
+      _playAll(session, [solution.last]);
 
       // Assert
-      expect(engine.state.score, 3);
+      expect(session.state.score, 3);
     });
 
     test('should_refuse_a_level_when_its_pieces_do_not_cover_the_figure', () {
@@ -194,7 +207,7 @@ void main() {
       );
 
       // Act
-      FitState create() => factory.createInitialState(const NoRandom());
+      FitState create() => initialStateOf(factory, const NoRandom());
 
       // Assert
       expect(create, throwsArgumentError);
@@ -209,7 +222,7 @@ void main() {
       );
 
       // Act
-      FitState create() => factory.createInitialState(const NoRandom());
+      FitState create() => initialStateOf(factory, const NoRandom());
 
       // Assert
       expect(create, throwsFormatException);
@@ -252,13 +265,13 @@ void main() {
     test('should_place_on_the_same_cells_when_the_anchor_is_the_same', () {
       // Rule: FIT-05.
       // Arrange
-      final engine = _engine(FakeClock());
+      final session = _engine(FakeClock());
 
       // Act
-      engine.play(FitPlacement(1, HexCoord(1, 0)));
+      session.play(FitPlacement(1, HexCoord(1, 0)));
 
       // Assert
-      expect(engine.state.board.at(const HexCoord(2, 0)), const PieceId(1));
+      expect(session.state.board.at(const HexCoord(2, 0)), const PieceId(1));
     });
   });
 }

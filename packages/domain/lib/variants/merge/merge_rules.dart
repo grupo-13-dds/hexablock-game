@@ -1,6 +1,9 @@
 import '../../board/board.dart';
 import '../../engine/events/i_domain_event.dart';
-import '../../engine/outcome.dart';
+import '../../engine/i_outcome.dart';
+import '../../engine/lost.dart';
+import '../../engine/won.dart';
+import '../../engine/still_playing.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
 import '../../geometry/i_coord.dart';
@@ -67,17 +70,19 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
   }
 
   @override
-  Outcome evaluate(MergeState state) {
+  IOutcome evaluate(MergeState state) {
     for (final coord in state.board.outline.cells) {
       if (!state.board.isEmpty(coord) &&
           state.board.at(coord).value == _target) {
-        return Outcome.won;
+        return const Won();
       }
     }
     for (final direction in _directions) {
-      if (_slideOn(state.board.clone(), direction, {})) return Outcome.playing;
+      if (_slideOn(state.board.clone(), direction, {})) {
+        return const StillPlaying();
+      }
     }
-    return Outcome.lost;
+    return const Lost();
   }
 
   /// Slides every tile of [board] toward [direction], adds to [merged] each

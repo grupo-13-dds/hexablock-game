@@ -1,11 +1,11 @@
 import '../capabilities/i_timed.dart';
 
-/// The match clock: the engine resumes it on entering a state where it runs
+/// The match clock: the session resumes it on entering a state where it runs
 /// and pauses it on entering any other (`IMatchState.clockRuns`).
 ///
-/// Dependency Inversion: the engine holds this interface, not `MatchTimer`,
+/// Dependency Inversion: the session holds this interface, not `MatchTimer`,
 /// so whoever assembles a match injects the timer (a test injects a fake).
-/// Interface Segregation: only the engine holds these controls; everyone
+/// Interface Segregation: only the session holds these controls; everyone
 /// else (scoring, the outer layers) reads only the [ITimed] it extends. Undo
 /// and redo never rewind it (FIT-11).
 abstract interface class IMatchTimer implements ITimed {

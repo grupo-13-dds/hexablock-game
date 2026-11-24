@@ -3,7 +3,7 @@ import 'i_match_timer.dart';
 
 /// Measures the playing time of a match, leaving out the time spent paused.
 ///
-/// The engine holds it as an [IMatchTimer] and is the only one that runs or
+/// The session holds it as an [IMatchTimer] and is the only one that runs or
 /// stops it, as each match state's `clockRuns` says; everyone else reads the
 /// time through `ITimed`. [pause] and [resume] can be called twice in a row:
 /// the second call changes nothing, so the clock moves only when the phase

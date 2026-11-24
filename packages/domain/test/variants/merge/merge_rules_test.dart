@@ -1,6 +1,8 @@
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/board/board.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
@@ -303,7 +305,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(rules.evaluate(result.state), Outcome.won);
+      expect(rules.evaluate(result.state), isA<Won>());
     });
 
     test('should_keep_playing_when_the_target_has_not_appeared', () {
@@ -319,7 +321,7 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(rules.evaluate(result.state), Outcome.playing);
+      expect(rules.evaluate(result.state), isA<StillPlaying>());
     });
 
     test('should_lose_when_no_direction_changes_the_board', () {
@@ -332,7 +334,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.lost);
+      expect(outcome, isA<Lost>());
     });
 
     test('should_keep_playing_when_a_full_board_still_has_a_merge', () {
@@ -348,7 +350,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.playing);
+      expect(outcome, isA<StillPlaying>());
     });
   });
 
@@ -414,7 +416,7 @@ void main() {
       final outcome = rules.evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.playing);
+      expect(outcome, isA<StillPlaying>());
       expect(numbersOn(state.board), {
         HexCoord.origin: 2,
         const HexCoord(-1, 0): 2,
@@ -594,7 +596,7 @@ void main() {
       // Assert
       expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 2048);
       expect(result.points, 2048);
-      expect(result.outcome, Outcome.won);
+      expect(result.outcome, isA<Won>());
     });
 
     test('should_lose_when_no_direction_changes_the_board', () {
@@ -611,7 +613,7 @@ void main() {
       final outcome = squareRules().evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.lost);
+      expect(outcome, isA<Lost>());
     });
 
     test('should_keep_playing_when_a_full_board_has_equal_neighbors', () {
@@ -628,7 +630,7 @@ void main() {
       final outcome = squareRules().evaluate(state);
 
       // Assert
-      expect(outcome, Outcome.playing);
+      expect(outcome, isA<StillPlaying>());
     });
   });
 }

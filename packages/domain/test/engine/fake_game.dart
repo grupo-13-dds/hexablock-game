@@ -6,11 +6,15 @@ import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
-import 'package:domain/engine/events/i_listener_error_sink.dart';
+import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
-import 'package:domain/engine/commands/no_history.dart';
+import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/game_engine.dart';
+import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/i_match_timer.dart';
+import 'package:domain/engine/i_move_counter.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/i_game_rules.dart';
@@ -18,7 +22,10 @@ import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/no_random.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/engine/turn_template.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -117,11 +124,11 @@ final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
   }
 
   @override
-  Outcome evaluate(FakeState state) {
+  IOutcome evaluate(FakeState state) {
     log.add('evaluate');
-    if (state.counter >= 10) return Outcome.won;
-    if (state.counter <= -5) return Outcome.lost;
-    return Outcome.playing;
+    if (state.counter >= 10) return const Won();
+    if (state.counter <= -5) return const Lost();
+    return const StillPlaying();
   }
 }
 
@@ -161,28 +168,52 @@ final class FakeClock implements IClock {
   Duration now() => time;
 }
 
-/// An engine for the fake game: [rules] are plain
-/// [FakeRules] by default, [state] is the start state, [matchState] the
-/// match state it starts in (the menu by default), [history] the history
-/// ([NoHistory] by default), [clock] times the match, and [listenerErrors]
-/// takes the listeners' errors (by default a sink that fails the test when
-/// it gets one).
-GameEngine<FakeCell, int, FakeState> fakeEngine({
+/// A session without undo for the fake game, on a new engine: [rules] are
+/// plain [FakeRules] by default, [state] is the start state, [matchState]
+/// the match state it starts in (the menu by default), [clock] times the
+/// match, and [failures] listens for the [ListenerFailed] events it
+/// announces (by default one that fails the test when it hears any).
+/// [moveCounter] and [timer] replace the session's own counter and timer
+/// when a test injects fakes.
+GameSession<FakeCell, int, FakeState> fakeSession({
   IGameRules<FakeCell, int, FakeState>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
-  ICommandHistory history = const NoHistory(),
   IClock? clock,
-  IListenerErrorSink? listenerErrors,
-}) => GameEngine<FakeCell, int, FakeState>(
-  rules ?? FakeRules(),
-  state ?? FakeState(),
-  moveCounter: MoveCounter(),
-  timer: MatchTimer(clock ?? FakeClock()),
-  history: history,
-  listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
-  initial: matchState,
-);
+  FakeListenerFailures? failures,
+  IMoveCounter? moveCounter,
+  IMatchTimer? timer,
+}) => GameSession<FakeCell, int, FakeState>(
+  GameEngine<FakeCell, int, FakeState>(
+    rules ?? FakeRules(),
+    state ?? FakeState(),
+  ),
+  matchState,
+  moveCounter: moveCounter ?? MoveCounter(),
+  timer: timer ?? MatchTimer(clock ?? FakeClock()),
+)..subscribe(failures ?? FakeListenerFailures.expectingNone());
+
+/// A session with undo for the fake game, built like [fakeSession];
+/// [history] keeps its moves (a [CommandHistory] with no limit by default).
+UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
+  IGameRules<FakeCell, int, FakeState>? rules,
+  FakeState? state,
+  IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
+  IClock? clock,
+  FakeListenerFailures? failures,
+  IMoveCounter? moveCounter,
+  IMatchTimer? timer,
+  ICommandHistory? history,
+}) => UndoableGameSession<FakeCell, int, FakeState>(
+  GameEngine<FakeCell, int, FakeState>(
+    rules ?? FakeRules(),
+    state ?? FakeState(),
+  ),
+  matchState,
+  moveCounter: moveCounter ?? MoveCounter(),
+  timer: timer ?? MatchTimer(clock ?? FakeClock()),
+  history: history ?? CommandHistory(),
+)..subscribe(failures ?? FakeListenerFailures.expectingNone());
 
 /// Collects every event in order; [onEachEvent] runs after each one.
 final class FakeRecordingListener implements IDomainEventListener {
@@ -198,27 +229,25 @@ final class FakeRecordingListener implements IDomainEventListener {
   }
 }
 
-/// A sink that collects what the engine reports: each listener error in
-/// [errors] and the event it was thrown on, at the same index, in [events].
-final class FakeListenerErrorSink implements IListenerErrorSink {
-  /// A sink the test reads itself.
-  FakeListenerErrorSink();
+/// A listener that keeps every [ListenerFailed] the session announces, in
+/// [failures], and ignores every other event.
+final class FakeListenerFailures implements IDomainEventListener {
+  /// A listener the test reads itself.
+  FakeListenerFailures();
 
-  /// A sink for a test in which no listener may fail. The test fails at its
-  /// end when anything was reported, so an error thrown inside a listener (a
+  /// A listener for a test in which no listener may fail. The test fails at
+  /// its end when it heard a failure, so an error thrown inside a listener (a
   /// failed `expect` included) is never lost.
-  factory FakeListenerErrorSink.expectingNone() {
-    final sink = FakeListenerErrorSink();
-    addTearDown(() => expect(sink.errors, isEmpty));
-    return sink;
+  factory FakeListenerFailures.expectingNone() {
+    final listener = FakeListenerFailures();
+    addTearDown(() => expect(listener.failures, isEmpty));
+    return listener;
   }
 
-  final List<Object> errors = [];
-  final List<IDomainEvent> events = [];
+  final List<ListenerFailed> failures = [];
 
   @override
-  void report(Object error, StackTrace trace, IDomainEvent event) {
-    errors.add(error);
-    events.add(event);
+  void onEvent(IDomainEvent event) {
+    if (event is ListenerFailed) failures.add(event);
   }
 }

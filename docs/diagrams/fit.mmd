@@ -1,9 +1,9 @@
 ---
-title: Hexa Fit - updated 2026-11-13
+title: Hexa Fit - updated 2026-11-23
 ---
 classDiagram
     direction LR
-    class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+    class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
         <<interface>>
     }
     class TurnTemplate~TCell, TMove, TState~ {
@@ -24,6 +24,12 @@ classDiagram
     class ICommandHistory {
         <<interface>>
     }
+    class IGameSession~TCell, TMove, TState~ {
+        <<interface>>
+    }
+    class IUndoable {
+        <<interface>>
+    }
     class IProgressModel {
         <<interface>>
     }
@@ -37,14 +43,16 @@ classDiagram
         <<abstract>>
     }
     class FitFactory {
-        <<factory>>
+        <<factory · Abstract Factory>>
         +FitLevel level
         +FitFactory(FitLevel level, IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
-        +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~PieceId~
+        +createInitialState(board, pieces, random) FitState
+        +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class FitRules {
+        <<Template Method>>
         +FitRules(IScoringPolicy scoring, LevelId levelId)
         +conclude(FitState state, Duration elapsed) GameResult
     }
@@ -76,13 +84,22 @@ classDiagram
         +FitScoring(StarBrackets brackets, IMoveCounted moves)
         +starsAfterTime(int stars, Duration elapsed) int
     }
-    class TimedScoring~FitState~
+    class TimedScoring~FitState~ {
+        <<Decorator>>
+    }
     class FixedPieceSource~TPiece~
-    class NoRandom
+    class NoRandom {
+        <<Null Object>>
+    }
     class PieceTray~TPiece~
     class FixedBoardBuilder~PieceId~
-    class CommandHistory
-    class LevelStarsProgress
+    class CommandHistory {
+        <<Command history>>
+    }
+    class UndoableGameSession~PieceId, FitPlacement, FitState~
+    class LevelStarsProgress {
+        <<Strategy>>
+    }
     class Progress {
         +Map~LevelId, int~ starsByLevel
     }
@@ -90,7 +107,7 @@ classDiagram
     class PieceId
     class PiecePlaced
 
-    IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState
+    IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState, UndoableGameSession
     TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
     IGameState <|.. FitState : PieceId, FitState
     IScoringPolicy <|.. FitScoring : FitState
@@ -99,16 +116,20 @@ classDiagram
     IPieceSource <|.. FixedPieceSource
     IRandomSource <|.. NoRandom
     ICommandHistory <|.. CommandHistory
+    IGameSession <|.. UndoableGameSession : PieceId, FitPlacement, FitState
+    IUndoable <|.. UndoableGameSession
+    UndoableGameSession o-- ICommandHistory : history
     IProgressModel <|.. LevelStarsProgress
     IDomainEvent <|.. PiecePlaced
 
     FitFactory o-- FitLevel : level
     FitFactory --> IGridGeometry : geometry
     FitFactory ..> FitRules : creates, with the level id
-    FitFactory ..> FitState : creates
+    FitFactory ..> FitState : creates, checks the pieces cover the figure
     FitFactory ..> TimedScoring : creates
     FitFactory ..> FixedPieceSource : creates
-    FitFactory ..> CommandHistory : creates, unlimited
+    FitFactory ..> UndoableGameSession : createSession
+    FitFactory ..> CommandHistory : creates in createSession, unlimited
     FitFactory ..> LevelStarsProgress : creates
     FitFactory ..> FixedBoardBuilder : creates, from the level layout
     FitScoring --> StarBrackets : brackets
@@ -122,11 +143,3 @@ classDiagram
     FitLevel --> LevelId : id
     Progress --> LevelId
     LevelStarsProgress ..> Progress : updates
-
-    note for FitFactory "Pattern: Abstract Factory, one factory per level"
-    note for TimedScoring "Pattern: Decorator. The time penalty and the one-star floor are FitScoring.starsAfterTime"
-    note for StarBrackets "The level's limits, data only, for scoring and for a level description"
-    note for NoRandom "Pattern: Null Object, Fit draws nothing"
-    note for CommandHistory "Pattern: Command and Memento, unlimited undo"
-    note for FitRules "Pattern: Template Method. Refills a played slot in replenish; conclude adds the level id, and the score is the stars (FIT-14)"
-    note for LevelStarsProgress "Pattern: Strategy. Keeps the result's score as the level's stars"

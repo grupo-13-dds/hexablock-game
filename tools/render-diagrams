@@ -33,7 +33,12 @@ for source in "${sources[@]}"; do
     const box = svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
     console.log(Math.ceil(Math.max(Number(box[1]), Number(box[2]))));
   ' "$svg")"
-  # Scale 2 keeps the text sharp when the README shows the image zoomed.
+  # Scale 2 keeps the text sharp when the README shows the image zoomed. The
+  # headless Chrome draws nothing past about 16,000 px, so a diagram that
+  # wide at scale 2 (the full class diagram) is drawn at scale 1 instead,
+  # or most of its PNG comes out blank.
+  scale=2
+  if (( width * 2 > 16000 )); then scale=1; fi
   npx --yes "$cli" -q -i "$source" -o "${source%.mmd}.png" -c "$config" \
-    -b white -s 2 --size "$width"
+    -b white -s "$scale" --size "$width"
 done

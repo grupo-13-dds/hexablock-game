@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../commands/i_command_history.dart';
 import '../events/match_resumed.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -10,7 +11,7 @@ import 'playing_state.dart';
 /// The match is paused and its clock stopped; it can only be resumed.
 ///
 /// State pattern: a concrete state. A resume moves back to [PlayingState]
-/// (the engine restarts the clock as it enters playing); every other request
+/// (the session restarts the clock as it enters playing); every other request
 /// is refused.
 final class PausedState<
   TCell extends IClonable<TCell>,
@@ -47,10 +48,14 @@ final class PausedState<
       ctx.reject('${phase.name}: play not allowed');
 
   @override
-  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: undo not allowed');
+  ActionResult undo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: undo not allowed');
 
   @override
-  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: redo not allowed');
+  ActionResult redo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: redo not allowed');
 }

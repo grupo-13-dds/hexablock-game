@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-12
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-23
 ---
 flowchart TB
     subgraph FW["Frameworks and main - planned, no Flutter app yet"]
@@ -7,7 +7,6 @@ flowchart TB
         FlutterApp["Flutter screens and widgets<br/>planned"]
         Main["main: chooses the variant's factory<br/>planned"]
         ClockAdapter["IClock adapter, real time<br/>planned"]
-        Cli["tools/play_cli: temporary terminal tool<br/>stands in for main today, see docs/TEMPORARY.md"]
 
         subgraph AD["Interface adapters - planned, packages/adapters is empty"]
             direction TB
@@ -17,13 +16,13 @@ flowchart TB
 
             subgraph AP["Application - planned, packages/application is empty"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and a generator<br/>planned, implements IUseCase"]
+                StartGame["StartGameUseCase: builds a match from a factory and a generator:<br/>the board, GameEngine, then the session from createSession<br/>planned, implements IUseCase"]
                 UseCases["ApplyMove, UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]
                 Ports["Ports declared by the use cases<br/>for example IProgressRepository, planned"]
 
                 subgraph DM["Domain - packages/domain, built"]
                     direction TB
-                    Engine["Engine: IGameEngine, GameEngine, IMatchContext,<br/>match states, commands and history, domain events"]
+                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, commands and history, domain events"]
                     Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource"]
                     Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
                     DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
@@ -43,16 +42,13 @@ flowchart TB
     Repos -.->|implements| Ports
     Mappers -.-> Shared
     StartGame -.->|IGameVariantFactory| Shared
-    StartGame -.->|builds GameEngine| Engine
+    StartGame -.->|builds GameEngine and the session| Engine
     UseCases -.-> Ports
-    UseCases -.->|IGameEngine| Engine
+    UseCases -.->|IGameSession, IUndoable| Engine
     Engine --> Board
     Engine --> DomainPorts
     Shared --> Engine
     Variants --> Shared
-    Cli --> Variants
-    Cli --> Engine
-    Cli -->|StopwatchClock implements IClock| DomainPorts
 
     classDef domain fill:#FFF2B3,stroke:#7A6A00,color:#222
     classDef application fill:#F8C6C6,stroke:#AA3333,color:#222
@@ -62,7 +58,7 @@ flowchart TB
     class Engine,Shared,Board,DomainPorts,Variants domain
     class StartGame,UseCases,Ports application
     class Presenters,Repos,Mappers adapters
-    class FlutterApp,Main,ClockAdapter,Cli frameworks
+    class FlutterApp,Main,ClockAdapter frameworks
     class FlutterApp,Main,ClockAdapter,StartGame,UseCases,Ports,Presenters,Repos,Mappers planned
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
     style AP fill:#FCE3E3,stroke:#AA3333,stroke-dasharray:6 4

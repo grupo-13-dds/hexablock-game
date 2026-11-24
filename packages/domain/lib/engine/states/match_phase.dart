@@ -1,6 +1,6 @@
 /// The phase a match is in: one value per match state.
 ///
-/// State pattern: the typed name of each concrete state. The engine reports
+/// State pattern: the typed name of each concrete state. The session reports
 /// its current phase with it and announces it in `MatchStateChanged`, so
 /// callers compare phases by value: a renamed or missing phase fails to
 /// compile instead of silently matching no text.

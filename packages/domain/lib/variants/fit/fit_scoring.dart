@@ -14,7 +14,7 @@ import 'star_brackets.dart';
 /// it was given.
 ///
 /// The counter holds the moves already committed. Scoring runs inside the
-/// turn, before the engine commits it and adds 1, so the move being scored
+/// turn, before the session counts the move, so the move being scored
 /// is not in the count yet: the policy counts `moves + 1` (FIT-10).
 final class FitScoring implements IScoringPolicy<FitState> {
   /// Creates the policy for a level with [_brackets], reading the moves made
@@ -30,7 +30,7 @@ final class FitScoring implements IScoringPolicy<FitState> {
   @override
   int pointsFor(FitState before, FitState after) {
     if (!after.isComplete) return 0;
-    // + 1: the winning move itself, which the engine commits after scoring.
+    // + 1: the winning move itself, which the session counts after scoring.
     return maxStars - _starsLostToMoves(_moves.moves + 1);
   }
 

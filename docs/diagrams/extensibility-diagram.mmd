@@ -1,20 +1,21 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-13
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-23
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
         direction TB
-        GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>one method per request, never sees the factory"]
-        Machinery["Match states, MoveCommand,<br/>CommandHistory, NoHistory"]
-        Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected;<br/>MoveCounter, MatchTimer from an IClock"]
-        Closed["Closed on purpose: MatchPhase, Outcome,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
+        GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>the board: the game state and the rules,<br/>snapshots and commit; never sees the factory"]
+        Sessions["GameSession, UndoableGameSession<br/>the match: its phase, listeners, clock and move count;<br/>only the undoable one owns a history and is IUndoable"]
+        Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, Lost"]
+        Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected into the session;<br/>MoveCounter, MatchTimer from an IClock"]
+        Closed["Closed on purpose: MatchPhase,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
         Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]
         Decorators["ScoringPolicyDecorator<br/>BonusMultiplierScoring, TimedScoring"]
         Board["Board&lt;TCell&gt;, IShape, IBoardIterator,<br/>RadialBoardBuilder, FixedBoardBuilder, PieceTray"]
 
         subgraph POINTS["Extension points: what a variant supplies"]
             direction TB
-            Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState&gt;"]:::ext
+            Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState, TSession&gt;"]:::ext
             Rules["IGameRules&lt;TCell, TMove, TState&gt;<br/>through TurnTemplate"]:::ext
             State["IGameState&lt;TCell, TState&gt;<br/>holds its piece source and generator"]:::ext
             Pieces["IPieceSource&lt;TPiece&gt;<br/>the variant's own odds, or FixedPieceSource;<br/>draws from the state's IRandomSource"]:::ext
@@ -22,14 +23,15 @@ flowchart LR
             Scoring["IScoringPolicy&lt;TState&gt;"]:::ext
             Progress["IProgressModel"]:::ext
             Builder["IBoardBuilder&lt;TCell&gt;"]:::ext
-            History["ICommandHistory<br/>CommandHistory or NoHistory"]:::ext
+            Session["IGameSession&lt;TCell, TMove, TState&gt; as TSession<br/>GameSession, or UndoableGameSession;<br/>a variant chooses one and writes none"]:::ext
+            History["ICommandHistory<br/>the undoable session's history:<br/>CommandHistory() or CommandHistory.limited(n)"]:::ext
             Cell["TCell bound: IClonable&lt;TCell&gt;<br/>IMergeable&lt;T&gt; to merge"]:::ext
             Events["IDomainEvent, optional"]:::ext
             Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>given to each factory: HexGeometry, or a square grid;<br/>rotations in the grid's own steps"]:::ext
         end
     end
 
-    Root["Composition root: the CLI's startMatch today,<br/>StartGameUseCase planned.<br/>Asks the factory for the parts, then builds GameEngine"]:::planned
+    Root["Composition root: main, planned.<br/>Chooses the factory; the start code builds the board and pieces,<br/>asks the factory for the parts, builds GameEngine,<br/>then asks createSession for the session. Today only the tests do"]:::planned
 
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
     Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
@@ -37,11 +39,13 @@ flowchart LR
     Sort["Hexa Sort<br/>planned, not built"]:::planned
     Fill["Hexa Fill, example fifth variant<br/>planned in docs/EXTENSIBILITY.md"]:::planned
 
+    Sessions -.->|implement| Session
+    Sessions -->|holds| GameEngine
+    Sessions --> Machinery
+    Sessions --> Clock
+    Sessions -->|UndoableGameSession only| History
     GameEngine --> Rules
     GameEngine --> State
-    GameEngine --> History
-    GameEngine --> Machinery
-    GameEngine --> Clock
     Clock -.->|read as| Capabilities
     Factory -->|wires into scoring and rules| Capabilities
     Template -.->|implements| Rules
@@ -53,18 +57,18 @@ flowchart LR
     Factory -->|creates| Scoring
     Factory -->|creates| Progress
     Factory -->|creates| Builder
-    Factory -->|creates| History
+    Factory -->|creates in createSession| Session
     Builder -->|builds| Board
     Board -->|walks rings with| Geometry
     Factory -->|is given| Geometry
 
-    Root -.->|createScoringPolicy, createRules with the counter and timer,<br/>createInitialState with the generator, createHistory| Factory
+    Root -.->|createBoardBuilder, createPieceSource, createInitialState with the board, pieces and generator,<br/>createScoringPolicy and createRules with the counter and timer, createSession| Factory
     Root -.->|creates and injects| Clock
     Root -.->|constructs| GameEngine
 
-    Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, NoHistory| POINTS
-    Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable| POINTS
-    Fit -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel| POINTS
+    Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, GameSession| POINTS
+    Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable, UndoableGameSession| POINTS
+    Fit -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, UndoableGameSession| POINTS
     Sort -.->|same interfaces| POINTS
     Fill -.->|same interfaces| POINTS
 
@@ -78,5 +82,5 @@ flowchart LR
         direction TB
         K1["Orange, thick border: an extension point"]:::ext
         K2["Yellow: engine code or a variant that exists"]:::built
-        K3["White, dashed: not built, or a role played by temporary code"]:::planned
+        K3["White, dashed: planned, not built"]:::planned
     end

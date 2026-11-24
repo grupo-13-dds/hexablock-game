@@ -1690,6 +1690,124 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member pushed for a type instead of a documented Null Object ("I believe this is the best, actual design choice that isn't just relying on a null object […]"), asked that `IGameSession` be an interface and that the factories build the sessions, and parked the proposal until the teacher is consulted, for its own branch and pull request.
 - **Lessons or limitations:** (draft) Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
 
+### 118. Undo as a session capability: options, report and decisions (2026-11-23, César Sánchez)
+
+- **Task:** Turn the parked "a session holds undo" idea into a plan the teacher can review, compare the alternatives, list every SOLID trade-off the design accepts, and decide what to implement.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram, a private claude.ai page for the report, and the `hexa-design-docs` skill.
+- **Prompt:** "Alright. Now begin a small draft or report on how it will be done. [...] Is this a justifiable approach?", then "Are there any other choices that also break a SOLID principle or document it as a trade-off", "Trade-offs shoud be on the readme. you decide where it makes most sense.", "Make the final draft" and "i agree. After that, begin implementations and after each important one make a draft and evaluate if a new branch is needed."
+- **Result:**
+  - A design report for the teacher, in four versions from a first draft to a final draft: two sessions, the factory's `TSession` parameter, outcome objects, the start code assembling the factory's parts, a check against the Abstract Factory pattern and SOLID, the alternatives, and questions for the teacher.
+  - Four places where "this game can undo" could live were compared: today's Null Object history, a type parameter on the factory, run-time dispatch, and an undo add-on wired in `main`. The type parameter was chosen.
+  - The README's SOLID section gained a "Trade-offs accepted" table with nine rows and links. The `GameResult` row explains the cost a generic result would put on listeners; the move count and time row cites the Strategy pattern's consequence (some strategies don't use all the information passed to them). The grid section and `docs/EXTENSIBILITY.md` record that `HexCoord.from` only counts components, so a second two-number grid must compare a grid identity.
+  - Decisions: two independent sessions, each owning its phase; undo and redo handlers receive the history; each factory binds its own session class; `createSession` receives the starting phase; outcomes become objects; the start code assembles the factory's parts; the factory keeps passing the move count and time (the per-match factory was dropped); resuming a saved match is compatible with the design but not planned.
+- **Verification:** Design and documentation only. The claims were checked against `i_game_variant_factory.dart`, `fit_scoring.dart`, `timed_scoring.dart`, `hex_coord.dart`, `i_coord.dart`, `game_engine.dart`, the README's recorded decisions and the teammate's branch `origin/feat/application-use-cases`.
+- **Team changes:** The member rejected the combined `IUndoableGameSession`, the `IUndoableMatchContext`, the `MatchStateMachine`, a private context and a wrapper session; dropped the per-match factory; and asked that every mistake be recorded with how it was resolved ("remember to state the mistakes and how they were made", then "I meant resolved not made").
+- **Lessons or limitations:** (draft) Claude Code proposed several new types and pattern labels before checking the README's recorded decisions and the code's own contracts; each was caught by the member's questions. The ten cases are in the table of incorrect or suboptimal results.
+
+### 119. Outcome objects instead of a closed enum (2026-11-23, César Sánchez)
+
+- **Task:** Replace the `Outcome` enum with outcome objects, so `ResolvingState` no longer switches over outcomes (task T1 of the undo-sessions refactor).
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "add 2 to the plan" and "begin implementations"; asked how `conclude` should learn whether the match was won, the member chose "Outcome tells conclude (Recommended)".
+- **Result:**
+  - `IOutcome` with `StillPlaying`, `Won` and `Lost` in `lib/engine`. `IGameRules.evaluate` returns one, and its `leave(ctx, events)` moves the match to its next phase, so `ResolvingState` has no switch.
+  - `conclude(state, elapsed, {required bool won})` receives its flag from the outcome, so `TurnTemplate` and `FitRules` no longer evaluate the state a second time. The three games' rules return const outcomes.
+  - Two new engine tests check the flag `conclude` receives on a win and on a loss; the other tests assert outcomes with `isA`.
+  - The README's State section, its trade-offs row and `docs/EXTENSIBILITY.md` describe the open outcomes. The diagrams are updated once at the end of the refactor.
+- **Verification:** RED first: the two new tests failed to compile before `IOutcome` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 475 tests pass. In `tools/play_cli`: analyzer clean, 15 tests pass.
+- **Team changes:** The member chose that the outcome tells `conclude` whether the match was won, over comparing const values or postponing the task.
+- **Lessons or limitations:** (draft) The plan had not counted that `conclude` also compared outcomes; it was found while implementing, and Claude Code asked before changing `IGameRules` further.
+
+### 120. The temporary command-line tool removed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the temporary terminal tool `tools/play_cli` and everything that existed only for it.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Remove the CLI and all it entails please, do not commit updates on it" and "It should be removed now"
+- **Result:**
+  - Deleted `tools/play_cli` (its screens, renderer, sample Fit levels, match assembly, clock and error-sink stand-ins, and tests) and `docs/TEMPORARY.md`, which only listed the tool's temporary code.
+  - The README, `docs/EXTENSIBILITY.md`, the layers diagram's source and the import checker's comment no longer mention the tool; the composition root is `main`, which doesn't exist yet, and until then only the tests assemble matches.
+  - The writer working on the sessions was told to stop editing the tool before it was deleted, so no update to it was committed.
+- **Verification:** A search for the tool's path, `TEMPORARY.md` and `TEMPORARY(cli)` outside `AI_USAGE.md` finds nothing; `packages/domain` doesn't depend on the tool. The layers diagram's image is re-rendered with the other diagrams at the end of the refactor.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The AI log's earlier entries still describe the tool; they are history and stay as written.
+
+### 121. Sessions own the match, the engine owns the board (2026-11-23, César Sánchez)
+
+- **Task:** Task T2 of the undo-sessions refactor: move the match phases, the clock, the move counter and the listeners out of the engine into two sessions, give only the undoable one a history, and let each game's factory return its own session.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; two bounded writer subagents (one for the code and tests, one for the documentation), each with its edit surfaces, reviewed by the parent session, which owned git.
+- **Prompt:** "Make a case on why the engine should own the board and why the state owns the history. Because if this is wrong the whole idea of having a session is too", then "Okay, i get it. Make sure to please document this completely and very up the README.md since this is kind of core. and keep going through the refactor"
+- **Result:**
+  - `GameEngine` and `IGameEngine` own the board only: the state, its rules, `capture`, `restore` and `commit`. `GameSession` (Lines) and `UndoableGameSession` (Fit, Merge) each implement `IGameSession` and `IMatchContext`, own the phase, the listeners with the re-entry guard and the listener error sink, the clock and the move counter, and repeat that code on purpose. Only `UndoableGameSession` implements `IUndoable` and holds an `ICommandHistory`, recording each accepted move before its events are announced. `NoHistory` is deleted, so Lines has no undo at all (§3.2).
+  - `IUndoable` became a request (`ActionResult undo()` and `redo()`); `ICommandHistory` declares its own members. The match states' `undo` and `redo` receive the history. `ResolvingState` calls `ctx.playTurn` and never touches a history on a play. `MoveCommand`'s receiver is the engine.
+  - `IGameVariantFactory` gained `TSession` and `createSession(engine, initial, …)` in place of `createHistory()`; each factory binds its own session class.
+  - The README's Architecture section opens with "Who owns what in a match": the three facts that justify the split, the owner of every responsibility, why the undoable session (not the game state, the engine or the application layer) owns the history, how a move and an undo travel, and the costs accepted. The other sections, `docs/EXTENSIBILITY.md`, the specs' "where" column and the requirement statuses follow the new design.
+- **Verification:** The code writer reported RED first (the new session tests failed to compile before the classes existed). The parent re-ran `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 523 tests pass (the shared match scenarios run once per session class). The parent reviewed the writers' diffs against their edit surfaces.
+- **Team changes:** The member asked for the ownership case before approving it, and asked for it to be documented "very up the README".
+- **Lessons or limitations:** (draft) The code writer staged a file deletion with `git rm` although the parent owned git, and unstaged it at once; the index was clean when the parent checked. It also found that the engine's old doc comment said `MatchStateChanged` came before a transition's events, while the code announced it after them; the sessions' comments say "after".
+
+### 122. The start code assembles the factory's parts (2026-11-23, César Sánchez)
+
+- **Task:** Task T3 of the undo-sessions refactor: the code that starts a match builds the board and the piece source and hands them to `createInitialState`, so every product of the factory has a caller.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Okay, i approve them being assembled outside since the factory is just meant to create the parts right?" and "Continue"
+- **Result:**
+  - `IGameVariantFactory.createInitialState(board, pieces, random)`: each factory combines the parts the caller made in its own way (Lines' tray size, Merge's starting tiles, Fit's area check, which now also catches a board built for another level).
+  - The test helper `initialStateOf` in `test/support/match_support.dart` assembles the parts as the start code does; `startMatch` and the factory, rules and scoring tests use it.
+  - A new Lines factory test passes a board and a source that always deals one piece, and checks the first tray comes from that source.
+  - The README's Abstract Factory and Null Object sections, `docs/EXTENSIBILITY.md` and PAT-01's status describe the new assembly; the trade-off row about the two products having no caller is removed.
+- **Verification:** RED first: the new test failed to compile ("Too many positional arguments"). Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The test helper's name, `initialStateOf`, is new and still needs the member's approval.
+
+*Note (2026-11-23):* The member approved the name `initialStateOf`.
+
+### 123. The diagrams redrawn for the sessions (2026-11-23, César Sánchez)
+
+- **Task:** Task T4 of the undo-sessions refactor: redraw every diagram the refactor made stale, re-render them, and fix their captions.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill; one bounded writer subagent with its edit surfaces, reviewed by the parent session, which owned git.
+- **Prompt:** "keep going through the refactor"
+- **Result:**
+  - Eleven Mermaid sources redrawn from the code and re-rendered: the engine diagram became "Engine and sessions" (the engine owns the board; both sessions implement `IGameSession` and `IMatchContext`; only `UndoableGameSession` has `IUndoable` and the history); moves (no `NoHistory`; `MoveCommand`'s receiver is the engine); states and rules (`IOutcome` with `StillPlaying`, `Won` and `Lost`; undo and redo take the history); variants and the three games (the factory's `TSession`, `createSession` and `createInitialState(board, pieces, random)`); the full class diagram; the extensibility diagram (outcomes are no longer a closed set; the composition root is `main`, planned); the layers diagram (use cases depend on `IGameSession` and `IUndoable`).
+  - The README's diagram captions and alt texts and the extensibility caption in `docs/EXTENSIBILITY.md` follow; DIA-01 and DIA-04 in `docs/requirements.md` are corrected (DIA-04 said fourteen diagrams; there are twelve).
+- **Verification:** The render script ran for the eleven diagrams with no error, and the PNGs are full size; a search of the sources for `NoHistory`, `createHistory`, `play_cli` and `Outcome.` finds nothing; the image and source links resolve. The parent looked at the rendered engine diagram against the code.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The engine diagram holds about 21 classes, above the skill's guide of 12 to 15; splitting it would need a new file name, which the team hasn't chosen.
+
+### 124. Diagram notes replaced by stereotypes, and a blank class diagram fixed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the explanatory notes from the class diagrams, keeping the pattern roles that DIA-01 requires; then fix the full class diagram's image, which rendered mostly blank.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill; one bounded writer subagent for the notes, reviewed by the parent session, which owned git.
+- **Prompt:** "Delete all the comments from the diagram they clutter too much", then "What stereotypes do you mean"
+- **Result:**
+  - All 81 notes and their dotted links are gone from the ten class diagrams. Each class keeps only its pattern role as a stereotype in its box, joined with any `interface`, `abstract` or `factory` mark, for example `«interface · Strategy»` or `«State context · Observer subject · Command invoker»`, because Mermaid shows one annotation per class. Explanations stay in the README and the doc comments.
+  - The `hexa-diagrams` skill now asks for stereotypes and no notes; DIA-01's status and one README caption say so.
+  - The full class diagram's PNG, drawn at twice its natural width (about 28,000 px), came out mostly blank: the headless Chrome behind the Mermaid CLI draws nothing past about 16,000 px. `tools/render-diagrams` now draws a diagram that wide at scale 1, so `class-diagram.png` is complete at 13,985 × 8,427 px. DIA-04's status and the skill describe the cap.
+- **Verification:** No `note` line is left in any source; the ten diagrams re-rendered with exit status 0. The parent compared downscaled copies of the scale-2 and scale-1 renders of the class diagram (the first mostly blank, the second complete), re-rendered it with the changed script and checked its size.
+- **Team changes:** The member asked what the stereotypes would be before they were kept.
+- **Lessons or limitations:** (draft) The class diagram committed in 023c064 was already mostly blank; the diagram writer had reported every PNG as "full size" and the parent had viewed only the engine diagram, so nobody looked at the largest image until the notes writer compared renders.
+
+### 125. A listener's error announced as an event; the error sink removed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the `IListenerErrorSink` port and let the session report a failing listener through the events it already announces.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill.
+- **Prompt:** "Is removing IListenerErrorSink possible and can the session just handle it itself or smtn", "Explain the \"announce it\"", then "Then make it be announced and remove the sink please, update only the required diagrams after, including the ones in the artifact."
+- **Result:**
+  - New domain event `ListenerFailed(error, trace, event)`. Both sessions catch a listener's error, keep announcing to the other listeners, finish the request, and then announce one `ListenerFailed` per error; an error thrown while hearing a `ListenerFailed` is dropped, so no chain starts. A logger in the outer layers can subscribe to it.
+  - `IListenerErrorSink` is deleted, with the parameter every `createSession` only passed along and the code for a sink that throws.
+  - The test fake `FakeListenerFailures` listens for `ListenerFailed`; its `expectingNone()` form fails a test that hears any, as the old sink fake did, so an error inside a test listener is never lost. Four delivery tests per session kind became `ListenerFailed` tests.
+  - The README's Observer, Abstract Factory and DIP sections and `docs/EXTENSIBILITY.md` follow; the engine, variants, Lines, Fit, Merge and full class diagrams lose the sink (the full class diagram gains `ListenerFailed`) and were re-rendered, and the member's diagrams page got the new images.
+- **Verification:** RED first: the session tests failed to compile before `ListenerFailed` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass. The six diagrams re-rendered; the parent looked at the engine diagram.
+- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram.
+- **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1815,6 +1933,19 @@ Each result was found by one of these:
 | 111 | Claude Code's first draft of the factory interface's comment offered a "level preview" as a reason to keep the piece source, a feature nobody asked for | Claude Code's own reread of the diff | The example was removed; the comment cites only the assignment's §3.3 products |
 | 113 | Claude Code removed `Comparable` from `ICoord` on a request to drop outside libraries, mentioning only afterwards that it belongs to `dart:core` | The member asked whether bringing it back would break the no-libraries rule | `Comparable` restored (entry 115) |
 | 117 | Claude Code described the proposed sessions without showing the session class, and its first factory sketch bound the session type to a concrete class, which would put a concrete type in the generic use cases | The member asked "You omitted completely the session class, why." and said "IGameSession should be an interface" | Claude Code showed both session classes and bound the factories to the session interfaces |
+| 118 | Claude Code presented a combined `IUndoableGameSession` interface as needed | The member asked whether the session could just implement `IGameSession` and `IUndoable` | Removed: each factory binds its own session class and `main` hands each consumer one role |
+| 118 | Claude Code called a per-match Fit factory "stateful", called it an open tension, and recommended per-game providers before weighing the Strategy pattern's known consequence | The member asked why Fit's factory was not stateless and whether a new game already creates a new counter and timer | The per-match factory was dropped; the parameters stay as a documented Strategy trade-off in the README |
+| 118 | Claude Code called "factories created once at startup" a hypothetical case, although it is the documented design | The member asked "is this not false? The games are started with the use case" | Corrected with the factory interface's own doc comment |
+| 118 | Claude Code called the check on coordinates of two grids an LSP breach | Reading `ICoord`'s contract, which already states the precondition | Reclassified as a compile-time against run-time trade-off; the detection gap is documented in the README and `docs/EXTENSIBILITY.md` |
+| 118 | Claude Code listed the outcome objects as an open item after the member had added them to the plan | The member said he had already accepted it | Removed from the open items |
+| 118 | Claude Code proposed an `IUndoableMatchContext` | The member asked why it existed | The undo and redo handlers receive the history as a parameter instead |
+| 118 | Claude Code proposed a `MatchStateMachine`, so the match would no longer own its phase | The member asked why the match would not own the state | Each session owns its phase |
+| 118 | Claude Code proposed a private context object although the README records it as a rejected alternative | The member asked how the engine did it | `GameSession` implements `IMatchContext` itself, as the engine does; the README's trade-off row is reworded for the session |
+| 118 | Claude Code called a wrapping session a Decorator | The member said it is not a decorator | The wrapper was dropped for two independent sessions; a true Decorator was evaluated and rejected because undo would leave the State pattern |
+| 118 | Claude Code used the temporary command-line tool as evidence for the real layers | The member said the CLI is crude and doesn't represent them | Arguments rest on the domain and the planned layers only |
+| 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
+| 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
+| 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
 
 Lessons the member drew from this log:
 

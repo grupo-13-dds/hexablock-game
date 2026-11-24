@@ -3,7 +3,7 @@ import 'i_domain_event.dart';
 
 /// The match moved to another phase, for example from playing to resolving.
 ///
-/// The engine announces it every time a match state changes the phase, as
+/// The session announces it every time a match state changes the phase, as
 /// the last event of that change: the change's own events come first,
 /// while the phase being left is still current. A play is announced in
 /// this order:

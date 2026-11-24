@@ -1,21 +1,29 @@
-/// The capability of taking moves back and forward again.
+import '../engine/action_result.dart';
+
+/// The capability of taking moves back and putting them back again.
 ///
-/// Interface Segregation: the command history is the one that has it. Every
-/// match has a history, chosen by its variant's factory; a variant without
-/// undo (Lines) gets `NoHistory`, which never has a move to take back. So the
-/// capability is a strategy the factory picks, not a type a game implements
-/// (the README's ISP section records the trade-off). The outer layers never
-/// see it: they undo and redo through the engine's `undo` and `redo` requests.
+/// Interface Segregation: only a match that offers undo has it. The
+/// assignment's example (§3.2) holds by type: `UndoableGameSession` (Fit,
+/// Merge) implements it, and `GameSession` (Lines, which has no undo,
+/// LIN-10) does not, so the outer layers cannot even ask a Lines match for
+/// an undo. Undo and redo are requests, like a move: the session sends them
+/// to its current match state, so they follow the match's rules (only
+/// playing accepts them) and are announced. The history that keeps the
+/// moves (`ICommandHistory`) is the session's own and is not this
+/// capability.
 abstract interface class IUndoable {
-  /// Whether there is a move to take back.
+  /// Takes the last move back. Gives back whether the match accepted the
+  /// request in its phase and, if not, the reason.
+  ActionResult undo();
+
+  /// Puts the last taken-back move back.
+  ActionResult redo();
+
+  /// Whether there is a move to take back. The UI combines it with the
+  /// phase to enable its undo button: only playing accepts an undo.
   bool get canUndo;
 
-  /// Whether there is a taken-back move to play again.
+  /// Whether there is a taken-back move to put back. The UI combines it with
+  /// the phase to enable its redo button: only playing accepts a redo.
   bool get canRedo;
-
-  /// Takes the last move back; returns whether anything was undone.
-  bool undo();
-
-  /// Plays the last taken-back move again; returns whether anything was redone.
-  bool redo();
 }

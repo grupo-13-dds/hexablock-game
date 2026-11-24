@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../commands/i_command_history.dart';
 import '../events/match_started.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -10,7 +11,7 @@ import 'playing_state.dart';
 /// The match has not started; it can only be started.
 ///
 /// State pattern: a concrete state. A start moves to [PlayingState] (the
-/// engine starts the clock as it enters playing); every other request is
+/// session starts the clock as it enters playing); every other request is
 /// refused.
 final class MenuState<
   TCell extends IClonable<TCell>,
@@ -47,10 +48,14 @@ final class MenuState<
       ctx.reject('${phase.name}: play not allowed');
 
   @override
-  ActionResult undo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: undo not allowed');
+  ActionResult undo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: undo not allowed');
 
   @override
-  ActionResult redo(IMatchContext<TCell, TMove, TState> ctx) =>
-      ctx.reject('${phase.name}: redo not allowed');
+  ActionResult redo(
+    IMatchContext<TCell, TMove, TState> ctx,
+    ICommandHistory history,
+  ) => ctx.reject('${phase.name}: redo not allowed');
 }

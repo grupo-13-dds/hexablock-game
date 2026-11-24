@@ -1,3 +1,4 @@
+import '../../board/board.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
@@ -5,7 +6,11 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/commands/i_command_history.dart';
+import '../../engine/i_game_engine.dart';
+import '../../engine/i_match_timer.dart';
+import '../../engine/i_move_counter.dart';
+import '../../engine/states/i_match_state.dart';
+import '../../engine/undoable_game_session.dart';
 import '../../engine/decorators/timed_scoring.dart';
 import '../../engine/i_game_rules.dart';
 import '../../shared/fixed_piece_source.dart';
@@ -24,18 +29,24 @@ import 'fit_state.dart';
 import 'piece_id.dart';
 
 /// Produces every part of one Hexa Fit level: board builder, piece source,
-/// scoring policy, rules, initial state, history and progress model.
+/// scoring policy, rules, initial state, session and progress model.
 ///
 /// Abstract Factory pattern: the concrete factory of the Fit family.
 /// Decorator pattern: wraps the scoring policy in a [TimedScoring] that takes
 /// the stars lost to time (FIT-13), so time is counted once, there.
 ///
 /// It keeps only the [level]: the moves made and the playing time reach the
-/// scoring policy as parameters, read-only, from the engine's counter and
+/// scoring policy as parameters, read-only, from the session's counter and
 /// timer (FIT-10, FIT-11).
 final class FitFactory
     implements
-        IGameVariantFactory<PieceId, FitPlacement, Piece<PieceId>, FitState> {
+        IGameVariantFactory<
+          PieceId,
+          FitPlacement,
+          Piece<PieceId>,
+          FitState,
+          UndoableGameSession<PieceId, FitPlacement, FitState>
+        > {
   /// Creates the factory for [level], on the grid [geometry] describes.
   FitFactory(this.level, this.geometry);
 
@@ -84,15 +95,19 @@ final class FitFactory
     ITimed time,
   ) => FitRules(scoring, level.id);
 
-  /// The figure, empty, with the first pieces offered. Fit has no randomness:
-  /// the fixed source draws nothing from [random], so its match is given a
-  /// `NoRandom`.
+  /// The figure, [board], empty, with the first pieces offered from
+  /// [pieces]. Fit has no randomness: the fixed source draws nothing from
+  /// [random], so its match is given a `NoRandom`.
   ///
-  /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
-  /// as the figure has (FIT-02, FIT-07).
+  /// Throws [ArgumentError] when the level's pieces do not cover exactly as
+  /// many cells as [board] has (FIT-02, FIT-07), which also catches a board
+  /// built for another level.
   @override
-  FitState createInitialState(IRandomSource random) {
-    final board = createBoardBuilder().build();
+  FitState createInitialState(
+    Board<PieceId> board,
+    IPieceSource<Piece<PieceId>> pieces,
+    IRandomSource random,
+  ) {
     var area = 0;
     for (final piece in level.pieces) {
       area += piece.footprint.size;
@@ -105,15 +120,26 @@ final class FitFactory
     }
     return FitState.initial(
       board: board,
-      pieces: createPieceSource(),
+      pieces: pieces,
       traySize: FitRules.traySize,
       random: random,
     );
   }
 
-  /// A new history for one play, with no limit (FIT-09).
+  /// A session with undo, whose new history keeps every move (FIT-09).
   @override
-  ICommandHistory createHistory() => CommandHistory();
+  UndoableGameSession<PieceId, FitPlacement, FitState> createSession(
+    IGameEngine<PieceId, FitPlacement, FitState> engine,
+    IMatchState<PieceId, FitPlacement, FitState> initial, {
+    required IMoveCounter moveCounter,
+    required IMatchTimer timer,
+  }) => UndoableGameSession<PieceId, FitPlacement, FitState>(
+    engine,
+    initial,
+    moveCounter: moveCounter,
+    timer: timer,
+    history: CommandHistory(),
+  );
 
   @override
   IProgressModel createProgressModel() => const LevelStarsProgress();

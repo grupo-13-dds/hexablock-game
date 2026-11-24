@@ -1,4 +1,5 @@
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/lost.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
 import 'package:test/test.dart';
 
@@ -91,7 +92,7 @@ void main() {
       final result = FakeRules().takeTurn(state, 2);
 
       // Assert
-      expect(result.outcome, Outcome.won);
+      expect(result.outcome, isA<Won>());
     });
 
     test(
@@ -105,7 +106,7 @@ void main() {
         final result = FakeRules().takeTurn(state, -2);
 
         // Assert
-        expect(result.outcome, Outcome.lost);
+        expect(result.outcome, isA<Lost>());
       },
     );
 
@@ -136,7 +137,7 @@ void main() {
       final result = FakeRules().takeTurn(state, 0);
 
       // Assert
-      expect(result.outcome, Outcome.won);
+      expect(result.outcome, isA<Won>());
     });
 
     test('should_skip_apply_and_scoring_when_move_is_invalid', () {

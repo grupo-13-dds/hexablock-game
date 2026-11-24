@@ -1,7 +1,9 @@
 import '../../engine/events/i_domain_event.dart';
 import '../../engine/game_result.dart';
 import '../../engine/level_id.dart';
-import '../../engine/outcome.dart';
+import '../../engine/i_outcome.dart';
+import '../../engine/won.dart';
+import '../../engine/still_playing.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
 import '../../shared/piece.dart';
@@ -70,18 +72,14 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   }
 
   @override
-  Outcome evaluate(FitState state) =>
-      state.isComplete ? Outcome.won : Outcome.playing;
+  IOutcome evaluate(FitState state) =>
+      state.isComplete ? const Won() : const StillPlaying();
 
   /// The level's result: its id, and its score, which is its stars (FIT-14):
   /// 0 until the winning turn earns them.
   @override
-  GameResult conclude(FitState state, Duration elapsed) => GameResult(
-    state.score,
-    evaluate(state) == Outcome.won,
-    elapsed,
-    levelId: _levelId,
-  );
+  GameResult conclude(FitState state, Duration elapsed, {required bool won}) =>
+      GameResult(state.score, won, elapsed, levelId: _levelId);
 
   static Piece<PieceId> _turned(Piece<PieceId> piece, FitPlacement move) =>
       move.rotation == 0 ? piece : piece.rotated(move.rotation);

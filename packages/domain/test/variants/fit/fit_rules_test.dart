@@ -1,5 +1,7 @@
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/engine/outcome.dart';
+import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/still_playing.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
@@ -19,6 +21,8 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../../support/match_support.dart';
+
 import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
@@ -29,10 +33,10 @@ FitRules _rules() => FitRules(
 );
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() => FitFactory(
-  smallLevel(),
-  const HexGeometry(),
-).createInitialState(SeededRandom(1));
+FitState _start() => initialStateOf(
+  FitFactory(smallLevel(), const HexGeometry()),
+  SeededRandom(1),
+);
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -207,7 +211,7 @@ void main() {
       ];
 
       // Assert
-      expect(outcomes, everyElement(Outcome.playing));
+      expect(outcomes, everyElement(isA<StillPlaying>()));
     });
 
     test('should_report_won_when_every_piece_is_placed', () {
@@ -219,7 +223,7 @@ void main() {
       final state = _played(rules, solution);
 
       // Assert
-      expect(rules.evaluate(state), Outcome.won);
+      expect(rules.evaluate(state), isA<Won>());
       expect(state.board.emptyCoords, isEmpty);
     });
 
@@ -229,10 +233,10 @@ void main() {
         // Rule: FIT-05.
         // Arrange
         final rules = _rules();
-        final state = FitFactory(
-          smallLevel(),
-          const HexGeometry(),
-        ).createInitialState(SeededRandom(7));
+        final state = initialStateOf(
+          FitFactory(smallLevel(), const HexGeometry()),
+          SeededRandom(7),
+        );
 
         // Act
         rules.validate(state, solution.first);
@@ -383,7 +387,7 @@ void main() {
       for (final cell in placed.cells) {
         expect(result.state.board.at(cell), const PieceId(0));
       }
-      expect(result.outcome, Outcome.playing);
+      expect(result.outcome, isA<StillPlaying>());
     });
 
     test('should_turn_the_piece_a_quarter_when_it_is_placed_rotated', () {
@@ -462,7 +466,7 @@ void main() {
       // and generator.
       final match = rules();
       var state = start();
-      final outcomes = <Outcome>[];
+      final outcomes = <IOutcome>[];
       final points = <int>[];
 
       // Act
@@ -475,7 +479,7 @@ void main() {
 
       // Assert: the level is won exactly on the last placement, which earns
       // the stars (3: it took the minimum of 3 moves).
-      expect(outcomes, [Outcome.playing, Outcome.playing, Outcome.won]);
+      expect(outcomes, [isA<StillPlaying>(), isA<StillPlaying>(), isA<Won>()]);
       expect(points, [0, 0, 3]);
       expect(state.board.cellCount, 6);
       expect(state.board.emptyCoords, isEmpty);
