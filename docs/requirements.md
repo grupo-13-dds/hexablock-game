@@ -58,7 +58,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 
 | ID | Requirement | Status |
 |---|---|---|
-| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Not started (the use cases exist but no aspect wraps them yet; the README describes the planned strategy; domain rule decorators exist but are not the aspect) |
+| AOP-01 | At least one aspect implemented with decorators or proxies over use cases, without an AOP library, documented in the README. Best placed on the generic use case so it covers every variant | Partial (`LoggedUseCase<TInput, TOutput>` in `packages/application/lib/aspects/`, a decorator over `IUseCase` that logs through the `ILogger` port; tested over `ApplyMoveUseCase`; documented in the README; applying it in `main` waits for the app) |
 
 ## Tests (§3.6)
 
