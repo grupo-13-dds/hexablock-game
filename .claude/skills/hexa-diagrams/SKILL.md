@@ -43,7 +43,7 @@ title: Engine and context - updated 2026-11-11
 - **Diagrams.** one per area (`engine`, `variants`, `states`, `rules`, `moves`, `board`), one per variant (`lines`, `fit`, `merge`) and `class-diagram.mmd` with everything. The team dropped the sequence diagrams on 2026-11-12. Update a diagram only when the team asks for it.
 - **Content.** The main classes of every layer: entities, use cases, ports, repositories, services, presenters. Leave out individual widgets.
 - **Relationships.** Use every kind §4.1 lists: inheritance `<|--`, implementation `<|..`, association `-->`, aggregation `o--`, composition `*--`, plus dependency `..>` where it helps. Mark stereotypes with `<<interface>>`, `<<abstract>>` and `<<factory>>` inside the class body.
-- **Patterns.** Put the pattern role in a note, `note for Board "Iterator: aggregate"`, using the same role names as the code's doc comments.
+- **Patterns.** Put the pattern role as a stereotype inside the class box, using the same role names as the code's doc comments: `class GameSession { <<State context · Observer subject>> }`. Mermaid shows one annotation per class, so join roles, and the `interface`, `abstract` or `factory` mark, with " · ": `<<interface · Strategy>>`. No notes: the diagrams carry no explanatory text, because the README and the doc comments explain.
 - **Layers.** Group classes with `namespace` blocks; colour them with the layer colours (`cssClass`/`classDef`).
 
 ## Mode: layers (DIA-02 = ARC-06, §4.2)
@@ -58,7 +58,7 @@ Put `GameEngine` and its generic interfaces at the center and each variant as an
 
 Rendering needs Node.js. The pinned Mermaid CLI (`@mermaid-js/mermaid-cli@12.0.0`) is run through `npx`; the first run downloads it and a headless Chrome. It is a documentation tool, not a code dependency.
 
-From the repository root, run `bash tools/render-diagrams` for every `docs/diagrams/*.mmd`, or name some, for example `bash tools/render-diagrams lines layers-diagram`. Each PNG lands beside its source, rendered with `mermaid-config.json`. The CLI fits a PNG to an 800px page, which would shrink a wide diagram until its text can't be read, so the script first renders an SVG to read the diagram's natural width and then draws the PNG at that width, at scale 2. Every image therefore has the same text size, and the full class diagram comes out about 22,000px wide.
+From the repository root, run `bash tools/render-diagrams` for every `docs/diagrams/*.mmd`, or name some, for example `bash tools/render-diagrams lines layers-diagram`. Each PNG lands beside its source, rendered with `mermaid-config.json`. The CLI fits a PNG to an 800px page, which would shrink a wide diagram until its text can't be read, so the script first renders an SVG to read the diagram's natural width and then draws the PNG at that width, at scale 2, so every image has the same text size. The headless Chrome draws nothing past about 16,000px, so a diagram wider than that at scale 2 (today only the full class diagram) is drawn at scale 1 instead; at scale 2 most of its PNG came out blank.
 
 The version is pinned so every member renders the same way; change it only on purpose, in the script.
 

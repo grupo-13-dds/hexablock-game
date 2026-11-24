@@ -5,14 +5,14 @@ classDiagram
 direction TB
 
 class IGameRules~TCell, TMove, TState~ {
-  <<interface>>
+  <<interface · Strategy>>
   +validate(TState state, TMove move) ActionResult
   +takeTurn(TState state, TMove move) TurnResult~TState~
   +evaluate(TState state) IOutcome
   +conclude(TState state, Duration elapsed, bool won) GameResult
 }
 class TurnTemplate~TCell, TMove, TState~ {
-  <<abstract>>
+  <<abstract · Template Method>>
   +TurnTemplate(IScoringPolicy scoring)
   +takeTurn(TState state, TMove move) TurnResult~TState~
   +validate(TState state, TMove move) ActionResult
@@ -40,7 +40,7 @@ class GameResult {
   +levelId LevelId
 }
 class IOutcome {
-  <<interface>>
+  <<interface · State transition>>
 }
 class StillPlaying
 class Won
@@ -84,11 +84,3 @@ TurnTemplate o-- IScoringPolicy : scoring
 TurnTemplate <|-- LinesRules : TCell Color, TMove PlacePiece, TState LinesState
 TurnTemplate <|-- MergeRules : TCell MergeTile, TMove SlideMove, TState MergeState
 TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState
-
-
-note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points,<br/>replenish and evaluate, in that order, for<br/>every variant. conclude gives the score,<br/>whether the outcome won, and the time by<br/>default"
-note for IGameRules "Strategy: the strategy. The engine holds<br/>it; the move command and the match states<br/>play any variant through it"
-note for LinesRules "Draws its new trays from the state's own<br/>piece source and generator, so it keeps<br/>none. Records each turn in lastTurn.<br/>evaluate: StillPlaying, or Lost when no<br/>tray piece fits"
-note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. evaluate: Won when a tile shows<br/>target, Lost when nothing can slide.<br/>Keeps the template's conclude, as Lines does"
-note for FitRules "Nothing to resolve; cannot be lost:<br/>evaluate gives Won or StillPlaying.<br/>conclude adds the level id; the score<br/>is the stars (FIT-14)"
-note for IOutcome "State: each outcome knows the phase<br/>that follows resolving (leave)"

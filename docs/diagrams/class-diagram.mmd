@@ -6,7 +6,7 @@ direction TB
 
 namespace contracts {
   class IClonable~T~ {
-    <<interface>>
+    <<interface · Prototype>>
     +clone() T
   }
   class IMergeable~T~ {
@@ -111,6 +111,7 @@ namespace geometry {
 
 namespace board {
   class Board~TCell~ {
+    <<Iterator aggregate · Prototype>>
     +outline IShape
     +at(ICoord coord) TCell
     +place(ICoord coord, TCell cell) void
@@ -147,14 +148,14 @@ namespace engine {
     +score int
   }
   class IGameRules~TCell, TMove, TState~ {
-    <<interface>>
+    <<interface · Strategy>>
     +validate(TState state, TMove move) ActionResult
     +takeTurn(TState state, TMove move) TurnResult~TState~
     +evaluate(TState state) IOutcome
     +conclude(TState state, Duration elapsed, bool won) GameResult
   }
   class TurnTemplate~TCell, TMove, TState~ {
-    <<abstract>>
+    <<abstract · Template Method>>
     +takeTurn(TState state, TMove move) TurnResult~TState~
     +apply(TState state, TMove move, List events) void
     +resolve(TState state, List events) void
@@ -182,7 +183,7 @@ namespace engine {
     +none LevelId
   }
   class IOutcome {
-    <<interface>>
+    <<interface · State transition>>
     +leave(IMatchContext ctx, List events) ActionResult
   }
   class StillPlaying
@@ -197,7 +198,9 @@ namespace engine {
     +restore(StateMemento memento) void
     +commit(TurnResult result) void
   }
-  class GameEngine~TCell, TMove, TState~
+  class GameEngine~TCell, TMove, TState~ {
+    <<Memento originator · Command receiver>>
+  }
   class IGameSession~TCell, TMove, TState~ {
     <<interface>>
     +start() ActionResult
@@ -216,8 +219,12 @@ namespace engine {
     +transitionTo(IMatchState next, events) ActionResult
     +reject(String reason) ActionResult
   }
-  class GameSession~TCell, TMove, TState~
-  class UndoableGameSession~TCell, TMove, TState~
+  class GameSession~TCell, TMove, TState~ {
+    <<State context · Observer subject · Command invoker>>
+  }
+  class UndoableGameSession~TCell, TMove, TState~ {
+    <<State context · Observer subject · Command invoker>>
+  }
   class IMatchTimer {
     <<interface>>
     +pause() void
@@ -230,12 +237,14 @@ namespace engine {
   class MatchTimer
   class MoveCounter
   class SeededRandom
-  class NoRandom
+  class NoRandom {
+    <<Null Object>>
+  }
 }
 
 namespace engine_states {
   class IMatchState~TCell, TMove, TState~ {
-    <<interface>>
+    <<interface · State>>
     +phase MatchPhase
     +clockRuns bool
     +start(ctx) ActionResult
@@ -273,7 +282,9 @@ namespace engine_commands {
     +undo() void
     +redo() void
   }
-  class MoveCommand~TCell, TMove, TState~
+  class MoveCommand~TCell, TMove, TState~ {
+    <<Command · Memento caretaker>>
+  }
   class StateMemento~TState~
   class ICommandHistory {
     <<interface>>
@@ -295,7 +306,7 @@ namespace engine_events {
     +report(Object error, StackTrace trace, IDomainEvent event) void
   }
   class IDomainEvent {
-    <<interface>>
+    <<interface · Observer message>>
     +name String
   }
   class IDomainEventListener {
@@ -326,7 +337,7 @@ namespace engine_events {
 
 namespace engine_decorators {
   class ScoringPolicyDecorator~TState~ {
-    <<abstract>>
+    <<abstract · Decorator>>
     +inner IScoringPolicy
   }
   class BonusMultiplierScoring~TState~ {
@@ -377,7 +388,7 @@ namespace shared {
     +value String
   }
   class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
-    <<interface>>
+    <<interface · Abstract Factory>>
     +gameId GameId
     +createBoardBuilder() IBoardBuilder
     +createPieceSource() IPieceSource
@@ -642,20 +653,3 @@ FitFactory ..> CommandHistory : unlimited
 FitFactory --> IGridGeometry : geometry
 
 %% pattern roles
-note for IDomainEvent "Observer: the message. Implemented by<br/>every event class in engine_events and by<br/>PiecePlaced, LinesCleared, TrayRefilled,<br/>TilesMerged, TileSpawned. A transition's<br/>events come first, MatchStateChanged last"
-note for IMatchState "State: the state, one method per request.<br/>Implemented by the six states, each with<br/>its own phase"
-note for IRotatable "Turns in the grid's own steps:<br/>six per turn on a hexagonal grid,<br/>four on a square one"
-note for IClonable "Prototype: the prototype. Implemented by<br/>Board, Piece, PieceTray, IShape,<br/>IGameState, IPieceSource, IRandomSource<br/>and the cell types"
-note for Board "Iterator: the aggregate. Prototype."
-note for IGridGeometry "The extension point for another grid shape;<br/>each factory is given one"
-note for TurnTemplate "Template Method: the template. validate,<br/>apply, resolve, score, replenish, evaluate"
-note for GameEngine "Owns the board only. Command: the<br/>receiver. Memento: the originator, a<br/>snapshot is one copy of the state"
-note for GameSession "Lines, no undo. State: the context.<br/>Observer: the concrete subject.<br/>Command: the invoker"
-note for UndoableGameSession "Fit and Merge. State: the context.<br/>Observer: the concrete subject.<br/>Command: the invoker; owns the history"
-note for IOutcome "State: each outcome chooses the phase<br/>after resolving"
-note for IUndoable "Interface Segregation: only the<br/>undoable session has it (§3.2)"
-note for MoveCommand "Command: the concrete command. Memento: a<br/>caretaker"
-note for ScoringPolicyDecorator "Decorator: the base decorator"
-note for NoRandom "Null Object: the generator of Fit"
-note for IGameRules "Strategy: the strategy"
-note for IGameVariantFactory "Abstract Factory: the abstract factory"

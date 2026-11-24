@@ -43,7 +43,7 @@ classDiagram
         <<interface>>
     }
     class MergeFactory {
-        <<factory>>
+        <<factory · Abstract Factory>>
         +MergeFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~MergeState~
         +createBoardBuilder() IBoardBuilder~MergeTile~
@@ -51,6 +51,7 @@ classDiagram
         +createSession(engine, initial, moveCounter, timer, listenerErrors) UndoableGameSession
     }
     class MergeRules {
+        <<Template Method>>
         +MergeRules(scoring, directions, int target)
     }
     class MergeState {
@@ -73,7 +74,9 @@ classDiagram
     class MergeTileSource {
         +next(IRandomSource random) MergeTile
     }
-    class CommandHistory
+    class CommandHistory {
+        <<Command history>>
+    }
     class UndoableGameSession~MergeTile, SlideMove, MergeState~
     class HighScoreProgress
     class RadialBoardBuilder~MergeTile~
@@ -114,9 +117,3 @@ classDiagram
     MergeRules ..> TilesMerged : emits
     MergeRules ..> TileSpawned : emits in replenish
     MergeState *-- MergeTile : board cells
-
-    note for MergeFactory "Pattern: Abstract Factory, MergeRules with target 2048. Given a square grid, it builds a square board and square slides"
-    note for MergeRules "Pattern: Template Method, written for MergeTile, merging through IMergeable. Spawns in replenish from the state's source and generator"
-    note for MergeState "Deals its two starting tiles itself: the tile, then its cell"
-    note for CommandHistory "Pattern: Command and Memento, Merge limits it to 1 undo (MRG-10)"
-    note for UndoableGameSession "Binds TSession: the session with undo, which owns the history"

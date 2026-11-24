@@ -43,7 +43,7 @@ classDiagram
         <<abstract>>
     }
     class FitFactory {
-        <<factory>>
+        <<factory · Abstract Factory>>
         +FitLevel level
         +FitFactory(FitLevel level, IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
@@ -52,6 +52,7 @@ classDiagram
         +createSession(engine, initial, moveCounter, timer, listenerErrors) UndoableGameSession
     }
     class FitRules {
+        <<Template Method>>
         +FitRules(IScoringPolicy scoring, LevelId levelId)
         +conclude(FitState state, Duration elapsed) GameResult
     }
@@ -83,14 +84,22 @@ classDiagram
         +FitScoring(StarBrackets brackets, IMoveCounted moves)
         +starsAfterTime(int stars, Duration elapsed) int
     }
-    class TimedScoring~FitState~
+    class TimedScoring~FitState~ {
+        <<Decorator>>
+    }
     class FixedPieceSource~TPiece~
-    class NoRandom
+    class NoRandom {
+        <<Null Object>>
+    }
     class PieceTray~TPiece~
     class FixedBoardBuilder~PieceId~
-    class CommandHistory
+    class CommandHistory {
+        <<Command history>>
+    }
     class UndoableGameSession~PieceId, FitPlacement, FitState~
-    class LevelStarsProgress
+    class LevelStarsProgress {
+        <<Strategy>>
+    }
     class Progress {
         +Map~LevelId, int~ starsByLevel
     }
@@ -134,12 +143,3 @@ classDiagram
     FitLevel --> LevelId : id
     Progress --> LevelId
     LevelStarsProgress ..> Progress : updates
-
-    note for FitFactory "Pattern: Abstract Factory, one factory per level"
-    note for TimedScoring "Pattern: Decorator. The time penalty and the one-star floor are FitScoring.starsAfterTime"
-    note for StarBrackets "The level's limits, data only, for scoring and for a level description"
-    note for NoRandom "Pattern: Null Object, Fit draws nothing"
-    note for CommandHistory "Pattern: Command and Memento, unlimited undo (FIT-09)"
-    note for UndoableGameSession "Binds TSession: the session with undo, which owns the history"
-    note for FitRules "Pattern: Template Method. Refills a played slot in replenish; conclude adds the level id, and the score is the stars (FIT-14)"
-    note for LevelStarsProgress "Pattern: Strategy. Keeps the result's score as the level's stars"

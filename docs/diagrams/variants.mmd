@@ -5,7 +5,7 @@ classDiagram
 direction TB
 
 class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
-  <<interface>>
+  <<interface · Abstract Factory>>
   +gameId GameId
   +createBoardBuilder() IBoardBuilder~TCell~
   +createPieceSource() IPieceSource~TPiece~
@@ -23,7 +23,7 @@ class IGameRules~TCell, TMove, TState~ {
   +conclude(TState state, Duration elapsed, bool won) GameResult
 }
 class TurnTemplate~TCell, TMove, TState~ {
-  <<abstract>>
+  <<abstract · Template Method>>
   +apply(TState state, TMove move, List events) void
   +resolve(TState state, List events) void
   +replenish(TState state, List events) void
@@ -34,15 +34,15 @@ class IGameState~TCell, TState~ {
   +score int
 }
 class IClonable~T~ {
-  <<interface>>
+  <<interface · Prototype>>
   +clone() T
 }
 class IScoringPolicy~TState~ {
-  <<interface>>
+  <<interface · Strategy>>
   +pointsFor(TState before, TState after) int
 }
 class ScoringPolicyDecorator~TState~ {
-  <<abstract>>
+  <<abstract · Decorator>>
   +inner IScoringPolicy
 }
 class BonusMultiplierScoring~TState~ {
@@ -53,7 +53,7 @@ class TimedScoring~TState~ {
   +adjust(int points, Duration elapsed) int
 }
 class IPieceSource~TPiece~ {
-  <<interface>>
+  <<interface · Strategy · Prototype>>
   +isExhausted bool
   +next(IRandomSource random) TPiece
 }
@@ -63,9 +63,11 @@ class IRandomSource {
   +nextInt(int max) int
 }
 class SeededRandom
-class NoRandom
+class NoRandom {
+  <<Null Object>>
+}
 class IProgressModel {
-  <<interface>>
+  <<interface · Strategy>>
   +record(Progress saved, GameResult result) Progress
 }
 class IBoardBuilder~TCell~ {
@@ -112,14 +114,3 @@ ScoringPolicyDecorator o-- IScoringPolicy : inner
 ScoringPolicyDecorator <|-- BonusMultiplierScoring
 ScoringPolicyDecorator <|-- TimedScoring
 TimedScoring --> ITimed : time
-
-note for IGameVariantFactory "Abstract Factory: the abstract factory.<br/>The only entry point of a variant; it gets<br/>its grid in its constructor. TSession is the<br/>session it binds: Lines GameSession, Fit and<br/>Merge UndoableGameSession, so IUndoable<br/>reaches main without a type check.<br/>createInitialState combines the board and<br/>pieces the start code built with<br/>createBoardBuilder and createPieceSource"
-note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone, apply, resolve,<br/>score, replenish and evaluate"
-note for IGameState "Each variant's state holds its piece source<br/>and the match's generator and deals its own<br/>opening, so one copy keeps what comes next"
-note for NoRandom "Null Object: the generator of a game with<br/>no randomness (Fit). Every draw is 0"
-note for IScoringPolicy "Strategy: the strategy. Reads what the turn<br/>did from the state (lastTurn), not events"
-note for ScoringPolicyDecorator "Decorator: the base decorator. Lines wraps<br/>its scoring in a bonus, Fit in a timed one;<br/>each rule body is a method of the policy"
-note for IPieceSource "Strategy: the strategy. Prototype: copied<br/>with the state"
-note for IProgressModel "Strategy: the strategy"
-note for IClonable "Prototype: the prototype"
-note for UndoableGameSession "Has the history and IUndoable;<br/>GameSession has neither"

@@ -5,6 +5,7 @@ classDiagram
 direction TB
 
 class Board~TCell~ {
+  <<Iterator aggregate>>
   +Board(IShape outline, IGridGeometry geometry)
   +outline IShape
   +at(ICoord coord) TCell
@@ -23,9 +24,11 @@ class IBoardBuilder~TCell~ {
   +build() Board~TCell~
 }
 class RadialBoardBuilder~TCell~ {
+  <<Builder>>
   +RadialBoardBuilder(IGridGeometry geometry, int radius)
 }
 class FixedBoardBuilder~TCell~ {
+  <<Builder>>
   +FixedBoardBuilder(IGridGeometry geometry, parseCell, String layout)
 }
 class IBoardIterator~T~ {
@@ -36,7 +39,7 @@ class IBoardIterator~T~ {
 class AxisLineIterator
 class RingIterator
 class IShape {
-  <<interface>>
+  <<interface · Composite component>>
   +cells Set~ICoord~
   +size int
   +contains(ICoord coord) bool
@@ -82,6 +85,7 @@ class Piece~TCell~ {
   +rotated(int steps) Piece~TCell~
 }
 class PieceTray~TPiece~ {
+  <<Prototype>>
   +PieceTray.dealt(int size, IPieceSource source, IRandomSource random)$
   +holds(int slot) bool
   +isUsed(int slot) bool
@@ -117,11 +121,3 @@ Piece *-- IShape : footprint
 PieceTray o-- "0..*" Piece : pieces, by slot
 IClonable <|.. Board
 IClonable <|.. PieceTray
-
-note for Board "Holds cells by ICoord; knows no grid shape.<br/>Iterator: the aggregate"
-note for RadialBoardBuilder "Builder: a hexagon on the hexagonal grid,<br/>a square on a square grid. Cells in the<br/>grid's order, so seeded games repeat"
-note for FixedBoardBuilder "Builder: a figure read from text, for Fit<br/>levels: - a hole, . an empty cell"
-note for IShape "Composite: the component. ShapeCell is the<br/>leaf, ShapeComposite the composite"
-note for IGridGeometry "The extension point for another grid shape:<br/>each factory is given one"
-note for PieceTray "The tray of Lines and Fit: pieces by slot<br/>and the slots played. Prototype"
-note for ICoord "Value Object, ordered by compareTo. Its sum<br/>and difference are the + and - operators"

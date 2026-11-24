@@ -11,6 +11,7 @@ class ICommand~TResult~ {
   +redo() void
 }
 class MoveCommand~TCell, TMove, TState~ {
+  <<Command · Memento caretaker>>
   +MoveCommand(IGameEngine engine, TMove move)
   +execute() TurnResult~TState~
   +undo() void
@@ -30,7 +31,9 @@ class ActionResult {
 class IOutcome {
   <<interface>>
 }
-class StateMemento~TState~
+class StateMemento~TState~ {
+  <<Memento>>
+}
 class IGameEngine~TCell, TMove, TState~ {
   <<interface>>
   +capture() StateMemento~TState~
@@ -46,6 +49,7 @@ class ICommandHistory {
   +redo() bool
 }
 class CommandHistory {
+  <<Command history>>
   +CommandHistory()
   +CommandHistory.limited(int depth)
 }
@@ -79,10 +83,3 @@ IGameEngine ..> StateMemento : capture, restore
 
 ICommandHistory <|.. CommandHistory
 CommandHistory o-- "0..*" ICommand : done, undone
-
-note for MoveCommand "Command: the concrete command, shared by<br/>every variant; the engine is its receiver.<br/>Memento: a caretaker. execute captures<br/>before, runs takeTurn, commits and captures<br/>after; a refused or failed turn restores<br/>before. undo restores before, redo restores<br/>after: the rules never run again"
-note for StateMemento "Memento: the memento. One copy of the game<br/>state, which holds the piece source and the<br/>generator. The engine is the originator"
-note for CommandHistory "Command: the history of done commands.<br/>Fit uses CommandHistory(), unlimited.<br/>Merge uses CommandHistory.limited(1).<br/>A new record clears redo"
-note for UndoableGameSession "Records each accepted move before any<br/>event is announced, and hands the history<br/>to the current phase for undo and redo"
-note for GameSession "Lines: runs and counts each move and keeps<br/>none, so it has no history and no undo"
-note for ActionResult "Accepted, or refused with a reason: what<br/>validate, every request and every turn<br/>give back"

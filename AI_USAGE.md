@@ -1779,6 +1779,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) The engine diagram holds about 21 classes, above the skill's guide of 12 to 15; splitting it would need a new file name, which the team hasn't chosen.
 
+### 124. Diagram notes replaced by stereotypes, and a blank class diagram fixed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the explanatory notes from the class diagrams, keeping the pattern roles that DIA-01 requires; then fix the full class diagram's image, which rendered mostly blank.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill; one bounded writer subagent for the notes, reviewed by the parent session, which owned git.
+- **Prompt:** "Delete all the comments from the diagram they clutter too much", then "What stereotypes do you mean"
+- **Result:**
+  - All 81 notes and their dotted links are gone from the ten class diagrams. Each class keeps only its pattern role as a stereotype in its box, joined with any `interface`, `abstract` or `factory` mark, for example `«interface · Strategy»` or `«State context · Observer subject · Command invoker»`, because Mermaid shows one annotation per class. Explanations stay in the README and the doc comments.
+  - The `hexa-diagrams` skill now asks for stereotypes and no notes; DIA-01's status and one README caption say so.
+  - The full class diagram's PNG, drawn at twice its natural width (about 28,000 px), came out mostly blank: the headless Chrome behind the Mermaid CLI draws nothing past about 16,000 px. `tools/render-diagrams` now draws a diagram that wide at scale 1, so `class-diagram.png` is complete at 13,985 × 8,427 px. DIA-04's status and the skill describe the cap.
+- **Verification:** No `note` line is left in any source; the ten diagrams re-rendered with exit status 0. The parent compared downscaled copies of the scale-2 and scale-1 renders of the class diagram (the first mostly blank, the second complete), re-rendered it with the changed script and checked its size.
+- **Team changes:** The member asked what the stereotypes would be before they were kept.
+- **Lessons or limitations:** (draft) The class diagram committed in 023c064 was already mostly blank; the diagram writer had reported every PNG as "full size" and the parent had viewed only the engine diagram, so nobody looked at the largest image until the notes writer compared renders.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1916,6 +1930,7 @@ Each result was found by one of these:
 | 118 | Claude Code used the temporary command-line tool as evidence for the real layers | The member said the CLI is crude and doesn't represent them | Arguments rest on the domain and the planned layers only |
 | 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
 | 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
+| 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
 
 Lessons the member drew from this log:
 
