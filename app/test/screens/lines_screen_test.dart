@@ -10,6 +10,7 @@ import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/lines/color.dart' as lines;
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -25,7 +26,26 @@ final class _FakeClock implements IClock {
   Duration now() => Duration.zero;
 }
 
+/// Shows each view model on the screen and keeps the last one, so a test
+/// can pick its next move from what the screen was shown.
+final class _FakeRecordingView implements IMatchView<LinesViewModel> {
+  _FakeRecordingView(this._screen);
+
+  final IMatchView<LinesViewModel> _screen;
+
+  late LinesViewModel last;
+
+  @override
+  void show(LinesViewModel viewModel) {
+    last = viewModel;
+    _screen.show(viewModel);
+  }
+}
+
 const _game = LinesFactory(HexGeometry());
+
+/// More moves than any Lines match on this board can last.
+const _moveLimit = 500;
 
 Future<MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
@@ -42,6 +62,21 @@ _start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
   mapper: const LinesViewModelMapper(HexBoardLayout()),
   view: view,
 );
+
+/// Plays the first placement the shown board accepts; whether one was found.
+Future<bool> _playFirstLegalMove(
+  MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel> presenter,
+  LinesViewModel shown,
+) async {
+  for (var slot = 0; slot < shown.tray.length; slot++) {
+    if (shown.usedSlots.contains(slot)) continue;
+    for (final cell in shown.cells) {
+      final result = await presenter.play(PlacePiece(slot, cell.coord));
+      if (result.accepted) return true;
+    }
+  }
+  return false;
+}
 
 Future<void> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(MaterialApp(home: LinesScreen(startMatch: _start)));
@@ -108,6 +143,41 @@ void main() {
 
       // Assert
       expect(find.text('Paused: resume'), findsOneWidget);
+    });
+
+    testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (
+      tester,
+    ) async {
+      // Rule: LIN-09.
+      // Arrange
+      late _FakeRecordingView recorder;
+      late MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+      presenter;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LinesScreen(
+            startMatch: (view) async {
+              recorder = _FakeRecordingView(view);
+              return presenter = await _start(recorder);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Act
+      for (
+        var played = 0;
+        recorder.last.phase == MatchPhase.playing && played < _moveLimit;
+        played++
+      ) {
+        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+      }
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('Retry'), findsOneWidget);
     });
   });
 }

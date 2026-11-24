@@ -98,7 +98,53 @@ The backend made `elapsedMs` optional because "the client does not keep it yet".
 - The level envelope is `{gameId, levelId, order, title, difficulty 1..5, published, revision, updatedAt, content}`.
 - The list **includes unpublished levels**, which the client must hide.
 - There is no request for a single level, and no level is seeded.
-- `content` is **any JSON object** for now: the format is open question Q-4. The obvious fit is `FitLevel`'s own fields (`layout` string, `pieces`, star `brackets`), and it has to be agreed on both sides.
+- `content` is **any JSON object** on the server. For Fit, its shape is the one the team agreed below (Q-4).
+
+**Fit's level format (Q-4), agreed by the team on 2026-11-24.** Both sides follow it from now on. An example level, written exactly as the server stores it and as the app bundles it:
+
+```json
+{
+  "gameId": "fit",
+  "levelId": "fit-01",
+  "order": 1,
+  "title": "First steps",
+  "difficulty": 1,
+  "published": true,
+  "revision": 1,
+  "updatedAt": "2026-11-24T00:00:00Z",
+  "content": {
+    "figure": [
+      [0, 0], [1, 0], [2, 0], [3, 0],
+      [0, 1], [1, 1], [2, 1], [3, 1],
+              [1, 2], [2, 2]
+    ],
+    "pieces": [
+      [[0, 0], [1, 0], [2, 0], [3, 0]],
+      [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]],
+      [[0, 0]]
+    ],
+    "brackets": {
+      "minimumMoves": 3,
+      "secondMoveLimit": 5,
+      "firstTimeLimitSeconds": 30,
+      "secondTimeLimitSeconds": 60
+    }
+  }
+}
+```
+
+| Field | Meaning | Checked by the client |
+|---|---|---|
+| `figure` | Every cell to fill, as explicit axial coordinates `[q, r]` of the hex grid. A level is tied to its grid, so its cells are written in that grid's coordinates. | At least one cell; no cell twice |
+| `pieces` | The pieces in the order they are offered (FIT-03). Each piece is its cells as `[q, r]` around its own origin `[0, 0]`. A piece's id is its position in the list, from 0. | At least one piece; every piece has a cell; no cell twice |
+| `brackets` | The star limits (FIT-13): `minimumMoves` and `secondMoveLimit` count moves; the two time limits are whole seconds. | `minimumMoves` ≥ the number of pieces (FIT-02); `secondMoveLimit` ≥ `minimumMoves`; `secondTimeLimitSeconds` ≥ `firstTimeLimitSeconds` |
+
+What both sides agreed:
+
+1. **One envelope everywhere.** The app bundles its 15 levels as a list of these envelopes, so one reader serves the bundled file and `GET /games/fit/levels`. The bundled copy is a snapshot of the server's list.
+2. **Order and hiding.** The client plays levels by `order` and hides `published: false`; `difficulty` is shown, never used by the rules.
+3. **The server stores `content` as is.** It needs no Fit rules of its own; the client refuses a level that breaks the checks above and leaves it out of the list.
+4. **Sort later.** Sort's `content` gets its own section of this table once its spec (Q-2) is written; the envelope stays the same.
 
 ## 4. Work ahead in the application layer
 
@@ -197,8 +243,7 @@ What would not survive: the undo and redo history (its commands hold live snapsh
 
 ## 8. Open questions to settle with the team
 
-- **Q-4:** the JSON shape of `content` for Fit and Sort levels, shared by the bundled assets and the backend.
-- Whether unpublished levels stay hidden. (The unlock rule is settled: FIT-16.)
+- **Q-4:** settled for Fit on 2026-11-24 (section 3, "Fit's level format"), unpublished levels included: they stay hidden. Sort's `content` waits for Q-2.
 - Whether the client needs the backend's `feat/infrastructure` merged before integration starts, and the base URL per environment.
 - Offline behavior: when a sync runs (end of a match, app start, both), and what the player sees on a 401 or 409 `CONCURRENT_UPDATE`.
 - Sort's spec (Q-2), before any Sort level or mark can be sent.

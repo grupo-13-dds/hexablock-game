@@ -13,13 +13,16 @@ import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
+import 'defeat_screen.dart';
+import 'victory_screen.dart';
 
 /// The Lines screen: the board, the tray, the score, pause and a new game.
 ///
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's actions back to it; the rules
 /// decide every move (AGENTS.md, rule 9). The player drags a tray piece
-/// onto the board.
+/// onto the board. When the match ends, it opens the victory or defeat
+/// screen its phase calls for (APP-07).
 final class LinesScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match.
   const LinesScreen({super.key, required this.startMatch});
@@ -46,6 +49,9 @@ final class _LinesScreenState extends State<LinesScreen>
   /// completes, because starting a match shows it.
   late LinesViewModel _shown;
 
+  /// The phase last shown, so the end of a match opens its screen once.
+  MatchPhase _phase = MatchPhase.menu;
+
   final GlobalKey _boardKey = GlobalKey();
 
   static Color _colorOf(lines.Color color) => switch (color) {
@@ -66,7 +72,30 @@ final class _LinesScreenState extends State<LinesScreen>
   @override
   void show(LinesViewModel viewModel) {
     if (!mounted) return;
-    setState(() => _shown = viewModel);
+    final changed = viewModel.phase != _phase;
+    setState(() {
+      _shown = viewModel;
+      _phase = viewModel.phase;
+    });
+    if (changed) _openEndOf(viewModel.phase, viewModel.score);
+  }
+
+  /// Opens the victory or defeat screen when [phase] ends the match; the
+  /// other phases open nothing.
+  void _openEndOf(MatchPhase phase, int score) {
+    final Widget end;
+    switch (phase) {
+      case MatchPhase.victory:
+        end = VictoryScreen(score: score, onNewGame: _newGame);
+      case MatchPhase.gameOver:
+        end = DefeatScreen(score: score, onRetry: _newGame);
+      case MatchPhase.menu ||
+          MatchPhase.playing ||
+          MatchPhase.paused ||
+          MatchPhase.resolving:
+        return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => end));
   }
 
   @override
