@@ -1936,6 +1936,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
 
+### 134. Commit messages fixed for commitlint, and the first run on a phone (2026-11-24, César Sánchez)
+
+- **Task:** Make the first pull request of the chain pass the commitlint check, set up the Android toolchain, install the game on the member's phone, and collect the feedback from that first run as one checklist.
+- **Branch / PR:** the five chained branches (`feat/application-use-cases-cesar-sanchez` to `ci/flutter-app-cesar-sanchez`), then `feat/game-menu-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "pr 1 does not pass commitlint"; "Do the pushes"; "Eh, please do those things so i can get it on py phone"; "Please unify the names and terms, as Blocks, Tiers and Checks are convoluted, work only with the checklist."
+- **Result:**
+  - Five commit bodies in the first pull request were written as single lines over commitlint's 100-character limit. They were rewrapped at 72 characters with a scripted rebase of the whole chain; every branch's files stayed identical except entry 133's citation of the verified commit, which now names its new id. The five branches were force-pushed with leases.
+  - Android Studio and the Android SDK (platform 36, build tools 36.0.0, NDK 28.2) installed outside the repository; the release build was installed on a Pixel 11 Pro and started a Lines match.
+  - The member's feedback from playing (board margin, the dragged piece hidden by the finger, animations, menu, pause screen, score style, other screen sizes) and every unfinished requirement merged into one numbered checklist, kept in the member's Engram memory.
+  - The three Windows plugin files Flutter generates once Developer Mode is on (`app/windows/flutter/generated_plugin_registrant.*`, `generated_plugins.cmake`) committed on the new branch.
+- **Verification:** `npx commitlint --from <base> --to <head>` gave 0 errors on each of the five pull-request ranges; `git diff --stat` between each old and new branch showed only the one `AI_USAGE.md` line. `flutter build apk --release` built a 43.3 MB APK, `flutter install` installed it, and the phone's log showed the app starting a match with no errors.
+- **Team changes:** The member asked to drop the tiers and blocks and keep only the checklist.
+- **Lessons or limitations:** (draft) Wrap commit bodies at 72 characters; CI's commitlint only runs on pull requests, so a long line is caught after the push. On Windows, `sdkmanager.bat` splits package names at the `;`, so packages are passed in a file.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1999,6 +2014,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 62 | Recommended named record fields `({int from, TTile tile})` for Merge's change check, another language construct for a design question | The member ("no record and no extra class. Compute the change check inline during the slide"; "No language shortcuts, ONLY SOLID design") | One `changed` flag computed during the slide; the rule became hard rule 7 in `AGENTS.md` |
 | 62 | Recommended keeping `MergeRules.standard(MergeTile? target)` with a doc line, a whole object passed to read one field and a nullable parameter standing in for a default | The member ("a parameter should ask only for what the method uses") | `MergeRules.standard({int target = 2048})`; the rule became hard rule 8 |
 | 63 | Briefed a writer to build the spec's `Iterable` wrappers over dart:core's `Iterator` the same day the member had made "No language shortcuts" a hard rule, without checking the brief against it | The member ("No language shortcuts, this breaks it") | The unit was stopped and reverted before any commit; the iterator is now a hand-written GoF interface |
+| 134 | Commit bodies written as one long line each, over commitlint's 100-character limit, in five commits of the first pull request | The commitlint check on the pull request; the member reported it | The bodies were rewrapped at 72 characters and the chain force-pushed; no file changed |
 | 132 | Committed `!` assertions and a cast in the Lines screen (AGENTS rule 7), and named private classes without asking | Claude's own report after the member asked whether removing an unapproved alias was allowed | The cast and assertions were removed; the member approved the private names |
 | 131 | Proposed a `HexBoardPainter` in the Flutter app, which would have tied every screen to hexagons | The member ("Can this presenters make different boards? Like square or triangle ones?") | Replaced before any code by `IBoardLayout` (one class per grid) and a generic `BoardPainter`; a test draws Lines with a fake square layout |
 

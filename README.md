@@ -928,6 +928,8 @@ flutter run -d windows   # or an Android device or emulator
 
 On Windows, Flutter's plugins (such as `path_provider`) need Developer Mode turned on (`start ms-settings:developers`) before `flutter pub get` and the Windows build succeed.
 
+To run it on an Android phone, install [Android Studio](https://developer.android.com/studio) (it brings the Android SDK; the first build also downloads the NDK), turn on USB debugging on the phone (Settings → About phone → tap Build number 7 times, then Developer options → USB debugging), connect it by USB and run `flutter run --release`. A Windows build also needs Visual Studio (not VS Code) with the "Desktop development with C++" workload.
+
 ## Running Tests
 
 Inside each package folder, for example `packages/domain`:
