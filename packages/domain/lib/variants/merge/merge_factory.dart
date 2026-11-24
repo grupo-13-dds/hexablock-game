@@ -5,7 +5,6 @@ import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
 import '../../engine/commands/command_history.dart';
-import '../../engine/events/i_listener_error_sink.dart';
 import '../../engine/i_game_engine.dart';
 import '../../engine/i_match_timer.dart';
 import '../../engine/i_move_counter.dart';
@@ -99,13 +98,11 @@ final class MergeFactory
     IMatchState<MergeTile, SlideMove, MergeState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   }) => UndoableGameSession<MergeTile, SlideMove, MergeState>(
     engine,
     initial,
     moveCounter: moveCounter,
     timer: timer,
-    listenerErrors: listenerErrors,
     history: CommandHistory.limited(1),
   );
 

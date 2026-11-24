@@ -49,7 +49,7 @@ classDiagram
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
         +createBoardBuilder() IBoardBuilder~PieceId~
         +createInitialState(board, pieces, random) FitState
-        +createSession(engine, initial, moveCounter, timer, listenerErrors) UndoableGameSession
+        +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class FitRules {
         <<Template Method>>

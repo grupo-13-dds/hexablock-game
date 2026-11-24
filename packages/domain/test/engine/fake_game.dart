@@ -6,7 +6,7 @@ import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
-import 'package:domain/engine/events/i_listener_error_sink.dart';
+import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/commands/i_command_history.dart';
 import 'package:domain/engine/commands/command_history.dart';
@@ -171,15 +171,16 @@ final class FakeClock implements IClock {
 /// A session without undo for the fake game, on a new engine: [rules] are
 /// plain [FakeRules] by default, [state] is the start state, [matchState]
 /// the match state it starts in (the menu by default), [clock] times the
-/// match, and [listenerErrors] takes the listeners' errors (by default a
-/// sink that fails the test when it gets one). [moveCounter] and [timer]
-/// replace the session's own counter and timer when a test injects fakes.
+/// match, and [failures] listens for the [ListenerFailed] events it
+/// announces (by default one that fails the test when it hears any).
+/// [moveCounter] and [timer] replace the session's own counter and timer
+/// when a test injects fakes.
 GameSession<FakeCell, int, FakeState> fakeSession({
   IGameRules<FakeCell, int, FakeState>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
-  IListenerErrorSink? listenerErrors,
+  FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
 }) => GameSession<FakeCell, int, FakeState>(
@@ -190,8 +191,7 @@ GameSession<FakeCell, int, FakeState> fakeSession({
   matchState,
   moveCounter: moveCounter ?? MoveCounter(),
   timer: timer ?? MatchTimer(clock ?? FakeClock()),
-  listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
-);
+)..subscribe(failures ?? FakeListenerFailures.expectingNone());
 
 /// A session with undo for the fake game, built like [fakeSession];
 /// [history] keeps its moves (a [CommandHistory] with no limit by default).
@@ -200,7 +200,7 @@ UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
-  IListenerErrorSink? listenerErrors,
+  FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
   ICommandHistory? history,
@@ -212,9 +212,8 @@ UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
   matchState,
   moveCounter: moveCounter ?? MoveCounter(),
   timer: timer ?? MatchTimer(clock ?? FakeClock()),
-  listenerErrors: listenerErrors ?? FakeListenerErrorSink.expectingNone(),
   history: history ?? CommandHistory(),
-);
+)..subscribe(failures ?? FakeListenerFailures.expectingNone());
 
 /// Collects every event in order; [onEachEvent] runs after each one.
 final class FakeRecordingListener implements IDomainEventListener {
@@ -230,27 +229,25 @@ final class FakeRecordingListener implements IDomainEventListener {
   }
 }
 
-/// A sink that collects what the session reports: each listener error in
-/// [errors] and the event it was thrown on, at the same index, in [events].
-final class FakeListenerErrorSink implements IListenerErrorSink {
-  /// A sink the test reads itself.
-  FakeListenerErrorSink();
+/// A listener that keeps every [ListenerFailed] the session announces, in
+/// [failures], and ignores every other event.
+final class FakeListenerFailures implements IDomainEventListener {
+  /// A listener the test reads itself.
+  FakeListenerFailures();
 
-  /// A sink for a test in which no listener may fail. The test fails at its
-  /// end when anything was reported, so an error thrown inside a listener (a
+  /// A listener for a test in which no listener may fail. The test fails at
+  /// its end when it heard a failure, so an error thrown inside a listener (a
   /// failed `expect` included) is never lost.
-  factory FakeListenerErrorSink.expectingNone() {
-    final sink = FakeListenerErrorSink();
-    addTearDown(() => expect(sink.errors, isEmpty));
-    return sink;
+  factory FakeListenerFailures.expectingNone() {
+    final listener = FakeListenerFailures();
+    addTearDown(() => expect(listener.failures, isEmpty));
+    return listener;
   }
 
-  final List<Object> errors = [];
-  final List<IDomainEvent> events = [];
+  final List<ListenerFailed> failures = [];
 
   @override
-  void report(Object error, StackTrace trace, IDomainEvent event) {
-    errors.add(error);
-    events.add(event);
+  void onEvent(IDomainEvent event) {
+    if (event is ListenerFailed) failures.add(event);
   }
 }

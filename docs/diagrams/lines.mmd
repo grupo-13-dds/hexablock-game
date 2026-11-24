@@ -42,7 +42,7 @@ classDiagram
         +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
         +createBoardBuilder() IBoardBuilder~Color~
         +createInitialState(board, pieces, random) LinesState
-        +createSession(engine, initial, moveCounter, timer, listenerErrors) GameSession
+        +createSession(engine, initial, moveCounter, timer) GameSession
     }
     class LinesRules {
         <<Template Method>>

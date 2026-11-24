@@ -434,7 +434,6 @@ abstract interface class IGameVariantFactory<
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   });
 ```
 
@@ -449,20 +448,18 @@ The session is a product of the family, and `TSession` is its type. Each factory
     IMatchState<MergeTile, SlideMove, MergeState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   }) => UndoableGameSession<MergeTile, SlideMove, MergeState>(
     engine,
     initial,
     moveCounter: moveCounter,
     timer: timer,
-    listenerErrors: listenerErrors,
     history: CommandHistory.limited(1),
   );
 ```
 
 [`merge_factory.dart`](packages/domain/lib/variants/merge/merge_factory.dart). Fit passes `CommandHistory()`, and Lines builds a `GameSession`, which takes no history. The caller passes the starting state (normally `MenuState`), so no factory names a concrete match state.
 
-The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, random)` combines the game's own way with the match's generator (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer and an `IListenerErrorSink`. Today only the tests assemble a match, with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart); the application layer's generic `StartGameUseCase` (planned) will do it once for every variant. No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
+The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, random)` combines the game's own way with the match's generator (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer. Today only the tests assemble a match, with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart); the application layer's generic `StartGameUseCase` (planned) will do it once for every variant. No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
 
 The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules and state. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its rules and its start state through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. Until 2026-11-23 the factory made a history (`createHistory()`) instead of a session, and Lines' was a Null Object; the [Interface Segregation](#interface-segregation-isp) section tells why that changed. The trade-off: every factory has a fifth type parameter, and until `StartGameUseCase` exists the tests keep the assembly in `sessionFor`.
 
@@ -538,7 +535,7 @@ abstract interface class IDomainEventListener {
 
 [`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). The only listeners today are in tests; the UI, audio and analytics listeners are planned.
 
-The session is the subject itself, with its own listener list, because events describe the match it owns ([Who owns what in a match](#who-owns-what-in-a-match)). A separate event bus (a change manager between the session and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the session also owns the listener list and guards it, so a request a listener makes during an announcement is refused, and a listener's error never reaches the caller of a request: the session reports it to the [`IListenerErrorSink`](packages/domain/lib/engine/events/i_listener_error_sink.dart) it was created with and goes on, so every listener still hears every event and the request returns what the match decided. Whoever assembles the match chooses what a report does; the tests collect the reports. A sink that throws breaks its contract, and the session does not hide it: it still announces the whole request to every listener and keeps what the request did, then the request throws the sink's first error. Both sessions hold this code, written twice on purpose, and the same tests run against both.
+The session is the subject itself, with its own listener list, because events describe the match it owns ([Who owns what in a match](#who-owns-what-in-a-match)). A separate event bus (a change manager between the session and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the session also owns the listener list and guards it, so a request a listener makes during an announcement is refused, and a listener's error never reaches the caller of a request: the session catches it and goes on, so every listener still hears every event and the request returns what the match decided. Once the request's own events are announced, the session announces a [`ListenerFailed`](packages/domain/lib/engine/events/listener_failed.dart) for each error, with the event it was thrown on, so a listener in the outer layers (a logger) can report it; an error thrown while hearing a `ListenerFailed` is dropped, so a failing listener cannot start an endless chain. Until 2026-11-23 the session handed each error to an `IListenerErrorSink` port passed to every session; announcing it uses the channel the session already has, and removed the port, a parameter every factory only passed along, and the code for a sink that throws. Both sessions hold this code, written twice on purpose, and the same tests run against both.
 
 ### Command and Memento
 
@@ -798,7 +795,7 @@ The trade-off accepted: the concrete `GameSession` and `UndoableGameSession` exp
 
 ### Dependency Inversion (DIP)
 
-High-level code depends on abstractions. `LinesRules` receives an `IScoringPolicy` (passed on to `TurnTemplate`) and the grid's axes, and draws from the `IPieceSource` and the `IRandomSource` its state holds, never a concrete class; `GameEngine` receives an `IGameRules` and its start state; each session receives an `IGameEngine`, its first `IMatchState`, an `IListenerErrorSink` and the match's move count and clock through [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart) and [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart), and `UndoableGameSession` also an `ICommandHistory`. Whoever assembles the match injects them (`MoveCounter` and `MatchTimer` in the game, fakes in tests); the same counter and timer go to the factory's scoring policy and rules, which the assembler keeps true; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
+High-level code depends on abstractions. `LinesRules` receives an `IScoringPolicy` (passed on to `TurnTemplate`) and the grid's axes, and draws from the `IPieceSource` and the `IRandomSource` its state holds, never a concrete class; `GameEngine` receives an `IGameRules` and its start state; each session receives an `IGameEngine`, its first `IMatchState` and the match's move count and clock through [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart) and [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart), and `UndoableGameSession` also an `ICommandHistory`. Whoever assembles the match injects them (`MoveCounter` and `MatchTimer` in the game, fakes in tests); the same counter and timer go to the factory's scoring policy and rules, which the assembler keeps true; the generic `StartGameUseCase` (planned) is that composition root, the only place that turns a factory into the parts. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
 ```dart
   LinesRules(

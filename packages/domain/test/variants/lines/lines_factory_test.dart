@@ -109,7 +109,6 @@ void main() {
         const PlayingState(),
         moveCounter: MoveCounter(),
         timer: timer,
-        listenerErrors: FakeListenerErrorSink.expectingNone(),
       );
 
       // Assert

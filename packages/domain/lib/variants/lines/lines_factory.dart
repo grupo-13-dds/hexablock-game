@@ -5,7 +5,6 @@ import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
 import '../../contracts/i_random_source.dart';
-import '../../engine/events/i_listener_error_sink.dart';
 import '../../engine/game_session.dart';
 import '../../engine/i_game_engine.dart';
 import '../../engine/i_match_timer.dart';
@@ -103,13 +102,11 @@ final class LinesFactory
     IMatchState<Color, PlacePiece, LinesState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   }) => GameSession<Color, PlacePiece, LinesState>(
     engine,
     initial,
     moveCounter: moveCounter,
     timer: timer,
-    listenerErrors: listenerErrors,
   );
 
   @override

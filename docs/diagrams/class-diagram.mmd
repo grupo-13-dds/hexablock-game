@@ -301,10 +301,6 @@ namespace engine_commands {
 }
 
 namespace engine_events {
-  class IListenerErrorSink {
-    <<interface>>
-    +report(Object error, StackTrace trace, IDomainEvent event) void
-  }
   class IDomainEvent {
     <<interface · Observer message>>
     +name String
@@ -325,6 +321,10 @@ namespace engine_events {
   class PointsScored
   class MoveRejected
   class StateRestored
+  class ListenerFailed {
+    +error Object
+    +event IDomainEvent
+  }
   class MatchPaused
   class MatchResumed
   class MatchWon {
@@ -395,7 +395,7 @@ namespace shared {
     +createScoringPolicy(moves, time) IScoringPolicy
     +createRules(scoring, moves, time) IGameRules
     +createInitialState(board, pieces, random) TState
-    +createSession(engine, initial, moveCounter, timer, listenerErrors) TSession
+    +createSession(engine, initial, moveCounter, timer) TSession
     +createProgressModel() IProgressModel
   }
 }
@@ -558,8 +558,6 @@ GameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMoveCounter : moveCounter
 GameSession o-- "0..*" IDomainEventListener : listeners
 UndoableGameSession o-- "0..*" IDomainEventListener : listeners
-GameSession o-- IListenerErrorSink : listenerErrors
-UndoableGameSession o-- IListenerErrorSink : listenerErrors
 GameSession ..> MoveCommand : playTurn
 UndoableGameSession ..> MoveCommand : playTurn, records
 IMoveCounted <|-- IMoveCounter

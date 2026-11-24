@@ -464,7 +464,6 @@ void main() {
             state,
             moveCounter: MoveCounter(),
             timer: MatchTimer(FakeClock()),
-            listenerErrors: FakeListenerErrorSink.expectingNone(),
             history: history,
           )..subscribe(listener);
 

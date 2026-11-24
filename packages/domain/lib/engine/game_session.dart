@@ -3,7 +3,7 @@ import 'action_result.dart';
 import 'commands/move_command.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
-import 'events/i_listener_error_sink.dart';
+import 'events/listener_failed.dart';
 import 'events/match_state_changed.dart';
 import 'events/move_rejected.dart';
 import 'i_game_engine.dart';
@@ -47,11 +47,12 @@ import 'turn_result.dart';
 /// refused with a rejected [ActionResult], without a new announcement: a
 /// listener that reacts to a rejection by acting again cannot start an
 /// endless chain. Every listener hears every event of a request. An error a
-/// listener throws goes to the [IListenerErrorSink] the session was created
-/// with and nowhere else: the request returns what the state decided, and
-/// the match stays in the phase it reached. If the sink itself throws, the
-/// request is still announced to the end and keeps its effects; then the
-/// request throws the sink's first error.
+/// listener throws doesn't stop the request or the other listeners: the
+/// session keeps it and, once the request's own events are announced,
+/// announces a `ListenerFailed` with the error and the event it was thrown
+/// on, so a listener in the outer layers (a logger) can report it. The
+/// request returns what the state decided, and the match stays in the phase
+/// it reached.
 final class GameSession<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -74,27 +75,23 @@ final class GameSession<
   /// caller keeps that true, because it creates both and passes them to the
   /// factory too. Only the session changes them: [playTurn] adds each
   /// accepted move, and [transitionTo] resumes or pauses [timer] as the
-  /// entered state's `clockRuns` says. [listenerErrors] takes every error a
-  /// listener throws.
+  /// entered state's `clockRuns` says.
   GameSession(
     this._engine,
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   }) : _current = initial,
        _moveCounter = moveCounter,
-       _timer = timer,
-       _listenerErrors = listenerErrors;
+       _timer = timer;
 
   final IGameEngine<TCell, TMove, TState> _engine;
   final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
-  final IListenerErrorSink _listenerErrors;
   IMatchState<TCell, TMove, TState> _current;
   final List<IDomainEventListener> _listeners = [];
   int _publishing = 0;
-  final List<_SinkFailure> _sinkFailures = [];
+  final List<ListenerFailed> _failures = [];
 
   /// The live state of the game, from the engine, for the match states.
   @override
@@ -170,23 +167,24 @@ final class GameSession<
   }
 
   /// Runs one request the current state [handles], unless the session is
-  /// announcing events, and gives back what the state decided.
-  ///
-  /// Throws the first error the listener error sink threw during the
-  /// request, once the state has finished and every event was announced.
+  /// announcing events, and gives back what the state decided. Then it
+  /// announces a [ListenerFailed] for each error a listener threw during the
+  /// request, even when the state threw.
   ActionResult _request(ActionResult Function() handles) {
     if (_publishing > 0) {
       return const ActionResult.rejected('the match is announcing events');
     }
-    _sinkFailures.clear();
-    final result = handles();
-    _throwSinkFailure();
-    return result;
+    try {
+      return handles();
+    } finally {
+      _announceFailures();
+    }
   }
 
   /// Announces [events] in order to every listener, iterating over a copy
   /// of the listener list so a listener may subscribe or unsubscribe. An
-  /// error a listener throws is reported and the announcement goes on.
+  /// error a listener throws is kept as a [ListenerFailed], and the
+  /// announcement goes on.
   void _notify(List<IDomainEvent> events) {
     _publishing++;
     try {
@@ -195,7 +193,7 @@ final class GameSession<
           try {
             listener.onEvent(event);
           } catch (error, trace) {
-            _report(error, trace, event);
+            _failures.add(ListenerFailed(error, trace, event));
           }
         }
       }
@@ -204,31 +202,27 @@ final class GameSession<
     }
   }
 
-  /// Hands a listener's [error] to the sink. A sink that throws does not
-  /// stop the announcement: its error is kept for [_throwSinkFailure].
-  void _report(Object error, StackTrace trace, IDomainEvent event) {
+  /// Announces the failures kept during the request, after its own events,
+  /// to every listener. An error a listener throws while hearing a failure
+  /// is dropped, not announced again, so a failing listener cannot start an
+  /// endless chain.
+  void _announceFailures() {
+    if (_failures.isEmpty) return;
+    final failures = List<ListenerFailed>.of(_failures);
+    _failures.clear();
+    _publishing++;
     try {
-      _listenerErrors.report(error, trace, event);
-    } catch (sinkError, sinkTrace) {
-      _sinkFailures.add(_SinkFailure(sinkError, sinkTrace));
+      for (final failure in failures) {
+        for (final listener in List<IDomainEventListener>.of(_listeners)) {
+          try {
+            listener.onEvent(failure);
+          } catch (_) {
+            // Dropped: a failure while hearing a failure is not announced.
+          }
+        }
+      }
+    } finally {
+      _publishing--;
     }
   }
-
-  /// Throws the first error the sink threw during the request, with its own
-  /// stack trace; does nothing when the sink never threw.
-  void _throwSinkFailure() {
-    if (_sinkFailures.isEmpty) return;
-    final first = _sinkFailures.first;
-    _sinkFailures.clear();
-    Error.throwWithStackTrace(first.error, first.trace);
-  }
-}
-
-/// An error the listener error sink threw, kept until the request that
-/// caused it has been announced to the end.
-final class _SinkFailure {
-  const _SinkFailure(this.error, this.trace);
-
-  final Object error;
-  final StackTrace trace;
 }

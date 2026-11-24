@@ -1,7 +1,6 @@
 import 'package:domain/capabilities/i_undoable.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_listener_error_sink.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
@@ -32,7 +31,7 @@ typedef _BuildSession =
       IGameRules<FakeCell, int, FakeState>? rules,
       FakeState? state,
       FakeClock? clock,
-      IListenerErrorSink? listenerErrors,
+      FakeListenerFailures? failures,
       IMoveCounter? moveCounter,
       IMatchTimer? timer,
     });
@@ -324,33 +323,46 @@ void _matchScenarios(String kind, _BuildSession build) {
       expect(session.phase, MatchPhase.playing);
     });
 
-    test('should_keep_the_move_and_the_victory_when_a_listener_throws', () {
-      // Rule: PAT-10.
-      // Arrange
-      final errors = FakeListenerErrorSink();
-      final session = build(
-        state: FakeState(counter: 9),
-        listenerErrors: errors,
-      )..start();
-      final listener = FakeRecordingListener()
-        ..onEachEvent = (event) => throw StateError('listener failed');
-      session.subscribe(listener);
+    test(
+      'should_keep_the_move_and_announce_each_failure_when_a_listener_throws',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final failures = FakeListenerFailures();
+        final session = build(state: FakeState(counter: 9), failures: failures)
+          ..start();
+        final listener = FakeRecordingListener()
+          ..onEachEvent = (event) => throw StateError('listener failed');
+        session.subscribe(listener);
 
-      // Act
-      final played = session.play(1).accepted;
+        // Act
+        final played = session.play(1).accepted;
 
-      // Assert: the error is reported, never thrown at the caller.
-      expect(played, isTrue);
-      expect(errors.errors, everyElement(isStateError));
-      expect(errors.errors, hasLength(listener.events.length));
-      expect(session.copyState().counter, 10);
-      expect(session.phase, MatchPhase.victory);
-    });
+        // Assert: each error is announced with its event, never thrown at the
+        // caller.
+        expect(played, isTrue);
+        expect([
+          for (final f in failures.failures) f.error,
+        ], everyElement(isStateError));
+        expect(
+          [for (final f in failures.failures) f.event.name],
+          [
+            'MatchStateChanged',
+            'FakeEvent',
+            'PointsScored',
+            'MatchWon',
+            'MatchStateChanged',
+          ],
+        );
+        expect(session.copyState().counter, 10);
+        expect(session.phase, MatchPhase.victory);
+      },
+    );
 
     test('should_accept_new_actions_when_a_listener_threw_before', () {
       // Rule: PAT-10.
       // Arrange
-      final session = build(listenerErrors: FakeListenerErrorSink())..start();
+      final session = build(failures: FakeListenerFailures())..start();
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       session
@@ -677,98 +689,82 @@ void _matchScenarios(String kind, _BuildSession build) {
     });
   });
   group('$kind delivery', () {
-    test('should_deliver_every_event_and_then_throw_when_the_sink_throws', () {
+    test(
+      'should_announce_the_failures_after_the_request_events_when_a_listener_throws',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final failures = FakeListenerFailures();
+        final session = build(state: FakeState(counter: 8), failures: failures)
+          ..start();
+        final failing = FakeRecordingListener()
+          ..onEachEvent = (_) => throw StateError('listener failed');
+        final recorder = FakeRecordingListener();
+        session
+          ..subscribe(failing)
+          ..subscribe(recorder);
+
+        // Act
+        final played = session.play(2).accepted;
+
+        // Assert: everyone heard the whole move first, then one failure for each
+        // event the failing listener threw on.
+        expect(played, isTrue);
+        expect(recorder.names, [
+          'MatchStateChanged',
+          'FakeEvent',
+          'PointsScored',
+          'MatchWon',
+          'MatchStateChanged',
+          for (var i = 0; i < 5; i++) 'ListenerFailed',
+        ]);
+        expect(session.phase, MatchPhase.victory);
+      },
+    );
+
+    test('should_drop_an_error_thrown_while_hearing_a_failure', () {
       // Rule: PAT-10.
-      // Arrange: a listener that fails, and a sink that fails to take it.
-      final session = build(
-        state: FakeState(counter: 8),
-        listenerErrors: const _FakeThrowingErrorSink(),
-      )..start();
-      final failing = FakeRecordingListener()
-        ..onEachEvent = (_) => throw StateError('listener failed');
-      final recorder = FakeRecordingListener();
-      session
-        ..subscribe(failing)
-        ..subscribe(recorder);
-
-      // Act
-      void play() => session.play(2);
-
-      // Assert: the sink's error surfaces only after the whole action was
-      // announced to everyone, and the move stays played.
-      expect(
-        play,
-        throwsA(
-          isA<StateError>().having((e) => e.message, 'message', 'sink failed'),
-        ),
-      );
-      expect(recorder.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchWon',
-        'MatchStateChanged',
-      ]);
-      expect(session.copyState().counter, 10);
-      expect(session.phase, MatchPhase.victory);
-    });
-
-    test('should_accept_new_actions_when_the_sink_threw_before', () {
-      // Rule: PAT-10.
-      // Arrange
-      final session = build(listenerErrors: const _FakeThrowingErrorSink())
+      // Arrange: a listener that throws on everything, failures included.
+      final failures = FakeListenerFailures();
+      final session = build(state: FakeState(counter: 8), failures: failures)
         ..start();
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       session.subscribe(failing);
-      try {
-        session.play(2);
-      } on StateError {
-        // The sink's error ends this first play.
-      }
-      session.unsubscribe(failing);
-
-      // Act
-      final played = session.play(1).accepted;
-
-      // Assert: the first move stayed, and the old error is not thrown again.
-      expect(played, isTrue);
-      expect(session.copyState().counter, 3);
-      expect(session.phase, MatchPhase.playing);
-    });
-
-    test('should_deliver_and_report_every_event_when_a_listener_throws', () {
-      // Rule: PAT-10.
-      // Arrange
-      final errors = FakeListenerErrorSink();
-      final session = build(
-        state: FakeState(counter: 8),
-        listenerErrors: errors,
-      )..start();
-      final failing = FakeRecordingListener()
-        ..onEachEvent = (_) => throw StateError('listener failed');
-      final recorder = FakeRecordingListener();
-      session
-        ..subscribe(failing)
-        ..subscribe(recorder);
 
       // Act
       final played = session.play(2).accepted;
 
-      // Assert: everyone heard everything, and each error was reported with
-      // the event it was thrown on.
+      // Assert: its errors on the five failures are dropped, not announced
+      // again, so no chain starts.
       expect(played, isTrue);
-      expect(errors.errors, everyElement(isStateError));
-      expect([for (final event in errors.events) event.name], failing.names);
-      expect(failing.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchWon',
-        'MatchStateChanged',
-      ]);
-      expect(recorder.names, failing.names);
-      expect(session.phase, MatchPhase.victory);
+      expect(failures.failures, hasLength(5));
+      expect([
+        for (final f in failures.failures) f.event.name,
+      ], isNot(contains('ListenerFailed')));
+    });
+
+    test('should_announce_no_old_failure_when_the_next_request_runs', () {
+      // Rule: PAT-10.
+      // Arrange
+      final failures = FakeListenerFailures();
+      final session = build(failures: failures)..start();
+      final failing = FakeRecordingListener()
+        ..onEachEvent = (_) => throw StateError('listener failed');
+      session
+        ..subscribe(failing)
+        ..play(2)
+        ..unsubscribe(failing);
+      final before = failures.failures.length;
+
+      // Act
+      final played = session.play(1).accepted;
+
+      // Assert: the first move stayed, and no failure is announced again.
+      expect(played, isTrue);
+      expect(failures.failures, hasLength(before));
+      expect(session.copyState().counter, 3);
+      expect(session.phase, MatchPhase.playing);
     });
   });
   group('$kind transitions', () {
@@ -954,15 +950,6 @@ void _matchScenarios(String kind, _BuildSession build) {
       ]);
     });
   });
-}
-
-/// A sink that breaks its contract: it throws on every report.
-final class _FakeThrowingErrorSink implements IListenerErrorSink {
-  const _FakeThrowingErrorSink();
-
-  @override
-  void report(Object error, StackTrace trace, IDomainEvent event) =>
-      throw StateError('sink failed');
 }
 
 /// Test-only rules that refuse every move once [_clock] passes [_limit], and

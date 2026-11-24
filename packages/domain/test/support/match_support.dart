@@ -40,7 +40,6 @@ TSession sessionFor<
     MenuState<TCell, TMove, TState>(),
     moveCounter: counter,
     timer: timer,
-    listenerErrors: FakeListenerErrorSink.expectingNone(),
   );
 }
 

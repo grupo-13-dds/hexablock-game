@@ -48,7 +48,7 @@ classDiagram
         +createScoringPolicy(moves, time) IScoringPolicy~MergeState~
         +createBoardBuilder() IBoardBuilder~MergeTile~
         +createInitialState(board, pieces, random) MergeState
-        +createSession(engine, initial, moveCounter, timer, listenerErrors) UndoableGameSession
+        +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class MergeRules {
         <<Template Method>>

@@ -1793,6 +1793,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked what the stereotypes would be before they were kept.
 - **Lessons or limitations:** (draft) The class diagram committed in 023c064 was already mostly blank; the diagram writer had reported every PNG as "full size" and the parent had viewed only the engine diagram, so nobody looked at the largest image until the notes writer compared renders.
 
+### 125. A listener's error announced as an event; the error sink removed (2026-11-23, César Sánchez)
+
+- **Task:** Remove the `IListenerErrorSink` port and let the session report a failing listener through the events it already announces.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill.
+- **Prompt:** "Is removing IListenerErrorSink possible and can the session just handle it itself or smtn", "Explain the \"announce it\"", then "Then make it be announced and remove the sink please, update only the required diagrams after, including the ones in the artifact."
+- **Result:**
+  - New domain event `ListenerFailed(error, trace, event)`. Both sessions catch a listener's error, keep announcing to the other listeners, finish the request, and then announce one `ListenerFailed` per error; an error thrown while hearing a `ListenerFailed` is dropped, so no chain starts. A logger in the outer layers can subscribe to it.
+  - `IListenerErrorSink` is deleted, with the parameter every `createSession` only passed along and the code for a sink that throws.
+  - The test fake `FakeListenerFailures` listens for `ListenerFailed`; its `expectingNone()` form fails a test that hears any, as the old sink fake did, so an error inside a test listener is never lost. Four delivery tests per session kind became `ListenerFailed` tests.
+  - The README's Observer, Abstract Factory and DIP sections and `docs/EXTENSIBILITY.md` follow; the engine, variants, Lines, Fit, Merge and full class diagrams lose the sink (the full class diagram gains `ListenerFailed`) and were re-rendered, and the member's diagrams page got the new images.
+- **Verification:** RED first: the session tests failed to compile before `ListenerFailed` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass. The six diagrams re-rendered; the parent looked at the engine diagram.
+- **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram.
+- **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

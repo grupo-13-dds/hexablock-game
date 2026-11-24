@@ -31,14 +31,14 @@ class IMatchContext~TCell, TMove, TState~ {
 }
 class GameSession~TCell, TMove, TState~ {
   <<State context · Observer subject · Command invoker>>
-  +GameSession(engine, initial, moveCounter, timer, listenerErrors)
+  +GameSession(engine, initial, moveCounter, timer)
   +playTurn(TMove move) TurnResult~TState~
   +subscribe(IDomainEventListener listener) void
   +unsubscribe(IDomainEventListener listener) void
 }
 class UndoableGameSession~TCell, TMove, TState~ {
   <<State context · Observer subject · Command invoker>>
-  +UndoableGameSession(engine, initial, moveCounter, timer, listenerErrors, history)
+  +UndoableGameSession(engine, initial, moveCounter, timer, history)
   +playTurn(TMove move) TurnResult~TState~
   +undo() ActionResult
   +redo() ActionResult
@@ -70,10 +70,6 @@ class IDomainEventPublisher {
 }
 class IDomainEventListener {
   <<interface>>
-}
-class IListenerErrorSink {
-  <<interface>>
-  +report(Object error, StackTrace trace, IDomainEvent event) void
 }
 class IMoveCounted {
   <<interface>>
@@ -120,7 +116,6 @@ GameSession o-- IGameEngine : engine
 GameSession --> IMatchState : current phase
 GameSession o-- IMoveCounter : moveCounter
 GameSession o-- IMatchTimer : timer
-GameSession o-- IListenerErrorSink : listenerErrors
 GameSession o-- "0..*" IDomainEventListener : listeners
 GameSession ..> MoveCommand : playTurn creates and executes
 
@@ -128,7 +123,6 @@ UndoableGameSession o-- IGameEngine : engine
 UndoableGameSession --> IMatchState : current phase
 UndoableGameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMatchTimer : timer
-UndoableGameSession o-- IListenerErrorSink : listenerErrors
 UndoableGameSession o-- "0..*" IDomainEventListener : listeners
 UndoableGameSession o-- ICommandHistory : history
 UndoableGameSession ..> MoveCommand : playTurn creates, executes and records

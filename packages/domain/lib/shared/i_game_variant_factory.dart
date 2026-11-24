@@ -4,7 +4,6 @@ import '../capabilities/i_move_counted.dart';
 import '../capabilities/i_timed.dart';
 import '../contracts/i_random_source.dart';
 import '../contracts/i_clonable.dart';
-import '../engine/events/i_listener_error_sink.dart';
 import '../engine/i_game_engine.dart';
 import '../engine/i_game_rules.dart';
 import '../engine/i_game_session.dart';
@@ -96,15 +95,13 @@ abstract interface class IGameVariantFactory<
   /// match state [initial] (normally `MenuState`; the caller passes it, so
   /// no factory names a concrete state). [moveCounter] and [timer] are the
   /// match's count and clock, the same objects the caller passed to
-  /// [createScoringPolicy] and [createRules]; [listenerErrors] takes every
-  /// error a listener throws. A variant with undo also gives its session a
+  /// [createScoringPolicy] and [createRules]. A variant with undo also gives its session a
   /// new history of its own depth; one without undo gives it none.
   TSession createSession(
     IGameEngine<TCell, TMove, TState> engine,
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IListenerErrorSink listenerErrors,
   });
 
   /// The progress model of this variant.
