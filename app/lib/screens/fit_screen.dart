@@ -106,8 +106,13 @@ final class _FitScreenState extends State<FitScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
-  /// Shows the match again every second, so the time ticks between moves.
+  /// Reads the playing time every second, so the clock ticks between
+  /// moves.
   late final Timer _clock;
+
+  /// The playing time on the clock. Only the clock's text listens to it,
+  /// so a tick redraws that text and nothing else.
+  final ValueNotifier<Duration> _time = ValueNotifier(Duration.zero);
 
   static const List<Color> _pieceColors = [
     Colors.teal,
@@ -129,14 +134,17 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void dispose() {
     _clock.cancel();
+    _time.dispose();
     super.dispose();
   }
 
-  /// Asks the presenter to show the level again while it is being played;
-  /// a paused or won level's time does not move (FIT-11).
+  /// Puts the presenter's playing time on the clock while the level is
+  /// being played; a paused or won level's time does not move (FIT-11).
   Future<void> _tick() async {
     final presenter = await _match;
-    if (mounted && _shown.phase == MatchPhase.playing) presenter.refresh();
+    if (mounted && _shown.phase == MatchPhase.playing) {
+      _time.value = presenter.elapsed;
+    }
   }
 
   @override
@@ -147,6 +155,7 @@ final class _FitScreenState extends State<FitScreen>
       _shown = viewModel;
       _phase = viewModel.phase;
     });
+    _time.value = viewModel.elapsed;
     if (changed) {
       openMatchEnd(
         context,
@@ -247,10 +256,13 @@ final class _FitScreenState extends State<FitScreen>
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(width: 16),
-        Text(
-          'Time: ${_clockText(_shown.elapsed)}',
-          key: const Key('time'),
-          style: Theme.of(context).textTheme.titleMedium,
+        ValueListenableBuilder<Duration>(
+          valueListenable: _time,
+          builder: (context, elapsed, _) => Text(
+            'Time: ${_clockText(elapsed)}',
+            key: const Key('time'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         const Spacer(),
         ...switch (_shown.phase) {

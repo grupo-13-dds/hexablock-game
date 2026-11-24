@@ -140,9 +140,12 @@ final class MatchPresenter<
     return result;
   }
 
-  /// Shows the match again as it is now, with nothing played: the screen
-  /// calls it to make the playing time tick between moves.
-  void refresh() => _show();
+  /// The match's playing time now, paused time excluded.
+  ///
+  /// A screen whose clock ticks between moves reads it once a second and
+  /// redraws only its clock: nothing else changes between moves, so the
+  /// match is not mapped and shown again for it.
+  Duration get elapsed => _session.elapsed;
 
   void _show() => _view.show(
     _mapper.toViewModel(

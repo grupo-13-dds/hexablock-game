@@ -324,5 +324,38 @@ void main() {
       // Assert
       expect(find.text('Time: 1:05'), findsOneWidget);
     });
+
+    testWidgets('should_redraw_only_the_time_when_the_clock_ticks', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange: the board's painter is made anew on every rebuild of the
+      // match, so the same painter means the board was not rebuilt.
+      final clock = _FakeManualClock();
+      await _openLevel(tester, _level, clock);
+      CustomPainter? boardPainter() => tester
+          .widget<CustomPaint>(
+            find.descendant(
+              of: find.byKey(const Key('board')),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .painter;
+      final before = boardPainter();
+
+      // Act
+      clock.time = const Duration(seconds: 7);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          identical(boardPainter(), before),
+          find.text('Time: 0:07').evaluate().length,
+        ],
+        [true, 1],
+      );
+    });
   });
 }

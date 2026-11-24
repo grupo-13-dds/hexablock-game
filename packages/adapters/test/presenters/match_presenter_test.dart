@@ -193,20 +193,21 @@ void main() {
       expect([view.shown.first.moves, view.shown.last.moves], [0, 1]);
     });
 
-    test('should_show_the_match_again_when_it_is_refreshed', () async {
-      // Arrange
-      final view = _FakeSnapshotView();
-      final presenter = await _startSnapshots(view);
+    test(
+      'should_give_the_playing_time_without_showing_the_match_again',
+      () async {
+        // Rule: FIT-11.
+        // Arrange
+        final view = _FakeSnapshotView();
+        final presenter = await _startSnapshots(view);
 
-      // Act
-      presenter.refresh();
+        // Act
+        final elapsed = presenter.elapsed;
 
-      // Assert
-      expect(
-        [view.shown.length, view.shown.last.phase],
-        [2, MatchPhase.playing],
-      );
-    });
+        // Assert: the time is read, and nothing is drawn again for it.
+        expect([elapsed, view.shown.length], [Duration.zero, 1]);
+      },
+    );
   });
 
   group('MatchPresenter on a match with undo', () {
