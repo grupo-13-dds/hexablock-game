@@ -1,4 +1,3 @@
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
@@ -6,6 +5,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 import '../../mappers/i_view_model_mapper.dart';
 import '../cell_view.dart';
 import '../i_board_layout.dart';
+import '../match_snapshot.dart';
 import '../piece_view.dart';
 import 'fit_view_model.dart';
 
@@ -26,7 +26,9 @@ final class FitViewModelMapper
   final int _turns;
 
   @override
-  FitViewModel toViewModel(FitState state, MatchPhase phase) {
+  FitViewModel toViewModel(MatchSnapshot<FitState> match) {
+    final state = match.state;
+    final phase = match.phase;
     final board = state.board;
     return FitViewModel(
       cells: [for (final cell in board.outline.cells) _cellView(cell)],
@@ -45,6 +47,8 @@ final class FitViewModelMapper
           ],
       ],
       usedSlots: state.tray.usedSlots,
+      moves: match.moves,
+      elapsed: match.elapsed,
       stars: state.score,
       phase: phase,
     );

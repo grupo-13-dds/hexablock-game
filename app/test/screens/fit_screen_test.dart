@@ -36,6 +36,14 @@ final class _FakeClock implements IClock {
   Duration now() => Duration.zero;
 }
 
+/// A clock a test moves forward by hand.
+final class _FakeManualClock implements IClock {
+  Duration time = Duration.zero;
+
+  @override
+  Duration now() => time;
+}
+
 const _geometry = HexGeometry();
 
 /// A straight piece of [length] cells along q, filled with [id].
@@ -62,7 +70,7 @@ final _level = FitLevel(
   ),
 );
 
-/// Opens the screen on [_level] and gives back its presenter, to play
+/// Opens the screen on [level] and gives back its presenter, to play
 /// placements as a drop would.
 Future<
   MatchPresenter<
@@ -73,7 +81,7 @@ Future<
     FitViewModel
   >
 >
-_openScreen(WidgetTester tester) async {
+_openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
   late MatchPresenter<
     PieceId,
     FitPlacement,
@@ -82,7 +90,7 @@ _openScreen(WidgetTester tester) async {
     FitViewModel
   >
   presenter;
-  final factory = FitFactory(_level, _geometry);
+  final factory = FitFactory(level, _geometry);
   await tester.pumpWidget(
     MaterialApp(
       home: FitScreen(
@@ -90,7 +98,7 @@ _openScreen(WidgetTester tester) async {
         startMatch: (view) async => presenter = await MatchPresenter.start(
           startGame: () => StartGameUseCase(
             factory,
-            _FakeClock(),
+            clock,
           ).execute(const StartGameRequest(seed: 0)),
           applyMove: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
           pause: PauseGameUseCase(),
@@ -116,6 +124,52 @@ _openScreen(WidgetTester tester) async {
   await tester.pump();
   await tester.pump();
   return presenter;
+}
+
+/// Opens the screen on [_level].
+Future<
+  MatchPresenter<
+    PieceId,
+    FitPlacement,
+    FitState,
+    UndoableGameSession<PieceId, FitPlacement, FitState>,
+    FitViewModel
+  >
+>
+_openScreen(WidgetTester tester) => _openLevel(tester, _level, _FakeClock());
+
+/// One upright pair of cells, (0, 0) above (0, 1), filled by one line of
+/// two that lies along q: it fits only once turned one step clockwise.
+final _uprightLevel = FitLevel(
+  id: LevelId('turn-test'),
+  figure: const [HexCoord(0, 0), HexCoord(0, 1)],
+  pieces: [_line(0, 2)],
+  brackets: StarBrackets(
+    minimumMoves: 1,
+    secondMoveLimit: 2,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
+);
+
+/// Drags tray slot 0 and drops it with the finger on the center of the
+/// upper cell of [_uprightLevel]'s board.
+Future<void> _dropOnUpperCell(WidgetTester tester) async {
+  // The board is the two hexagons' bounding box: 3 * sqrt(3) / 2 wide and
+  // 3.5 tall in layout units, and the upper cell's center sits at
+  // sqrt(3) / 2 from its left and 1 from its top.
+  final board = tester.getRect(find.byKey(const Key('board')));
+  final upperCell = board.topLeft + Offset(board.width / 3, board.height / 3.5);
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(const Key('tray-slot-0'))),
+  );
+  await gesture.moveBy(const Offset(0, -20));
+  await tester.pump();
+  await gesture.moveTo(upperCell);
+  await tester.pump();
+  await gesture.up();
+  await tester.pump();
+  await tester.pump();
 }
 
 void main() {
@@ -199,6 +253,76 @@ void main() {
         ],
         [1, 1],
       );
+    });
+
+    testWidgets('should_show_the_moves_and_the_time_when_a_piece_is_placed', (
+      tester,
+    ) async {
+      // Rule: FIT-10, FIT-11.
+      // Arrange
+      final presenter = await _openScreen(tester);
+
+      // Act
+      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          find.text('Moves: 1').evaluate().length,
+          find.text('Time: 0:00').evaluate().length,
+        ],
+        [1, 1],
+      );
+    });
+
+    testWidgets('should_place_the_turned_piece_when_it_is_dropped', (
+      tester,
+    ) async {
+      // Rule: FIT-05, FIT-06.
+      // Arrange
+      await _openLevel(tester, _uprightLevel, _FakeClock());
+      await tester.tap(find.byKey(const Key('turn-right-0')));
+      await tester.pump();
+
+      // Act
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Assert: the only piece fills the figure, so the level is won.
+      expect(find.text('Next level'), findsOneWidget);
+    });
+
+    testWidgets('should_refuse_the_unturned_piece_when_it_does_not_fit', (
+      tester,
+    ) async {
+      // Rule: FIT-05.
+      // Arrange
+      await _openLevel(tester, _uprightLevel, _FakeClock());
+
+      // Act
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
+    });
+
+    testWidgets('should_tick_the_time_when_the_level_is_being_played', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange
+      final clock = _FakeManualClock();
+      await _openLevel(tester, _level, clock);
+
+      // Act
+      clock.time = const Duration(seconds: 65);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      // Assert
+      expect(find.text('Time: 1:05'), findsOneWidget);
     });
   });
 }

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/i_direction.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -9,6 +8,7 @@ import '../../mappers/i_view_model_mapper.dart';
 import '../cell_view.dart';
 import '../direction_view.dart';
 import '../i_board_layout.dart';
+import '../match_snapshot.dart';
 import 'merge_view_model.dart';
 
 /// Turns a Merge state into the [MergeViewModel] its screen draws.
@@ -28,7 +28,9 @@ final class MergeViewModelMapper
   final List<IDirection> _directions;
 
   @override
-  MergeViewModel toViewModel(MergeState state, MatchPhase phase) {
+  MergeViewModel toViewModel(MatchSnapshot<MergeState> match) {
+    final state = match.state;
+    final phase = match.phase;
     final board = state.board;
     final cells = board.outline.cells;
     return MergeViewModel(

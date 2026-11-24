@@ -56,8 +56,12 @@ final class FitFactory
   /// The grid the level's figure is read on.
   final IGridGeometry geometry;
 
+  /// Fit's game id, the same for every level: the composition root names
+  /// the game with it before any level is read, so the id is written once.
+  static const GameId id = GameId('fit');
+
   @override
-  GameId get gameId => const GameId('fit');
+  GameId get gameId => id;
 
   /// The level's figure, every cell empty.
   @override

@@ -11,6 +11,7 @@ import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
+import 'package:adapters/presenters/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -40,7 +41,14 @@ void main() {
         const mapper = LinesViewModelMapper(HexBoardLayout());
 
         // Act
-        final view = mapper.toViewModel(state, MatchPhase.playing);
+        final view = mapper.toViewModel(
+          MatchSnapshot(
+            state: state,
+            phase: MatchPhase.playing,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
 
         // Assert
         expect(view.cells, hasLength(state.board.outline.size));
@@ -60,7 +68,14 @@ void main() {
       const mapper = LinesViewModelMapper(HexBoardLayout());
 
       // Act
-      final view = mapper.toViewModel(state, MatchPhase.playing);
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.fills[anchor], piece.fill);
@@ -73,7 +88,14 @@ void main() {
       const mapper = LinesViewModelMapper(HexBoardLayout());
 
       // Act
-      final view = mapper.toViewModel(state, MatchPhase.playing);
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(
@@ -92,7 +114,14 @@ void main() {
       const mapper = LinesViewModelMapper(HexBoardLayout());
 
       // Act
-      final view = mapper.toViewModel(state, MatchPhase.paused);
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.paused,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect([view.score, view.phase], [42, MatchPhase.paused]);
@@ -104,7 +133,14 @@ void main() {
       const mapper = LinesViewModelMapper(HexBoardLayout());
 
       // Act
-      final view = mapper.toViewModel(state, MatchPhase.playing);
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.cells.map((c) => c.corners.length).toSet(), {6});
@@ -116,7 +152,14 @@ void main() {
       final mapper = LinesViewModelMapper(FakeSquareLayout());
 
       // Act
-      final view = mapper.toViewModel(state, MatchPhase.playing);
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(

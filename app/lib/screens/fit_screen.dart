@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
@@ -105,6 +106,9 @@ final class _FitScreenState extends State<FitScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
+  /// Shows the match again every second, so the time ticks between moves.
+  late final Timer _clock;
+
   static const List<Color> _pieceColors = [
     Colors.teal,
     Colors.orange,
@@ -115,6 +119,25 @@ final class _FitScreenState extends State<FitScreen>
     Colors.cyan,
     Colors.deepPurple,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    super.dispose();
+  }
+
+  /// Asks the presenter to show the level again while it is being played;
+  /// a paused or won level's time does not move (FIT-11).
+  Future<void> _tick() async {
+    final presenter = await _match;
+    if (mounted && _shown.phase == MatchPhase.playing) presenter.refresh();
+  }
 
   @override
   void show(FitViewModel viewModel) {
@@ -217,39 +240,56 @@ final class _FitScreenState extends State<FitScreen>
   ) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: switch (_shown.phase) {
-        MatchPhase.playing => [
-          IconButton(
-            key: const Key('undo'),
-            icon: const Icon(Icons.undo),
-            tooltip: 'Undo',
-            onPressed: () => presenter.apply(widget.undo),
-          ),
-          IconButton(
-            key: const Key('redo'),
-            icon: const Icon(Icons.redo),
-            tooltip: 'Redo',
-            onPressed: () => presenter.apply(widget.redo),
-          ),
-          IconButton(
-            key: const Key('pause'),
-            icon: const Icon(Icons.pause),
-            onPressed: presenter.pause,
-          ),
-        ],
-        MatchPhase.paused => [
-          TextButton.icon(
-            key: const Key('resume'),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Paused: resume'),
-            onPressed: presenter.resume,
-          ),
-        ],
-        _ => [Text('Stars: ${_shown.stars}')],
-      },
+      children: [
+        Text(
+          'Moves: ${_shown.moves}',
+          key: const Key('moves'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(width: 16),
+        Text(
+          'Time: ${_clockText(_shown.elapsed)}',
+          key: const Key('time'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const Spacer(),
+        ...switch (_shown.phase) {
+          MatchPhase.playing => [
+            IconButton(
+              key: const Key('undo'),
+              icon: const Icon(Icons.undo),
+              tooltip: 'Undo',
+              onPressed: () => presenter.apply(widget.undo),
+            ),
+            IconButton(
+              key: const Key('redo'),
+              icon: const Icon(Icons.redo),
+              tooltip: 'Redo',
+              onPressed: () => presenter.apply(widget.redo),
+            ),
+            IconButton(
+              key: const Key('pause'),
+              icon: const Icon(Icons.pause),
+              onPressed: presenter.pause,
+            ),
+          ],
+          MatchPhase.paused => [
+            TextButton.icon(
+              key: const Key('resume'),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Paused: resume'),
+              onPressed: presenter.resume,
+            ),
+          ],
+          _ => [Text('Stars: ${_shown.stars}')],
+        },
+      ],
     ),
   );
+
+  /// [elapsed] as minutes and seconds: "1:05".
+  static String _clockText(Duration elapsed) =>
+      '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
 
   Widget _tray(double boardScale) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceEvenly,

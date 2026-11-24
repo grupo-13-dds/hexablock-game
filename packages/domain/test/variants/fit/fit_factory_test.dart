@@ -213,6 +213,21 @@ void main() {
       expect(create, throwsArgumentError);
     });
 
+    test(
+      'should_name_every_match_with_the_same_id_when_any_level_is_given',
+      () {
+        // Arrange
+        final factory = FitFactory(smallLevel(), const HexGeometry());
+
+        // Act
+        final id = factory.gameId;
+
+        // Assert: the id needs no level, so main can name the game before
+        // reading any.
+        expect([id, FitFactory.id.value], [FitFactory.id, 'fit']);
+      },
+    );
+
     test('should_give_the_match_no_randomness_when_any_seed_is_given', () {
       // Rule: FIT-03.
       // Arrange

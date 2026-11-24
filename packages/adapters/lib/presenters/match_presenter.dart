@@ -14,6 +14,7 @@ import 'package:domain/shared/progress.dart';
 
 import '../mappers/i_view_model_mapper.dart';
 import 'i_match_view.dart';
+import 'match_snapshot.dart';
 
 /// Runs one match of any game for its screen: plays moves, pauses and
 /// resumes, applies the actions its game alone offers (undo and redo),
@@ -139,8 +140,20 @@ final class MatchPresenter<
     return result;
   }
 
-  void _show() =>
-      _view.show(_mapper.toViewModel(_session.copyState(), _session.phase));
+  /// Shows the match again as it is now, with nothing played: the screen
+  /// calls it to make the playing time tick between moves.
+  void refresh() => _show();
+
+  void _show() => _view.show(
+    _mapper.toViewModel(
+      MatchSnapshot(
+        state: _session.copyState(),
+        phase: _session.phase,
+        moves: _session.moves,
+        elapsed: _session.elapsed,
+      ),
+    ),
+  );
 }
 
 /// Keeps the result of the match's end until the presenter saves it.

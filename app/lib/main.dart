@@ -24,8 +24,8 @@ import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/level_stars_progress.dart';
+import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_level_factory_source.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -79,8 +79,8 @@ Future<void> main() async {
   );
 
   // Fit: its levels come from the bundled file, read by the generic catalog
-  // with Fit's mapper. The game id is the one FitFactory gives its matches.
-  const fitGame = GameId('fit');
+  // with Fit's mapper.
+  const fitGame = FitFactory.id;
   final fitLevels = JsonLevelCatalog(
     await rootBundle.loadString('assets/levels/fit.json'),
     const FitLevelJsonMapper(geometry),

@@ -6,7 +6,8 @@ import '../cell_view.dart';
 import '../piece_view.dart';
 
 /// What the Fit screen draws: the figure, the pieces already placed, the
-/// tray with every turn of each piece, the stars and the match's phase.
+/// tray with every turn of each piece, the moves and the time that decide
+/// the stars, the stars and the match's phase.
 ///
 /// Immutable data, ready to draw: the cells are polygons and each tray
 /// piece comes already turned, so the screen needs no grid math to rotate a
@@ -18,6 +19,8 @@ final class FitViewModel {
     required Map<ICoord, PieceId> fills,
     required List<List<PieceView<PieceId>>> tray,
     required Set<int> usedSlots,
+    required this.moves,
+    required this.elapsed,
     required this.stars,
     required this.phase,
   }) : cells = List.unmodifiable(cells),
@@ -40,6 +43,13 @@ final class FitViewModel {
 
   /// The slots already placed and not refilled (FIT-04).
   final Set<int> usedSlots;
+
+  /// The placements made so far; turns, undo and redo do not count
+  /// (FIT-10).
+  final int moves;
+
+  /// The playing time so far, paused time excluded (FIT-11).
+  final Duration elapsed;
 
   /// The stars, given only when the level is won (FIT-12, FIT-14).
   final int stars;

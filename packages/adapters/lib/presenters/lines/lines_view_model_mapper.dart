@@ -1,4 +1,3 @@
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
@@ -6,6 +5,7 @@ import 'package:domain/variants/lines/lines_state.dart';
 import '../../mappers/i_view_model_mapper.dart';
 import '../cell_view.dart';
 import '../i_board_layout.dart';
+import '../match_snapshot.dart';
 import '../piece_view.dart';
 import 'lines_view_model.dart';
 
@@ -22,7 +22,9 @@ final class LinesViewModelMapper
   final IBoardLayout _layout;
 
   @override
-  LinesViewModel toViewModel(LinesState state, MatchPhase phase) {
+  LinesViewModel toViewModel(MatchSnapshot<LinesState> match) {
+    final state = match.state;
+    final phase = match.phase;
     final board = state.board;
     return LinesViewModel(
       cells: [for (final cell in board.outline.cells) _cellView(cell)],

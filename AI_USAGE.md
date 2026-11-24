@@ -2035,6 +2035,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member refused a new generic on `MatchPresenter.start` until its reason was clear, and asked whether two start methods broke SRP; the start action keeps open/closed with no generic. Live moves and time are not shown on the Fit screen: the view-model mapper only receives the state and the phase, and changing `IViewModelMapper` is the member's decision.
 - **Lessons or limitations:** (draft) Test files briefly held two type aliases and a cast, which the team removed from earlier code; they were written out before the first run.
 
+### 141. Moves and time on the Fit screen through a match snapshot, and the open gaps closed (2026-11-24, César Sánchez)
+
+- **Task:** Show Fit's live moves and time, which needed a wider `IViewModelMapper`; write Fit's game id once; test the drop of a turned piece.
+- **Branch / PR:** `feat/fit-screen-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I dont get the startGame solution, need more snippets. Widen IViewModelMapper, and do the other fixes"; on the shape, "I think A but explain a lot".
+- **Result:**
+  - `MatchSnapshot<TState>` (adapters/presenters): the state, phase, moves and playing time of a match at one moment. `IViewModelMapper.toViewModel` now takes one snapshot (Introduce Parameter Object), so a new thing to show is a new field and no mapper's signature changes again. `TState` is justified in its doc comment: the mapper's own state type, without a cast. Lines', Merge's and Fit's mappers read what their screens show.
+  - `MatchPresenter` builds the snapshot from its session (`moves`, `elapsed`) and gains `refresh()`, which shows the match again with nothing played. `FitScreen` shows "Moves" and "Time" and calls `refresh()` once a second while the level is played, so the time ticks between moves.
+  - `FitFactory.id`, a constant `GameId`, is what `gameId` returns and what `main` names Fit with, so the id is written once.
+- **Verification:** RED first: the Fit mapper test and the domain id test failed to load; the screen test found no "Moves: 1". Then domain 536, adapters 74 and app 32 tests pass, with analysis clean. New tests that passed on their first run, because the behavior already existed: the presenter's move count and refresh, a turned piece dragged onto the board and won (FIT-06), the same piece refused unturned (FIT-05), and the time ticking to "1:05" with a clock the test moves (FIT-11).
+- **Team changes:** The member chose the parameter object over two more parameters, and asked for the `startGame` change to be explained with snippets before going on.
+- **Lessons or limitations:** (draft) Lines and Merge receive moves and time they do not show; that is the parameter object's price, chosen so the signature stops changing. A draft helper briefly took a nullable parameter as a default, which rule 8 forbids; it was split into two helpers.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

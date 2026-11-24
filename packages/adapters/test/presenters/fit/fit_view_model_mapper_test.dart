@@ -17,6 +17,7 @@ import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
+import 'package:adapters/presenters/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -69,7 +70,14 @@ void main() {
       final session = await _start();
 
       // Act
-      final view = _mapper.toViewModel(session.copyState(), session.phase);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: session.copyState(),
+          phase: session.phase,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.cells, hasLength(8));
@@ -81,7 +89,14 @@ void main() {
       final session = await _start();
 
       // Act
-      final view = _mapper.toViewModel(session.copyState(), session.phase);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: session.copyState(),
+          phase: session.phase,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.tray, hasLength(3));
@@ -95,7 +110,14 @@ void main() {
         final session = await _start();
 
         // Act
-        final view = _mapper.toViewModel(session.copyState(), session.phase);
+        final view = _mapper.toViewModel(
+          MatchSnapshot(
+            state: session.copyState(),
+            phase: session.phase,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
 
         // Assert: six turns, and a line turned once points another way.
         expect(
@@ -116,7 +138,14 @@ void main() {
       session.play(const FitPlacement(0, HexCoord(0, 0)));
 
       // Act
-      final view = _mapper.toViewModel(session.copyState(), session.phase);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: session.copyState(),
+          phase: session.phase,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.fills, {
@@ -133,11 +162,37 @@ void main() {
         final state = (await _start()).copyState()..score = 3;
 
         // Act
-        final view = _mapper.toViewModel(state, MatchPhase.victory);
+        final view = _mapper.toViewModel(
+          MatchSnapshot(
+            state: state,
+            phase: MatchPhase.victory,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
 
         // Assert
         expect([view.stars, view.phase], [3, MatchPhase.victory]);
       },
     );
+
+    test('should_give_the_moves_and_the_time_when_a_state_is_mapped', () async {
+      // Rule: FIT-10, FIT-11.
+      // Arrange
+      final state = (await _start()).copyState();
+
+      // Act
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 3,
+          elapsed: const Duration(seconds: 42),
+        ),
+      );
+
+      // Assert
+      expect([view.moves, view.elapsed], [3, const Duration(seconds: 42)]);
+    });
   });
 }
