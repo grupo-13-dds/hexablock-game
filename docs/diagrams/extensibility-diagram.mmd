@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-23
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-24
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
@@ -31,7 +31,14 @@ flowchart LR
         end
     end
 
-    Root["Composition root: main, planned.<br/>Chooses the factory; the start code builds the board and pieces,<br/>asks the factory for the parts, builds GameEngine,<br/>then asks createSession for the session. Today only the tests do"]:::planned
+    Root["Composition root: app/lib/main.dart<br/>chooses the factory, its view-model mapper and its board layout;<br/>StartGameUseCase builds the board and pieces, asks the factory<br/>for the parts, builds GameEngine, then asks createSession"]:::frameworks
+
+    subgraph VIEW["Presentation extension points - packages/adapters"]
+        direction TB
+        Presenter["MatchPresenter&lt;TCell, TMove, TState, TViewModel&gt;<br/>one presenter for every variant, through the use cases"]:::adapters
+        Mapper["IViewModelMapper&lt;TState, TViewModel&gt;<br/>one per variant: LinesViewModelMapper"]:::ext
+        Layout["IBoardLayout<br/>one per grid: HexBoardLayout;<br/>cells as polygons, so widgets know no shape"]:::ext
+    end
 
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
     Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
@@ -62,9 +69,15 @@ flowchart LR
     Board -->|walks rings with| Geometry
     Factory -->|is given| Geometry
 
-    Root -.->|createBoardBuilder, createPieceSource, createInitialState with the board, pieces and seed,<br/>createScoringPolicy and createRules with the counter and timer, createSession| Factory
-    Root -.->|creates and injects| Clock
-    Root -.->|constructs| GameEngine
+    Root -->|through StartGameUseCase: createBoardBuilder, createPieceSource, createInitialState,<br/>createScoringPolicy and createRules with the counter and timer, createSession| Factory
+    Root -->|creates and injects| Clock
+    Root -->|constructs through StartGameUseCase| GameEngine
+    Root -->|chooses| Mapper
+    Root -->|chooses, to match the geometry| Layout
+    Presenter -->|asks for the view model| Mapper
+    Mapper -->|asks for each cell's corners| Layout
+    Layout -->|draws the cells of| Geometry
+    Lines -->|LinesViewModelMapper| Mapper
 
     Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, GameSession| POINTS
     Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable, UndoableGameSession| POINTS
@@ -75,12 +88,17 @@ flowchart LR
     classDef ext fill:#FFD27F,stroke:#C25A00,stroke-width:4px,color:#222
     classDef built fill:#FFF2B3,stroke:#7A6A00,color:#222
     classDef planned fill:#FFFFFF,stroke:#7A6A00,stroke-dasharray:6 4,color:#222
+    classDef adapters fill:#C9EBC9,stroke:#3A7A3A,color:#222
+    classDef frameworks fill:#C6DDF8,stroke:#2A5A9A,color:#222
     style CORE fill:#FFFBEA,stroke:#7A6A00
     style POINTS fill:#FFF3DC,stroke:#C25A00,stroke-width:3px
+    style VIEW fill:#E6F6E6,stroke:#3A7A3A,stroke-width:3px
 
     subgraph LG["Legend"]
         direction TB
         K1["Orange, thick border: an extension point"]:::ext
         K2["Yellow: engine code or a variant that exists"]:::built
         K3["White, dashed: planned, not built"]:::planned
+        K4["Green: interface adapters"]:::adapters
+        K5["Blue: frameworks and main"]:::frameworks
     end

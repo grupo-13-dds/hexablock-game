@@ -250,7 +250,7 @@ Planned design, since the outer layers do not exist yet:
 
 ### Pending in this layer
 
-The use cases, their ports, the first adapters (the clock, the logger, the progress stores and the match presenter) and the Flutter app with its composition root are built; the app plays Lines so far. The layer diagram still marks the outer layers as planned and is to be redrawn and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
+The use cases, their ports, the first adapters (the clock, the logger, the progress stores and the match presenter) and the Flutter app with its composition root are built; the app plays Lines so far. The layer diagram draws what is built and marks the rest as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
 
 ## Generic Engine
 
@@ -355,7 +355,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), drawn dashed because the diagram predates [`app/lib/main.dart`](app/lib/main.dart). Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the presentation's extension points (one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 
 ## Design Patterns
@@ -939,9 +939,9 @@ dart test
 
 The [CI workflow](.github/workflows/ci.yml) runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` on every pull request and every push to `main`, for each package under `packages/`, on Dart 3.11.0 (the minimum the packages support) and on the latest stable SDK.
 
-The Flutter app's widget tests run from `app/` with `flutter test`. CI does not run them yet: it covers the Dart packages under `packages/`.
+The Flutter app's widget tests run from `app/` with `flutter test`. CI runs them too, in its own job (Flutter 3.47.9): format, `flutter analyze` and `flutter test`.
 
-TODO: a Flutter job in CI, and a single command for the whole repository if the team adds one.
+TODO: a single command for the whole repository if the team adds one.
 
 ## Documentation
 

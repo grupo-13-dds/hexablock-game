@@ -102,13 +102,19 @@ final class _LinesScreenState extends State<LinesScreen>
             onAcceptWithDetails: (details) =>
                 _drop(presenter, details, bounds, scale),
             builder: (context, _, _) => CustomPaint(
-              key: _boardKey,
-              size: bounds.size * scale,
               painter: BoardPainter(
                 cells: _shown.cells,
                 fillOf: _fillOf,
                 scale: scale,
                 topLeft: bounds.topLeft,
+              ),
+              child: SizedBox.fromSize(
+                size: bounds.size * scale,
+                // Marks the board's box, so a drop can be measured from it.
+                child: KeyedSubtree(
+                  key: _boardKey,
+                  child: const SizedBox.expand(),
+                ),
               ),
             ),
           ),
@@ -175,7 +181,8 @@ final class _LinesScreenState extends State<LinesScreen>
     null => Colors.grey.shade300,
   };
 
-  /// Plays the dropped piece where its first footprint cell landed.
+  /// Plays the dropped piece where its first footprint cell landed. A drop
+  /// before the board has been laid out lands nowhere and plays nothing.
   void _drop(
     MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
     presenter,
@@ -185,7 +192,9 @@ final class _LinesScreenState extends State<LinesScreen>
   ) {
     final slot = details.data;
     final piece = _shown.tray[slot];
-    final board = _boardKey.currentContext!.findRenderObject()! as RenderBox;
+    final board = _boardKey.currentContext
+        ?.findAncestorRenderObjectOfType<RenderBox>();
+    if (board == null) return;
     final pixel = board.globalToLocal(
       details.offset + DraggablePiece.grabPoint(piece, scale),
     );

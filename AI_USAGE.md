@@ -1920,6 +1920,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first for `ConsoleLogger` (its test failed to load). Then `dart test` in `packages/adapters`: 35 tests pass. In `app/`: `flutter analyze` finds no issues, and `flutter test --no-pub` passes 3 widget tests: the board and tray render, a piece dragged from the tray onto the board uses its slot (LIN-02, LIN-04), and pause shows the match paused. `flutter pub get` resolved the packages but could not create the Windows plugin links without Developer Mode, so the Windows build was not tried.
 - **Team changes:** The member chose the app id, the platforms and the `ConsoleLogger` adapter. The logger writes with `print` rather than `dart:developer`'s `log`, which was first offered, because `print` shows in `flutter run` and can be tested.
 - **Lessons or limitations:** (draft) A first draft of the screen introduced an unapproved type alias and `!` assertions; both were removed before the commit. The app has not been run on a device or on Windows yet.
+- **Note (2026-11-24):** the commit still had `_boardKey.currentContext!.findRenderObject()! as RenderBox` in `LinesScreen._drop`, and private names chosen without asking (`_MatchEndings`, the test doubles `_FakeView`, `_FakeEndCatcher`, `FakeSquareLayout`, the data file name `<gameId>_progress.json`). Claude reported both; the member approved the names ("the names are approved") and asked for the fix: the board's box is now found with `findAncestorRenderObjectOfType<RenderBox>()` from a keyed child, and a drop before the board is laid out plays nothing. The drag-and-drop widget test still passes.
+
+### 133. An independent check of the app's dependency, a Flutter CI job and the diagrams redrawn (2026-11-24, César Sánchez)
+
+- **Task:** Check the high-risk part of the app commit (a new dependency and generated build files) with an independent verifier, run the app's tests in CI, and update the diagrams the new layers made out of date.
+- **Branch / PR:** `feat/playable-lines-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with a `verifier` subagent.
+- **Prompt:** "Now, do the independent check for item 5. Add to the CI for the flutter app, and change only the relevant diagrams, then commit"
+- **Result:**
+  - The verifier, read-only, passed commit `e32c05e` with no blockers. `path_provider` 2.1.6 and its platform packages come from pub.dev (Flutter Authors, BSD-3); the three packages import no Flutter; the Android and Windows ids are `com.grupo13dds` / `hexablock`; no signing keys or machine files are tracked. Advisories: the Flutter template still signs Android release builds with the debug key (to replace before a store release), and the lock file's transitive packages were not traced one by one.
+  - CI: a `flutter-app` job on Flutter 3.47.9 (`subosito/flutter-action` pinned to the v2.23.0 commit, like the other actions) runs format, `flutter analyze` and `flutter test` in `app/`.
+  - Diagrams: `layers-diagram` redrawn from the code of all four layers; `extensibility-diagram` draws `main` as built and adds the presentation's extension points (`IViewModelMapper` per variant, `IBoardLayout` per grid). The class diagrams cover only the domain, which did not change, so they were left alone. `docs/EXTENSIBILITY.md` steps 15 and 16 now describe the presenter, the screen and `main`, which exist.
+- **Verification:** The verifier's own runs: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 3 passed, `dart test` in `packages/adapters` 35 passed. Both PNGs were rendered with `tools/render-diagrams` and opened to confirm every node rendered. `dart format` on the app passes. The new CI job was not run before the commit; it runs on the next push.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
 
 ## Critical evaluation
 
@@ -1984,6 +1999,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 62 | Recommended named record fields `({int from, TTile tile})` for Merge's change check, another language construct for a design question | The member ("no record and no extra class. Compute the change check inline during the slide"; "No language shortcuts, ONLY SOLID design") | One `changed` flag computed during the slide; the rule became hard rule 7 in `AGENTS.md` |
 | 62 | Recommended keeping `MergeRules.standard(MergeTile? target)` with a doc line, a whole object passed to read one field and a nullable parameter standing in for a default | The member ("a parameter should ask only for what the method uses") | `MergeRules.standard({int target = 2048})`; the rule became hard rule 8 |
 | 63 | Briefed a writer to build the spec's `Iterable` wrappers over dart:core's `Iterator` the same day the member had made "No language shortcuts" a hard rule, without checking the brief against it | The member ("No language shortcuts, this breaks it") | The unit was stopped and reverted before any commit; the iterator is now a hand-written GoF interface |
+| 132 | Committed `!` assertions and a cast in the Lines screen (AGENTS rule 7), and named private classes without asking | Claude's own report after the member asked whether removing an unapproved alias was allowed | The cast and assertions were removed; the member approved the private names |
 | 131 | Proposed a `HexBoardPainter` in the Flutter app, which would have tied every screen to hexagons | The member ("Can this presenters make different boards? Like square or triangle ones?") | Replaced before any code by `IBoardLayout` (one class per grid) and a generic `BoardPainter`; a test draws Lines with a fake square layout |
 
 ### Engine redesign (entry 50)
