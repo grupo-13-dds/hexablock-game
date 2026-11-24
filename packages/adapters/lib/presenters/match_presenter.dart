@@ -1,6 +1,5 @@
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_request.dart';
-import 'package:application/use_cases/start_game_request.dart';
 import 'package:domain/capabilities/i_pausable.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/action_result.dart';
@@ -48,8 +47,14 @@ final class MatchPresenter<
     this._view,
   );
 
-  /// Starts a match with [startGame] from [seed], shows it on [view], and
-  /// gives back the presenter that runs it.
+  /// Starts a match with [startGame], shows it on [view], and gives back
+  /// the presenter that runs it.
+  ///
+  /// [startGame] runs the game's start use case with its input already
+  /// chosen in `main`: a seed for Lines and Merge (`StartGameUseCase`), a
+  /// level for Fit (`StartLevelUseCase`). So the presenter starts any kind
+  /// of match without knowing what it starts from, and a new kind of start
+  /// needs no change here.
   ///
   /// The other use cases are the ones the match needs: [applyMove],
   /// [pause], [resume], and [saveProgress] for the result its end
@@ -62,8 +67,7 @@ final class MatchPresenter<
     TSession extends IGameSession<TCell, TMove, TState>,
     TViewModel
   >({
-    required IUseCase<StartGameRequest, TSession> startGame,
-    required int seed,
+    required Future<TSession> Function() startGame,
     required IUseCase<ApplyMoveRequest<TCell, TMove, TState>, ActionResult>
     applyMove,
     required IUseCase<IPausable, ActionResult> pause,
@@ -72,7 +76,7 @@ final class MatchPresenter<
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
   }) async {
-    final session = await startGame.execute(StartGameRequest(seed: seed));
+    final session = await startGame();
     final presenter =
         MatchPresenter<TCell, TMove, TState, TSession, TViewModel>._(
           session,

@@ -1,0 +1,357 @@
+import 'dart:math';
+
+import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/fit/fit_view_model.dart';
+import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/piece_view.dart';
+import 'package:domain/engine/action_result.dart';
+import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
+import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_state.dart';
+import 'package:domain/variants/fit/piece_id.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/board_painter.dart';
+import '../widgets/draggable_piece.dart';
+import 'defeat_screen.dart';
+import 'match_end.dart';
+import 'victory_screen.dart';
+
+/// The Fit screen: the figure, the tray, undo, redo and pause.
+///
+/// It only draws what its presenter shows (it is the presenter's
+/// [IMatchView]) and passes the player's actions back to it; the rules
+/// decide every placement (AGENTS.md, rule 9). The player turns a tray
+/// piece 60° either way before placing it (FIT-06; turning is not a move,
+/// FIT-10), then drags it onto the figure. When the level is won, the
+/// victory screen shows its stars and offers [nextLabel] (APP-07).
+final class FitScreen extends StatefulWidget {
+  /// Creates the screen titled [title]; [startMatch] starts the level,
+  /// [undo] and [redo] are what their buttons do to it, and the victory
+  /// button, labelled [nextLabel], runs [onNext].
+  const FitScreen({
+    super.key,
+    required this.title,
+    required this.startMatch,
+    required this.undo,
+    required this.redo,
+    required this.nextLabel,
+    required this.onNext,
+  });
+
+  /// The level's name, shown on top.
+  final String title;
+
+  /// Starts the level, shown on the view it is given; `main` builds it.
+  final Future<
+    MatchPresenter<
+      PieceId,
+      FitPlacement,
+      FitState,
+      UndoableGameSession<PieceId, FitPlacement, FitState>,
+      FitViewModel
+    >
+  >
+  Function(IMatchView<FitViewModel> view)
+  startMatch;
+
+  /// Takes the last placement back (FIT-09).
+  final Future<ActionResult> Function(
+    UndoableGameSession<PieceId, FitPlacement, FitState> session,
+  )
+  undo;
+
+  /// Places the piece taken back again.
+  final Future<ActionResult> Function(
+    UndoableGameSession<PieceId, FitPlacement, FitState> session,
+  )
+  redo;
+
+  /// What the victory screen's main button says.
+  final String nextLabel;
+
+  /// What the victory screen's main button does.
+  final VoidCallback onNext;
+
+  @override
+  State<FitScreen> createState() => _FitScreenState();
+}
+
+final class _FitScreenState extends State<FitScreen>
+    implements IMatchView<FitViewModel> {
+  late Future<
+    MatchPresenter<
+      PieceId,
+      FitPlacement,
+      FitState,
+      UndoableGameSession<PieceId, FitPlacement, FitState>,
+      FitViewModel
+    >
+  >
+  _match = widget.startMatch(this);
+
+  /// The last view model the presenter showed; set before [_match]
+  /// completes, because starting a match shows it.
+  late FitViewModel _shown;
+
+  /// The phase last shown, so the end of a level opens its screen once.
+  MatchPhase _phase = MatchPhase.menu;
+
+  /// How many steps each slot's piece is turned, by slot; 0 when absent.
+  final Map<int, int> _turns = {};
+
+  final GlobalKey _boardKey = GlobalKey();
+
+  static const List<Color> _pieceColors = [
+    Colors.teal,
+    Colors.orange,
+    Colors.indigo,
+    Colors.pink,
+    Colors.lightGreen,
+    Colors.amber,
+    Colors.cyan,
+    Colors.deepPurple,
+  ];
+
+  @override
+  void show(FitViewModel viewModel) {
+    if (!mounted) return;
+    final changed = viewModel.phase != _phase;
+    setState(() {
+      _shown = viewModel;
+      _phase = viewModel.phase;
+    });
+    if (changed) {
+      openMatchEnd(
+        context,
+        viewModel.phase,
+        victory: (_) => VictoryScreen(
+          result: 'Stars: ${viewModel.stars}',
+          actionLabel: widget.nextLabel,
+          onAction: widget.onNext,
+        ),
+        // A level cannot be lost (FIT-08); a defeat would replay the level.
+        defeat: (_) => DefeatScreen(score: viewModel.stars, onRetry: _restart),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.title)),
+    body: FutureBuilder(
+      future: _match,
+      builder: (context, snapshot) => switch (snapshot.data) {
+        final presenter? => _matchView(presenter),
+        null when snapshot.hasError => Center(
+          child: Text('The level could not start: ${snapshot.error}'),
+        ),
+        null => const Center(child: CircularProgressIndicator()),
+      },
+    ),
+  );
+
+  Widget _matchView(
+    MatchPresenter<
+      PieceId,
+      FitPlacement,
+      FitState,
+      UndoableGameSession<PieceId, FitPlacement, FitState>,
+      FitViewModel
+    >
+    presenter,
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final bounds = BoardPainter.boundsOf(_shown.cells);
+      final scale = min(
+        constraints.maxWidth / bounds.width,
+        constraints.maxHeight * 0.5 / bounds.height,
+      );
+      // A turned piece can be taller than the room under the board, so the
+      // screen scrolls rather than overflow.
+      return SingleChildScrollView(
+        child: Column(
+          children: [
+            _header(presenter),
+            DragTarget<int>(
+              key: const Key('board'),
+              onAcceptWithDetails: (details) =>
+                  _drop(presenter, details, bounds, scale),
+              builder: (context, _, _) => CustomPaint(
+                painter: BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                ),
+                child: SizedBox.fromSize(
+                  size: bounds.size * scale,
+                  // Marks the board's box, so a drop can be measured from it.
+                  child: KeyedSubtree(
+                    key: _boardKey,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            _tray(scale),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _header(
+    MatchPresenter<
+      PieceId,
+      FitPlacement,
+      FitState,
+      UndoableGameSession<PieceId, FitPlacement, FitState>,
+      FitViewModel
+    >
+    presenter,
+  ) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: switch (_shown.phase) {
+        MatchPhase.playing => [
+          IconButton(
+            key: const Key('undo'),
+            icon: const Icon(Icons.undo),
+            tooltip: 'Undo',
+            onPressed: () => presenter.apply(widget.undo),
+          ),
+          IconButton(
+            key: const Key('redo'),
+            icon: const Icon(Icons.redo),
+            tooltip: 'Redo',
+            onPressed: () => presenter.apply(widget.redo),
+          ),
+          IconButton(
+            key: const Key('pause'),
+            icon: const Icon(Icons.pause),
+            onPressed: presenter.pause,
+          ),
+        ],
+        MatchPhase.paused => [
+          TextButton.icon(
+            key: const Key('resume'),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Paused: resume'),
+            onPressed: presenter.resume,
+          ),
+        ],
+        _ => [Text('Stars: ${_shown.stars}')],
+      },
+    ),
+  );
+
+  Widget _tray(double boardScale) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    children: [
+      for (var slot = 0; slot < _shown.tray.length; slot++)
+        _shown.usedSlots.contains(slot) || _shown.phase != MatchPhase.playing
+            ? SizedBox(key: Key('tray-slot-$slot-unavailable'), width: 48)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DraggablePiece(
+                    key: Key('tray-slot-$slot'),
+                    piece: _turned(slot),
+                    slot: slot,
+                    color: _colorOf(_turned(slot).fill),
+                    traySize: boardScale * 0.5,
+                    boardScale: boardScale,
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: Key('turn-left-$slot'),
+                        icon: const Icon(Icons.rotate_left),
+                        tooltip: 'Turn left',
+                        onPressed: () => _turn(slot, 1),
+                      ),
+                      IconButton(
+                        key: Key('turn-right-$slot'),
+                        icon: const Icon(Icons.rotate_right),
+                        tooltip: 'Turn right',
+                        onPressed: () => _turn(slot, -1),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+    ],
+  );
+
+  /// The piece in [slot], turned as the player left it.
+  PieceView<PieceId> _turned(int slot) => _shown.tray[slot][_turnOf(slot)];
+
+  int _turnOf(int slot) => _turns[slot] ?? 0;
+
+  /// Turns [slot]'s piece one step: +1 is counter-clockwise on screen, -1
+  /// clockwise. Turning is not a move (FIT-10), so only the screen keeps it
+  /// until the piece is placed.
+  void _turn(int slot, int step) {
+    final turns = _shown.tray[slot].length;
+    setState(() => _turns[slot] = (_turnOf(slot) + step + turns) % turns);
+  }
+
+  void _restart() => setState(() {
+    _turns.clear();
+    _match = widget.startMatch(this);
+  });
+
+  Color _colorOf(PieceId piece) =>
+      _pieceColors[piece.value % _pieceColors.length];
+
+  Color _fillOf(ICoord cell) => switch (_shown.fills[cell]) {
+    final piece? => _colorOf(piece),
+    null => Colors.grey.shade300,
+  };
+
+  /// Places the dropped piece, turned as shown, where its first footprint
+  /// cell landed. A drop before the board has been laid out places nothing.
+  Future<void> _drop(
+    MatchPresenter<
+      PieceId,
+      FitPlacement,
+      FitState,
+      UndoableGameSession<PieceId, FitPlacement, FitState>,
+      FitViewModel
+    >
+    presenter,
+    DragTargetDetails<int> details,
+    Rect bounds,
+    double scale,
+  ) async {
+    final slot = details.data;
+    final piece = _turned(slot);
+    final board = _boardKey.currentContext
+        ?.findAncestorRenderObjectOfType<RenderBox>();
+    if (board == null) return;
+    final pixel = board.globalToLocal(
+      details.offset + DraggablePiece.grabPoint(piece, scale),
+    );
+    final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
+    for (final CellView cell in _shown.cells) {
+      if (cell.contains(point)) {
+        final result = await presenter.play(
+          FitPlacement(
+            slot,
+            cell.coord - piece.cells.first.coord,
+            rotation: _turnOf(slot),
+          ),
+        );
+        if (result.accepted) setState(() => _turns.remove(slot));
+        return;
+      }
+    }
+  }
+}

@@ -2021,6 +2021,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for the flow before accepting three types, and set the rule that every generic must come with a reason. A first catalog draft had a nullable return, a cast, `!` assertions and a private helper class nobody had named; they were removed before the commit.
 - **Lessons or limitations:** (draft) Generated levels are solvable but not designed: their shapes are random within a radius of 4. A broken level is left out silently; nothing tells the designer which one, beyond the bundled-file test.
 
+### 140. The Fit screen and the level grid (2026-11-24, César Sánchez)
+
+- **Task:** Make Fit playable (checklist items 1.5, 1.6 and the level-grid part of 1.9): a grid of levels with stars and locks, a Fit screen with turning, dragging, undo and redo, and "Next level" on its victory screen.
+- **Branch / PR:** `feat/fit-screen-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "FitScreen + LevelGridScreen (Recommended)"; on starting a level, after "Another generic?? What is this one for this time??", "Is it not a SRP violation or something?" and "I dont want to break OCP but i dont get why have the generic either"; "openMatchEnd in match_end.dart (Rec.)".
+- **Result:**
+  - `MatchPresenter.start` takes the match's start as an action `main` writes (`() => startFitLevel.execute(level.levelId)`, `() => startMerge.execute(StartGameRequest(seed: ...))`), so one presenter starts seeded games and levels with no new type parameter and no change for a new kind of start.
+  - Adapters: `FitViewModel` and `FitViewModelMapper` (the figure, the pieces placed, each tray piece in every turn the grid allows, the stars); `LevelGridPresenter`, `LevelGridViewModel` and `ILevelGridView`, which list the levels through `ListLevelsUseCase`.
+  - App: `LevelGridScreen` (numbers, best stars, locks; read again on the way back), `FitScreen` (turn a piece left or right before placing it, FIT-06, drag it onto the figure, undo, redo, pause), and `openMatchEnd` in `match_end.dart`, now the one place where a match's phase opens the victory or defeat screen for Lines, Merge and Fit. `VictoryScreen` takes its result line and its action, so Fit shows its stars and "Next level" ("Levels" after the last). `main` reads the bundled levels with `JsonLevelCatalog` and lists Fit on the home screen; nothing is "Coming soon" any more.
+- **Verification:** RED first: the new adapters and screen tests failed to load. Then `dart analyze --fatal-infos` no issues and `dart test` 71 pass in `packages/adapters`; in `app/`, `flutter analyze --no-pub` no issues and `flutter test --no-pub` 28 pass (new: four for the level grid, FIT-16 included, and four for the Fit screen: figure and tray, a turn, undo, and the win with "Next level" and three stars). A new integration test reads the agreed example level from JSON, starts it by id with `StartLevelUseCase`, wins it in its minimum moves, saves its three stars and loads them back (TST-05, item 1.7); it passed on its first run, since every part it uses existed. The turn test caught a real overflow when a turned piece was taller than the room under the board; the screen now scrolls. `flutter build apk --debug` built the app with the bundled level file. The Fit screen's drop with a turned piece has no widget test; the app has not been run on a phone.
+- **Team changes:** The member refused a new generic on `MatchPresenter.start` until its reason was clear, and asked whether two start methods broke SRP; the start action keeps open/closed with no generic. Live moves and time are not shown on the Fit screen: the view-model mapper only receives the state and the phase, and changing `IViewModelMapper` is the member's decision.
+- **Lessons or limitations:** (draft) Test files briefly held two type aliases and a cast, which the team removed from earlier code; they were written out before the first run.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

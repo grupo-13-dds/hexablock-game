@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/victory_screen.dart';
 
 /// Opens a first screen, then the victory screen on top of it, the way a
-/// match screen does; [onNewGame] is what "New game" calls.
+/// match screen does; [onAction] is what "New game" calls.
 Future<void> _openVictory(
   WidgetTester tester, {
-  VoidCallback onNewGame = _nothing,
+  VoidCallback onAction = _nothing,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -14,7 +14,11 @@ Future<void> _openVictory(
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => VictoryScreen(score: 2048, onNewGame: onNewGame),
+              builder: (_) => VictoryScreen(
+                result: 'Score: 2048',
+                actionLabel: 'New game',
+                onAction: onAction,
+              ),
             ),
           ),
           child: const Text('First screen'),
@@ -44,7 +48,7 @@ void main() {
     ) async {
       // Arrange
       var newGames = 0;
-      await _openVictory(tester, onNewGame: () => newGames++);
+      await _openVictory(tester, onAction: () => newGames++);
 
       // Act
       await tester.tap(find.text('New game'));

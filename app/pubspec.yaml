@@ -30,3 +30,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The levels of the level-based games, in the format agreed with the
+  # backend (Q-4, HANDOFF.md section 3).
+  assets:
+    - assets/levels/fit.json
