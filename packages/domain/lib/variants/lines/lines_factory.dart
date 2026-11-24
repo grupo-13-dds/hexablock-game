@@ -4,7 +4,7 @@ import '../../board/i_board_builder.dart';
 import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
-import '../../contracts/i_random_source.dart';
+import '../../engine/seeded_random.dart';
 import '../../engine/game_session.dart';
 import '../../engine/i_game_engine.dart';
 import '../../engine/i_match_timer.dart';
@@ -80,17 +80,18 @@ final class LinesFactory
     ITimed time,
   ) => LinesRules(scoring, geometry.axes);
 
-  /// The empty [board] and a first tray dealt from [pieces] with [random];
-  /// the state keeps [pieces] and [random] for the later trays.
+  /// The empty [board] and a first tray dealt from [pieces] with a
+  /// `SeededRandom` seeded with [seed] (LIN-11); the state keeps [pieces] and
+  /// the generator for the later trays.
   @override
   LinesState createInitialState(
     Board<Color> board,
     IPieceSource<Piece<Color>> pieces,
-    IRandomSource random,
+    int seed,
   ) => LinesState.initial(
     board: board,
     pieces: pieces,
-    random: random,
+    random: SeededRandom(seed),
     traySize: LinesRules.traySize,
   );
 

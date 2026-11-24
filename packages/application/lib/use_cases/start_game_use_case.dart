@@ -5,7 +5,6 @@ import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
-import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 
@@ -50,7 +49,7 @@ final class StartGameUseCase<
     final state = _factory.createInitialState(
       _factory.createBoardBuilder().build(),
       _factory.createPieceSource(),
-      SeededRandom(input.seed),
+      input.seed,
     );
     final session = _factory.createSession(
       GameEngine<TCell, TMove, TState>(rules, state),

@@ -33,10 +33,8 @@ FitRules _rules() => FitRules(
 );
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() => initialStateOf(
-  FitFactory(smallLevel(), const HexGeometry()),
-  SeededRandom(1),
-);
+FitState _start() =>
+    initialStateOf(FitFactory(smallLevel(), const HexGeometry()), 1);
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -231,11 +229,14 @@ void main() {
       'should_leave_the_next_draw_unchanged_when_a_placement_is_validated',
       () {
         // Rule: FIT-05.
-        // Arrange
+        // Arrange: a state with a real generator, so a draw would show.
         final rules = _rules();
-        final state = initialStateOf(
-          FitFactory(smallLevel(), const HexGeometry()),
-          SeededRandom(7),
+        final start = _start();
+        final state = FitState.initial(
+          board: start.board,
+          pieces: FixedPieceSource(smallLevel().pieces),
+          traySize: FitRules.traySize,
+          random: SeededRandom(7),
         );
 
         // Act

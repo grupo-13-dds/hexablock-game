@@ -2,7 +2,6 @@ import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/contracts/i_clonable.dart';
-import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_session.dart';
@@ -59,8 +58,8 @@ IGameRules<TCell, TMove, TState> factoryRules<
 
 /// The start state [factory] builds for a new match: the board from its
 /// builder and the pieces from its source, combined by its
-/// `createInitialState`, which deals the opening with [random]. This is how
-/// the start code assembles the parts.
+/// `createInitialState`, which makes the match's generator from [seed].
+/// This is how the start code assembles the parts.
 TState initialStateOf<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -69,16 +68,16 @@ TState initialStateOf<
   TSession extends IGameSession<TCell, TMove, TState>
 >(
   IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
-  IRandomSource random,
+  int seed,
 ) => factory.createInitialState(
   factory.createBoardBuilder().build(),
   factory.createPieceSource(),
-  random,
+  seed,
 );
 
 /// A match of any variant assembled only from [factory]'s products (see
-/// [sessionFor]): the start state deals its opening with [random] and keeps
-/// it. The match is in the menu.
+/// [sessionFor]): the start state's generator is made from [seed]. The
+/// match is in the menu.
 TSession startMatch<
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -87,11 +86,11 @@ TSession startMatch<
   TSession extends IGameSession<TCell, TMove, TState>
 >(
   IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory, {
-  required IRandomSource random,
+  required int seed,
   IClock? clock,
 }) => sessionFor(
   factory,
   (moves, time) => factoryRules(factory, moves, time),
-  initialStateOf(factory, random),
+  initialStateOf(factory, seed),
   clock: clock,
 );

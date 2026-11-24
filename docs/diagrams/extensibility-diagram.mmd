@@ -62,7 +62,7 @@ flowchart LR
     Board -->|walks rings with| Geometry
     Factory -->|is given| Geometry
 
-    Root -.->|createBoardBuilder, createPieceSource, createInitialState with the board, pieces and generator,<br/>createScoringPolicy and createRules with the counter and timer, createSession| Factory
+    Root -.->|createBoardBuilder, createPieceSource, createInitialState with the board, pieces and seed,<br/>createScoringPolicy and createRules with the counter and timer, createSession| Factory
     Root -.->|creates and injects| Clock
     Root -.->|constructs| GameEngine
 

@@ -1856,6 +1856,19 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member set the unlock rule and chose the level catalog design.
 - **Lessons or limitations:** (draft) The answer found a stale claim in the README's AOP section ("no code yet") that the previous two commits had made false; it was fixed here. The assignment's list of aspects (§3.5) is not in the repository, so the aspects proposed are logging, the assignment's own example, and the login check the member asked about.
 
+### 129. Tier 1 of the application layer, and the factory making the generator from a seed (2026-11-24, César Sánchez)
+
+- **Task:** Build Tier 1 of the build list (domain and application work with no backend), starting with the change the member proposed: the factory receives the seed and makes the match's generator itself.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin implementation of the Tier 1. The seed change too. Make a draft of the changes in the end"
+- **Result:**
+  - Seed change: `IGameVariantFactory.createInitialState(board, pieces, int seed)` replaces the generator parameter. `LinesFactory` and `MergeFactory` seed a `SeededRandom`; `FitFactory` ignores the seed and gives its match a `NoRandom`, so `NoRandom` is used by production code for the first time and Fit's doc comment is true. `StartGameUseCase` passes the request's seed; the test helpers take a seed. One Fit rule test now builds its state with a real generator, since a factory-made Fit state no longer has one to watch.
+  - The README (random section, Abstract Factory, the Null Object row and section), `docs/EXTENSIBILITY.md` (steps 12 and 16, which still called the start use case planned), the "Code" column of LIN-11 and MRG-11, and six diagrams describe the seed.
+- **Verification:** RED first: three new tests (Lines and Merge seed their generator with the seed, LIN-11 and MRG-11; Fit gets `NoRandom` whatever the seed, FIT-03) failed to compile against the old signature. Then `dart format`, `dart analyze --fatal-infos` and `dart test`: 527 domain tests and 18 application tests pass. The import checker finds no violation (two existing guideline notes: `capabilities/` importing `ActionResult` from `engine/`).
+- **Team changes:** The member proposed passing the seed to the factory, approved every Tier 1 name, chose to reuse `StartGameUseCase` for starting a level, and kept the work on this branch.
+- **Lessons or limitations:** (draft) Explaining why a level needs something that builds its factory later took several rounds: the first explanations named the options before showing the timeline (main runs before the player picks a level, and only main may name `FitFactory`), which is the actual reason.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

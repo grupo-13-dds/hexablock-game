@@ -48,7 +48,7 @@ classDiagram
         +FitFactory(FitLevel level, IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~FitState~
         +createBoardBuilder() IBoardBuilder~PieceId~
-        +createInitialState(board, pieces, random) FitState
+        +createInitialState(board, pieces, int seed) FitState
         +createSession(engine, initial, moveCounter, timer) UndoableGameSession
     }
     class FitRules {

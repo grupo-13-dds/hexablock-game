@@ -4,7 +4,7 @@ import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
 import '../../capabilities/i_timed.dart';
-import '../../contracts/i_random_source.dart';
+import '../../engine/no_random.dart';
 import '../../engine/commands/command_history.dart';
 import '../../engine/i_game_engine.dart';
 import '../../engine/i_match_timer.dart';
@@ -96,8 +96,8 @@ final class FitFactory
   ) => FitRules(scoring, level.id);
 
   /// The figure, [board], empty, with the first pieces offered from
-  /// [pieces]. Fit has no randomness: the fixed source draws nothing from
-  /// [random], so its match is given a `NoRandom`.
+  /// [pieces]. Fit has no randomness (FIT-03): it ignores [seed] and gives
+  /// its match a `NoRandom`, from which the fixed source draws nothing.
   ///
   /// Throws [ArgumentError] when the level's pieces do not cover exactly as
   /// many cells as [board] has (FIT-02, FIT-07), which also catches a board
@@ -106,7 +106,7 @@ final class FitFactory
   FitState createInitialState(
     Board<PieceId> board,
     IPieceSource<Piece<PieceId>> pieces,
-    IRandomSource random,
+    int seed,
   ) {
     var area = 0;
     for (final piece in level.pieces) {
@@ -122,7 +122,7 @@ final class FitFactory
       board: board,
       pieces: pieces,
       traySize: FitRules.traySize,
-      random: random,
+      random: const NoRandom(),
     );
   }
 

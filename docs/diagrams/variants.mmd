@@ -11,7 +11,7 @@ class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
   +createPieceSource() IPieceSource~TPiece~
   +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy~TState~
   +createRules(scoring, moves, time) IGameRules
-  +createInitialState(Board board, IPieceSource pieces, IRandomSource random) TState
+  +createInitialState(Board board, IPieceSource pieces, int seed) TState
   +createSession(engine, initial, moveCounter, timer) TSession
   +createProgressModel() IProgressModel
 }
