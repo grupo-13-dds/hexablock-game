@@ -1,3 +1,4 @@
+import '../../board/board.dart';
 import '../../board/i_board_builder.dart';
 import '../../board/radial_board_builder.dart';
 import '../../capabilities/i_move_counted.dart';
@@ -75,13 +76,17 @@ final class MergeFactory
     ITimed time,
   ) => MergeRules(scoring, geometry.directions);
 
-  /// The board with its starting tiles, which the state draws and places
-  /// with [random]; the state keeps the tile source and [random] for the
+  /// [board] with its starting tiles, which the state draws from [pieces]
+  /// and places with [random]; the state keeps [pieces] and [random] for the
   /// later spawns.
   @override
-  MergeState createInitialState(IRandomSource random) => MergeState.initial(
-    board: createBoardBuilder().build(),
-    pieces: createPieceSource(),
+  MergeState createInitialState(
+    Board<MergeTile> board,
+    IPieceSource<MergeTile> pieces,
+    IRandomSource random,
+  ) => MergeState.initial(
+    board: board,
+    pieces: pieces,
     random: random,
     startingTiles: MergeRules.startingTiles,
   );

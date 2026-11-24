@@ -1,3 +1,4 @@
+import '../../board/board.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../board/i_board_builder.dart';
 import '../../board/radial_board_builder.dart';
@@ -80,12 +81,16 @@ final class LinesFactory
     ITimed time,
   ) => LinesRules(scoring, geometry.axes);
 
-  /// The empty board and a first tray dealt with [random]; the state keeps
-  /// the piece source and [random] for the later trays.
+  /// The empty [board] and a first tray dealt from [pieces] with [random];
+  /// the state keeps [pieces] and [random] for the later trays.
   @override
-  LinesState createInitialState(IRandomSource random) => LinesState.initial(
-    board: createBoardBuilder().build(),
-    pieces: createPieceSource(),
+  LinesState createInitialState(
+    Board<Color> board,
+    IPieceSource<Piece<Color>> pieces,
+    IRandomSource random,
+  ) => LinesState.initial(
+    board: board,
+    pieces: pieces,
     random: random,
     traySize: LinesRules.traySize,
   );

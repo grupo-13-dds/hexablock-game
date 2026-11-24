@@ -6,6 +6,8 @@ import 'package:domain/variants/fit/fit_scoring.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:test/test.dart';
 
+import '../../support/match_support.dart';
+
 import '../../engine/fake_game.dart';
 import 'fit_test_support.dart';
 
@@ -15,10 +17,10 @@ import 'fit_test_support.dart';
     FitScoring(smallLevel().brackets, FakeMoveCounter()),
     smallLevel().id,
   );
-  var state = FitFactory(
-    smallLevel(),
-    const HexGeometry(),
-  ).createInitialState(SeededRandom(1));
+  var state = initialStateOf(
+    FitFactory(smallLevel(), const HexGeometry()),
+    SeededRandom(1),
+  );
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }

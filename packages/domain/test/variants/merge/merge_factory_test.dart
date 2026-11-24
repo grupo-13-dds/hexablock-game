@@ -57,7 +57,7 @@ _Engine _engineWith(
   Map<HexCoord, int> tiles, {
   int seed = 7,
 }) {
-  final start = factory.createInitialState(SeededRandom(seed));
+  final start = initialStateOf(factory, SeededRandom(seed));
   tiles.forEach((coord, value) => start.board.place(coord, MergeTile(value)));
   return sessionFor(
     factory,
@@ -85,7 +85,7 @@ void main() {
       const factory = MergeFactory(HexGeometry());
 
       // Act
-      final state = factory.createInitialState(SeededRandom(3));
+      final state = initialStateOf(factory, SeededRandom(3));
 
       // Assert: radius 2 has 19 cells, two tiles of 2 or 4 to begin with
       expect(state.board.outline.size, 19);
@@ -100,8 +100,8 @@ void main() {
       const factory = MergeFactory(HexGeometry());
 
       // Act
-      final first = factory.createInitialState(SeededRandom(11));
-      final second = factory.createInitialState(SeededRandom(11));
+      final first = initialStateOf(factory, SeededRandom(11));
+      final second = initialStateOf(factory, SeededRandom(11));
 
       // Assert
       expect(numbersOn(first.board), numbersOn(second.board));

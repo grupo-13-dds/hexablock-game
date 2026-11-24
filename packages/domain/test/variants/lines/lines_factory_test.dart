@@ -104,7 +104,7 @@ void main() {
             MoveCounter(),
             timer,
           ),
-          factory.createInitialState(SeededRandom(7)),
+          initialStateOf(factory, SeededRandom(7)),
         ),
         const PlayingState(),
         moveCounter: MoveCounter(),
@@ -123,7 +123,7 @@ void main() {
       final factory = LinesFactory(const HexGeometry());
 
       // Act
-      final state = factory.createInitialState(SeededRandom(7));
+      final state = initialStateOf(factory, SeededRandom(7));
 
       // Assert (assignment: radius 4 = 61 cells, 3 pieces)
       expect(state.board.outline.size, 61);
@@ -132,14 +132,37 @@ void main() {
       expect(state.tray.usedSlots, isEmpty);
     });
 
+    test(
+      'should_start_from_the_given_board_and_pieces_when_creating_the_initial_state',
+      () {
+        // Rule: PAT-01.
+        // Arrange: the caller makes the parts, as the start code does.
+        const factory = LinesFactory(HexGeometry());
+        final board = factory.createBoardBuilder().build();
+        final piece = factory.createPieceSource().next(SeededRandom(1));
+        final pieces = FakeRepeatingPieceSource<Piece<Color>>(piece);
+
+        // Act
+        final state = factory.createInitialState(
+          board,
+          pieces,
+          SeededRandom(7),
+        );
+
+        // Assert: the first tray is dealt from the given source, on that board.
+        expect(state.board.outline.size, board.outline.size);
+        expect(state.tray.pieces, everyElement(piece));
+      },
+    );
+
     test('should_deal_the_same_tray_when_the_seed_is_the_same', () {
       // Rule: LIN-11.
       // Arrange
       final factory = LinesFactory(const HexGeometry());
 
       // Act
-      final a = factory.createInitialState(SeededRandom(99));
-      final b = factory.createInitialState(SeededRandom(99));
+      final a = initialStateOf(factory, SeededRandom(99));
+      final b = initialStateOf(factory, SeededRandom(99));
 
       // Assert
       expect(

@@ -1749,6 +1749,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for the ownership case before approving it, and asked for it to be documented "very up the README".
 - **Lessons or limitations:** (draft) The code writer staged a file deletion with `git rm` although the parent owned git, and unstaged it at once; the index was clean when the parent checked. It also found that the engine's old doc comment said `MatchStateChanged` came before a transition's events, while the code announced it after them; the sessions' comments say "after".
 
+### 122. The start code assembles the factory's parts (2026-11-23, César Sánchez)
+
+- **Task:** Task T3 of the undo-sessions refactor: the code that starts a match builds the board and the piece source and hands them to `createInitialState`, so every product of the factory has a caller.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Okay, i approve them being assembled outside since the factory is just meant to create the parts right?" and "Continue"
+- **Result:**
+  - `IGameVariantFactory.createInitialState(board, pieces, random)`: each factory combines the parts the caller made in its own way (Lines' tray size, Merge's starting tiles, Fit's area check, which now also catches a board built for another level).
+  - The test helper `initialStateOf` in `test/support/match_support.dart` assembles the parts as the start code does; `startMatch` and the factory, rules and scoring tests use it.
+  - A new Lines factory test passes a board and a source that always deals one piece, and checks the first tray comes from that source.
+  - The README's Abstract Factory and Null Object sections, `docs/EXTENSIBILITY.md` and PAT-01's status describe the new assembly; the trade-off row about the two products having no caller is removed.
+- **Verification:** RED first: the new test failed to compile ("Too many positional arguments"). Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The test helper's name, `initialStateOf`, is new and still needs the member's approval.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -1,3 +1,4 @@
+import '../../board/board.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../board/fixed_board_builder.dart';
 import '../../board/i_board_builder.dart';
@@ -95,15 +96,19 @@ final class FitFactory
     ITimed time,
   ) => FitRules(scoring, level.id);
 
-  /// The figure, empty, with the first pieces offered. Fit has no randomness:
-  /// the fixed source draws nothing from [random], so its match is given a
-  /// `NoRandom`.
+  /// The figure, [board], empty, with the first pieces offered from
+  /// [pieces]. Fit has no randomness: the fixed source draws nothing from
+  /// [random], so its match is given a `NoRandom`.
   ///
-  /// Throws [ArgumentError] when the pieces do not cover exactly as many cells
-  /// as the figure has (FIT-02, FIT-07).
+  /// Throws [ArgumentError] when the level's pieces do not cover exactly as
+  /// many cells as [board] has (FIT-02, FIT-07), which also catches a board
+  /// built for another level.
   @override
-  FitState createInitialState(IRandomSource random) {
-    final board = createBoardBuilder().build();
+  FitState createInitialState(
+    Board<PieceId> board,
+    IPieceSource<Piece<PieceId>> pieces,
+    IRandomSource random,
+  ) {
     var area = 0;
     for (final piece in level.pieces) {
       area += piece.footprint.size;
@@ -116,7 +121,7 @@ final class FitFactory
     }
     return FitState.initial(
       board: board,
-      pieces: createPieceSource(),
+      pieces: pieces,
       traySize: FitRules.traySize,
       random: random,
     );

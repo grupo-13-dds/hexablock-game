@@ -21,6 +21,8 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../../support/match_support.dart';
+
 import '../../engine/fake_game.dart';
 import '../../geometry/fake_square_grid.dart';
 import 'fit_test_support.dart';
@@ -31,10 +33,10 @@ FitRules _rules() => FitRules(
 );
 
 /// The starting state of [smallLevel], as the factory builds it.
-FitState _start() => FitFactory(
-  smallLevel(),
-  const HexGeometry(),
-).createInitialState(SeededRandom(1));
+FitState _start() => initialStateOf(
+  FitFactory(smallLevel(), const HexGeometry()),
+  SeededRandom(1),
+);
 
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
@@ -231,10 +233,10 @@ void main() {
         // Rule: FIT-05.
         // Arrange
         final rules = _rules();
-        final state = FitFactory(
-          smallLevel(),
-          const HexGeometry(),
-        ).createInitialState(SeededRandom(7));
+        final state = initialStateOf(
+          FitFactory(smallLevel(), const HexGeometry()),
+          SeededRandom(7),
+        );
 
         // Act
         rules.validate(state, solution.first);

@@ -58,6 +58,25 @@ IGameRules<TCell, TMove, TState> factoryRules<
   ITimed time,
 ) => factory.createRules(factory.createScoringPolicy(moves, time), moves, time);
 
+/// The start state [factory] builds for a new match: the board from its
+/// builder and the pieces from its source, combined by its
+/// `createInitialState`, which deals the opening with [random]. This is how
+/// the start code assembles the parts.
+TState initialStateOf<
+  TCell extends IClonable<TCell>,
+  TMove extends Object,
+  TPiece extends Object,
+  TState extends IGameState<TCell, TState>,
+  TSession extends IGameSession<TCell, TMove, TState>
+>(
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
+  IRandomSource random,
+) => factory.createInitialState(
+  factory.createBoardBuilder().build(),
+  factory.createPieceSource(),
+  random,
+);
+
 /// A match of any variant assembled only from [factory]'s products (see
 /// [sessionFor]): the start state deals its opening with [random] and keeps
 /// it. The match is in the menu.
@@ -74,6 +93,6 @@ TSession startMatch<
 }) => sessionFor(
   factory,
   (moves, time) => factoryRules(factory, moves, time),
-  factory.createInitialState(random),
+  initialStateOf(factory, random),
   clock: clock,
 );

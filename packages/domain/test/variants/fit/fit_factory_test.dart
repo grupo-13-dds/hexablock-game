@@ -46,7 +46,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
     moves,
     time,
   );
-  var state = factory.createInitialState(const NoRandom());
+  var state = initialStateOf(factory, const NoRandom());
   for (final move in solution.sublist(0, 3)) {
     state = rules.takeTurn(state, move).state;
   }
@@ -207,7 +207,7 @@ void main() {
       );
 
       // Act
-      FitState create() => factory.createInitialState(const NoRandom());
+      FitState create() => initialStateOf(factory, const NoRandom());
 
       // Assert
       expect(create, throwsArgumentError);
@@ -222,7 +222,7 @@ void main() {
       );
 
       // Act
-      FitState create() => factory.createInitialState(const NoRandom());
+      FitState create() => initialStateOf(factory, const NoRandom());
 
       // Assert
       expect(create, throwsFormatException);
