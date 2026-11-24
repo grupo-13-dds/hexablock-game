@@ -216,7 +216,7 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and six generic use cases, `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase` and `ResumeGameUseCase`, with tests that play a whole game of each variant through them; no ports yet |
+| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and six generic use cases, `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase` and `ResumeGameUseCase`, with tests that play a whole game of each variant through them; `SaveProgressUseCase` and `LoadProgressUseCase` over the [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart) port; the logging aspect over the `ILogger` port |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
@@ -238,7 +238,7 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 
 ### Ports and adapters
 
-A use case declares the port it needs, for example `IProgressRepository` (planned), and an adapter implements it. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
+A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it (none exists yet: `packages/adapters` has no code, and the tests use an in-memory one). The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
 
 ### What changes to swap a framework or a database (ARC-05)
 
@@ -808,7 +808,7 @@ High-level code depends on abstractions. `LinesRules` receives an `IScoringPolic
   final List<IAxis> _axes;
 ```
 
-[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The use cases depend on abstractions in the same way: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) and `RedoMoveUseCase` take only `IUndoable`, [`PauseGameUseCase`](packages/application/lib/use_cases/pause_game_use_case.dart) and `ResumeGameUseCase` take only `IPausable`, and `StartGameUseCase` takes the factory interface and an `IClock`. Ports such as `IProgressRepository` will be declared in the application layer the same way.
+[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The use cases depend on abstractions in the same way: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) and `RedoMoveUseCase` take only `IUndoable`, [`PauseGameUseCase`](packages/application/lib/use_cases/pause_game_use_case.dart) and `ResumeGameUseCase` take only `IPausable`, and `StartGameUseCase` takes the factory interface and an `IClock`. [`SaveProgressUseCase`](packages/application/lib/use_cases/save_progress_use_case.dart) takes the `IProgressRepository` port and the game's `IProgressModel`, never a storage class or a variant.
 
 ### Trade-offs accepted
 
