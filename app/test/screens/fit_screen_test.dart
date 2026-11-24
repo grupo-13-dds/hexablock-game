@@ -385,5 +385,21 @@ void main() {
       final board = tester.getRect(find.byKey(const Key('board')));
       expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
     });
+
+    testWidgets('should_keep_the_other_pieces_still_when_a_piece_is_turned', (
+      tester,
+    ) async {
+      // Rule: FIT-06.
+      // Arrange: a line of two lies flat and turns into a taller piece.
+      await _openScreen(tester);
+      final before = tester.getCenter(find.byKey(const Key('tray-slot-1')));
+
+      // Act
+      await tester.tap(find.byKey(const Key('turn-left-0')));
+      await tester.pump();
+
+      // Assert
+      expect(tester.getCenter(find.byKey(const Key('tray-slot-1'))), before);
+    });
   });
 }

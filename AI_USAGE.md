@@ -2078,6 +2078,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first: the new `DraggablePiece` tests did not compile and the Lines margin test failed at phone width. Then `flutter analyze --no-pub` no issues and `flutter test --no-pub` 39 pass (new: three for the hold point, a margin test per screen at 360 dp; the Fit drag test now aims with the new helpers and wins). Not yet felt on the phone.
 - **Team changes:** The member found the cause by playing; the margin's size (4% each side) and the 40-pixel lift are Claude's values, to tune on the phone.
 - **Lessons or limitations:** (draft) The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
+- **Note (2026-11-24):** the member asked that turning a piece not move the others ("when a piece rotates sometimes the 3 pieces on the tray move"). Each tray slot drew its piece at the piece's own height, and the row centered the slots, so a taller turned piece moved them all. Each slot now draws its piece in a fixed square (at most 140 pixels, shrunk to fit). RED first: a widget test saw the second piece move 29 pixels when the first turned; then 40 app tests pass.
 
 ## Critical evaluation
 
