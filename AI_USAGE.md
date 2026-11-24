@@ -1906,6 +1906,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked for drag and drop in every game that places pieces (not Merge), approved the names on the condition that any game can take another grid shape, and chose the triangle placement rule. A proposed doc change to `ICoord` turned out unnecessary: `HexCoord.from` already exists for code that draws a hexagonal board.
 - **Lessons or limitations:** (draft) The first presentation proposal named a `HexBoardPainter`, which would have tied the Flutter app to hexagons; the member's question about square and triangle boards exposed it before any code was written.
 
+### 132. The Flutter app and a playable Lines (2026-11-24, César Sánchez)
+
+- **Task:** Create the Flutter app, its composition root and the Lines screen (build items 15 and 16), so Lines can be played with drag and drop.
+- **Branch / PR:** `feat/playable-lines-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also all games that place at drag and drop. Except merge of course."; then, on the platforms, "Is changing between them as easy as a single command? Then I choose Android and Windows for now".
+- **Result:**
+  - `app/`, package `hexablock`, org `com.grupo13dds`, Android and Windows. The template's `cupertino_icons` and `flutter_lints` were swapped for the project's `lints`; `path_provider` was added (approved, app only).
+  - `main.dart`, the composition root: `JsonFileProgressRepository` in the app's support folder, `StopwatchClock`, a seed from `Random.secure()` per match, and every Lines use case wrapped with `LoggedUseCase` over the new `ConsoleLogger` adapter (AOP-01 applied).
+  - `HexaBlockApp` opens on `LinesScreen`, the presenter's `IMatchView`: score, pause and resume, game over with a new game, and the tray's pieces dragged onto the board. `DraggablePiece` keeps the first footprint cell under the finger, so the screen finds the cell it lands on with `CellView.contains` and plays `PlacePiece(slot, cell - firstCell)`; the rules decide. `BoardPainter` paints any polygons.
+  - `AGENTS.md`'s repository map gained `app/` (only it may import Flutter); the README, `HANDOFF.md` and the requirements were updated to say the app exists.
+- **Verification:** RED first for `ConsoleLogger` (its test failed to load). Then `dart test` in `packages/adapters`: 35 tests pass. In `app/`: `flutter analyze` finds no issues, and `flutter test --no-pub` passes 3 widget tests: the board and tray render, a piece dragged from the tray onto the board uses its slot (LIN-02, LIN-04), and pause shows the match paused. `flutter pub get` resolved the packages but could not create the Windows plugin links without Developer Mode, so the Windows build was not tried.
+- **Team changes:** The member chose the app id, the platforms and the `ConsoleLogger` adapter. The logger writes with `print` rather than `dart:developer`'s `log`, which was first offered, because `print` shows in `flutter run` and can be tested.
+- **Lessons or limitations:** (draft) A first draft of the screen introduced an unapproved type alias and `!` assertions; both were removed before the commit. The app has not been run on a device or on Windows yet.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -34,7 +34,7 @@ Read [`AGENTS.md`](AGENTS.md) first. Its hard rules bind everything below, and i
 
 **Aspect** (in `lib/aspects/`): `LoggedUseCase<TInput, TOutput>` wraps any use case and logs when it starts, finishes or fails (AOP-01).
 
-There is no adapters package and no Flutter app.
+Since then, on `feat/playable-lines-cesar-sanchez`: `packages/adapters` (pure Dart) holds `StopwatchClock`, `ConsoleLogger`, the progress stores (`JsonFileProgressRepository`, one JSON file per game; `InMemoryProgressRepository`) and `MatchPresenter`, and the Flutter app in `app/` plays Lines.
 
 ## 2. Driving a match
 

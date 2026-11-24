@@ -9,9 +9,10 @@ HexaBlock Suite is a mobile app with four hexagonal puzzle games (Lines, Merge, 
 | `packages/domain/` | Entities and the generic engine, in pure Dart: `lib/contracts`, `lib/capabilities`, `lib/geometry`, `lib/board`, `lib/engine`, `lib/shared`, `lib/variants` | nothing |
 | `packages/application/` | Use cases and the ports they declare | `domain` |
 | `packages/adapters/` | Repository implementations, mappers, presenters | `application`, `domain` |
+| `app/` | The Flutter app: the frameworks layer (screens, widgets) and the composition root, `lib/main.dart` | `adapters`, `application`, `domain`, Flutter packages |
 | `docs/` | Diagrams and project documentation | |
 
-The Flutter app (frameworks layer and composition root) doesn't exist yet.
+Only `app/` may import Flutter or Flutter plugins; the three packages stay pure Dart.
 
 ## Commands
 

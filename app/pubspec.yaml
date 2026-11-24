@@ -1,0 +1,32 @@
+name: hexablock
+description: >-
+  HexaBlock Suite's Flutter app: the frameworks layer and the composition
+  root (main), which wires the games, the use cases and the adapters.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+# The app is the outermost layer: it may depend on every inner one. Flutter
+# and path_provider live here and nowhere else, so the inner packages stay
+# pure Dart. The dev dependencies are only for tests and static analysis,
+# at the other packages' versions.
+dependencies:
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.5
+  adapters:
+    path: ../packages/adapters
+  application:
+    path: ../packages/application
+  domain:
+    path: ../packages/domain
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.1.0
+
+flutter:
+  uses-material-design: true

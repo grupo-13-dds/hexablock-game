@@ -26,7 +26,7 @@ TODO: one badge per kind of test (unit, integration, widget), once each exists.
 
 HexaBlock Suite is one mobile app holding four hexagonal puzzle games: Hexa Lines, Hexa Fit, Hexa Sort and Hexa Merge. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
 
-Status: Hexa Lines, Hexa Merge and Hexa Fit are complete in the domain layer, with tests; Fit's 15 levels are still to be designed. Hexa Sort, the outer layers and the app are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
+Status: Hexa Lines, Hexa Merge and Hexa Fit are complete in the domain layer, with tests; Fit's 15 levels are still to be designed. Hexa Lines is playable in the Flutter app (`app/`), with drag and drop and a saved high score; the Merge and Fit screens, Hexa Sort and the backend integration are not built yet; [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
 The backend lives in its own repository: [grupo-13-dds/hexablock-backend](https://github.com/grupo-13-dds/hexablock-backend).
 
@@ -218,7 +218,7 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
 | Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and six generic use cases, `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase` and `ResumeGameUseCase`, with tests that play a whole game of each variant through them; `SaveProgressUseCase` and `LoadProgressUseCase` over the [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart) port; `ListLevelsUseCase` over the [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) port and the domain's `LevelUnlockRule`; `StartLevelUseCase`, which starts a level by its id through the game's `ILevelFactorySource`; the logging aspect over the `ILogger` port |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Started, in pure Dart: [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) for the domain's `IClock`; [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart) (one JSON file per game) and [`InMemoryProgressRepository`](packages/adapters/lib/repositories/in_memory_progress_repository.dart) (for integration tests) for `IProgressRepository`; [`ProgressJsonMapper`](packages/adapters/lib/mappers/progress_json_mapper.dart); [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart), one presenter for every game, with Lines' view model and a layout per grid shape. Merge and Fit view models and per-variant state serialization are pending |
-| Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
+| Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | `app` | Started: [`main.dart`](app/lib/main.dart) wires Lines with its adapters and wraps every use case with the logging aspect; [`LinesScreen`](app/lib/screens/lines_screen.dart) plays it by drag and drop through [`DraggablePiece`](app/lib/widgets/draggable_piece.dart) and [`BoardPainter`](app/lib/widgets/board_painter.dart). The menu, Merge and Fit are pending |
 
 ### The domain's folders
 
@@ -250,7 +250,7 @@ Planned design, since the outer layers do not exist yet:
 
 ### Pending in this layer
 
-The use cases, their ports and the first adapters (the clock, the progress stores and the match presenter) are built; the Flutter app and the composition root are not. The layer diagram marks the outer layers as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
+The use cases, their ports, the first adapters (the clock, the logger, the progress stores and the match presenter) and the Flutter app with its composition root are built; the app plays Lines so far. The layer diagram still marks the outer layers as planned and is to be redrawn and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
 
 ## Generic Engine
 
@@ -355,7 +355,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), drawn dashed because the diagram predates [`app/lib/main.dart`](app/lib/main.dart). Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 
 ## Design Patterns
@@ -383,7 +383,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 
 | Pattern | Status |
 |---|---|
-| Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
+| Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, [`main`](app/lib/main.dart), which builds one clock, one logger and one progress store for the whole app; no service needs more than that yet. |
 | Adapter for analytics and the network | Planned, in `packages/adapters`. Storage and time are adapted already (see the table above). |
 | Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code for it yet. |
 | Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand in the tests; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
@@ -877,7 +877,7 @@ An aspect, in this project, is a cross-cutting concern such as logging, timing o
 ### The strategy
 
 - **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` implements it too, so it can wrap any of them and the caller cannot tell the difference.
-- **Built in `main`.** The composition root wraps each use case with its aspects when it assembles the app. Business code contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which an adapter implements.
+- **Built in `main`.** The composition root, [`app/lib/main.dart`](app/lib/main.dart), wraps each use case with its aspects when it assembles the app. Business code contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which [`ConsoleLogger`](packages/adapters/lib/logging/console_logger.dart) implements.
 - **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends. The tests wrap `ApplyMoveUseCase`, §3.5's own example, and play a real Fit move through it.
 - **Why it is SOLID.** The use case stays closed to modification (OCP) and the aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
 
@@ -919,7 +919,14 @@ dart pub get
 
 Run `dart pub get` the same way in `packages/application` and `packages/adapters`.
 
-TODO: the exact Flutter version and the command that runs the app, once the Flutter app exists.
+To run the app (built with Flutter 3.47.9), from `app/`:
+
+```bash
+flutter pub get
+flutter run -d windows   # or an Android device or emulator
+```
+
+On Windows, Flutter's plugins (such as `path_provider`) need Developer Mode turned on (`start ms-settings:developers`) before `flutter pub get` and the Windows build succeed.
 
 ## Running Tests
 
@@ -932,7 +939,9 @@ dart test
 
 The [CI workflow](.github/workflows/ci.yml) runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` on every pull request and every push to `main`, for each package under `packages/`, on Dart 3.11.0 (the minimum the packages support) and on the latest stable SDK.
 
-TODO: the Flutter app's tests (`flutter test`), and a single command for the whole repository if the team adds one.
+The Flutter app's widget tests run from `app/` with `flutter test`. CI does not run them yet: it covers the Dart packages under `packages/`.
+
+TODO: a Flutter job in CI, and a single command for the whole repository if the team adds one.
 
 ## Documentation
 
