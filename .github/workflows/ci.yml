@@ -62,6 +62,29 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The Flutter app (app/) is outside packages/, so it gets its own job: the job above runs plain Dart.
+  flutter-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          # The version the app was built and tested with.
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: Format, analyze and test the Flutter app
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze
+          flutter test
+
   commitlint:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

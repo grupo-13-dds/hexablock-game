@@ -1,29 +1,35 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-23
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-24
 ---
 flowchart TB
-    subgraph FW["Frameworks and main - planned, no Flutter app yet"]
+    subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        FlutterApp["Flutter screens and widgets<br/>planned"]
-        Main["main: chooses the variant's factory<br/>planned"]
-        ClockAdapter["IClock adapter, real time<br/>planned"]
+        Screens["Screens and widgets: HexaBlockApp, LinesScreen,<br/>BoardPainter, DraggablePiece"]
+        Main["main: the composition root; picks LinesFactory, HexGeometry,<br/>HexBoardLayout and the adapters; wraps every use case with LoggedUseCase"]
+        Plugins["Flutter plugins: path_provider, the app's folder"]
+        OtherScreens["Menu, Merge and Fit screens<br/>planned"]
 
-        subgraph AD["Interface adapters - planned, packages/adapters is empty"]
+        subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
-            Presenters["Presenters and view models<br/>planned"]
-            Repos["Repository implementations<br/>local storage, REST, planned"]
-            Mappers["Mappers: state to JSON<br/>planned"]
+            Presenters["MatchPresenter, IMatchView,<br/>IViewModelMapper, LinesViewModelMapper, LinesViewModel,<br/>CellView, PieceView"]
+            Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
+            Repos["JsonFileProgressRepository, InMemoryProgressRepository"]
+            Mappers["ProgressJsonMapper: Progress to JSON"]
+            Services["StopwatchClock, ConsoleLogger"]
+            Gateways["HTTP gateways: auth, progress sync, leaderboard<br/>planned"]
 
-            subgraph AP["Application - planned, packages/application is empty"]
+            subgraph AP["Application - packages/application"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and a generator:<br/>the board, GameEngine, then the session from createSession<br/>planned, implements IUseCase"]
-                UseCases["ApplyMove, UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]
-                Ports["Ports declared by the use cases<br/>for example IProgressRepository, planned"]
+                StartGame["StartGameUseCase, StartLevelUseCase:<br/>build a match from a factory"]
+                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>SaveProgress, LoadProgress, ListLevels; all implement IUseCase"]
+                Aspects["LoggedUseCase: the logging aspect (AOP-01)"]
+                Ports["Ports: IProgressRepository, ILevelCatalog, ILogger"]
+                Sync["SyncLeaderboard and its ports<br/>planned"]
 
-                subgraph DM["Domain - packages/domain, built"]
+                subgraph DM["Domain - packages/domain"]
                     direction TB
                     Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, commands and history, domain events"]
-                    Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource"]
+                    Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource,<br/>IProgressModel, Progress, LevelUnlockRule"]
                     Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
                     DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
                     Variants["Variants: LinesFactory, MergeFactory, FitFactory"]
@@ -32,19 +38,33 @@ flowchart TB
         end
     end
 
-    FlutterApp -.-> Presenters
-    Main -.-> StartGame
-    Main -.->|chooses the factory| Variants
-    Main -.-> Repos
-    ClockAdapter -.->|implements IClock| DomainPorts
-    Presenters -.-> UseCases
-    Presenters -.-> StartGame
-    Repos -.->|implements| Ports
-    Mappers -.-> Shared
-    StartGame -.->|IGameVariantFactory| Shared
-    StartGame -.->|builds GameEngine and the session| Engine
-    UseCases -.-> Ports
-    UseCases -.->|IGameSession, IUndoable| Engine
+    Screens -->|implements IMatchView, calls| Presenters
+    Screens -->|paints the polygons of| Layouts
+    Main --> Screens
+    Main -->|chooses the factory| Variants
+    Main --> Presenters
+    Main --> Repos
+    Main --> Services
+    Main -->|wraps the use cases with| Aspects
+    Main --> Plugins
+    OtherScreens -.-> Presenters
+    Presenters -->|every action through| UseCases
+    Presenters --> StartGame
+    Presenters -->|IGameSession, events| Engine
+    Layouts -->|ICoord| Board
+    Repos -->|implements| Ports
+    Repos --> Mappers
+    Mappers -->|Progress, GameResult| Shared
+    Services -->|StopwatchClock implements IClock| DomainPorts
+    Services -->|ConsoleLogger implements ILogger| Ports
+    Gateways -.->|implements| Sync
+    Aspects -->|decorates IUseCase| UseCases
+    Aspects --> Ports
+    StartGame -->|IGameVariantFactory| Shared
+    StartGame -->|builds GameEngine and the session| Engine
+    UseCases --> Ports
+    UseCases -->|IGameSession, IUndoable, IPausable| Engine
+    Sync -.-> Ports
     Engine --> Board
     Engine --> DomainPorts
     Shared --> Engine
@@ -56,14 +76,14 @@ flowchart TB
     classDef frameworks fill:#C6DDF8,stroke:#2A5A9A,color:#222
     classDef planned stroke-dasharray:6 4
     class Engine,Shared,Board,DomainPorts,Variants domain
-    class StartGame,UseCases,Ports application
-    class Presenters,Repos,Mappers adapters
-    class FlutterApp,Main,ClockAdapter frameworks
-    class FlutterApp,Main,ClockAdapter,StartGame,UseCases,Ports,Presenters,Repos,Mappers planned
+    class StartGame,UseCases,Aspects,Ports,Sync application
+    class Presenters,Layouts,Repos,Mappers,Services,Gateways adapters
+    class Screens,Main,Plugins,OtherScreens frameworks
+    class OtherScreens,Gateways,Sync planned
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
-    style AP fill:#FCE3E3,stroke:#AA3333,stroke-dasharray:6 4
-    style AD fill:#E6F6E6,stroke:#3A7A3A,stroke-dasharray:6 4
-    style FW fill:#E3EEFB,stroke:#2A5A9A,stroke-dasharray:6 4
+    style AP fill:#FCE3E3,stroke:#AA3333
+    style AD fill:#E6F6E6,stroke:#3A7A3A
+    style FW fill:#E3EEFB,stroke:#2A5A9A
 
     subgraph LG["Legend"]
         direction LR

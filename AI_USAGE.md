@@ -1921,6 +1921,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the app id, the platforms and the `ConsoleLogger` adapter. The logger writes with `print` rather than `dart:developer`'s `log`, which was first offered, because `print` shows in `flutter run` and can be tested.
 - **Lessons or limitations:** (draft) A first draft of the screen introduced an unapproved type alias and `!` assertions; both were removed before the commit. The app has not been run on a device or on Windows yet.
 
+### 133. An independent check of the app's dependency, a Flutter CI job and the diagrams redrawn (2026-11-24, César Sánchez)
+
+- **Task:** Check the high-risk part of the app commit (a new dependency and generated build files) with an independent verifier, run the app's tests in CI, and update the diagrams the new layers made out of date.
+- **Branch / PR:** `feat/playable-lines-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with a `verifier` subagent.
+- **Prompt:** "Now, do the independent check for item 5. Add to the CI for the flutter app, and change only the relevant diagrams, then commit"
+- **Result:**
+  - The verifier, read-only, passed commit `e32c05e` with no blockers. `path_provider` 2.1.6 and its platform packages come from pub.dev (Flutter Authors, BSD-3); the three packages import no Flutter; the Android and Windows ids are `com.grupo13dds` / `hexablock`; no signing keys or machine files are tracked. Advisories: the Flutter template still signs Android release builds with the debug key (to replace before a store release), and the lock file's transitive packages were not traced one by one.
+  - CI: a `flutter-app` job on Flutter 3.47.9 (`subosito/flutter-action` pinned to the v2.23.0 commit, like the other actions) runs format, `flutter analyze` and `flutter test` in `app/`.
+  - Diagrams: `layers-diagram` redrawn from the code of all four layers; `extensibility-diagram` draws `main` as built and adds the presentation's extension points (`IViewModelMapper` per variant, `IBoardLayout` per grid). The class diagrams cover only the domain, which did not change, so they were left alone. `docs/EXTENSIBILITY.md` steps 15 and 16 now describe the presenter, the screen and `main`, which exist.
+- **Verification:** The verifier's own runs: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 3 passed, `dart test` in `packages/adapters` 35 passed. Both PNGs were rendered with `tools/render-diagrams` and opened to confirm every node rendered. `dart format` on the app passes. The new CI job was not run before the commit; it runs on the next push.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
