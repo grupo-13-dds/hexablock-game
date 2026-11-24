@@ -202,7 +202,7 @@ void main() {
       // Rule: FIT-02, FIT-07.
       // Arrange
       final factory = FitFactory(
-        smallLevel(layout: '. . . . . . . .'),
+        smallLevel(figure: '. . . . . . . .'),
         const HexGeometry(),
       );
 
@@ -211,21 +211,6 @@ void main() {
 
       // Assert
       expect(create, throwsArgumentError);
-    });
-
-    test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
-      // Rule: FIT-01.
-      // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. x .'),
-        const HexGeometry(),
-      );
-
-      // Act
-      FitState create() => initialStateOf(factory, 1);
-
-      // Assert
-      expect(create, throwsFormatException);
     });
 
     test('should_give_the_match_no_randomness_when_any_seed_is_given', () {

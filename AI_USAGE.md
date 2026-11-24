@@ -1993,6 +1993,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member rejected the first proposal, which made `UndoMoveUseCase` and `RedoMoveUseCase` generic over the session type; the use cases keep depending on `IUndoable` alone, and the presenter carries the type instead. The member chose both buttons.
 - **Lessons or limitations:** (draft) Claude first blamed the parked session redesign without checking that the typed sessions already existed; reading the application tests (`apply_and_undo_move_use_case_test.dart`) would have shown it.
 
+### 138. Level figures reach the domain as cells (2026-11-24, César Sánchez)
+
+- **Task:** Take the text format out of the domain before the level reader is built (checklist item 1.4): `FixedBoardBuilder` parsed a text layout, a written format living in the domain.
+- **Branch / PR:** `feat/fit-screen-cesar-sanchez` (stacked on `feat/merge-screen-cesar-sanchez`)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Wait then the FixedBoardBuilder is the same no? it is coupled"; then "Finish the priority 1 then", with the names chosen from Claude's options.
+- **Result:**
+  - `FixedBoardBuilder(geometry, cells)` builds exactly the cells it is given and refuses a cell given twice; cells to start with are added with `place`. `FitLevel` holds `figure`, a list of cells, instead of `layout`, and `FitFactory.createBoardBuilder` passes it on. `IGridGeometry.cellAt` is documented as the cell a column and a row name, which a level file or a drawing gives.
+  - The text drawing lives on as a test helper, `test/support/drawn_figure.dart` (`drawnCells`, `drawnTokens`), so the domain's tests still draw small boards. The application tests write their figures as explicit cells. The factory test for a figure with a token other than `.` and `-` was removed: a figure of cells cannot hold one.
+  - README, `docs/EXTENSIBILITY.md` and the board and Fit class diagrams (sources and PNGs) describe the builder's new input.
+- **Verification:** `dart analyze --fatal-infos` no issues in domain and application; `dart test`: domain 535, application 34, adapters 47 pass. The builder's new tests were run only after the change, so no RED was observed for them. Both PNGs were rendered with `tools/render-diagrams` and opened.
+- **Team changes:** The member spotted the coupling and chose the helper's name.
+- **Lessons or limitations:** (draft) The same rule (no written format in the domain) had been applied to JSON but not to the text layout, because the text format lived in the domain from the start.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

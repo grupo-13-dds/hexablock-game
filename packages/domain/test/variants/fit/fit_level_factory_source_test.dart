@@ -11,7 +11,7 @@ void main() {
       // Arrange
       const source = FitLevelFactorySource(HexGeometry());
       final first = smallLevel();
-      final second = smallLevel(layout: '. .');
+      final second = smallLevel(figure: '. .');
 
       // Act
       final firstFactory = source.forLevel(first);

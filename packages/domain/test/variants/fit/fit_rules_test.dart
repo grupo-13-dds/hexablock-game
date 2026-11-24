@@ -21,6 +21,8 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../../support/drawn_figure.dart';
+
 import '../../support/match_support.dart';
 
 import '../../engine/fake_game.dart';
@@ -323,7 +325,7 @@ void main() {
     );
     final level = FitLevel(
       id: LevelId('square-1'),
-      layout: figure,
+      figure: drawnCells(const FakeSquareGeometry(), figure),
       pieces: [domino(0), domino(1), domino(2)],
       brackets: StarBrackets(
         minimumMoves: 3,
@@ -341,8 +343,7 @@ void main() {
     FitState start() => FitState.initial(
       board: FixedBoardBuilder<PieceId>(
         const FakeSquareGeometry(),
-        (token) => throw FormatException('only empty cells', token),
-        level.layout,
+        level.figure,
       ).build(),
       pieces: FixedPieceSource<Piece<PieceId>>(level.pieces),
       traySize: FitRules.traySize,

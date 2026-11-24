@@ -503,7 +503,7 @@ abstract interface class IBoardBuilder<TCell extends IClonable<TCell>> {
 }
 ```
 
-[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `RadialBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` reads a text layout; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` gives it the geometry and `level.layout`; the builder asks the geometry which cell each position of the text is).
+[`i_board_builder.dart`](packages/domain/lib/board/i_board_builder.dart), trimmed. Lines and Merge use `RadialBoardBuilder` with radius 4 and radius 2. `FixedBoardBuilder` builds exactly the cells it is given; it is the second implementation, and Fit uses it for its level figures (`FitFactory.createBoardBuilder` gives it the geometry and `level.figure`). The domain reads no text: the adapters read a level's file into cells.
 
 ### Prototype
 

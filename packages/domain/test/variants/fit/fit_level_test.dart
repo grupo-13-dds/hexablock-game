@@ -1,7 +1,10 @@
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:test/test.dart';
+
+import '../../support/drawn_figure.dart';
 
 import 'fit_test_support.dart';
 
@@ -12,7 +15,7 @@ void main() {
       // Act: four pieces need at least four placements.
       FitLevel create() => FitLevel(
         id: LevelId('bad'),
-        layout: smallFigure,
+        figure: drawnCells(const HexGeometry(), smallFigure),
         pieces: [line(0, 3), line(1, 2), line(2, 1), line(3, 1)],
         brackets: StarBrackets(
           minimumMoves: 3,
@@ -31,7 +34,7 @@ void main() {
       // Act
       FitLevel create() => FitLevel(
         id: LevelId('bad'),
-        layout: smallFigure,
+        figure: drawnCells(const HexGeometry(), smallFigure),
         pieces: [line(0, 1)],
         brackets: StarBrackets(
           minimumMoves: 1,
@@ -50,7 +53,7 @@ void main() {
       // Act
       FitLevel create() => FitLevel(
         id: LevelId('bad'),
-        layout: smallFigure,
+        figure: drawnCells(const HexGeometry(), smallFigure),
         pieces: [line(0, 1)],
         brackets: StarBrackets(
           minimumMoves: 4,

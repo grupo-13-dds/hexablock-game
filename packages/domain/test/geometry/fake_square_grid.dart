@@ -91,9 +91,8 @@ enum FakeSquareAxis implements IAxis {
 
 /// One of the four directions of a square grid, in rotation order.
 ///
-/// North is the step (0, 1). `FixedBoardBuilder` gives a later text row a
-/// larger y, so in a text layout north points down the page and south up
-/// it.
+/// North is the step (0, 1). `drawnCells` gives a later text row a larger
+/// y, so in a drawn figure north points down the page and south up it.
 enum FakeSquareDirection implements IDirection {
   /// Step (1, 0), along the horizontal axis.
   east(FakeSquareCoord(1, 0), FakeSquareAxis.horizontal),

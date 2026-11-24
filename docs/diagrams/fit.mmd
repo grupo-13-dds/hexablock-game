@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-11-23
+title: Hexa Fit - updated 2026-11-24
 ---
 classDiagram
     direction LR
@@ -78,7 +78,7 @@ classDiagram
     }
     class FitLevel {
         +LevelId id
-        +String layout
+        +List~ICoord~ figure
         +List~Piece~PieceId~~ pieces
         +StarBrackets brackets
     }
@@ -142,7 +142,7 @@ classDiagram
     FitFactory ..> UndoableGameSession : createSession
     FitFactory ..> CommandHistory : creates in createSession, unlimited
     FitFactory ..> LevelStarsProgress : creates
-    FitFactory ..> FixedBoardBuilder : creates, from the level layout
+    FitFactory ..> FixedBoardBuilder : creates, from the level figure
     FitScoring --> StarBrackets : brackets
     FitLevel *-- StarBrackets : brackets
     FitRules ..> FitPlacement : plays

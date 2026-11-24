@@ -44,7 +44,7 @@ final class _FakeWinCatcher implements IDomainEventListener {
 /// straight piece.
 FitLevel _rowLevel() => FitLevel(
   id: LevelId('application-row'),
-  layout: '. . .',
+  figure: const [HexCoord(0, 0), HexCoord(1, 0), HexCoord(2, 0)],
   pieces: [
     Piece<PieceId>(
       ShapeComposite([for (var q = 0; q < 3; q++) ShapeCell(HexCoord(q, 0))]),

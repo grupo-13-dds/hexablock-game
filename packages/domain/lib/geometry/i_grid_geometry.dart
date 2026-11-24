@@ -2,8 +2,8 @@ import 'i_axis.dart';
 import 'i_coord.dart';
 import 'i_direction.dart';
 
-/// What a kind of grid has: its directions, its axes, how a position in a
-/// text layout becomes a cell, and how a ring of cells is walked.
+/// What a kind of grid has: its directions, its axes, which cell a column
+/// and a row name, and how a ring of cells is walked.
 ///
 /// It is the extension point for another grid shape: a variant on a square
 /// grid would bring its own coordinate, axes, directions and geometry, and
@@ -20,7 +20,9 @@ abstract interface class IGridGeometry {
   /// from.
   ICoord get origin;
 
-  /// The cell a text layout shows at [column] of [row], both from 0.
+  /// The cell at [column] and [row]: the two numbers a level file or a
+  /// drawing gives for it. On the hex grid they are the axial coordinates
+  /// (q, r).
   ICoord cellAt(int column, int row);
 
   /// The cells at [distance] steps from [center], in walking order; only

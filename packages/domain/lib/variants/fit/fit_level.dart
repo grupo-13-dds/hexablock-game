@@ -1,4 +1,5 @@
 import '../../engine/level_id.dart';
+import '../../geometry/i_coord.dart';
 import '../../shared/piece.dart';
 import 'piece_id.dart';
 import 'star_brackets.dart';
@@ -9,17 +10,17 @@ import 'star_brackets.dart';
 /// Immutable data. Reading a level from a file belongs to the adapters; this
 /// class only holds what was read.
 final class FitLevel {
-  /// Creates the level; [pieces] is copied.
+  /// Creates the level; [figure] and [pieces] are copied.
   ///
-  /// [layout] is the figure in the format of `FixedBoardBuilder`: `.` for a
-  /// cell of the figure and `-` for a hole. The [brackets]' minimum moves
-  /// must be at least one move per piece.
+  /// [figure] is every cell to fill, as the grid's own cells. The
+  /// [brackets]' minimum moves must be at least one move per piece.
   FitLevel({
     required this.id,
-    required this.layout,
+    required List<ICoord> figure,
     required List<Piece<PieceId>> pieces,
     required this.brackets,
-  }) : pieces = List.unmodifiable(pieces) {
+  }) : figure = List.unmodifiable(figure),
+       pieces = List.unmodifiable(pieces) {
     if (pieces.isEmpty) {
       throw ArgumentError.value(pieces, 'pieces', 'must not be empty');
     }
@@ -38,8 +39,8 @@ final class FitLevel {
   /// finished play of this level reports in its result.
   final LevelId id;
 
-  /// The figure to fill.
-  final String layout;
+  /// The figure to fill: every cell of it.
+  final List<ICoord> figure;
 
   /// The pieces, in the order they are offered (FIT-03).
   final List<Piece<PieceId>> pieces;

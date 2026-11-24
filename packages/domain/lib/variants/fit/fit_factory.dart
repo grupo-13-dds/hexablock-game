@@ -59,17 +59,10 @@ final class FitFactory
   @override
   GameId get gameId => const GameId('fit');
 
-  /// The level's figure. A figure has only empty cells and holes, so any
-  /// other token is an error.
+  /// The level's figure, every cell empty.
   @override
-  IBoardBuilder<PieceId> createBoardBuilder() => FixedBoardBuilder<PieceId>(
-    geometry,
-    (token) => throw FormatException(
-      'A Fit figure has only "." cells and "-" holes',
-      token,
-    ),
-    level.layout,
-  );
+  IBoardBuilder<PieceId> createBoardBuilder() =>
+      FixedBoardBuilder<PieceId>(geometry, level.figure);
 
   @override
   IPieceSource<Piece<PieceId>> createPieceSource() =>

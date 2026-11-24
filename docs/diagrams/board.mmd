@@ -1,5 +1,5 @@
 ---
-title: Board - the board, its builders, its iterators and the grid it stands on - updated 2026-11-12
+title: Board - the board, its builders, its iterators and the grid it stands on - updated 2026-11-24
 ---
 classDiagram
 direction TB
@@ -29,7 +29,7 @@ class RadialBoardBuilder~TCell~ {
 }
 class FixedBoardBuilder~TCell~ {
   <<Builder>>
-  +FixedBoardBuilder(IGridGeometry geometry, parseCell, String layout)
+  +FixedBoardBuilder(IGridGeometry geometry, Iterable~ICoord~ cells)
 }
 class IBoardIterator~T~ {
   <<interface>>
@@ -102,7 +102,7 @@ IBoardBuilder <|.. RadialBoardBuilder
 IBoardBuilder <|.. FixedBoardBuilder
 IBoardBuilder ..> Board : builds
 RadialBoardBuilder --> IGridGeometry : walks the rings around origin
-FixedBoardBuilder --> IGridGeometry : cellAt for each text position
+FixedBoardBuilder --> IGridGeometry : builds the board on
 Board *-- IShape : outline
 Board --> IGridGeometry : geometry
 Board ..> AxisLineIterator : axisLines
