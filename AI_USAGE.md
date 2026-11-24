@@ -1842,6 +1842,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member approved the three use-case names, `IPausable` and the handoff's name and place, and corrected the wording "extends" to "implements": in Dart an `abstract interface class` takes on another interface with `implements`. He also approved `ListenerFailed` and `FakeListenerFailures` (entry 125).
 - **Lessons or limitations:** (draft) Choosing a level, saving progress and syncing are designed in the handoff but not built; the unlock rule for levels is not in any spec, so it is listed as a question for the team, not as a rule.
 
+### 128. The level unlock rule, aspects and ports without the backend (2026-11-23, César Sánchez)
+
+- **Task:** Answer whether a Fit match still gets a `NoRandom`, which aspects to add, whether logging is a use case and whether a "logged in" check is an aspect, whether the level catalog can feed a grid of locked and unlocked levels, whether SaveProgress and SyncLeaderboard belong in the handoff, and which ports can be built without the backend; record the unlock rule the member set.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Does a fitgame still get a NoRandom? What AOP should be added, is the logging a use case? is the fact to check if a user is logged in an AOP decorator too? Levels should be unlocked based on which the players has completed, say i complete lvl 1 which is always free, then lvl 2 is unlocked. I also approve the catalog for fit [...] which ports can be made without the backend yet?"
+- **Result:**
+  - FIT-16 in `docs/specs/fit.md`, in the member's terms: level 1 is always unlocked, and completing (winning) a level unlocks the next one in the level order.
+  - `HANDOFF.md`: the catalog marked as chosen; the level grid (one entry per level with its stars and whether it is locked, FIT-16 as a domain rule); the start-a-level use case giving `NoRandom`; logging and a "logged in" check as aspects; which ports need the backend; SaveProgress as local-only and the sync as the integration point.
+  - The README's AOP section no longer says the application layer has no code; APP-02's and AOP-01's statuses updated.
+- **Verification:** Documentation only; the claims were checked against the code (`StartGameUseCase` passes `SeededRandom`, `FitFactory`'s comment says `NoRandom`).
+- **Team changes:** The member set the unlock rule and chose the level catalog design.
+- **Lessons or limitations:** (draft) The answer found a stale claim in the README's AOP section ("no code yet") that the previous two commits had made false; it was fixed here. The assignment's list of aspects (§3.5) is not in the repository, so the aspects proposed are logging, the assignment's own example, and the login check the member asked about.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

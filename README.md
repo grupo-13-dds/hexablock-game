@@ -827,7 +827,7 @@ The principles above hold in the examples shown. These are the places where the 
 
 ## AOP
 
-**Status: not implemented yet.** An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. The use cases live in `packages/application`, which has no code yet, so no aspect exists today. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01 (not started).
+**Status: not implemented yet.** An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. The use cases live in `packages/application`, which has six of them but no aspect yet. [docs/requirements.md](docs/requirements.md) tracks it as AOP-01 (not started).
 
 ### The planned strategy
 

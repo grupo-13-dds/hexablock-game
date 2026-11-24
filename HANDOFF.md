@@ -95,29 +95,35 @@ The backend made `elapsedMs` optional because "the client does not keep it yet".
 
 The use cases ARC-03 names but that are not built yet are **SaveProgress** and **SyncLeaderboard**. Each new use case is generic (one class for every variant), implements `IUseCase`, and depends only on ports declared in `packages/application` (ARC-03, ARC-04).
 
-**Ports** (application interfaces; adapters implement them). The names are *working names*:
+**Ports** (application interfaces; adapters implement them). The names are *working names*. Every port can be declared now, since the backend's contract is known (section 3). The last column says whether its adapter needs the backend.
 
-| Role | Why | Adapter that implements it |
-|---|---|---|
-| Local progress store (`IProgressRepository` is already named by the assignment and the README) | APP-09: completed levels, stars and scores per variant, offline | Local storage, plus an in-memory one for tests (TST-05) |
-| Progress sync gateway | Sends marks and reads the saved bests | HTTP client for `/progress` and `/progress/sync` |
-| Leaderboard reader | Leaderboard screens | HTTP client for `/leaderboard` |
-| Auth gateway and token store | Login, register, keep the 7-day token | HTTP client, plus secure local storage |
-| Level catalog | Fit (and later Sort) levels by id, in order | Bundled JSON assets, plus `/levels` delta sync |
-| Seed source | AGENTS rule 4: `StartGameRequest.seed` must come from a port, not from `Random()` in a screen | Uses `Random.secure()` in adapters |
-| Clock | `StartGameUseCase` already takes the domain's `IClock` | A `Stopwatch`-based adapter |
+| Role | Why | Adapter that implements it | Needs the backend |
+|---|---|---|---|
+| Local progress store (`IProgressRepository` is already named by the assignment and the README) | APP-09: completed levels, stars and scores per variant, offline | Local storage, plus an in-memory one for tests (TST-05) | No |
+| Level catalog | Fit (and later Sort) levels by id, in order | Bundled JSON assets now; `/levels` delta sync later | Only for the remote sync |
+| Seed source | AGENTS rule 4: `StartGameRequest.seed` must come from a port, not from `Random()` in a screen | Uses `Random.secure()` in adapters | No |
+| Clock | `StartGameUseCase` already takes the domain's `IClock` | A `Stopwatch`-based adapter | No |
+| Logger | The logging aspect (AOP-01) writes through it | Console or file | No |
+| Token store | Keep the 7-day token between launches | Secure local storage | No |
+| Auth gateway | Login, register | HTTP client for `/auth` | Yes |
+| Progress sync gateway | Sends marks and reads the saved bests | HTTP client for `/progress` and `/progress/sync` | Yes |
+| Leaderboard reader | Leaderboard screens | HTTP client for `/leaderboard` | Yes |
+
+The HTTP adapters can be written against the documented API and tested with a fake HTTP client, but checking them for real needs the backend's `feat/infrastructure` running.
 
 **Use cases** (*working names*):
 
-- **Save progress.** Input: the `GameResult` from `MatchWon` or `MatchLost`. It reads the saved `Progress`, applies the factory's `IProgressModel.record(saved, result)`, stores the result and queues a sync. The factory already makes the progress model (`createProgressModel()`), so the use case needs the variant's factory or just its progress model, and its `gameId`.
-- **Sync progress and leaderboard.** Turns the local bests into marks (table above) and posts them. A retry is harmless.
+- **Save progress** (local only; it needs no backend). Input: the `GameResult` from `MatchWon` or `MatchLost`. It reads the saved `Progress`, applies the factory's `IProgressModel.record(saved, result)` and stores the result. The factory already makes the progress model (`createProgressModel()`), so the use case needs the variant's progress model and its `gameId`.
+- **Sync progress and leaderboard** (the integration point). Turns the local bests into marks (table above) and posts them. A retry is harmless. It runs after Save progress, never inside it, so a match still saves offline.
 - **Read the leaderboard**, overall and per level.
 - **Log in and register.**
 - **List levels** (APP-02: progress indicator, locked levels) and **start a level** (section 5).
 
 **Also pending in this layer:**
 
-- **AOP-01.** At least one aspect, written as a decorator over `IUseCase<TInput, TOutput>` and applied in `main` (logging, timing, or error handling for the HTTP use cases). The README's AOP section describes the plan. Put it on the generic use case so it covers every variant.
+- **AOP-01.** At least one aspect, written as a decorator over `IUseCase<TInput, TOutput>` and applied in `main`. The README's AOP section describes the plan. Put it on the generic use case so it covers every variant.
+  - **Logging** first: it wraps any use case (§3.5's example intercepts `ApplyMoveUseCase.execute()`) and writes through the logger port. Logging is not a use case; it wraps one.
+  - **"Logged in" check:** a second aspect over the use cases that need a player (sync progress). It asks the token store and refuses without calling the inner use case. A decorator over `IUseCase<TInput, TOutput>` can't build an arbitrary `TOutput` to refuse with, so it needs the agreed failure result below (or a typed exception). Attaching the token to each request is the HTTP adapter's job, not an aspect.
 - **Failures of I/O ports.** The domain answers match requests with `ActionResult`. The network and storage ports need their own way to report failure. Agree on one result type with the team. Don't return null for "failed" (AGENTS rule 7).
 - **Rule 9.** Screens and view models call only use cases. They never build a `GameEngine` or call one.
 
@@ -125,20 +131,27 @@ The use cases ARC-03 names but that are not built yet are **SaveProgress** and *
 
 Today a `FitFactory` is built for one `FitLevel`, and `StartGameUseCase` is built for one factory. So picking a level means getting a factory for that level. The options:
 
-1. **Recommended: a level catalog port and a "start a level" use case.**
+1. **Chosen by the team on 2026-11-23: a level catalog port and a "start a level" use case.**
    - The catalog loads a `FitLevel` by its `LevelId`.
    - `main` hands the use case a function that turns a level into its factory: `(level) => FitFactory(level, const HexGeometry())`.
    - The use case then assembles and starts the match the way `StartGameUseCase` does. That assembly should be shared, not copied.
    - It works for Sort with no change. Lines and Merge keep using `StartGameUseCase`, since they have no levels.
+   - A level has no randomness, so this use case gives the match a `NoRandom` and its request needs no seed. Today a Fit match started through `StartGameUseCase` gets a `SeededRandom` it never draws from, although `FitFactory`'s doc comment says it gets a `NoRandom`.
 2. **The factory takes the level per call.** Adding a level parameter to `IGameVariantFactory` would force Lines and Merge to accept a level they ignore, and it changes an engine interface. Not recommended.
 3. **`main` builds a new factory and use case per level chosen.** This is the simplest option, but a screen would need a construction hook from `main`, and the level list, locks and stars would have nowhere to live.
 
-Whichever is chosen, the level list joins three sources: the catalog (order, title, difficulty, published), the local progress (stars per level), and an unlock rule. **No spec defines the unlock rule yet.** The backend has none either. Something like "a level opens when the previous one has at least one star" needs the team's decision and a rule ID in `docs/specs/fit.md` before any code (AGENTS rules 5 and 6).
+**The level grid.** A "list levels" use case joins three sources into one entry per level, in the level order, ready for a grid of locked and unlocked tiles (APP-02):
+
+- the catalog: id, order, title, difficulty, published (hide the unpublished ones);
+- the local progress: the stars per level (`Progress.starsByLevel`; no stars means not completed);
+- the unlock rule, **FIT-16** in [`docs/specs/fit.md`](docs/specs/fit.md): level 1 is always unlocked, and completing (winning) a level unlocks the next one in the level order.
+
+Each entry then holds what a tile shows: its number and title, its stars, and whether it is locked. FIT-16 is a game rule, so it belongs in the domain as a small rule over the ordered level ids and the saved stars, with tests that cite FIT-16; the use case only calls it. The backend has no unlock rule, so the client decides.
 
 ## 6. Open questions to settle with the team
 
 - **Q-4:** the JSON shape of `content` for Fit and Sort levels, shared by the bundled assets and the backend.
-- The level unlock rule (APP-02), and whether unpublished levels stay hidden.
+- Whether unpublished levels stay hidden. (The unlock rule is settled: FIT-16.)
 - Whether the client needs the backend's `feat/infrastructure` merged before integration starts, and the base URL per environment.
 - Offline behavior: when a sync runs (end of a match, app start, both), and what the player sees on a 401 or 409 `CONCURRENT_UPDATE`.
 - Sort's spec (Q-2), before any Sort level or mark can be sent.
