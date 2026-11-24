@@ -1764,6 +1764,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) The test helper's name, `initialStateOf`, is new and still needs the member's approval.
 
+*Note (2026-11-23):* The member approved the name `initialStateOf`.
+
+### 123. The diagrams redrawn for the sessions (2026-11-23, César Sánchez)
+
+- **Task:** Task T4 of the undo-sessions refactor: redraw every diagram the refactor made stale, re-render them, and fix their captions.
+- **Branch / PR:** `refactor/domain-engine-cesar-sanchez-v4`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-diagrams` skill; one bounded writer subagent with its edit surfaces, reviewed by the parent session, which owned git.
+- **Prompt:** "keep going through the refactor"
+- **Result:**
+  - Eleven Mermaid sources redrawn from the code and re-rendered: the engine diagram became "Engine and sessions" (the engine owns the board; both sessions implement `IGameSession` and `IMatchContext`; only `UndoableGameSession` has `IUndoable` and the history); moves (no `NoHistory`; `MoveCommand`'s receiver is the engine); states and rules (`IOutcome` with `StillPlaying`, `Won` and `Lost`; undo and redo take the history); variants and the three games (the factory's `TSession`, `createSession` and `createInitialState(board, pieces, random)`); the full class diagram; the extensibility diagram (outcomes are no longer a closed set; the composition root is `main`, planned); the layers diagram (use cases depend on `IGameSession` and `IUndoable`).
+  - The README's diagram captions and alt texts and the extensibility caption in `docs/EXTENSIBILITY.md` follow; DIA-01 and DIA-04 in `docs/requirements.md` are corrected (DIA-04 said fourteen diagrams; there are twelve).
+- **Verification:** The render script ran for the eleven diagrams with no error, and the PNGs are full size; a search of the sources for `NoHistory`, `createHistory`, `play_cli` and `Outcome.` finds nothing; the image and source links resolve. The parent looked at the rendered engine diagram against the code.
+- **Team changes:** None.
+- **Lessons or limitations:** (draft) The engine diagram holds about 21 classes, above the skill's guide of 12 to 15; splitting it would need a new file name, which the team hasn't chosen.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

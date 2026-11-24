@@ -1,9 +1,9 @@
 ---
-title: Hexa Lines - updated 2026-11-13
+title: Hexa Lines - updated 2026-11-23
 ---
 classDiagram
     direction LR
-    class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+    class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
         <<interface>>
     }
     class TurnTemplate~TCell, TMove, TState~ {
@@ -21,7 +21,7 @@ classDiagram
     class IRandomSource {
         <<interface>>
     }
-    class ICommandHistory {
+    class IGameSession~TCell, TMove, TState~ {
         <<interface>>
     }
     class IProgressModel {
@@ -40,8 +40,9 @@ classDiagram
         <<factory>>
         +LinesFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
-        +createHistory() ICommandHistory
         +createBoardBuilder() IBoardBuilder~Color~
+        +createInitialState(board, pieces, random) LinesState
+        +createSession(engine, initial, moveCounter, timer, listenerErrors) GameSession
     }
     class LinesRules
     class LinesState {
@@ -74,7 +75,7 @@ classDiagram
         +LinesPieceSource(IGridGeometry geometry)
         +next(IRandomSource random) Piece~Color~
     }
-    class NoHistory
+    class GameSession~Color, PlacePiece, LinesState~
     class HighScoreProgress
     class RadialBoardBuilder~Color~
     class Color {
@@ -84,14 +85,14 @@ classDiagram
     class LinesCleared
     class TrayRefilled
 
-    IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece of Color, LinesState
+    IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece of Color, LinesState, GameSession
     TurnTemplate <|-- LinesRules : Color, PlacePiece, LinesState
     IGameState <|.. LinesState : Color, LinesState
     IScoringPolicy <|.. LinesScoring : LinesState
     ScoringPolicyDecorator <|-- BonusMultiplierScoring
     BonusMultiplierScoring o-- LinesScoring : inner
     IPieceSource <|.. LinesPieceSource : Piece of Color
-    ICommandHistory <|.. NoHistory
+    IGameSession <|.. GameSession : Color, PlacePiece, LinesState
     IProgressModel <|.. HighScoreProgress
     IDomainEvent <|.. PiecePlaced
     IDomainEvent <|.. LinesCleared
@@ -104,7 +105,7 @@ classDiagram
     LinesFactory ..> LinesPieceSource : creates
     LinesPieceSource ..> IRandomSource : draws one of six, equally likely
     LinesPieceSource ..> IGridGeometry : builds its shapes from
-    LinesFactory ..> NoHistory : creates
+    LinesFactory ..> GameSession : createSession, no history
     LinesFactory ..> HighScoreProgress : creates
     LinesFactory ..> RadialBoardBuilder : creates, radius 4
     LinesState *-- PieceTray : tray
@@ -117,5 +118,5 @@ classDiagram
 
     note for LinesFactory "Pattern: Abstract Factory, creates every part of a match on the grid it is given"
     note for BonusMultiplierScoring "Pattern: Decorator, doubles the points while the streak is 2 or more"
-    note for NoHistory "Pattern: Null Object, Lines has no undo"
+    note for GameSession "Binds TSession: the session without undo. Not IUndoable and no history, so Lines has no undo request (LIN-10)"
     note for LinesRules "Pattern: Template Method. Refills the tray in replenish once every slot is played"

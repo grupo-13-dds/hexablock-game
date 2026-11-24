@@ -1,5 +1,5 @@
 ---
-title: Rules - TurnTemplate and how each variant binds it - updated 2026-11-13
+title: Rules - TurnTemplate and how each variant binds it - updated 2026-11-23
 ---
 classDiagram
 direction TB
@@ -8,8 +8,8 @@ class IGameRules~TCell, TMove, TState~ {
   <<interface>>
   +validate(TState state, TMove move) ActionResult
   +takeTurn(TState state, TMove move) TurnResult~TState~
-  +evaluate(TState state) Outcome
-  +conclude(TState state, Duration elapsed) GameResult
+  +evaluate(TState state) IOutcome
+  +conclude(TState state, Duration elapsed, bool won) GameResult
 }
 class TurnTemplate~TCell, TMove, TState~ {
   <<abstract>>
@@ -19,15 +19,15 @@ class TurnTemplate~TCell, TMove, TState~ {
   +apply(TState state, TMove move, List events) void
   +resolve(TState state, List events) void
   +replenish(TState state, List events) void
-  +evaluate(TState state) Outcome
-  +conclude(TState state, Duration elapsed) GameResult
+  +evaluate(TState state) IOutcome
+  +conclude(TState state, Duration elapsed, bool won) GameResult
 }
 class TurnResult~TState~ {
   +verdict ActionResult
   +state TState
   +events List~IDomainEvent~
   +points int
-  +outcome Outcome
+  +outcome IOutcome
 }
 class ActionResult {
   +accepted bool
@@ -39,12 +39,12 @@ class GameResult {
   +elapsed Duration
   +levelId LevelId
 }
-class Outcome {
-  <<enumeration>>
-  playing
-  won
-  lost
+class IOutcome {
+  <<interface>>
 }
+class StillPlaying
+class Won
+class Lost
 class LinesRules {
   +traySize int
   +LinesRules(IScoringPolicy scoring, List~IAxis~ axes)
@@ -63,7 +63,7 @@ class FitRules {
   +FitRules(IScoringPolicy scoring, LevelId levelId)
   +apply(FitState state, FitPlacement move, List events) void
   +replenish(FitState state, List events) void
-  +conclude(FitState state, Duration elapsed) GameResult
+  +conclude(FitState state, Duration elapsed, bool won) GameResult
 }
 class IScoringPolicy~TState~ {
   <<interface>>
@@ -74,7 +74,11 @@ IGameRules ..> TurnResult : returns
 IGameRules ..> ActionResult : returns
 IGameRules ..> GameResult : concludes
 TurnResult *-- ActionResult : verdict
-TurnResult --> Outcome : outcome
+TurnResult --> IOutcome : outcome
+IGameRules ..> IOutcome : evaluate returns
+IOutcome <|.. StillPlaying
+IOutcome <|.. Won
+IOutcome <|.. Lost
 TurnTemplate o-- IScoringPolicy : scoring
 
 TurnTemplate <|-- LinesRules : TCell Color, TMove PlacePiece, TState LinesState
@@ -82,8 +86,9 @@ TurnTemplate <|-- MergeRules : TCell MergeTile, TMove SlideMove, TState MergeSta
 TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState
 
 
-note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points,<br/>replenish and evaluate, in that order, for<br/>every variant. conclude gives the score,<br/>the outcome and the time by default"
-note for IGameRules "Strategy: the strategy. The engine plays<br/>any variant through it"
-note for LinesRules "Draws its new trays from the state's own<br/>piece source and generator, so it keeps<br/>none. Records each turn in lastTurn"
-note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. Wins when a tile shows target.<br/>Keeps the template's conclude, as Lines does"
-note for FitRules "Nothing to resolve; cannot be lost.<br/>conclude adds the level id; the score<br/>is the stars (FIT-14)"
+note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone the state, apply,<br/>resolve, score, add the points,<br/>replenish and evaluate, in that order, for<br/>every variant. conclude gives the score,<br/>whether the outcome won, and the time by<br/>default"
+note for IGameRules "Strategy: the strategy. The engine holds<br/>it; the move command and the match states<br/>play any variant through it"
+note for LinesRules "Draws its new trays from the state's own<br/>piece source and generator, so it keeps<br/>none. Records each turn in lastTurn.<br/>evaluate: StillPlaying, or Lost when no<br/>tray piece fits"
+note for MergeRules "Spawns in replenish from the state's own<br/>source and generator: the tile, then its<br/>cell. evaluate: Won when a tile shows<br/>target, Lost when nothing can slide.<br/>Keeps the template's conclude, as Lines does"
+note for FitRules "Nothing to resolve; cannot be lost:<br/>evaluate gives Won or StillPlaying.<br/>conclude adds the level id; the score<br/>is the stars (FIT-14)"
+note for IOutcome "State: each outcome knows the phase<br/>that follows resolving (leave)"

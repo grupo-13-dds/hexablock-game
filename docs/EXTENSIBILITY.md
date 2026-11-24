@@ -4,7 +4,7 @@ This guide says how to add a fifth variant, which files it creates, which files 
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](diagrams/extensibility-diagram.png)
 
-Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet.
+Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 ## What a variant is
 

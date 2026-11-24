@@ -1,26 +1,26 @@
 ---
-title: Variants - the abstractions every variant implements - updated 2026-11-12
+title: Variants - the abstractions every variant implements - updated 2026-11-23
 ---
 classDiagram
 direction TB
 
-class IGameVariantFactory~TCell, TMove, TPiece, TState~ {
+class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
   <<interface>>
   +gameId GameId
   +createBoardBuilder() IBoardBuilder~TCell~
   +createPieceSource() IPieceSource~TPiece~
   +createScoringPolicy(IMoveCounted moves, ITimed time) IScoringPolicy~TState~
   +createRules(scoring, moves, time) IGameRules
-  +createInitialState(IRandomSource random) TState
-  +createHistory() ICommandHistory
+  +createInitialState(Board board, IPieceSource pieces, IRandomSource random) TState
+  +createSession(engine, initial, moveCounter, timer, listenerErrors) TSession
   +createProgressModel() IProgressModel
 }
 class IGameRules~TCell, TMove, TState~ {
   <<interface>>
   +validate(TState state, TMove move) ActionResult
   +takeTurn(TState state, TMove move) TurnResult~TState~
-  +evaluate(TState state) Outcome
-  +conclude(TState state, Duration elapsed) GameResult
+  +evaluate(TState state) IOutcome
+  +conclude(TState state, Duration elapsed, bool won) GameResult
 }
 class TurnTemplate~TCell, TMove, TState~ {
   <<abstract>>
@@ -74,9 +74,11 @@ class IBoardBuilder~TCell~ {
 class IGridGeometry {
   <<interface>>
 }
-class ICommandHistory {
+class IGameSession~TCell, TMove, TState~ {
   <<interface>>
 }
+class GameSession~TCell, TMove, TState~
+class UndoableGameSession~TCell, TMove, TState~
 class ITimed {
   <<interface>>
 }
@@ -89,7 +91,9 @@ IGameVariantFactory ..> IPieceSource : creates
 IGameVariantFactory ..> IScoringPolicy : creates
 IGameVariantFactory ..> IGameRules : creates
 IGameVariantFactory ..> IGameState : creates the initial state
-IGameVariantFactory ..> ICommandHistory : creates
+IGameVariantFactory ..> IGameSession : creates the TSession it binds
+IGameSession <|.. GameSession
+IGameSession <|.. UndoableGameSession
 IGameVariantFactory ..> IProgressModel : creates
 
 IGameRules <|.. TurnTemplate
@@ -109,7 +113,7 @@ ScoringPolicyDecorator <|-- BonusMultiplierScoring
 ScoringPolicyDecorator <|-- TimedScoring
 TimedScoring --> ITimed : time
 
-note for IGameVariantFactory "Abstract Factory: the abstract factory.<br/>The only entry point of a variant; it gets<br/>its grid in its constructor. Lines returns<br/>NoHistory, the Null Object, from<br/>createHistory, so whoever assembles a match<br/>never checks for undo"
+note for IGameVariantFactory "Abstract Factory: the abstract factory.<br/>The only entry point of a variant; it gets<br/>its grid in its constructor. TSession is the<br/>session it binds: Lines GameSession, Fit and<br/>Merge UndoableGameSession, so IUndoable<br/>reaches main without a type check.<br/>createInitialState combines the board and<br/>pieces the start code built with<br/>createBoardBuilder and createPieceSource"
 note for TurnTemplate "Template Method: the template. takeTurn<br/>runs validate, clone, apply, resolve,<br/>score, replenish and evaluate"
 note for IGameState "Each variant's state holds its piece source<br/>and the match's generator and deals its own<br/>opening, so one copy keeps what comes next"
 note for NoRandom "Null Object: the generator of a game with<br/>no randomness (Fit). Every draw is 0"
@@ -118,3 +122,4 @@ note for ScoringPolicyDecorator "Decorator: the base decorator. Lines wraps<br/>
 note for IPieceSource "Strategy: the strategy. Prototype: copied<br/>with the state"
 note for IProgressModel "Strategy: the strategy"
 note for IClonable "Prototype: the prototype"
+note for UndoableGameSession "Has the history and IUndoable;<br/>GameSession has neither"

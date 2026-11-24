@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-12
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-23
 ---
 flowchart TB
     subgraph FW["Frameworks and main - planned, no Flutter app yet"]
@@ -16,13 +16,13 @@ flowchart TB
 
             subgraph AP["Application - planned, packages/application is empty"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and a generator<br/>planned, implements IUseCase"]
+                StartGame["StartGameUseCase: builds a match from a factory and a generator:<br/>the board, GameEngine, then the session from createSession<br/>planned, implements IUseCase"]
                 UseCases["ApplyMove, UndoMove, SaveProgress, SyncLeaderboard<br/>planned, implement IUseCase"]
                 Ports["Ports declared by the use cases<br/>for example IProgressRepository, planned"]
 
                 subgraph DM["Domain - packages/domain, built"]
                     direction TB
-                    Engine["Engine: IGameEngine, GameEngine, IMatchContext,<br/>match states, commands and history, domain events"]
+                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, commands and history, domain events"]
                     Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource"]
                     Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
                     DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
@@ -42,9 +42,9 @@ flowchart TB
     Repos -.->|implements| Ports
     Mappers -.-> Shared
     StartGame -.->|IGameVariantFactory| Shared
-    StartGame -.->|builds GameEngine| Engine
+    StartGame -.->|builds GameEngine and the session| Engine
     UseCases -.-> Ports
-    UseCases -.->|IGameEngine| Engine
+    UseCases -.->|IGameSession, IUndoable| Engine
     Engine --> Board
     Engine --> DomainPorts
     Shared --> Engine

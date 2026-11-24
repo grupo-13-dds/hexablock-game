@@ -146,33 +146,33 @@ An undo travels the same way: `IUndoable.undo()` → the current phase with the 
 
 Six smaller diagrams split the domain by the question each one answers. Each shows the members only of the classes it is about, writes generics in UML template notation and names each class's pattern role in a note.
 
-**Engine.** `GameEngine` and its two faces: `IGameEngine`, which the outer layers hold, and `IMatchContext`, which the match states and the move command see. The engine receives ready-made parts (rules, initial state, timer, move counter, generator and history) and never sees the factory.
+**Engine and sessions.** Who owns what in a match. `GameEngine`, through `IGameEngine`, owns the board: the game state and the rules, the snapshots (Memento originator) and `commit`; it is the receiver of each `MoveCommand`. The two sessions own the match: `GameSession` (Lines) implements `IGameSession` and `IMatchContext`; `UndoableGameSession` (Fit, Merge) also implements `IUndoable` and holds the `ICommandHistory`. Each session holds the engine, the current phase, the listeners with the listener error sink, the timer and the move counter. Neither the engine nor a session sees the factory.
 
-![Engine diagram: GameEngine, IGameEngine, IMatchContext and the parts the engine receives](docs/diagrams/engine.png)
+![Engine and sessions diagram: GameEngine and IGameEngine own the board; GameSession and UndoableGameSession, with IGameSession, IMatchContext and IUndoable, own the phase, listeners, timer, move counter and, for the undoable one, the history](docs/diagrams/engine.png)
 
 Editable source: [docs/diagrams/engine.mmd](docs/diagrams/engine.mmd).
 
-**Variants.** The abstractions every variant implements: `IGameVariantFactory`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`.
+**Variants.** The abstractions every variant implements: `IGameVariantFactory` with its fifth type parameter `TSession` and `createSession`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`, and the two sessions a factory can bind as `TSession`.
 
-![Variants diagram: the abstract factory and the abstractions it creates](docs/diagrams/variants.png)
+![Variants diagram: the abstract factory, the abstractions it creates and the session it binds as TSession](docs/diagrams/variants.png)
 
 Editable source: [docs/diagrams/variants.mmd](docs/diagrams/variants.mmd).
 
-**States.** `IMatchState`, the six states, the `transitionTo` and `reject` they call on `IMatchContext`, and the phase changes they cause.
+**States.** `IMatchState`, the six states, the `playTurn`, `transitionTo` and `reject` they call on `IMatchContext`, the history that `undo` and `redo` are handed, and the outcomes (`IOutcome`: `StillPlaying`, `Won`, `Lost`) that choose the phase after Resolving.
 
-![States diagram: the six match states and the transitions between them](docs/diagrams/states.png)
+![States diagram: the six match states, the outcomes StillPlaying, Won and Lost, and the transitions between them](docs/diagrams/states.png)
 
 Editable source: [docs/diagrams/states.mmd](docs/diagrams/states.mmd).
 
-**Rules.** `TurnTemplate` and the three rules classes that extend it, with the type each one binds to `TCell`, `TMove` and `TState`.
+**Rules.** `TurnTemplate` and the three rules classes that extend it, with the type each one binds to `TCell`, `TMove` and `TState`, and the `IOutcome` that `evaluate` returns.
 
 ![Rules diagram: TurnTemplate and LinesRules, MergeRules and FitRules with their generic bindings](docs/diagrams/rules.png)
 
 Editable source: [docs/diagrams/rules.mmd](docs/diagrams/rules.mmd).
 
-**Moves.** The `MoveCommand` a played move becomes, the `StateMemento` it keeps (one copy of the game state), the `TurnResult` it returns with its `ActionResult` verdict, and the two histories: `CommandHistory` and the Null Object `NoHistory`.
+**Moves.** The `MoveCommand` a session's `playTurn` creates, with the engine as its receiver, the `StateMemento`s it keeps (one copy of the game state each), the `TurnResult` it returns with its `ActionResult` verdict and `IOutcome`, and the `ICommandHistory` that only `UndoableGameSession` owns, with `CommandHistory`. `GameSession` keeps no command.
 
-![Moves diagram: MoveCommand, StateMemento, TurnResult, CommandHistory and NoHistory](docs/diagrams/moves.png)
+![Moves diagram: MoveCommand with IGameEngine as its receiver, StateMemento, TurnResult, and the CommandHistory owned by UndoableGameSession](docs/diagrams/moves.png)
 
 Editable source: [docs/diagrams/moves.mmd](docs/diagrams/moves.mmd).
 
@@ -182,23 +182,23 @@ Editable source: [docs/diagrams/moves.mmd](docs/diagrams/moves.mmd).
 
 Editable source: [docs/diagrams/board.mmd](docs/diagrams/board.mmd).
 
-**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit, one diagram each, with its factory and the types it binds to the engine's generics.
+**Implemented variants.** Hexa Lines, Hexa Merge and Hexa Fit, one diagram each, with its factory, the types it binds to the engine's generics and the session it binds as `TSession`: Lines binds `GameSession`, with no history; Merge and Fit bind `UndoableGameSession`, with `CommandHistory.limited(1)` and `CommandHistory()`.
 
-![Hexa Lines: its factory and the types it binds to the engine's generics](docs/diagrams/lines.png)
+![Hexa Lines: its factory, the types it binds to the engine's generics and its session, GameSession](docs/diagrams/lines.png)
 
 Editable source: [docs/diagrams/lines.mmd](docs/diagrams/lines.mmd).
 
-![Hexa Merge: its factory and the types it binds to the engine's generics](docs/diagrams/merge.png)
+![Hexa Merge: its factory, the types it binds to the engine's generics and its session, UndoableGameSession with a one-move history](docs/diagrams/merge.png)
 
 Editable source: [docs/diagrams/merge.mmd](docs/diagrams/merge.mmd).
 
-![Hexa Fit: its factory and the types it binds to the engine's generics](docs/diagrams/fit.png)
+![Hexa Fit: its factory, the types it binds to the engine's generics and its session, UndoableGameSession with an unlimited history](docs/diagrams/fit.png)
 
 Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
 
 ### The full class diagram
 
-The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
+The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them, including the engine, the two sessions and the session each factory binds. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
 
 <details>
 <summary>Full class diagram of the domain layer</summary>
@@ -355,7 +355,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the composition root (`main`), which doesn't exist yet. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 
 ## Design Patterns

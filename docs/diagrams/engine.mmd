@@ -1,39 +1,65 @@
 ---
-title: Engine - GameEngine and the parts it runs a match with - updated 2026-11-13
+title: Engine and sessions - the engine owns the board, a session owns the match - updated 2026-11-23
 ---
 classDiagram
 direction TB
 
-class IGameEngine~TCell, TMove, TState~ {
+class IGameSession~TCell, TMove, TState~ {
   <<interface>>
   +start() ActionResult
   +pause() ActionResult
   +resume() ActionResult
   +play(TMove move) ActionResult
+  +phase MatchPhase
+  +copyState() TState
+}
+class IUndoable {
+  <<interface>>
   +undo() ActionResult
   +redo() ActionResult
-  +phase MatchPhase
   +canUndo bool
   +canRedo bool
-  +copyState() TState
 }
 class IMatchContext~TCell, TMove, TState~ {
   <<interface>>
   +state TState
   +rules IGameRules
-  +history ICommandHistory
   +elapsed Duration
-  +capture() StateMemento
-  +restore(StateMemento memento) void
-  +commit(TurnResult result) void
+  +playTurn(TMove move) TurnResult~TState~
   +transitionTo(IMatchState next, events) ActionResult
   +reject(String reason) ActionResult
 }
-class GameEngine~TCell, TMove, TState~ {
-  +GameEngine(rules, initialState, moveCounter, timer, history, listenerErrors, initial)
+class GameSession~TCell, TMove, TState~ {
+  +GameSession(engine, initial, moveCounter, timer, listenerErrors)
+  +playTurn(TMove move) TurnResult~TState~
   +subscribe(IDomainEventListener listener) void
   +unsubscribe(IDomainEventListener listener) void
 }
+class UndoableGameSession~TCell, TMove, TState~ {
+  +UndoableGameSession(engine, initial, moveCounter, timer, listenerErrors, history)
+  +playTurn(TMove move) TurnResult~TState~
+  +undo() ActionResult
+  +redo() ActionResult
+  +subscribe(IDomainEventListener listener) void
+  +unsubscribe(IDomainEventListener listener) void
+}
+class IGameEngine~TCell, TMove, TState~ {
+  <<interface>>
+  +state TState
+  +copyState() TState
+  +rules IGameRules
+  +capture() StateMemento~TState~
+  +restore(StateMemento memento) void
+  +commit(TurnResult result) void
+}
+class GameEngine~TCell, TMove, TState~ {
+  +GameEngine(IGameRules rules, TState initialState)
+}
+class ICommandHistory {
+  <<interface>>
+}
+class MoveCommand~TCell, TMove, TState~
+class StateMemento~TState~
 class IDomainEventPublisher {
   <<interface>>
   +subscribe(IDomainEventListener listener) void
@@ -63,16 +89,6 @@ class IMatchTimer {
   +pause() void
   +resume() void
 }
-class MoveCounter
-class MatchTimer
-class IClock {
-  <<interface>>
-  +now() Duration
-}
-class ICommandHistory {
-  <<interface>>
-  +record(ICommand command) void
-}
 class IGameRules~TCell, TMove, TState~ {
   <<interface>>
 }
@@ -88,33 +104,49 @@ class MatchPhase {
   <<enumeration>>
 }
 
-IDomainEventPublisher <|-- IGameEngine
-IMoveCounted <|-- IGameEngine
-ITimed <|-- IGameEngine
-IGameEngine <|.. GameEngine
-IMatchContext <|.. GameEngine
+IDomainEventPublisher <|-- IGameSession
+IMoveCounted <|-- IGameSession
+ITimed <|-- IGameSession
+IGameSession <|.. GameSession
+IMatchContext <|.. GameSession
+IGameSession <|.. UndoableGameSession
+IUndoable <|.. UndoableGameSession
+IMatchContext <|.. UndoableGameSession
 
+GameSession o-- IGameEngine : engine
+GameSession --> IMatchState : current phase
+GameSession o-- IMoveCounter : moveCounter
+GameSession o-- IMatchTimer : timer
+GameSession o-- IListenerErrorSink : listenerErrors
+GameSession o-- "0..*" IDomainEventListener : listeners
+GameSession ..> MoveCommand : playTurn creates and executes
+
+UndoableGameSession o-- IGameEngine : engine
+UndoableGameSession --> IMatchState : current phase
+UndoableGameSession o-- IMoveCounter : moveCounter
+UndoableGameSession o-- IMatchTimer : timer
+UndoableGameSession o-- IListenerErrorSink : listenerErrors
+UndoableGameSession o-- "0..*" IDomainEventListener : listeners
+UndoableGameSession o-- ICommandHistory : history
+UndoableGameSession ..> MoveCommand : playTurn creates, executes and records
+
+IGameEngine <|.. GameEngine
 GameEngine --> IGameRules : rules
-GameEngine --> IMatchState : current state
 GameEngine *-- IGameState : the game state
-GameEngine o-- IMoveCounter : moveCounter
-GameEngine o-- IMatchTimer : timer
-GameEngine o-- ICommandHistory : history
-GameEngine o-- IListenerErrorSink : listenerErrors
-GameEngine o-- "0..*" IDomainEventListener : listeners
-GameEngine ..> MatchPhase : reports
+GameEngine ..> StateMemento : capture, restore
+MoveCommand --> IGameEngine : the receiver
+IGameSession ..> MatchPhase : phase
 
 IMoveCounted <|-- IMoveCounter
 ITimed <|-- IMatchTimer
-IMoveCounter <|.. MoveCounter
-IMatchTimer <|.. MatchTimer
-MatchTimer --> IClock : clock
 
-note for GameEngine "State: the context, one method per request.<br/>Command: the receiver of each MoveCommand,<br/>through IMatchContext. Memento: the<br/>originator; a snapshot is one copy of the<br/>game state. Observer: the concrete subject.<br/>Only commit adds to the move count"
-note for IMatchContext "State: the face of the context that its<br/>states see. Command: the receiver that<br/>MoveCommand acts on. Memento: capture and<br/>restore"
-note for IGameEngine "The face the outer layers hold: the six<br/>requests and the reads. Observer: the<br/>subject, through IDomainEventPublisher"
-note for IGameState "Holds the board, the score, and in every<br/>variant the piece source and the random<br/>generator, so a copy also keeps what<br/>comes next"
-note for ICommandHistory "Command: the history of done commands.<br/>NoHistory is its Null Object"
-note for IMoveCounter "Injected, so a test passes a fake.<br/>Only the engine calls increment;<br/>others read it as IMoveCounted"
-note for IMatchTimer "Injected, so a test passes a fake.<br/>Only the engine pauses and resumes it;<br/>others read it as ITimed"
+note for GameEngine "Owns the board only: the game state and<br/>the rules. Memento: the originator; only<br/>its library reads a StateMemento. Command:<br/>the receiver of each MoveCommand. No phase,<br/>history, listeners, clock or counter, and<br/>it answers no request"
+note for GameSession "Lines. State: the context; passes itself to<br/>its phase as IMatchContext. Observer: the<br/>concrete subject. Command: the invoker;<br/>playTurn runs a MoveCommand and counts it.<br/>Not IUndoable: it keeps no history"
+note for UndoableGameSession "Fit and Merge. The same match code as<br/>GameSession, written again on purpose (no<br/>shared class, no wrapper), plus the history:<br/>playTurn records each accepted move before<br/>any event; undo and redo hand the history<br/>to the current phase"
+note for IGameSession "The face the outer layers hold. Observer:<br/>the subject, through IDomainEventPublisher"
+note for IUndoable "Interface Segregation: only<br/>UndoableGameSession has it, so a Lines<br/>match has no undo request (§3.2, LIN-10)"
+note for IMatchContext "State: the face of the context that the<br/>phases and the outcomes see. It has no<br/>history"
+note for ICommandHistory "Command: the history of done commands.<br/>Only UndoableGameSession owns one"
+note for IMoveCounter "Injected. Only the session increments it,<br/>when a turn is accepted; others read it<br/>as IMoveCounted"
+note for IMatchTimer "Injected. The session resumes or pauses<br/>it on every transition, as clockRuns<br/>says; others read it as ITimed"
 note for IGameRules "Strategy: the strategy"
