@@ -68,7 +68,7 @@ class NoRandom {
 }
 class IProgressModel {
   <<interface · Strategy>>
-  +record(Progress saved, GameResult result) Progress
+  +beats(GameResult candidate, GameResult best) bool
 }
 class IBoardBuilder~TCell~ {
   <<interface>>

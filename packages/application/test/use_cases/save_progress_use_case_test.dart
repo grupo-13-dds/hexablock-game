@@ -44,7 +44,7 @@ const _fit = GameId('fit');
 void main() {
   group('SaveProgressUseCase', () {
     test('should_save_the_higher_score_when_a_game_beats_it', () async {
-      // Rule: APP-09.
+      // Rule: LIN-12, APP-09.
       // Arrange: a saved high score of 100.
       final repository = FakeProgressRepository();
       final save = SaveProgressUseCase(
@@ -60,12 +60,12 @@ void main() {
       );
 
       // Assert: returned and stored.
-      expect(progress.highScore, 250);
-      expect((await repository.load(_lines)).highScore, 250);
+      expect(progress.scoreFor(LevelId.none), 250);
+      expect((await repository.load(_lines)).scoreFor(LevelId.none), 250);
     });
 
     test('should_keep_the_saved_score_when_a_game_scores_less', () async {
-      // Rule: APP-09.
+      // Rule: LIN-12, APP-09.
       // Arrange
       final repository = FakeProgressRepository();
       final save = SaveProgressUseCase(
@@ -81,8 +81,8 @@ void main() {
       );
 
       // Assert
-      expect(progress.highScore, 250);
-      expect((await repository.load(_lines)).highScore, 250);
+      expect(progress.scoreFor(LevelId.none), 250);
+      expect((await repository.load(_lines)).scoreFor(LevelId.none), 250);
     });
 
     test(
@@ -112,9 +112,9 @@ void main() {
         final progress = await save.execute(wins.results.single);
 
         // Assert: the level's stars are kept under its id.
-        final stars = progress.starsFor(testLevel().id);
+        final stars = progress.scoreFor(testLevel().id);
         expect(stars, inInclusiveRange(1, 3));
-        expect((await repository.load(_fit)).starsFor(testLevel().id), stars);
+        expect((await repository.load(_fit)).scoreFor(testLevel().id), stars);
       },
     );
 
@@ -136,8 +136,36 @@ void main() {
       );
 
       // Assert
-      expect(progress.starsFor(level), 3);
+      expect(progress.scoreFor(level), 3);
       expect(repository.saves, 2);
     });
+
+    test(
+      'should_save_the_faster_time_when_a_level_is_won_again_with_the_same_stars',
+      () async {
+        // Rule: FIT-14.
+        // Arrange: level won with 2 stars in 45 s.
+        final level = LevelId('fit-01');
+        final repository = FakeProgressRepository();
+        final save = SaveProgressUseCase(
+          repository,
+          _fit,
+          const LevelStarsProgress(),
+        );
+        await save.execute(
+          GameResult(2, true, const Duration(seconds: 45), levelId: level),
+        );
+
+        // Act
+        await save.execute(
+          GameResult(2, true, const Duration(seconds: 30), levelId: level),
+        );
+
+        // Assert
+        final saved = await repository.load(_fit);
+        expect(saved.scoreFor(level), 2);
+        expect(saved.bests[level]?.elapsed, const Duration(seconds: 30));
+      },
+    );
   });
 }

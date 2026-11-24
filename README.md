@@ -296,7 +296,7 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 | [`GameSession<TCell, TMove, TState>`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/undoable_game_session.dart) | The two sessions. Each owns its match's phase, listeners, clock and move counter, and plays turns on an engine. `UndoableGameSession` also holds an `ICommandHistory` and implements [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart) (`undo`, `redo`, `canUndo`, `canRedo`) |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
-| [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides how a finished play changes the saved progress |
+| [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides whether a finished play beats the best kept for its stage: the game's ranking rule |
 | [`IGameVariantFactory<TCell, TMove, TPiece, TState, TSession>`](packages/domain/lib/shared/i_game_variant_factory.dart) | Makes everything one variant is made of, its session included |
 
 ### How each variant instantiates the engine
@@ -415,6 +415,17 @@ What the turn did is in `after`: Lines' and Merge's rules record it in their sta
 ```
 
 [`lines_factory.dart`](packages/domain/lib/variants/lines/lines_factory.dart)
+
+**Progress is the best play of each stage, and the progress model is only the ranking.** [`Progress`](packages/domain/lib/shared/progress.dart) keeps the best `GameResult` of each stage: each Fit level, or `LevelId.none` for Lines and Merge, whose one best is the high score. Every game fills that same shape fully, and the games differ only in what "better" means, which is the Strategy each factory makes:
+
+```dart
+@override
+bool beats(GameResult candidate, GameResult best) =>
+    candidate.score > best.score ||
+    (candidate.score == best.score && candidate.elapsed < best.elapsed);
+```
+
+[`level_stars_progress.dart`](packages/domain/lib/shared/level_stars_progress.dart): more stars, or the same stars in less time (FIT-14). [`HighScoreProgress`](packages/domain/lib/shared/high_score_progress.dart) compares the score alone (LIN-12, MRG-12). `Progress.record(result, model)` keeps the result when the model says it beats the stage's best, so storing is written once. Two other shapes were rejected: one `Progress` with a field per kind of game (a high score Fit never uses and per-level stars Lines never uses: a looser type and an edit for every new kind), and a progress type per game (a sixth type parameter on `IGameVariantFactory` and generics through the repository and the progress use cases). It is the same shape as the backend's progress, the best mark per stage.
 
 ### Abstract Factory
 

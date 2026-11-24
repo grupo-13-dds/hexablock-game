@@ -34,7 +34,7 @@ final class ListLevelsUseCase implements IUseCase<GameId, List<LevelEntry>> {
     final progress = await _repository.load(input);
     final completed = <LevelId>{
       for (final level in levels)
-        if (progress.starsFor(level) > 0) level,
+        if (progress.scoreFor(level) > 0) level,
     };
     final unlocked = _unlockRule.unlocked(levels, completed);
     return [
@@ -42,7 +42,7 @@ final class ListLevelsUseCase implements IUseCase<GameId, List<LevelEntry>> {
         LevelEntry(
           levelId: levels[position],
           number: position + 1,
-          stars: progress.starsFor(levels[position]),
+          stars: progress.scoreFor(levels[position]),
           unlocked: unlocked.contains(levels[position]),
         ),
     ];

@@ -9,12 +9,12 @@ import '../ports/i_progress_repository.dart';
 /// Records a finished play in its game's saved progress and gives back the
 /// progress after it (APP-09).
 ///
-/// One class for every variant: it reads the saved progress, lets the
-/// game's progress model decide what the result changes (the best score
-/// for Lines and Merge, the best stars per level for Fit), and saves the
-/// outcome. `main` builds one per game from that game's factory, giving it
-/// the factory's `gameId` and `createProgressModel()`, so the use case never
-/// asks which game it saves. Its input is the `GameResult` the session
+/// One class for every variant: it reads the saved progress, records the
+/// result as the best of its stage when the game's progress model ranks it
+/// above the stage's best (a higher score for Lines and Merge; more stars,
+/// then less time, for Fit), and saves the outcome. `main` builds one per
+/// game from that game's factory, giving it the factory's `gameId` and
+/// `createProgressModel()`, so the use case never asks which game it saves. Its input is the `GameResult` the session
 /// announces with `MatchWon` or `MatchLost`.
 final class SaveProgressUseCase implements IUseCase<GameResult, Progress> {
   /// Creates the use case, saving through [repository] under [gameId] and
@@ -28,7 +28,7 @@ final class SaveProgressUseCase implements IUseCase<GameResult, Progress> {
   @override
   Future<Progress> execute(GameResult input) async {
     final saved = await _repository.load(_gameId);
-    final progress = _model.record(saved, input);
+    final progress = saved.record(input, _model);
     await _repository.save(_gameId, progress);
     return progress;
   }

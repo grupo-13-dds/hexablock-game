@@ -1,5 +1,6 @@
 import 'package:application/use_cases/level_entry.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/progress.dart';
@@ -49,7 +50,12 @@ void main() {
         // Rule: FIT-16, APP-02.
         // Arrange: level 1 won with 2 stars.
         final repository = FakeProgressRepository();
-        await repository.save(_fit, Progress(starsByLevel: {_one: 2}));
+        await repository.save(
+          _fit,
+          Progress(
+            bests: {_one: GameResult(2, true, Duration.zero, levelId: _one)},
+          ),
+        );
         final list = ListLevelsUseCase(_catalog(), repository);
 
         // Act

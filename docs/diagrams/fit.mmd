@@ -109,7 +109,8 @@ classDiagram
         <<Strategy>>
     }
     class Progress {
-        +Map~LevelId, int~ starsByLevel
+        +Map~LevelId, GameResult~ bests
+        +record(GameResult result, IProgressModel model) Progress
     }
     class LevelId
     class PieceId
@@ -152,4 +153,4 @@ classDiagram
     FitState *-- PieceId : board cells
     FitLevel --> LevelId : id
     Progress --> LevelId
-    LevelStarsProgress ..> Progress : updates
+    Progress ..> LevelStarsProgress : asks beats, more stars then less time

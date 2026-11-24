@@ -379,13 +379,14 @@ namespace shared {
   }
   class IProgressModel {
     <<interface>>
-    +record(Progress saved, GameResult result) Progress
+    +beats(GameResult candidate, GameResult best) bool
   }
   class HighScoreProgress
   class LevelStarsProgress
   class Progress {
-    +highScore int
-    +starsByLevel Map~LevelId, int~
+    +bests Map~LevelId, GameResult~
+    +scoreFor(LevelId stage) int
+    +record(GameResult result, IProgressModel model) Progress
   }
   class GameId {
     +value String
@@ -609,6 +610,8 @@ Piece *-- IShape : footprint
 IPieceSource <|.. FixedPieceSource
 IProgressModel <|.. HighScoreProgress
 IProgressModel <|.. LevelStarsProgress
+Progress o-- GameResult : bests, one per stage
+Progress ..> IProgressModel : asks beats
 PieceTray o-- "0..*" Piece : by slot
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IGameRules : creates

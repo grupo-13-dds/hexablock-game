@@ -25,7 +25,7 @@ Read [`AGENTS.md`](AGENTS.md) first. Its hard rules bind everything below, and i
 | `ApplyMoveUseCase<TCell, TMove, TState>` | `ApplyMoveRequest(session, move)` | `ActionResult` | `accepted`, or refused with a `reason`. |
 | `UndoMoveUseCase`, `RedoMoveUseCase` | `IUndoable` | `ActionResult` | A Lines session can't be passed in: it does not compile. |
 | `PauseGameUseCase`, `ResumeGameUseCase` | `IPausable` | `ActionResult` | Every session is `IPausable`. Paused time is not counted. |
-| `SaveProgressUseCase(repository, gameId, model)` | `GameResult` | `Progress` | `main` builds one per game from its factory (`gameId`, `createProgressModel()`). |
+| `SaveProgressUseCase(repository, gameId, model)` | `GameResult` | `Progress` | Keeps the result as the best of its stage when the game's model ranks it higher. `main` builds one per game from its factory (`gameId`, `createProgressModel()`). |
 | `LoadProgressUseCase(repository)` | `GameId` | `Progress` | An empty progress when the game was never saved. |
 | `ListLevelsUseCase(catalog, repository)` | `GameId` | `List<LevelEntry>` | One grid tile per level: number, best stars, unlocked (FIT-16). |
 | `StartLevelUseCase(catalog, source, clock)` | `LevelId` | the level's session type | `main` gives it the game's catalog and `ILevelFactorySource` (Fit: `FitLevelFactorySource(HexGeometry())`). |
@@ -151,15 +151,55 @@ Today a `FitFactory` is built for one `FitLevel`, and `StartGameUseCase` is buil
 **The level grid.** A "list levels" use case joins three sources into one entry per level, in the level order, ready for a grid of locked and unlocked tiles (APP-02):
 
 - the catalog: the playable levels' ids, in order (the adapter hides unpublished ones);
-- the local progress: the stars per level (`Progress.starsByLevel`; no stars means not completed);
+- the local progress: the best play of each level (`Progress.scoreFor(level)` gives its stars; 0 means not completed);
 - the unlock rule, **FIT-16** in [`docs/specs/fit.md`](docs/specs/fit.md), as the domain's `LevelUnlockRule`: level 1 is always unlocked, and completing (winning) a level unlocks the next one in the level order.
 
 This is built: `ListLevelsUseCase` gives one `LevelEntry` per level (id, number, best stars, unlocked). A title is not in it yet, because the catalog port carries no title; adding one means adding it to `ILevelCatalog` first. The backend has no unlock rule, so the client decides.
 
-## 6. Open questions to settle with the team
+## 6. How scores reach the backend's leaderboards
+
+Nothing here is built yet; it is how the parts above are meant to meet the backend (section 3). The domain decides every score; the backend only keeps the best marks it is sent and ranks them.
+
+**What the client keeps.** `Progress` holds the best `GameResult` of each stage of a game: `LevelId.none` for Lines and Merge (the high score, LIN-12, MRG-12), one entry per level for Fit (stars and time, FIT-14). The ranking that picks the best is the game's `IProgressModel`, and it is the same ranking the backend uses (Lines and Merge: a higher score; Fit: more stars, then less time), so the client's best and the server's best agree.
+
+**The flow when a match ends:**
+
+1. The session announces `MatchWon` or `MatchLost` with the `GameResult`; the match screen's presenter hears it.
+2. It calls `SaveProgressUseCase`: local, works offline, and the result becomes the stage's best only if it beats it.
+3. Then, when a player is logged in, it calls the sync use case (Tier 3, *working name* SyncLeaderboard). That use case loads the game's `Progress`, turns each stage's best into a mark, and sends them all (at most 100 per call) to `POST /games/:gameId/progress/sync` with the token. The server keeps each mark only if it is strictly better, so sending everything every time is safe; a sync that fails is simply retried later (at the next match end or app start).
+4. The response holds the server's bests. Recording each of them back into `Progress` with the same model (`Progress.record`) gives this device the best of every device.
+
+**From a best `GameResult` to a mark:**
+
+| Game | Stage in `Progress` | Mark sent |
+|---|---|---|
+| lines, merge | `LevelId.none` | no `levelId`; `metrics: {score}` only (the backend rejects extra metrics, so no time) |
+| fit | each level's id | `levelId: id.value`; `metrics: {stars: score, elapsedMs: elapsed.inMilliseconds}` |
+
+A Fit best always has 1 to 3 stars: `Progress` never records a play that scored 0, so no mark breaks the backend's `stars: 1..3` rule. Turning a result into a mark is JSON work, so it belongs in the adapters, as one mapper per game that `main` picks (no `switch` on the game anywhere else, AGENTS rule 2).
+
+**Reading the leaderboards** needs no local logic: a use case asks a leaderboard port, whose HTTP adapter calls `GET /games/:gameId/leaderboard` (overall) or `/games/:gameId/levels/:levelId/leaderboard` (per Fit level), and the screen shows the entries as they come.
+
+**Trust.** The server checks only the shape of a mark, so the scores are as honest as the client. That is the backend's design, not something the client can fix.
+
+## 7. Resuming a match after the app closes
+
+No requirement names it, but ARC-04 expects "mappers, including per-variant state serialization" in the adapters, and the design already allows it. Most of the work is outside the domain:
+
+| Layer | Part |
+|---|---|
+| Frameworks (Flutter) | When the app goes to the background, ask the presenter to pause and save; on the next launch, offer to continue. |
+| Adapters | One serializer per variant for its state (board, tray, score, piece source, generator position), plus a store for one saved match per game. |
+| Application | A port for that store, a "save match" use case (pause, then store the snapshot) and a "resume match" use case that assembles a session from the stored snapshot instead of a fresh start state. |
+| Domain | Already there: the state is a full copy of the game (`copyState()`, and the generator and piece source travel inside it, so what comes next is preserved). Missing: a way to start the counter and the timer from saved values, and to start a session already paused. Small additions, to agree first. |
+
+What would not survive: the undo and redo history (its commands hold live snapshots, not data). A resumed Fit or Merge match starts with an empty history; that is a decision to confirm.
+
+## 8. Open questions to settle with the team
 
 - **Q-4:** the JSON shape of `content` for Fit and Sort levels, shared by the bundled assets and the backend.
 - Whether unpublished levels stay hidden. (The unlock rule is settled: FIT-16.)
 - Whether the client needs the backend's `feat/infrastructure` merged before integration starts, and the base URL per environment.
 - Offline behavior: when a sync runs (end of a match, app start, both), and what the player sees on a 401 or 409 `CONCURRENT_UPDATE`.
 - Sort's spec (Q-2), before any Sort level or mark can be sent.
+- Resuming a closed match (section 7): wanted at all, and whether a resumed match keeps no undo history.
