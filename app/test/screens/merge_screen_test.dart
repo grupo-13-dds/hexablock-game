@@ -6,10 +6,13 @@ import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -45,9 +48,16 @@ final class _FakeCountingView implements IMatchView<MergeViewModel> {
 const _geometry = HexGeometry();
 const _game = MergeFactory(_geometry);
 
-Future<MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel>> _start(
-  IMatchView<MergeViewModel> view,
-) => MatchPresenter.start(
+Future<
+  MatchPresenter<
+    MergeTile,
+    SlideMove,
+    MergeState,
+    UndoableGameSession<MergeTile, SlideMove, MergeState>,
+    MergeViewModel
+  >
+>
+_start(IMatchView<MergeViewModel> view) => MatchPresenter.start(
   startGame: StartGameUseCase(_game, _FakeClock()),
   seed: 3,
   applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
@@ -69,6 +79,8 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
     MaterialApp(
       home: MergeScreen(
         startMatch: (view) => _start(counter = _FakeCountingView(view)),
+        undo: (session) => const UndoMoveUseCase().execute(session),
+        redo: (session) => const RedoMoveUseCase().execute(session),
       ),
     ),
   );
@@ -149,5 +161,56 @@ void main() {
       // Assert
       expect(find.text('Paused: resume'), findsOneWidget);
     });
+
+    testWidgets('should_take_the_slide_back_when_undo_is_pressed', (
+      tester,
+    ) async {
+      // Rule: MRG-10.
+      // Arrange
+      await _openScreen(tester);
+      final before = _numbersShown(tester);
+      await tester.drag(find.byKey(const Key('board')), const Offset(-200, 0));
+      await tester.pump();
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(const Key('undo')));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(_numbersShown(tester), before);
+    });
+
+    testWidgets('should_play_the_slide_again_when_redo_is_pressed', (
+      tester,
+    ) async {
+      // Rule: MRG-10.
+      // Arrange
+      await _openScreen(tester);
+      await tester.drag(find.byKey(const Key('board')), const Offset(-200, 0));
+      await tester.pump();
+      await tester.pump();
+      final after = _numbersShown(tester);
+      await tester.tap(find.byKey(const Key('undo')));
+      await tester.pump();
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(const Key('redo')));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(_numbersShown(tester), after);
+    });
   });
 }
+
+/// The board's tile numbers, sorted, so two boards can be compared.
+List<String> _numbersShown(WidgetTester tester) =>
+    tester
+        .widgetList<Text>(_tileNumbers())
+        .map((text) => text.data ?? '')
+        .toList()
+      ..sort();

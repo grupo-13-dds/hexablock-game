@@ -1978,6 +1978,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first in the adapters: the new mapper test and the `CellView.center` test failed to load. Then `dart analyze --fatal-infos` no issues and `dart test` 44 pass in `packages/adapters` (new: eight for the Merge mapper, among them MRG-01, MRG-03 and MRG-06, and one for the center). In `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 18 pass (new: the board with two tiles, a swipe that plays a slide, a too-short swipe that plays nothing, pause). The screen's tests were written before the screen but first run after it, so no RED was observed for them. The app was not run on a device.
 - **Team changes:** The member chose the names and the branch.
 - **Lessons or limitations:** (draft) Merge's one-move undo (MRG-10) is not on screen: the presenter has no undo, and giving it one without a type check waits for the parked session-holds-undo design. `LinesScreen` and `MergeScreen` repeat the same switch that opens the victory or defeat screen; moving it to one shared place needs a name the team has not chosen yet.
+- **Note (2026-11-24):** the claim above about undo was wrong. The sessions were already typed (`UndoableGameSession` is `IUndoable`, Lines' `GameSession` is not) and `StartGameUseCase` already returns that type; only `MatchPresenter` threw it away. The member pointed it out ("Is this not the issue we were trying to solve long ago"); entry 137 fixes the presenter.
+
+### 137. Undo and redo on the Merge screen (2026-11-24, César Sánchez)
+
+- **Task:** Put Merge's undo and redo (MRG-10) on screen without a type check, after the member called the missing button "a big issue".
+- **Branch / PR:** `feat/merge-screen-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "\"Merge's one-move undo (MRG-10) has no button\" This is a big issue"; then "Why do undoMoveUseCase and RedoMoveUseCase gain something when they are supposed to depend only on the IUndoable interface? does fit's and merge's session not impement IUndoable? How does Fit do it? Is this not the issue we were trying to solve long ago"; then "Undo and redo".
+- **Result:**
+  - `MatchPresenter` gained a `TSession` type parameter, the session type `StartGameUseCase` returns, and an `apply` method that runs an action on that session, saves the result if the action ended the match, and shows the match again; `play` now goes through it. The use cases did not change.
+  - `MergeScreen` takes `undo` and `redo` as required actions on an `UndoableGameSession` and shows their buttons while the match is playing. `main` writes them as `(session) => undoMove.execute(session)` over `LoggedUseCase`-wrapped `UndoMoveUseCase` and `RedoMoveUseCase`. `LinesScreen` has no such parameter.
+- **Verification:** RED first: the new presenter tests and screen tests failed to compile. Then `dart analyze --fatal-infos` no issues and `dart test` 47 pass in `packages/adapters` (new: undo takes the slide back, redo plays it again, a refused undo shows nothing new; MRG-10). In `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 20 pass (new: the undo and redo buttons). A probe file that hands a Lines `GameSession` to `UndoMoveUseCase` was analyzed and refused ("can't be assigned to the parameter type 'IUndoable'"), then deleted.
+- **Team changes:** The member rejected the first proposal, which made `UndoMoveUseCase` and `RedoMoveUseCase` generic over the session type; the use cases keep depending on `IUndoable` alone, and the presenter carries the type instead. The member chose both buttons.
+- **Lessons or limitations:** (draft) Claude first blamed the parked session redesign without checking that the typed sessions already existed; reading the application tests (`apply_and_undo_move_use_case_test.dart`) would have shown it.
 
 ## Critical evaluation
 

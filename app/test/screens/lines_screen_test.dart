@@ -10,6 +10,7 @@ import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/lines/color.dart' as lines;
@@ -47,7 +48,15 @@ const _game = LinesFactory(HexGeometry());
 /// More moves than any Lines match on this board can last.
 const _moveLimit = 500;
 
-Future<MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>>
+Future<
+  MatchPresenter<
+    lines.Color,
+    PlacePiece,
+    LinesState,
+    GameSession<lines.Color, PlacePiece, LinesState>,
+    LinesViewModel
+  >
+>
 _start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
   startGame: StartGameUseCase(_game, _FakeClock()),
   seed: 3,
@@ -65,7 +74,14 @@ _start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel> presenter,
+  MatchPresenter<
+    lines.Color,
+    PlacePiece,
+    LinesState,
+    GameSession<lines.Color, PlacePiece, LinesState>,
+    LinesViewModel
+  >
+  presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
@@ -151,7 +167,13 @@ void main() {
       // Rule: LIN-09.
       // Arrange
       late _FakeRecordingView recorder;
-      late MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
+      late MatchPresenter<
+        lines.Color,
+        PlacePiece,
+        LinesState,
+        GameSession<lines.Color, PlacePiece, LinesState>,
+        LinesViewModel
+      >
       presenter;
       await tester.pumpWidget(
         MaterialApp(

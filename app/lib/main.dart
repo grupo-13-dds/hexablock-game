@@ -11,9 +11,11 @@ import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/lines/color.dart' as lines;
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -49,6 +51,16 @@ Future<void> main() async {
   const linesGame = LinesFactory(geometry);
   const mergeGame = MergeFactory(geometry);
   const layout = HexBoardLayout();
+  final undoMove = LoggedUseCase(
+    const UndoMoveUseCase(),
+    logger,
+    name: 'UndoMove',
+  );
+  final redoMove = LoggedUseCase(
+    const RedoMoveUseCase(),
+    logger,
+    name: 'RedoMove',
+  );
 
   runApp(
     HexaBlockApp(
@@ -95,6 +107,8 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Merge',
           open: (_) => MergeScreen(
+            undo: (session) => undoMove.execute(session),
+            redo: (session) => redoMove.execute(session),
             startMatch: (view) => MatchPresenter.start(
               startGame: LoggedUseCase(
                 StartGameUseCase(mergeGame, clock),

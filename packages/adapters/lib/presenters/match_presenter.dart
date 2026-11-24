@@ -17,17 +17,25 @@ import '../mappers/i_view_model_mapper.dart';
 import 'i_match_view.dart';
 
 /// Runs one match of any game for its screen: plays moves, pauses and
-/// resumes, saves the progress when the match ends, and shows a new view
-/// model after each change.
+/// resumes, applies the actions its game alone offers (undo and redo),
+/// saves the progress when the match ends, and shows a new view model after
+/// each change.
 ///
 /// Every action goes through an application use case (AGENTS.md, rule 9);
 /// the presenter never touches the engine. The one part that differs per
 /// game, the view model, comes from the [IViewModelMapper] `main` gives it,
 /// so one class presents Lines, Merge and Fit.
+///
+/// [TSession] is the session type the game's factory makes, kept as
+/// `StartGameUseCase` returns it: an `UndoableGameSession` for Merge and
+/// Fit, a `GameSession` for Lines. So an undo written for Merge's match
+/// compiles, and the same undo written for Lines' does not (§3.2), with no
+/// type check (AGENTS.md, rule 7).
 final class MatchPresenter<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TState extends IGameState<TCell, TState>,
+  TSession extends IGameSession<TCell, TMove, TState>,
   TViewModel
 > {
   MatchPresenter._(
@@ -46,14 +54,15 @@ final class MatchPresenter<
   /// The other use cases are the ones the match needs: [applyMove],
   /// [pause], [resume], and [saveProgress] for the result its end
   /// announces. [mapper] turns the game's state into [view]'s view model.
-  static Future<MatchPresenter<TCell, TMove, TState, TViewModel>> start<
+  static Future<MatchPresenter<TCell, TMove, TState, TSession, TViewModel>>
+  start<
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>,
+    TSession extends IGameSession<TCell, TMove, TState>,
     TViewModel
   >({
-    required IUseCase<StartGameRequest, IGameSession<TCell, TMove, TState>>
-    startGame,
+    required IUseCase<StartGameRequest, TSession> startGame,
     required int seed,
     required IUseCase<ApplyMoveRequest<TCell, TMove, TState>, ActionResult>
     applyMove,
@@ -64,21 +73,22 @@ final class MatchPresenter<
     required IMatchView<TViewModel> view,
   }) async {
     final session = await startGame.execute(StartGameRequest(seed: seed));
-    final presenter = MatchPresenter<TCell, TMove, TState, TViewModel>._(
-      session,
-      applyMove,
-      pause,
-      resume,
-      saveProgress,
-      mapper,
-      view,
-    );
+    final presenter =
+        MatchPresenter<TCell, TMove, TState, TSession, TViewModel>._(
+          session,
+          applyMove,
+          pause,
+          resume,
+          saveProgress,
+          mapper,
+          view,
+        );
     session.subscribe(presenter._endings);
     presenter._show();
     return presenter;
   }
 
-  final IGameSession<TCell, TMove, TState> _session;
+  final TSession _session;
   final IUseCase<ApplyMoveRequest<TCell, TMove, TState>, ActionResult>
   _applyMove;
   final IUseCase<IPausable, ActionResult> _pause;
@@ -91,8 +101,20 @@ final class MatchPresenter<
   /// Plays [move]. When the match accepts it, saves the result if the move
   /// ended the match, then shows the new view model; a refused move shows
   /// nothing new. Gives back the match's answer.
-  Future<ActionResult> play(TMove move) async {
-    final result = await _applyMove.execute(ApplyMoveRequest(_session, move));
+  Future<ActionResult> play(TMove move) =>
+      apply((session) => _applyMove.execute(ApplyMoveRequest(session, move)));
+
+  /// Runs [action] on the match's session, then, like [play], saves the
+  /// result if the action ended the match and shows the new view model; a
+  /// refused action shows nothing new. Gives back the match's answer.
+  ///
+  /// The way in for what only some games can do: `main` writes Merge's undo
+  /// as `(session) => undo.execute(session)`, which compiles because
+  /// Merge's [TSession] is `IUndoable`.
+  Future<ActionResult> apply(
+    Future<ActionResult> Function(TSession session) action,
+  ) async {
+    final result = await action(_session);
     if (!result.accepted) return result;
     for (final ending in _endings.takeAll()) {
       await _saveProgress.execute(ending);

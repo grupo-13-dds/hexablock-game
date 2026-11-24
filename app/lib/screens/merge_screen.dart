@@ -3,7 +3,9 @@ import 'dart:math';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/match_presenter.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
@@ -20,17 +22,45 @@ import 'victory_screen.dart';
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's swipes back to it; the rules
 /// decide every slide (AGENTS.md, rule 9). A swipe plays the direction its
-/// view model finds nearest to it, so the screen holds no grid math. When
-/// the match ends, it opens the victory or defeat screen its phase calls
-/// for (APP-07).
+/// view model finds nearest to it, so the screen holds no grid math. Undo
+/// and redo take back or replay the last slide (MRG-10). When the match
+/// ends, it opens the victory or defeat screen its phase calls for
+/// (APP-07).
 final class MergeScreen extends StatefulWidget {
-  /// Creates the screen; [startMatch] starts each new match.
-  const MergeScreen({super.key, required this.startMatch});
+  /// Creates the screen; [startMatch] starts each new match, and [undo] and
+  /// [redo] are what its buttons do to the match.
+  const MergeScreen({
+    super.key,
+    required this.startMatch,
+    required this.undo,
+    required this.redo,
+  });
 
   /// Starts a match shown on the view it is given; `main` builds it.
-  final Future<MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel>>
+  final Future<
+    MatchPresenter<
+      MergeTile,
+      SlideMove,
+      MergeState,
+      UndoableGameSession<MergeTile, SlideMove, MergeState>,
+      MergeViewModel
+    >
+  >
   Function(IMatchView<MergeViewModel> view)
   startMatch;
+
+  /// Takes the last slide back; `main` runs the undo use case on the
+  /// match's session, which only an undoable session allows.
+  final Future<ActionResult> Function(
+    UndoableGameSession<MergeTile, SlideMove, MergeState> session,
+  )
+  undo;
+
+  /// Plays the slide taken back again, with the same spawned tile.
+  final Future<ActionResult> Function(
+    UndoableGameSession<MergeTile, SlideMove, MergeState> session,
+  )
+  redo;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -38,7 +68,15 @@ final class MergeScreen extends StatefulWidget {
 
 final class _MergeScreenState extends State<MergeScreen>
     implements IMatchView<MergeViewModel> {
-  late Future<MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel>>
+  late Future<
+    MatchPresenter<
+      MergeTile,
+      SlideMove,
+      MergeState,
+      UndoableGameSession<MergeTile, SlideMove, MergeState>,
+      MergeViewModel
+    >
+  >
   _match;
 
   /// The last view model the presenter showed; set before [_match]
@@ -120,7 +158,14 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   Widget _matchView(
-    MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel> presenter,
+    MatchPresenter<
+      MergeTile,
+      SlideMove,
+      MergeState,
+      UndoableGameSession<MergeTile, SlideMove, MergeState>,
+      MergeViewModel
+    >
+    presenter,
   ) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
@@ -155,7 +200,14 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   Widget _header(
-    MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel> presenter,
+    MatchPresenter<
+      MergeTile,
+      SlideMove,
+      MergeState,
+      UndoableGameSession<MergeTile, SlideMove, MergeState>,
+      MergeViewModel
+    >
+    presenter,
   ) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
@@ -166,10 +218,27 @@ final class _MergeScreenState extends State<MergeScreen>
           style: Theme.of(context).textTheme.titleLarge,
         ),
         switch (_shown.phase) {
-          MatchPhase.playing => IconButton(
-            key: const Key('pause'),
-            icon: const Icon(Icons.pause),
-            onPressed: presenter.pause,
+          MatchPhase.playing => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                key: const Key('undo'),
+                icon: const Icon(Icons.undo),
+                tooltip: 'Undo',
+                onPressed: () => presenter.apply(widget.undo),
+              ),
+              IconButton(
+                key: const Key('redo'),
+                icon: const Icon(Icons.redo),
+                tooltip: 'Redo',
+                onPressed: () => presenter.apply(widget.redo),
+              ),
+              IconButton(
+                key: const Key('pause'),
+                icon: const Icon(Icons.pause),
+                onPressed: presenter.pause,
+              ),
+            ],
           ),
           MatchPhase.paused => TextButton.icon(
             key: const Key('resume'),
@@ -221,7 +290,14 @@ final class _MergeScreenState extends State<MergeScreen>
   /// [_minimumSwipe], or one made while the match is not running, plays
   /// nothing.
   void _slide(
-    MatchPresenter<MergeTile, SlideMove, MergeState, MergeViewModel> presenter,
+    MatchPresenter<
+      MergeTile,
+      SlideMove,
+      MergeState,
+      UndoableGameSession<MergeTile, SlideMove, MergeState>,
+      MergeViewModel
+    >
+    presenter,
   ) {
     if (_swipe.distance < _minimumSwipe) return;
     if (_shown.phase != MatchPhase.playing) return;
