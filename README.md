@@ -217,7 +217,7 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
 | Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and six generic use cases, `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PauseGameUseCase` and `ResumeGameUseCase`, with tests that play a whole game of each variant through them; `SaveProgressUseCase` and `LoadProgressUseCase` over the [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart) port; `ListLevelsUseCase` over the [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) port and the domain's `LevelUnlockRule`; `StartLevelUseCase`, which starts a level by its id through the game's `ILevelFactorySource`; the logging aspect over the `ILogger` port |
-| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
+| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Started, in pure Dart: [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) for the domain's `IClock`; [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart) (one JSON file per game) and [`InMemoryProgressRepository`](packages/adapters/lib/repositories/in_memory_progress_repository.dart) (for integration tests) for `IProgressRepository`; [`ProgressJsonMapper`](packages/adapters/lib/mappers/progress_json_mapper.dart). Presenters, view models and per-variant state serialization are pending |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
 ### The domain's folders
@@ -232,13 +232,13 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 
 ### How the dependency rule is enforced
 
-- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends on `domain` alone, and `adapters` will depend on `application` and `domain`. Until `packages/adapters` has a `pubspec.yaml`, its limit is not enforced.
+- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends on `domain` alone, and [`packages/adapters/pubspec.yaml`](packages/adapters/pubspec.yaml) depends on `application` and `domain` and on no Flutter package.
 - **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` names concrete classes, are checked by review.
 
 ### Ports and adapters
 
-A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it (none exists yet: `packages/adapters` has no code, and the tests use an in-memory one). The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
+A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it: [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart) keeps each game's progress in a JSON file on the device, and `InMemoryProgressRepository` keeps it in memory for integration tests. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
 
 ### What changes to swap a framework or a database (ARC-05)
 
@@ -250,7 +250,7 @@ Planned design, since the outer layers do not exist yet:
 
 ### Pending in this layer
 
-Use cases, ports, adapters, the Flutter app and the composition root are not built. The layer diagram marks them as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
+The use cases, their ports and the first adapters (the clock and the progress stores) are built; the presenters, the Flutter app and the composition root are not. The layer diagram marks the outer layers as planned and [docs/requirements.md](docs/requirements.md) tracks them (ARC-03, ARC-04, ARC-05).
 
 ## Generic Engine
 
@@ -360,7 +360,7 @@ Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensi
 
 ## Design Patterns
 
-The table lists every pattern the code plays, taken from the pattern-role lines in the doc comments of `packages/domain`. Patterns that are not built yet are listed after it, as pending. Strategy and Abstract Factory are the two the assignment requires.
+The table lists every pattern the code plays, taken from the pattern-role lines in the doc comments of `packages/domain` and `packages/adapters`. Patterns that are not built yet are listed after it, as pending. Strategy and Abstract Factory are the two the assignment requires.
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
@@ -376,6 +376,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart) | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
+| Adapter | Structural | [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart), [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) | The file system and Dart's `Stopwatch` are wrapped behind the ports `IProgressRepository` and `IClock`, so the use cases and the domain never name a library, and the storage can be swapped without touching them |
 | Value Object (not in the assignment's list) | Domain modeling | [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) (behind [`ICoord`](packages/domain/lib/geometry/i_coord.dart)), [`GameId`](packages/domain/lib/shared/game_id.dart), [`LevelId`](packages/domain/lib/engine/level_id.dart), [`MergeTile`](packages/domain/lib/variants/merge/merge_tile.dart) | Immutable and compared by value, so they can be map keys and cannot be mixed up. `LevelId.none` is a Special Case: the level of a match outside any level, so a `GameResult` always has one and no reader handles a missing level |
 
 ### Pending or not applied
@@ -383,7 +384,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Pattern | Status |
 |---|---|
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
-| Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
+| Adapter for analytics and the network | Planned, in `packages/adapters`. Storage and time are adapted already (see the table above). |
 | Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code for it yet. |
 | Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand in the tests; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
@@ -549,6 +550,23 @@ abstract base class ScoringPolicyDecorator<TState>
 [`scoring_policy_decorator.dart`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart). Lines' streak bonus, [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), is one (see the Strategy snippet above); Fit's [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart) is the second: it reads the playing time through `ITimed` and lowers the winning turn's stars with `FitScoring.starsAfterTime`, which the factory passes to it. Each rule is written in its scoring class (the streak condition in `LinesScoring.streakApplies`, the time penalty and the one-star floor in `FitScoring`); a factory only wires them. It never refuses a move; the team decided time should affect a game's score, not whether a move is legal.
 
 The assignment places these decorators on the rules (PAT-06). They wrap the scoring policy instead, as the teacher allowed on 2026-11-09: a decorator only returns points, so it never rebuilds a `TurnResult`, and the rules stay free of points logic. Decorators on the rules were rejected because each one had to unwrap and rebuild the turn's result to change its points. The trade-off: a scoring decorator can change only points, never whether a move is legal. A rule such as "no moves after the time runs out" would have to live in the rules themselves.
+
+### Adapter
+
+The adapters wrap a library behind a port the inner layers declare, so the domain and the use cases never name the library. `JsonFileProgressRepository` wraps the file system (`dart:io`) behind the application's `IProgressRepository`:
+
+```dart
+@override
+Future<void> save(GameId gameId, Progress progress) async {
+  await Directory(_folderPath).create(recursive: true);
+  final file = _fileOf(gameId);
+  final temporary = File('${file.path}.tmp');
+  await temporary.writeAsString(_mapper.toJson(progress), flush: true);
+  await temporary.rename(file.path);
+}
+```
+
+[`json_file_progress_repository.dart`](packages/adapters/lib/repositories/json_file_progress_repository.dart). Each game's progress is one JSON file, in a format only [`ProgressJsonMapper`](packages/adapters/lib/mappers/progress_json_mapper.dart) knows. The new file replaces the old one only once it is fully written, so a crash while saving never leaves half a file. [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) wraps Dart's `Stopwatch` behind the domain's `IClock` in the same way. The adapters are pure Dart: Flutter is the outermost layer, so an adapter that imported it would point outward (ARC-01). Swapping the JSON file for another storage means one new class and one changed line in `main` (ARC-05).
 
 ### Observer
 
@@ -899,7 +917,9 @@ cd hexablock-game/packages/domain
 dart pub get
 ```
 
-TODO: the exact Flutter version, `dart pub get` for `packages/adapters` once it has a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
+Run `dart pub get` the same way in `packages/application` and `packages/adapters`.
+
+TODO: the exact Flutter version and the command that runs the app, once the Flutter app exists.
 
 ## Running Tests
 
