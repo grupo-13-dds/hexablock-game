@@ -1808,6 +1808,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram.
 - **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
 
+### 126. The application layer's first use cases (2026-11-23, César Sánchez)
+
+- **Task:** Start the application layer on a new branch: the generic use-case interface, a use case to start a game, one to play a move and one to undo it, and tests that complete a game of each variant through them.
+- **Branch / PR:** `feat/application-use-cases-cesar-sanchez` (from `refactor/domain-engine-cesar-sanchez-v4` at 397999c)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Now make a new branch that is going to be the application layer's first iteration. Implement the StartGameUseCase, implement the generic UseCase<I,O> (use better names for the generics) or similar and each use case implements it, I want at lest StartGame, the one to make a move and undo it, and enough of them for a test to create a game and complete it, one for each variant."
+- **Result:**
+  - `packages/application` with its `pubspec.yaml` (it depends on `domain` alone; `test` and `lints` for development, at the domain's versions).
+  - `IUseCase<TInput, TOutput>`, the names AGENTS.md rule 3 already gives, with `Future<TOutput> execute(TInput input)`.
+  - `StartGameUseCase<TCell, TMove, TPiece, TState, TSession>`: assembles a match from the variant's factory (a new counter and timer, scoring, rules, the board and pieces combined into the start state with `SeededRandom(seed)`, the engine, the factory's session) and starts it; input `StartGameRequest(seed)`, output the factory's `TSession`.
+  - `ApplyMoveUseCase` (input `ApplyMoveRequest(session, move)`, output `ActionResult`) and `UndoMoveUseCase` (input `IUndoable`, output `ActionResult`), so a Lines match cannot be handed to the undo use case.
+  - Ten tests: starting Lines without undo and Fit with undo, the same seed dealing the same game, a legal and an illegal move, an undo and a refused undo, and one whole game per variant: Fit won by its solution, Lines played until nothing fits, Merge slid until no slide changes the board.
+  - The README's layer table, package dependencies, Abstract Factory, DIP and setup sections, and ARC-03's status, describe the started layer.
+- **Verification:** RED first: every test failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/application`: 10 tests pass. The `hexa-clean-architecture-check` import checker finds no violation in either package.
+- **Team changes:** The member approved the branch name, the names, the package's dependencies, and an asynchronous `execute`.
+- **Lessons or limitations:** (draft) `StartGameUseCase` creates the domain's `MoveCounter`, `MatchTimer`, `SeededRandom`, `GameEngine` and `MenuState` itself, as the README already describes; the seed comes from the caller, and the app will draw it through a port. Fit's level is fixed by the factory, so one start use case serves one level until a level port exists.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -216,7 +216,7 @@ On 2026-11-11 the team moved back to Mermaid, rendered to PNG by the pinned Merm
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built; Hexa Lines, Hexa Merge and Hexa Fit complete, with tests (Fit's levels still to be designed) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Planned: the folder has no Dart code and no `pubspec.yaml` |
+| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Started: [`IUseCase`](packages/application/lib/i_use_case.dart) and three generic use cases, `StartGameUseCase`, `ApplyMoveUseCase` and `UndoMoveUseCase`, with tests that play a whole game of each variant through them; no ports yet |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Planned: the folder has no Dart code and no `pubspec.yaml` |
 | Frameworks and `main` | The Flutter app and the composition root, the only place that names concrete classes | the app | Planned: the app does not exist yet |
 
@@ -232,7 +232,7 @@ A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import
 
 ### How the dependency rule is enforced
 
-- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package will list only the layers it may depend on (`application` on `domain`; `adapters` on `application` and `domain`). Until `packages/application` and `packages/adapters` have a `pubspec.yaml`, that limit is not enforced.
+- **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends on `domain` alone, and `adapters` will depend on `application` and `domain`. Until `packages/adapters` has a `pubspec.yaml`, its limit is not enforced.
 - **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` names concrete classes, are checked by review.
 
@@ -384,7 +384,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 |---|---|
 | Singleton, or single-scope DI (AudioManager, SessionManager) | Planned. It belongs in the composition root, `main`, which does not exist yet. |
 | Adapter (external database, analytics, network) | Planned. It belongs in `packages/adapters`, which has no code yet. |
-| Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code yet. |
+| Facade (audio, persistence or network) | Planned. It belongs in the application and adapters layers, which have no code for it yet. |
 | Builder for Fit and Sort levels from files | Planned. `IBoardBuilder` is the abstraction a file-based builder would implement. Fit's levels are `FitLevel` objects, built today by hand in the tests; Sort is not built, and the level file format is an open question (Q-4 in [docs/requirements.md](docs/requirements.md)). |
 | Flyweight (for `HexCoord`) | Analyzed and **not applied**: [`HexCoord`](packages/domain/lib/geometry/hex_coord.dart) is two integers, cheaper to create than to look up in a shared pool. |
 
@@ -459,7 +459,7 @@ The session is a product of the family, and `TSession` is its type. Each factory
 
 [`merge_factory.dart`](packages/domain/lib/variants/merge/merge_factory.dart). Fit passes `CommandHistory()`, and Lines builds a `GameSession`, which takes no history. The caller passes the starting state (normally `MenuState`), so no factory names a concrete match state.
 
-The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, random)` combines the game's own way with the match's generator (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer. Today only the tests assemble a match, with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart); the application layer's generic `StartGameUseCase` (planned) will do it once for every variant. No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
+The engine never sees the factory. A match is assembled outside it, in this order: a new move counter and a new timer (from an `IClock`) for the match; then `createScoringPolicy(counter, timer)` and `createRules(scoring, counter, timer)`; then the board from `createBoardBuilder().build()` and the pieces from `createPieceSource()`, which `createInitialState(board, pieces, random)` combines the game's own way with the match's generator (which the state keeps). The client combines the products, as the pattern intends, so every product of the family has a caller; then `GameEngine(rules, initialState)`; then `createSession(engine, MenuState(), ...)` with the same counter and timer. The application layer's generic [`StartGameUseCase`](packages/application/lib/use_cases/start_game_use_case.dart) does it once for every variant, then starts the match; the domain's own tests do the same with the helpers `initialStateOf` and `sessionFor` in [`match_support.dart`](packages/domain/test/support/match_support.dart). No factory keeps state. [Who owns what in a match](#who-owns-what-in-a-match) explains why the engine and the session are two objects.
 
 The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules and state. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its rules and its start state through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. Until 2026-11-23 the factory made a history (`createHistory()`) instead of a session, and Lines' was a Null Object; the [Interface Segregation](#interface-segregation-isp) section tells why that changed. The trade-off: every factory has a fifth type parameter, and until `StartGameUseCase` exists the tests keep the assembly in `sessionFor`.
 
@@ -808,7 +808,7 @@ High-level code depends on abstractions. `LinesRules` receives an `IScoringPolic
   final List<IAxis> _axes;
 ```
 
-[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The planned use cases will depend on ports such as `IProgressRepository`, declared in the application layer, in the same way; that layer does not exist yet.
+[`lines_rules.dart`](packages/domain/lib/variants/lines/lines_rules.dart), trimmed. The axes are abstractions too: the rules clear lines along whatever `IAxis` list the factory hands them, and `Board` walks rings through the `IGridGeometry` it was built with. The use cases depend on abstractions in the same way: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) takes only `IUndoable`, and `StartGameUseCase` takes the factory interface and an `IClock`. Ports such as `IProgressRepository` will be declared in the application layer the same way.
 
 ### Trade-offs accepted
 
@@ -857,7 +857,7 @@ cd hexablock-game/packages/domain
 dart pub get
 ```
 
-TODO: the exact Flutter version, `dart pub get` for `packages/application` and `packages/adapters` once they have a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
+TODO: the exact Flutter version, `dart pub get` for `packages/adapters` once it has a `pubspec.yaml`, and the command that runs the app, once the Flutter app exists.
 
 ## Running Tests
 
