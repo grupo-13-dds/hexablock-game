@@ -2050,6 +2050,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) Lines and Merge receive moves and time they do not show; that is the parameter object's price, chosen so the signature stops changing. A draft helper briefly took a nullable parameter as a default, which rule 8 forbids; it was split into two helpers.
 - **Note (2026-11-24):** the member asked that the tick redraw only the clock ("The tick rebuilds the whole Fit view model every second yeah make it only do the header"). `refresh()` was replaced by `MatchPresenter.elapsed`, which reads the playing time without mapping or showing the match; `FitScreen` keeps the time in a `ValueNotifier` that only the clock's text listens to. RED first: a new widget test found the board's painter rebuilt after a tick and the presenter test failed to load; then adapters 74 and app 33 pass. The test checks that the board keeps the same painter while the clock moves to 0:07.
 
+### 142. Ten Lines shapes in every turn (2026-11-24, César Sánchez)
+
+- **Task:** Give Lines more varied pieces after the second phone run: every line came out horizontal, because the catalog had six shapes built along one direction and Lines has no rotation.
+- **Branch / PR:** `feat/lines-pieces-cesar-sanchez` (stacked on `feat/fit-screen-cesar-sanchez`)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also Line's pieces are too simple, most are just a horizontal line or a 3 piece, more variety each with the same probability"; then, on Claude's options, "The first one but remember, the random comes from the seed, for every given game, the pieces should remain constant if the seed is repeated".
+- **Result:**
+  - Spec first (AGENTS rule 5): LIN-03 now lists ten shapes (one cell; lines of 2 to 5; the triangle and bent line of 3; the rhombus, arch and zigzag of 4), each equally likely, dealt in one of the grid's turns, also equally likely, both drawn from the match's generator (LIN-11). The colors by shape (red 1 cell, orange 2, yellow line of 3, green triangle and bent line, blue the 4-cell pieces, purple line of 5) were Claude's proposal, written into the spec for the team to confirm.
+  - `LinesPieceSource.next` draws the shape, then the turn, and turns the piece with the domain's own `Piece.rotated`; the number of turns is the grid's number of directions, so a square grid gets four.
+  - README's Lines table updated.
+- **Verification:** RED first: three piece-source tests failed (the ten 1-in-10 picks followed by 1-in-6 turns, a line of 2 laid six ways over 600 seeded draws, and the square grid's ten sizes). Then domain 537, application 34, adapters 74 and app 33 pass, analysis clean; the seeded tests that play Lines to its end still pass with the new deals.
+- **Team changes:** The member chose the ten shapes with each shape equally likely, and asked that the turn come from the seed as well.
+- **Lessons or limitations:** (draft) Equal odds per shape make the line of 5 as common as one cell; whether that feels right is for the next phone run.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
