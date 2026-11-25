@@ -6,9 +6,10 @@ import 'package:adapters/presenters/fit/fit_view_model.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/match_presenter.dart';
 import 'package:adapters/presenters/piece_view.dart';
+import 'package:application/i_use_case.dart';
+import 'package:application/use_cases/current_match.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
@@ -47,29 +48,17 @@ final class FitScreen extends StatefulWidget {
   final String title;
 
   /// Starts the level, shown on the view it is given; `main` builds it.
-  final Future<
-    MatchPresenter<
-      PieceId,
-      FitPlacement,
-      FitState,
-      UndoableGameSession<PieceId, FitPlacement, FitState>,
-      FitViewModel
-    >
-  >
-  Function(IMatchView<FitViewModel> view)
+  final Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> Function(
+    IMatchView<FitViewModel> view,
+  )
   startMatch;
 
-  /// Takes the last placement back (FIT-09).
-  final Future<ActionResult> Function(
-    UndoableGameSession<PieceId, FitPlacement, FitState> session,
-  )
-  undo;
+  /// Takes the last placement back (FIT-09): the undo use case `main`
+  /// builds over Fit's match.
+  final IUseCase<CurrentMatch, ActionResult> undo;
 
   /// Places the piece taken back again.
-  final Future<ActionResult> Function(
-    UndoableGameSession<PieceId, FitPlacement, FitState> session,
-  )
-  redo;
+  final IUseCase<CurrentMatch, ActionResult> redo;
 
   /// What the victory screen's main button says.
   final String nextLabel;
@@ -83,16 +72,8 @@ final class FitScreen extends StatefulWidget {
 
 final class _FitScreenState extends State<FitScreen>
     implements IMatchView<FitViewModel> {
-  late Future<
-    MatchPresenter<
-      PieceId,
-      FitPlacement,
-      FitState,
-      UndoableGameSession<PieceId, FitPlacement, FitState>,
-      FitViewModel
-    >
-  >
-  _match = widget.startMatch(this);
+  late Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> _match =
+      widget.startMatch(this);
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
@@ -142,9 +123,11 @@ final class _FitScreenState extends State<FitScreen>
   /// being played; a paused or won level's time does not move (FIT-11).
   Future<void> _tick() async {
     final presenter = await _match;
-    if (mounted && _shown.phase == MatchPhase.playing) {
-      _time.value = presenter.elapsed;
-    }
+    if (!mounted || _shown.phase != MatchPhase.playing) return;
+    final elapsed = await presenter.elapsed();
+    // The level may have closed, been paused or been won while the time was
+    // read; then the clock keeps what it shows.
+    if (mounted && _shown.phase == MatchPhase.playing) _time.value = elapsed;
   }
 
   @override
@@ -187,14 +170,7 @@ final class _FitScreenState extends State<FitScreen>
   );
 
   Widget _matchView(
-    MatchPresenter<
-      PieceId,
-      FitPlacement,
-      FitState,
-      UndoableGameSession<PieceId, FitPlacement, FitState>,
-      FitViewModel
-    >
-    presenter,
+    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
   ) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
@@ -238,14 +214,7 @@ final class _FitScreenState extends State<FitScreen>
   );
 
   Widget _header(
-    MatchPresenter<
-      PieceId,
-      FitPlacement,
-      FitState,
-      UndoableGameSession<PieceId, FitPlacement, FitState>,
-      FitViewModel
-    >
-    presenter,
+    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
   ) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
@@ -412,14 +381,7 @@ final class _FitScreenState extends State<FitScreen>
   /// Places the dropped piece, turned as shown, where its first footprint
   /// cell landed. A drop before the board has been laid out places nothing.
   Future<void> _drop(
-    MatchPresenter<
-      PieceId,
-      FitPlacement,
-      FitState,
-      UndoableGameSession<PieceId, FitPlacement, FitState>,
-      FitViewModel
-    >
-    presenter,
+    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
     DragTargetDetails<int> details,
     Rect bounds,
     double scale,

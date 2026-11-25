@@ -1,43 +1,36 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/apply_move_request.dart';
-import 'package:domain/capabilities/i_pausable.dart';
-import 'package:domain/contracts/i_clonable.dart';
+import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/i_game_session.dart';
-import 'package:domain/engine/i_game_state.dart';
 
 import '../mappers/i_view_model_mapper.dart';
 import 'i_match_view.dart';
-import 'match_snapshot.dart';
 
 /// Runs one match of any game for its screen: plays moves, pauses and
 /// resumes, applies the actions its game alone offers (undo and redo), and
 /// shows a new view model after each change.
 ///
-/// Every action goes through an application use case (AGENTS.md, rule 9);
-/// the presenter never touches the engine. Saving the progress when a match
-/// ends is the application's policy, so it belongs to the use cases `main`
-/// gives it (`ProgressSavingUseCase`), not to the presenter. The one part that differs per
-/// game, the view model, comes from the [IViewModelMapper] `main` gives it,
-/// so one class presents Lines, Merge and Fit.
+/// Every action goes through an application use case (AGENTS.md, rule 9),
+/// and the presenter holds no domain session: the use cases find the match
+/// through their active-match slot, and the presenter learns what to draw
+/// by reading the match (`ReadMatchUseCase`). Saving the progress when a
+/// match ends is the application's policy, so it belongs to the use cases
+/// `main` gives it (`ProgressSavingUseCase`), not to the presenter. The one
+/// part that differs per game, the view model, comes from the
+/// [IViewModelMapper] `main` gives it, so one class presents Lines, Merge
+/// and Fit.
 ///
-/// [TSession] is the session type the game's factory makes, kept as
-/// `StartGameUseCase` returns it: an `UndoableGameSession` for Merge and
-/// Fit, a `GameSession` for Lines. So an undo written for Merge's match
-/// compiles, and the same undo written for Lines' does not (§3.2), with no
-/// type check (AGENTS.md, rule 7).
-final class MatchPresenter<
-  TCell extends IClonable<TCell>,
-  TMove extends Object,
-  TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>,
-  TViewModel
-> {
+/// What only some games can do (undo and redo) reaches it as a use case of
+/// the active match, through [apply]. `main` builds those use cases over the
+/// game's slot, and the undo use cases accept only a slot that can undo, so
+/// an undo for Merge's match compiles and the same undo for Lines' does not
+/// (§3.2), with no type check (AGENTS.md, rule 7).
+final class MatchPresenter<TMove extends Object, TState, TViewModel> {
   MatchPresenter._(
-    this._session,
-    this._applyMove,
+    this._play,
     this._pause,
     this._resume,
+    this._read,
     this._mapper,
     this._view,
   );
@@ -51,95 +44,83 @@ final class MatchPresenter<
   /// of match without knowing what it starts from, and a new kind of start
   /// needs no change here.
   ///
-  /// The other use cases are the ones the match needs: [applyMove],
-  /// [pause] and [resume]. [mapper] turns the game's state into [view]'s
-  /// view model.
-  static Future<MatchPresenter<TCell, TMove, TState, TSession, TViewModel>>
-  start<
-    TCell extends IClonable<TCell>,
-    TMove extends Object,
-    TState extends IGameState<TCell, TState>,
-    TSession extends IGameSession<TCell, TMove, TState>,
-    TViewModel
-  >({
-    required Future<TSession> Function() startGame,
-    required IUseCase<ApplyMoveRequest<TCell, TMove, TState>, ActionResult>
-    applyMove,
-    required IUseCase<IPausable, ActionResult> pause,
-    required IUseCase<IPausable, ActionResult> resume,
+  /// The other use cases are the ones the match needs, all over the same
+  /// active match: [play], [pause], [resume], and [read], which gives the
+  /// match as it is now. [mapper] turns that into [view]'s view model.
+  static Future<MatchPresenter<TMove, TState, TViewModel>>
+  start<TMove extends Object, TState, TViewModel>({
+    required Future<ActionResult> Function() startGame,
+    required IUseCase<TMove, ActionResult> play,
+    required IUseCase<CurrentMatch, ActionResult> pause,
+    required IUseCase<CurrentMatch, ActionResult> resume,
+    required IUseCase<CurrentMatch, MatchSnapshot<TState>> read,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
   }) async {
-    final session = await startGame();
-    final presenter =
-        MatchPresenter<TCell, TMove, TState, TSession, TViewModel>._(
-          session,
-          applyMove,
-          pause,
-          resume,
-          mapper,
-          view,
-        );
-    presenter._show();
+    await startGame();
+    final presenter = MatchPresenter<TMove, TState, TViewModel>._(
+      play,
+      pause,
+      resume,
+      read,
+      mapper,
+      view,
+    );
+    await presenter._show();
     return presenter;
   }
 
-  final TSession _session;
-  final IUseCase<ApplyMoveRequest<TCell, TMove, TState>, ActionResult>
-  _applyMove;
-  final IUseCase<IPausable, ActionResult> _pause;
-  final IUseCase<IPausable, ActionResult> _resume;
+  final IUseCase<TMove, ActionResult> _play;
+  final IUseCase<CurrentMatch, ActionResult> _pause;
+  final IUseCase<CurrentMatch, ActionResult> _resume;
+  final IUseCase<CurrentMatch, MatchSnapshot<TState>> _read;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
 
   /// Plays [move]. When the match accepts it, shows the new view model; a
   /// refused move shows nothing new. Gives back the match's answer.
-  Future<ActionResult> play(TMove move) =>
-      apply((session) => _applyMove.execute(ApplyMoveRequest(session, move)));
+  Future<ActionResult> play(TMove move) => _showIfAccepted(_play.execute(move));
 
-  /// Runs [action] on the match's session, then, like [play], shows the new
+  /// Runs [action] on the active match, then, like [play], shows the new
   /// view model; a refused action shows nothing new. Gives back the match's
   /// answer.
   ///
-  /// The way in for what only some games can do: `main` writes Merge's undo
-  /// as `(session) => undo.execute(session)`, which compiles because
-  /// Merge's [TSession] is `IUndoable`.
-  Future<ActionResult> apply(
-    Future<ActionResult> Function(TSession session) action,
-  ) async {
-    final result = await action(_session);
-    if (!result.accepted) return result;
-    _show();
-    return result;
-  }
+  /// The way in for what only some games can do: `main` gives Merge's and
+  /// Fit's screens their undo and redo use cases, and the screen passes
+  /// them here. It can only be given a use case, never the session itself.
+  Future<ActionResult> apply(IUseCase<CurrentMatch, ActionResult> action) =>
+      _showIfAccepted(action.execute(const CurrentMatch()));
 
   /// Pauses the match and shows it paused; the paused time is not counted.
-  Future<ActionResult> pause() => _showAfter(_pause.execute(_session));
+  Future<ActionResult> pause() =>
+      _showAfter(_pause.execute(const CurrentMatch()));
 
   /// Resumes a paused match and shows it playing again.
-  Future<ActionResult> resume() => _showAfter(_resume.execute(_session));
-
-  Future<ActionResult> _showAfter(Future<ActionResult> action) async {
-    final result = await action;
-    _show();
-    return result;
-  }
+  Future<ActionResult> resume() =>
+      _showAfter(_resume.execute(const CurrentMatch()));
 
   /// The match's playing time now, paused time excluded.
   ///
   /// A screen whose clock ticks between moves reads it once a second and
   /// redraws only its clock: nothing else changes between moves, so the
   /// match is not mapped and shown again for it.
-  Duration get elapsed => _session.elapsed;
+  Future<Duration> elapsed() async =>
+      (await _read.execute(const CurrentMatch())).elapsed;
 
-  void _show() => _view.show(
-    _mapper.toViewModel(
-      MatchSnapshot(
-        state: _session.copyState(),
-        phase: _session.phase,
-        moves: _session.moves,
-        elapsed: _session.elapsed,
-      ),
-    ),
+  Future<ActionResult> _showIfAccepted(Future<ActionResult> action) async {
+    final result = await action;
+    if (!result.accepted) return result;
+    await _show();
+    return result;
+  }
+
+  Future<ActionResult> _showAfter(Future<ActionResult> action) async {
+    final result = await action;
+    await _show();
+    return result;
+  }
+
+  Future<void> _show() async => _view.show(
+    _mapper.toViewModel(await _read.execute(const CurrentMatch())),
   );
 }

@@ -4,8 +4,10 @@ import 'package:adapters/presenters/fit/fit_view_model.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -72,25 +74,17 @@ final _level = FitLevel(
 
 /// Opens the screen on [level] and gives back its presenter, to play
 /// placements as a drop would.
-Future<
-  MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
->
-_openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
-  late MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
-  presenter;
+Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> _openLevel(
+  WidgetTester tester,
+  FitLevel level,
+  IClock clock,
+) async {
+  late MatchPresenter<FitPlacement, FitState, FitViewModel> presenter;
   final factory = FitFactory(level, _geometry);
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState>
+      >();
   await tester.pumpWidget(
     MaterialApp(
       home: FitScreen(
@@ -99,18 +93,20 @@ _openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
           startGame: () => StartGameUseCase(
             factory,
             clock,
+            match,
           ).execute(const StartGameRequest(seed: 0)),
-          applyMove: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
-          pause: PauseGameUseCase(),
-          resume: ResumeGameUseCase(),
+          play: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
+          pause: PauseGameUseCase(match),
+          resume: ResumeGameUseCase(match),
+          read: ReadMatchUseCase<PieceId, FitPlacement, FitState>(match),
           mapper: FitViewModelMapper(
             const HexBoardLayout(),
             turns: _geometry.directions.length,
           ),
           view: view,
         ),
-        undo: (session) => const UndoMoveUseCase().execute(session),
-        redo: (session) => const RedoMoveUseCase().execute(session),
+        undo: UndoMoveUseCase(match),
+        redo: RedoMoveUseCase(match),
         nextLabel: 'Next level',
         onNext: () {},
       ),
@@ -122,16 +118,9 @@ _openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
 }
 
 /// Opens the screen on [_level].
-Future<
-  MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
->
-_openScreen(WidgetTester tester) => _openLevel(tester, _level, _FakeClock());
+Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> _openScreen(
+  WidgetTester tester,
+) => _openLevel(tester, _level, _FakeClock());
 
 /// One upright pair of cells, (0, 0) above (0, 1), filled by one line of
 /// two that lies along q: it fits only once turned one step clockwise.

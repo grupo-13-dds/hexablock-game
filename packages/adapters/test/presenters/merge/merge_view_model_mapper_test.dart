@@ -2,16 +2,19 @@ import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:domain/variants/merge/slide_move.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -196,9 +199,14 @@ void main() {
 }
 
 Future<MergeState> _startedState() async {
-  final session = await StartGameUseCase(
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<MergeTile, SlideMove, MergeState>
+      >();
+  await StartGameUseCase(
     const MergeFactory(_geometry),
     _FakeClock(),
+    match,
   ).execute(const StartGameRequest(seed: 3));
-  return session.copyState();
+  return match.current.copyState();
 }

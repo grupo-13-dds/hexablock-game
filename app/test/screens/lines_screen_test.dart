@@ -3,8 +3,10 @@ import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -47,37 +49,29 @@ const _game = LinesFactory(HexGeometry());
 /// More moves than any Lines match on this board can last.
 const _moveLimit = 500;
 
-Future<
-  MatchPresenter<
-    lines.Color,
-    PlacePiece,
-    LinesState,
-    GameSession<lines.Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
->
-_start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
-    _game,
-    _FakeClock(),
-  ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
-  mapper: const LinesViewModelMapper(HexBoardLayout()),
-  view: view,
-);
+Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _start(
+  IMatchView<LinesViewModel> view,
+) {
+  final match =
+      InMemoryActiveMatch<GameSession<lines.Color, PlacePiece, LinesState>>();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _game,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState>(match),
+    mapper: const LinesViewModelMapper(HexBoardLayout()),
+    view: view,
+  );
+}
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<
-    lines.Color,
-    PlacePiece,
-    LinesState,
-    GameSession<lines.Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
-  presenter,
+  MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
@@ -214,14 +208,7 @@ void main() {
       // Rule: LIN-09.
       // Arrange
       late _FakeRecordingView recorder;
-      late MatchPresenter<
-        lines.Color,
-        PlacePiece,
-        LinesState,
-        GameSession<lines.Color, PlacePiece, LinesState>,
-        LinesViewModel
-      >
-      presenter;
+      late MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter;
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(

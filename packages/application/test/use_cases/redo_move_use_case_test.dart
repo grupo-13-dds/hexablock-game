@@ -1,5 +1,5 @@
-import 'package:application/use_cases/apply_move_request.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -13,6 +13,7 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import 'fit_test_level.dart';
 
 /// A clock that never moves, so a test's match has no playing time.
@@ -21,52 +22,58 @@ final class _FakeClock implements IClock {
   Duration now() => Duration.zero;
 }
 
-/// A started Fit match of [testLevel].
-Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _startFit() =>
-    StartGameUseCase(
-      FitFactory(testLevel(), const HexGeometry()),
-      _FakeClock(),
-    ).execute(const StartGameRequest(seed: 1));
+/// The slot of a started Fit match of [testLevel], with its first
+/// placement played.
+Future<FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>>
+_startFitAndPlace() async {
+  final match =
+      FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>();
+  await StartGameUseCase(
+    FitFactory(testLevel(), const HexGeometry()),
+    _FakeClock(),
+    match,
+  ).execute(const StartGameRequest(seed: 1));
+  await ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+    match,
+  ).execute(testSolution.first);
+  return match;
+}
 
 void main() {
-  final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
-  const undoMove = UndoMoveUseCase();
-  const redoMove = RedoMoveUseCase();
-
   group('RedoMoveUseCase', () {
     test(
       'should_put_the_move_back_without_counting_it_when_it_was_undone',
       () async {
-        // Rule: FIT-09, FIT-10.
+        // Rule: FIT-09, FIT-10, APP-08.
         // Arrange
-        final session = await _startFit();
-        await applyMove.execute(ApplyMoveRequest(session, testSolution.first));
-        await undoMove.execute(session);
+        final match = await _startFitAndPlace();
+        await UndoMoveUseCase(match).execute(const CurrentMatch());
 
         // Act
-        final result = await redoMove.execute(session);
+        final result = await RedoMoveUseCase(
+          match,
+        ).execute(const CurrentMatch());
 
         // Assert: the piece is back; redo does not raise the count.
         expect(result.accepted, isTrue);
-        expect(session.copyState().board.cellCount, 3);
-        expect(session.moves, 1);
-        expect(session.canRedo, isFalse);
+        expect(match.current.copyState().board.cellCount, 3);
+        expect(match.current.moves, 1);
+        expect(match.current.canRedo, isFalse);
       },
     );
 
     test('should_refuse_the_redo_when_no_move_was_undone', () async {
-      // Rule: FIT-09.
+      // Rule: FIT-09, APP-08.
       // Arrange
-      final session = await _startFit();
-      await applyMove.execute(ApplyMoveRequest(session, testSolution.first));
+      final match = await _startFitAndPlace();
 
       // Act
-      final result = await redoMove.execute(session);
+      final result = await RedoMoveUseCase(match).execute(const CurrentMatch());
 
       // Assert
       expect(result.accepted, isFalse);
       expect(result.reason, 'no move to redo');
-      expect(session.copyState().board.cellCount, 3);
+      expect(match.current.copyState().board.cellCount, 3);
     });
   });
 }

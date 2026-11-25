@@ -1,9 +1,10 @@
-import 'package:application/use_cases/apply_move_request.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -19,6 +20,7 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import 'fit_test_level.dart';
 
 /// A clock that never moves, so a test's match has no playing time.
@@ -36,16 +38,24 @@ void main() {
     test('should_win_a_fit_level_when_its_solution_is_played', () async {
       // Rule: FIT-07.
       // Arrange
-      final session = await StartGameUseCase(
+      final match =
+          FakeActiveMatch<
+            UndoableGameSession<PieceId, FitPlacement, FitState>
+          >();
+      await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
+        match,
       ).execute(const StartGameRequest(seed: 1));
-      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
+      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+        match,
+      );
 
       // Act
       for (final move in testSolution) {
-        await applyMove.execute(ApplyMoveRequest(session, move));
+        await applyMove.execute(move);
       }
+      final session = match.current;
 
       // Assert
       expect(session.phase, MatchPhase.victory);
@@ -57,11 +67,17 @@ void main() {
       () async {
         // Rule: LIN-09.
         // Arrange
-        final session = await StartGameUseCase(
+        final match =
+            FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+        await StartGameUseCase(
           const LinesFactory(HexGeometry()),
           _FakeClock(),
+          match,
         ).execute(const StartGameRequest(seed: 3));
-        final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>();
+        final session = match.current;
+        final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>(
+          match,
+        );
 
         // Act: play the first legal placement, again and again.
         var played = 0;
@@ -76,9 +92,7 @@ void main() {
             if (state.tray.isUsed(slot)) continue;
             for (final cell in state.board.outline.cells) {
               final move = PlacePiece(slot, cell);
-              final result = await applyMove.execute(
-                ApplyMoveRequest(session, move),
-              );
+              final result = await applyMove.execute(move);
               if (result.accepted) {
                 accepted = true;
                 break;
@@ -100,11 +114,19 @@ void main() {
       () async {
         // Rule: MRG-08, MRG-09.
         // Arrange
-        final session = await StartGameUseCase(
+        final match =
+            FakeActiveMatch<
+              UndoableGameSession<MergeTile, SlideMove, MergeState>
+            >();
+        await StartGameUseCase(
           const MergeFactory(HexGeometry()),
           _FakeClock(),
+          match,
         ).execute(const StartGameRequest(seed: 3));
-        final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>();
+        final session = match.current;
+        final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(
+          match,
+        );
 
         // Act: slide in the first direction that changes the board, again
         // and again.
@@ -112,9 +134,7 @@ void main() {
         while (session.phase == MatchPhase.playing && played < _moveLimit) {
           var accepted = false;
           for (final direction in const HexGeometry().directions) {
-            final result = await applyMove.execute(
-              ApplyMoveRequest(session, SlideMove(direction)),
-            );
+            final result = await applyMove.execute(SlideMove(direction));
             if (result.accepted) {
               accepted = true;
               break;

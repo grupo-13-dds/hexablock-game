@@ -4,7 +4,6 @@ import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/lines/color.dart' as lines;
@@ -30,16 +29,9 @@ final class LinesScreen extends StatefulWidget {
   const LinesScreen({super.key, required this.startMatch});
 
   /// Starts a match shown on the view it is given; `main` builds it.
-  final Future<
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-  >
-  Function(IMatchView<LinesViewModel> view)
+  final Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> Function(
+    IMatchView<LinesViewModel> view,
+  )
   startMatch;
 
   @override
@@ -48,16 +40,7 @@ final class LinesScreen extends StatefulWidget {
 
 final class _LinesScreenState extends State<LinesScreen>
     implements IMatchView<LinesViewModel> {
-  late Future<
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-  >
-  _match;
+  late Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _match;
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
@@ -122,14 +105,7 @@ final class _LinesScreenState extends State<LinesScreen>
   );
 
   Widget _matchView(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
+    MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
   ) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
@@ -171,14 +147,7 @@ final class _LinesScreenState extends State<LinesScreen>
   );
 
   Widget _header(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
+    MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
   ) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
@@ -252,14 +221,7 @@ final class _LinesScreenState extends State<LinesScreen>
   /// Plays the dropped piece where its first footprint cell landed. A drop
   /// before the board has been laid out lands nowhere and plays nothing.
   void _drop(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
+    MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
     DragTargetDetails<int> details,
     Rect bounds,
     double scale,

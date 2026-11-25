@@ -7,9 +7,16 @@ import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
+import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_state.dart';
+import 'package:domain/variants/fit/piece_id.dart';
+import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
+import 'package:domain/variants/lines/lines_state.dart';
+import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import 'fit_test_level.dart';
 
 /// A clock that never moves, so a test's match has no playing time.
@@ -21,58 +28,91 @@ final class _FakeClock implements IClock {
 void main() {
   group('StartGameUseCase', () {
     test(
-      'should_return_a_started_session_without_undo_when_lines_starts',
+      'should_hold_the_started_match_and_accept_the_start_when_a_game_starts',
       () async {
-        // Rule: ARC-03, LIN-10.
+        // Rule: ARC-03.
         // Arrange
+        final match =
+            FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
         final startGame = StartGameUseCase(
           const LinesFactory(HexGeometry()),
           _FakeClock(),
+          match,
         );
 
         // Act
-        final session = await startGame.execute(
-          const StartGameRequest(seed: 7),
+        final result = await startGame.execute(const StartGameRequest(seed: 7));
+
+        // Assert: one match held, already playing, and the start accepted.
+        expect(result.accepted, isTrue);
+        expect(match.held, hasLength(1));
+        expect(match.current.phase, MatchPhase.playing);
+      },
+    );
+
+    test(
+      'should_hold_a_started_session_without_undo_when_lines_starts',
+      () async {
+        // Rule: ARC-03, LIN-10.
+        // Arrange
+        final match =
+            FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+        final startGame = StartGameUseCase(
+          const LinesFactory(HexGeometry()),
+          _FakeClock(),
+          match,
         );
 
+        // Act
+        await startGame.execute(const StartGameRequest(seed: 7));
+
         // Assert: ready to play, no move made, and no undo to ask for.
-        expect(session, isA<GameSession<Object?, Object, Object?>>());
+        final session = match.current;
         expect(session, isNot(isA<IUndoable>()));
         expect(session.phase, MatchPhase.playing);
         expect(session.moves, 0);
       },
     );
 
-    test('should_return_a_started_session_with_undo_when_fit_starts', () async {
+    test('should_hold_a_started_session_with_undo_when_fit_starts', () async {
       // Rule: ARC-03, FIT-09.
       // Arrange
+      final match =
+          FakeActiveMatch<
+            UndoableGameSession<PieceId, FitPlacement, FitState>
+          >();
       final startGame = StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
+        match,
       );
 
       // Act
-      final session = await startGame.execute(const StartGameRequest(seed: 1));
+      await startGame.execute(const StartGameRequest(seed: 1));
 
       // Assert
-      expect(session, isA<UndoableGameSession<Object?, Object, Object?>>());
-      expect(session.phase, MatchPhase.playing);
-      expect(session.canUndo, isFalse);
+      expect(match.current.phase, MatchPhase.playing);
+      expect(match.current.canUndo, isFalse);
     });
 
     test('should_deal_the_same_game_when_the_seed_is_the_same', () async {
       // Rule: LIN-11.
       // Arrange
+      final match =
+          FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
       final startGame = StartGameUseCase(
         const LinesFactory(HexGeometry()),
         _FakeClock(),
+        match,
       );
 
       // Act
-      final first = await startGame.execute(const StartGameRequest(seed: 99));
-      final second = await startGame.execute(const StartGameRequest(seed: 99));
+      await startGame.execute(const StartGameRequest(seed: 99));
+      await startGame.execute(const StartGameRequest(seed: 99));
 
       // Assert: the same first tray, from two separate matches.
+      final first = match.held.first;
+      final second = match.held.last;
       expect(
         second.copyState().tray.pieces.map((piece) => '$piece'),
         first.copyState().tray.pieces.map((piece) => '$piece'),

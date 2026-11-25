@@ -1,5 +1,6 @@
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -17,7 +18,7 @@ import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -56,11 +57,18 @@ final _level = FitLevel(
   ),
 );
 
-Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _start() =>
-    StartGameUseCase(
-      FitFactory(_level, _geometry),
-      _FakeClock(),
-    ).execute(const StartGameRequest(seed: 0));
+Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _start() async {
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState>
+      >();
+  await StartGameUseCase(
+    FitFactory(_level, _geometry),
+    _FakeClock(),
+    match,
+  ).execute(const StartGameRequest(seed: 0));
+  return match.current;
+}
 
 void main() {
   group('FitViewModelMapper', () {

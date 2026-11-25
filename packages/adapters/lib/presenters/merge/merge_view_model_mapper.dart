@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/i_direction.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -8,7 +9,6 @@ import '../../mappers/i_view_model_mapper.dart';
 import '../cell_view.dart';
 import '../direction_view.dart';
 import '../i_board_layout.dart';
-import '../match_snapshot.dart';
 import 'merge_view_model.dart';
 
 /// Turns a Merge state into the [MergeViewModel] its screen draws.

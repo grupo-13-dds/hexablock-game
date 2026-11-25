@@ -4,14 +4,16 @@ import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/mappers/i_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -203,7 +205,7 @@ void main() {
         final presenter = await _startSnapshots(view);
 
         // Act
-        final elapsed = presenter.elapsed;
+        final elapsed = await presenter.elapsed();
 
         // Assert: the time is read, and nothing is drawn again for it.
         expect([elapsed, view.shown.length], [Duration.zero, 1]);
@@ -216,14 +218,13 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
       final before = view.shown.last.tiles;
       await _playFirstLegalSlide(presenter);
 
       // Act
-      final result = await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(UndoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.last.tiles], [true, before]);
@@ -233,17 +234,14 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
       await _playFirstLegalSlide(presenter);
       final after = view.shown.last.tiles;
-      await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      await presenter.apply(UndoMoveUseCase(match));
 
       // Act
-      final result = await presenter.apply(
-        (session) => const RedoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(RedoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.last.tiles], [true, after]);
@@ -253,12 +251,11 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
 
       // Act: nothing was played, so there is nothing to undo.
-      final result = await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(UndoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.length], [false, 1]);
@@ -266,49 +263,49 @@ void main() {
   });
 }
 
-Future<
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
->
-_start(
+/// A new slot for a Lines match.
+InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>> _linesMatch() =>
+    InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+
+/// A new slot for a Merge match.
+InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+_mergeMatch() =>
+    InMemoryActiveMatch<
+      UndoableGameSession<MergeTile, SlideMove, MergeState>
+    >();
+
+Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _start(
   IMatchView<LinesViewModel> view,
   InMemoryProgressRepository repository,
-) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
-    _factory,
-    _FakeClock(),
-  ).execute(const StartGameRequest(seed: 3)),
-  // Wired as `main` wires it: the move saves the progress when it ends the
-  // match.
-  applyMove: ProgressSavingUseCase(
-    ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
-    SaveProgressUseCase(
-      repository,
-      _factory.gameId,
-      _factory.createProgressModel(),
+) {
+  final match = _linesMatch();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    // Wired as `main` wires it: the move saves the progress when it ends the
+    // match.
+    play: ProgressSavingUseCase(
+      ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+      SaveProgressUseCase(
+        repository,
+        _factory.gameId,
+        _factory.createProgressModel(),
+      ),
     ),
-  ),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
-  mapper: const LinesViewModelMapper(HexBoardLayout()),
-  view: view,
-);
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    mapper: const LinesViewModelMapper(HexBoardLayout()),
+    view: view,
+  );
+}
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
-  presenter,
+  MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
@@ -321,23 +318,20 @@ Future<bool> _playFirstLegalMove(
   return false;
 }
 
-Future<
-  MatchPresenter<
-    MergeTile,
-    SlideMove,
-    MergeState,
-    UndoableGameSession<MergeTile, SlideMove, MergeState>,
-    MergeViewModel
-  >
->
-_startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
+Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _startMerge(
+  IMatchView<MergeViewModel> view,
+  InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+  match,
+) => MatchPresenter.start(
   startGame: () => StartGameUseCase(
     _mergeFactory,
     _FakeClock(),
+    match,
   ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
+  play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+  pause: PauseGameUseCase(match),
+  resume: ResumeGameUseCase(match),
+  read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
   mapper: MergeViewModelMapper(
     const HexBoardLayout(),
     _mergeGeometry.directions,
@@ -348,14 +342,7 @@ _startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
 /// Plays the first slide the board accepts, trying the grid's directions in
 /// order.
 Future<void> _playFirstLegalSlide(
-  MatchPresenter<
-    MergeTile,
-    SlideMove,
-    MergeState,
-    UndoableGameSession<MergeTile, SlideMove, MergeState>,
-    MergeViewModel
-  >
-  presenter,
+  MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
 ) async {
   for (final direction in _mergeGeometry.directions) {
     if ((await presenter.play(SlideMove(direction))).accepted) return;
@@ -363,24 +350,20 @@ Future<void> _playFirstLegalSlide(
   fail('no slide was accepted');
 }
 
-Future<
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    MatchSnapshot<LinesState>
-  >
->
-_startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) =>
-    MatchPresenter.start(
-      startGame: () => StartGameUseCase(
-        _factory,
-        _FakeClock(),
-      ).execute(const StartGameRequest(seed: 3)),
-      applyMove: ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
-      pause: PauseGameUseCase(),
-      resume: ResumeGameUseCase(),
-      mapper: _FakeSnapshotMapper(),
-      view: view,
-    );
+Future<MatchPresenter<PlacePiece, LinesState, MatchSnapshot<LinesState>>>
+_startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
+  final match = _linesMatch();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    mapper: _FakeSnapshotMapper(),
+    view: view,
+  );
+}

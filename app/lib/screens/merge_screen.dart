@@ -3,12 +3,12 @@ import 'dart:math';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/match_presenter.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
+import 'package:application/i_use_case.dart';
+import 'package:application/use_cases/current_match.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/merge/merge_state.dart';
-import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:flutter/material.dart';
 
@@ -38,30 +38,17 @@ final class MergeScreen extends StatefulWidget {
   });
 
   /// Starts a match shown on the view it is given; `main` builds it.
-  final Future<
-    MatchPresenter<
-      MergeTile,
-      SlideMove,
-      MergeState,
-      UndoableGameSession<MergeTile, SlideMove, MergeState>,
-      MergeViewModel
-    >
-  >
-  Function(IMatchView<MergeViewModel> view)
+  final Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> Function(
+    IMatchView<MergeViewModel> view,
+  )
   startMatch;
 
-  /// Takes the last slide back; `main` runs the undo use case on the
-  /// match's session, which only an undoable session allows.
-  final Future<ActionResult> Function(
-    UndoableGameSession<MergeTile, SlideMove, MergeState> session,
-  )
-  undo;
+  /// Takes the last slide back (MRG-10): the undo use case `main` builds
+  /// over Merge's match, which only a match that can undo allows.
+  final IUseCase<CurrentMatch, ActionResult> undo;
 
   /// Plays the slide taken back again, with the same spawned tile.
-  final Future<ActionResult> Function(
-    UndoableGameSession<MergeTile, SlideMove, MergeState> session,
-  )
-  redo;
+  final IUseCase<CurrentMatch, ActionResult> redo;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -69,16 +56,7 @@ final class MergeScreen extends StatefulWidget {
 
 final class _MergeScreenState extends State<MergeScreen>
     implements IMatchView<MergeViewModel> {
-  late Future<
-    MatchPresenter<
-      MergeTile,
-      SlideMove,
-      MergeState,
-      UndoableGameSession<MergeTile, SlideMove, MergeState>,
-      MergeViewModel
-    >
-  >
-  _match;
+  late Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _match;
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
@@ -153,14 +131,7 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   Widget _matchView(
-    MatchPresenter<
-      MergeTile,
-      SlideMove,
-      MergeState,
-      UndoableGameSession<MergeTile, SlideMove, MergeState>,
-      MergeViewModel
-    >
-    presenter,
+    MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
   ) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
@@ -195,14 +166,7 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   Widget _header(
-    MatchPresenter<
-      MergeTile,
-      SlideMove,
-      MergeState,
-      UndoableGameSession<MergeTile, SlideMove, MergeState>,
-      MergeViewModel
-    >
-    presenter,
+    MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
   ) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
@@ -284,16 +248,7 @@ final class _MergeScreenState extends State<MergeScreen>
   /// Plays the slide the finished swipe points to; a swipe shorter than
   /// [_minimumSwipe], or one made while the match is not running, plays
   /// nothing.
-  void _slide(
-    MatchPresenter<
-      MergeTile,
-      SlideMove,
-      MergeState,
-      UndoableGameSession<MergeTile, SlideMove, MergeState>,
-      MergeViewModel
-    >
-    presenter,
-  ) {
+  void _slide(MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter) {
     if (_swipe.distance < _minimumSwipe) return;
     if (_shown.phase != MatchPhase.playing) return;
     presenter.play(SlideMove(_shown.nearestTo(Point(_swipe.dx, _swipe.dy))));

@@ -1,7 +1,8 @@
 import 'package:domain/engine/states/match_phase.dart';
 
 /// What a match looks like at one moment: its game state, its phase, the
-/// moves played and the playing time. It is what `MatchPresenter` hands an
+/// moves played and the playing time. It is the response model
+/// `ReadMatchUseCase` gives back, and what `MatchPresenter` hands an
 /// `IViewModelMapper` each time the screen must be drawn again.
 ///
 /// Introduce Parameter Object: the mapper's input as one value, so a new
