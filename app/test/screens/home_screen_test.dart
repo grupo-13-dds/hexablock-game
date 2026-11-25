@@ -48,11 +48,44 @@ void main() {
 
       // Assert
       expect(
-        find.descendant(
-          of: find.byType(CarouselView),
-          matching: find.text('Hexa Lines'),
+        ['Hexa Lines', 'Hexa Fit'].every(
+          (title) =>
+              find
+                  .descendant(
+                    of: find.byType(CarouselView),
+                    matching: find.text(title),
+                  )
+                  .evaluate()
+                  .length ==
+              1,
         ),
-        findsOneWidget,
+        isTrue,
+      );
+    });
+
+    testWidgets('should_grey_out_the_title_when_a_game_is_coming_soon', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      await _openHome(tester);
+
+      // Act
+      final title = tester.widget<RichText>(
+        find.descendant(
+          of: find.text('Hexa Fit'),
+          matching: find.byType(RichText),
+        ),
+      );
+
+      // Assert
+      expect(
+        title.text.style,
+        isA<TextStyle>().having(
+          (style) => style.color,
+          'color',
+          Theme.of(tester.element(find.text('Hexa Fit'))).disabledColor,
+        ),
       );
     });
 

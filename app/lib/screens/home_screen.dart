@@ -72,7 +72,11 @@ final class HomeScreen extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.headlineSmall,
+              // The headline style carries its own color, so the grey is
+              // set again on top of it.
+              style: const TextStyle()
+                  .merge(theme.textTheme.headlineSmall)
+                  .copyWith(color: theme.disabledColor),
             ),
             const SizedBox(height: 16),
             const Text('Coming soon'),

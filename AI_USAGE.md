@@ -2109,6 +2109,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first: the new test `should_show_the_games_in_a_carousel_when_it_opens` (APP-01) found no title inside a carousel. Then `flutter analyze` reported no issues and `flutter test` passed 41. The existing tests show that tapping a game still opens it and tapping a coming-soon card does nothing.
 - **Team changes:** None yet. The card size, the play icon and the left-aligned layout are Claude's choices, to tune on the phone.
 - **Lessons or limitations:** (draft) The built-in Material carousel covered the request without a package; reading its `enableSplash` documentation in the installed SDK showed how to keep each card's own tap.
+- **Note (2026-11-24):** The member granted Gentle AI's review of the commit (one reliability lens). It approved and added two non-blocking notes. The first: a coming-soon card's title was not greyed, because the `headlineSmall` style carries its own color, which overrode the inherited grey. The old list had greyed both lines. A new test, `should_grey_out_the_title_when_a_game_is_coming_soon`, failed first. The title now sets the grey on top of the headline style. The second note asked for coverage, so the carousel test now also finds the coming-soon card inside the carousel. Then `flutter analyze` reported no issues and `flutter test` passed 42. The app on the phone shows no coming-soon card, because `main` lists none.
 
 ## Critical evaluation
 
