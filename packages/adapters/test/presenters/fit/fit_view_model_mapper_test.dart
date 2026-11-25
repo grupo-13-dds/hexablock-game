@@ -140,30 +140,33 @@ void main() {
       },
     );
 
-    test('should_fill_the_cells_of_a_placed_piece_with_its_id', () async {
-      // Rule: FIT-05.
-      // Arrange
-      final session = await _start();
-      session.play(const FitPlacement(0, HexCoord(0, 0)));
+    test(
+      'should_fill_the_cells_with_the_piece_number_when_a_piece_is_placed',
+      () async {
+        // Rule: FIT-05.
+        // Arrange
+        final session = await _start();
+        session.play(const FitPlacement(0, HexCoord(0, 0)));
 
-      final cells = session.copyState().board.outline.cells.toList();
+        final cells = session.copyState().board.outline.cells.toList();
 
-      // Act
-      final view = _mapper.toViewModel(
-        MatchSnapshot(
-          state: session.copyState(),
-          phase: session.phase,
-          moves: 0,
-          elapsed: Duration.zero,
-        ),
-      );
+        // Act
+        final view = _mapper.toViewModel(
+          MatchSnapshot(
+            state: session.copyState(),
+            phase: session.phase,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
 
-      // Assert
-      expect(view.fills, {
-        cells.indexOf(const HexCoord(0, 0)): 0,
-        cells.indexOf(const HexCoord(1, 0)): 0,
-      });
-    });
+        // Assert
+        expect(view.fills, {
+          cells.indexOf(const HexCoord(0, 0)): 0,
+          cells.indexOf(const HexCoord(1, 0)): 0,
+        });
+      },
+    );
 
     test(
       'should_give_the_stars_and_the_phase_when_a_state_is_mapped',

@@ -210,7 +210,7 @@ void main() {
     });
 
     test(
-      'should_give_the_playing_time_without_showing_the_match_again',
+      'should_give_the_playing_time_without_showing_the_match_again_when_the_time_is_read',
       () async {
         // Rule: FIT-11.
         // Arrange

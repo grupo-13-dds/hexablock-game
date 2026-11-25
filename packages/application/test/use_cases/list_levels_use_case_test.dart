@@ -70,17 +70,20 @@ void main() {
       },
     );
 
-    test('should_number_the_levels_in_the_catalog_order', () async {
-      // Rule: FIT-16.
-      // Arrange: the catalog lists level 3 first.
-      final catalog = FakeLevelCatalog({_three: 'three', _one: 'one'});
-      final list = ListLevelsUseCase(catalog, FakeProgressRepository());
+    test(
+      'should_number_the_levels_in_the_catalog_order_when_it_lists_them_out_of_id_order',
+      () async {
+        // Rule: FIT-16.
+        // Arrange: the catalog lists level 3 first.
+        final catalog = FakeLevelCatalog({_three: 'three', _one: 'one'});
+        final list = ListLevelsUseCase(catalog, FakeProgressRepository());
 
-      // Act
-      final entries = await list.execute(_fit);
+        // Act
+        final entries = await list.execute(_fit);
 
-      // Assert: numbered and unlocked by the catalog's order, not by id.
-      expect(entries.map(_tile), ['1 fit-03 0* open', '2 fit-01 0* locked']);
-    });
+        // Assert: numbered and unlocked by the catalog's order, not by id.
+        expect(entries.map(_tile), ['1 fit-03 0* open', '2 fit-01 0* locked']);
+      },
+    );
   });
 }

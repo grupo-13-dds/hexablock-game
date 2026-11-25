@@ -22,34 +22,37 @@ void main() {
       expect(progress.scoreFor(LevelId.none), 0);
     });
 
-    test('should_give_the_saved_progress_of_that_game_only', () async {
-      // Rule: APP-09.
-      // Arrange: Fit and Lines each saved their own progress.
-      final level = LevelId('fit-01');
-      final repository = FakeProgressRepository();
-      await repository.save(
-        const GameId('fit'),
-        Progress(
-          bests: {level: GameResult(2, true, Duration.zero, levelId: level)},
-        ),
-      );
-      await repository.save(
-        const GameId('lines'),
-        Progress(
-          bests: {LevelId.none: const GameResult(400, false, Duration.zero)},
-        ),
-      );
-      final load = LoadProgressUseCase(repository);
+    test(
+      'should_give_only_that_game_progress_when_several_games_saved_theirs',
+      () async {
+        // Rule: APP-09.
+        // Arrange: Fit and Lines each saved their own progress.
+        final level = LevelId('fit-01');
+        final repository = FakeProgressRepository();
+        await repository.save(
+          const GameId('fit'),
+          Progress(
+            bests: {level: GameResult(2, true, Duration.zero, levelId: level)},
+          ),
+        );
+        await repository.save(
+          const GameId('lines'),
+          Progress(
+            bests: {LevelId.none: const GameResult(400, false, Duration.zero)},
+          ),
+        );
+        final load = LoadProgressUseCase(repository);
 
-      // Act
-      final fit = await load.execute(const GameId('fit'));
-      final lines = await load.execute(const GameId('lines'));
+        // Act
+        final fit = await load.execute(const GameId('fit'));
+        final lines = await load.execute(const GameId('lines'));
 
-      // Assert
-      expect(fit.scoreFor(level), 2);
-      expect(fit.scoreFor(LevelId.none), 0);
-      expect(lines.scoreFor(LevelId.none), 400);
-      expect(lines.scoreFor(level), 0);
-    });
+        // Assert
+        expect(fit.scoreFor(level), 2);
+        expect(fit.scoreFor(LevelId.none), 0);
+        expect(lines.scoreFor(LevelId.none), 400);
+        expect(lines.scoreFor(level), 0);
+      },
+    );
   });
 }

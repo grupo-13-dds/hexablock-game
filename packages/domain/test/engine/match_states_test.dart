@@ -487,7 +487,7 @@ void main() {
   });
 
   group('IMatchState', () {
-    test('should_run_the_clock_only_in_playing_and_resolving', () {
+    test('should_run_the_clock_when_the_phase_is_playing_or_resolving', () {
       // Rule: PAT-12.
       // Arrange
       final states = <_State>[

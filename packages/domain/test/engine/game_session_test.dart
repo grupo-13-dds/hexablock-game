@@ -769,27 +769,30 @@ void _matchScenarios(String kind, _BuildSession build) {
       },
     );
 
-    test('should_drop_an_error_thrown_while_hearing_a_failure', () {
-      // Rule: PAT-10.
-      // Arrange: a listener that throws on everything, failures included.
-      final failures = FakeListenerFailures();
-      final session = build(state: FakeState(counter: 8), failures: failures)
-        ..start();
-      final failing = FakeRecordingListener()
-        ..onEachEvent = (_) => throw StateError('listener failed');
-      session.subscribe(failing);
+    test(
+      'should_drop_the_error_when_a_listener_throws_while_hearing_a_failure',
+      () {
+        // Rule: PAT-10.
+        // Arrange: a listener that throws on everything, failures included.
+        final failures = FakeListenerFailures();
+        final session = build(state: FakeState(counter: 8), failures: failures)
+          ..start();
+        final failing = FakeRecordingListener()
+          ..onEachEvent = (_) => throw StateError('listener failed');
+        session.subscribe(failing);
 
-      // Act
-      final played = session.play(2).accepted;
+        // Act
+        final played = session.play(2).accepted;
 
-      // Assert: its errors on the five failures are dropped, not announced
-      // again, so no chain starts.
-      expect(played, isTrue);
-      expect(failures.failures, hasLength(5));
-      expect([
-        for (final f in failures.failures) f.event.name,
-      ], isNot(contains('ListenerFailed')));
-    });
+        // Assert: its errors on the five failures are dropped, not announced
+        // again, so no chain starts.
+        expect(played, isTrue);
+        expect(failures.failures, hasLength(5));
+        expect([
+          for (final f in failures.failures) f.event.name,
+        ], isNot(contains('ListenerFailed')));
+      },
+    );
 
     test('should_announce_no_old_failure_when_the_next_request_runs', () {
       // Rule: PAT-10.
