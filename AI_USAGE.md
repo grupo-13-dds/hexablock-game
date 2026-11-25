@@ -2132,6 +2132,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Documentation only, so no test suite was run. Every relative link and Markdown anchor in the edited files was checked by a script (none broken), each marker key was counted against the table, and each claim written was read against its class, constructor, pubspec or CI step. The layer and extensibility PNGs were not re-rendered.
 - **Team changes:** The member chose the recommended fix in every round except two: the diagram sources were edited but their images left for a later render, and diagrams are updated only when the team asks (R9), not with every change.
 - **Lessons or limitations:** (draft) An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
+- **Note (2026-11-24):** The member granted Gentle AI's review of commit 143308e. The first candidate, three commits long, was over the reviewer's context budget, so the docs commit was reviewed alone, with the risk and readability lenses. It approved. The risk lens found nothing; the readability lens noted that DOC-01 in `docs/requirements.md` still listed the test badges as TODO, which the next commit corrects, and suggested that static test badges can look like live status.
 
 ## Critical evaluation
 
