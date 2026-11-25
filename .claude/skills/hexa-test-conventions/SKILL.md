@@ -28,7 +28,7 @@ The team writes the tests. This skill sets how they're written and how Claude re
 
 ## How to write them
 
-- **Layout.** `test/` mirrors `lib/`: `lib/geometry/board.dart` is tested in `test/geometry/board_test.dart`. Group a file's tests by the type under test:
+- **Layout.** `test/` mirrors `lib/`: `lib/board/board.dart` is tested in `test/board/board_test.dart`. Group a file's tests by the type under test:
 
   ```dart
   group('Board', () {

@@ -36,7 +36,7 @@ flowchart LR
     subgraph VIEW["Presentation extension points - packages/adapters"]
         direction TB
         Presenter["MatchPresenter&lt;TCell, TMove, TState, TViewModel&gt;<br/>one presenter for every variant, through the use cases"]:::adapters
-        Mapper["IViewModelMapper&lt;TState, TViewModel&gt;<br/>one per variant: LinesViewModelMapper"]:::ext
+        Mapper["IViewModelMapper&lt;TState, TViewModel&gt;<br/>one per variant: LinesViewModelMapper,<br/>MergeViewModelMapper, FitViewModelMapper"]:::ext
         Layout["IBoardLayout<br/>one per grid: HexBoardLayout;<br/>cells as polygons, so widgets know no shape"]:::ext
     end
 
@@ -78,6 +78,8 @@ flowchart LR
     Mapper -->|asks for each cell's corners| Layout
     Layout -->|draws the cells of| Geometry
     Lines -->|LinesViewModelMapper| Mapper
+    Merge -->|MergeViewModelMapper| Mapper
+    Fit -->|FitViewModelMapper| Mapper
 
     Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, GameSession| POINTS
     Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable, UndoableGameSession| POINTS

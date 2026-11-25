@@ -1,6 +1,6 @@
 ---
 name: hexa-clean-architecture-check
-description: Read-only Clean Architecture review of HexaBlock Suite's code. It runs the analyzer and a bundled import checker, then reviews what a script can't judge (concrete classes only in main, what the application layer holds, generic use cases, no variant conditionals in the engine) and reports each finding with its rule ID (ARC-01…06 from docs/requirements.md, plus COMPOSITION-ROOT, APP-LAYER and FOLDERS defined in this skill). Use it whenever HexaBlock code in packages/ or the app is written, changed or reviewed, before a commit or pull request, when someone asks "does this respect the layers?", "check the architecture", "is this the right layer for X?" or "review my use case or engine code", and when a defense rehearsal touches the dependency rule, even if nobody says "Clean Architecture".
+description: Read-only Clean Architecture review of HexaBlock Suite's code. It runs the analyzer and a bundled import checker, then reviews what a script can't judge (concrete choices made only in main, what the application layer holds, generic use cases, no variant conditionals in the engine) and reports each finding with its rule ID (ARC-01…06 from docs/requirements.md, plus COMPOSITION-ROOT, APP-LAYER and FOLDERS defined in this skill). Use it whenever HexaBlock code in packages/ or the app is written, changed or reviewed, before a commit or pull request, when someone asks "does this respect the layers?", "check the architecture", "is this the right layer for X?" or "review my use case or engine code", and when a defense rehearsal touches the dependency rule, even if nobody says "Clean Architecture".
 ---
 
 # hexa-clean-architecture-check
@@ -15,13 +15,13 @@ This skill only reports. It never edits code: the team writes HexaBlock's code a
 
 | ID | Rule | Checked by |
 |---|---|---|
-| ARC-01 | Dependencies between layers point inward only: domain ← application ← adapters ← app (frameworks and `main`) | Script |
+| ARC-01 | Dependencies between layers point inward only: domain ← application ← adapters ← app (frameworks and `main`) | Script for the three packages; review for `app/` until the script covers it <!-- doc-owed: checker-covers-app --> |
 | ARC-02 | The domain (`packages/domain`) depends on no package and imports no I/O, JSON or UI (`dart:io`, `dart:convert`, `dart:html`, `dart:ui`, Flutter) | Script |
 | ARC-03 | Use cases depend only on the domain and on ports declared in the application layer; they are generic, never one per variant | Script (external imports) and review |
 | ARC-05 | The application layer imports no Flutter or I/O, so the frameworks layer can be replaced | Script |
 | FOLDERS | Guideline, not a hard rule (only layer imports are hard rules): inside the domain, folders preferably import in order: `contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← each variant, and every folder may import `shared`, which holds what the engine and the variants share (the scoring policy, the piece source, the factory interface); a variant never imports another variant. The domain may import from itself, so the script reports these as advice and they never fail the check; move a file only when the move makes the design clearer | Script (advice) |
-| APP-LAYER | The application layer holds only use cases and what they declare: ports, inputs and outputs (plus a `GameSession` facade and the AOP decorators over `IUseCase`) | Review |
-| COMPOSITION-ROOT | Only `main` (the composition root) names concrete classes: factories, repositories, adapters, rule decorators | Review |
+| APP-LAYER | The application layer holds only use cases and what they declare: ports, inputs and outputs, plus the aspects (decorators) over `IUseCase` | Review |
+| COMPOSITION-ROOT | `main` (the composition root) chooses which factory, repository, adapter and aspect is used. A factory builds its own products and scoring decorators. A use case builds domain entities, but never another use case, a repository or an adapter: it receives those through its constructor | Review |
 | ARC-04 | Mappers and serialization live in the adapters layer | Review |
 | GEN-03, §3.2 LSP | The engine has no conditionals on the variant | Review |
 | AOP-01 | Cross-cutting concerns (logging, retries, timing) wrap use cases as decorators; use cases contain no logger calls (§3.5) | Review |
@@ -48,11 +48,12 @@ When a package or a domain folder has no rule yet, the script prints `MAP` or "h
 Read the changed files with these questions, and cite the rule ID for each problem you find:
 
 - **APP-LAYER:** Does every class in the application layer play one of the allowed roles? Classes named after a mechanism (`*Assembly`, `*Manager`, `*Helper`) usually mean the logic belongs in a use case or in `main`. The team rejected `MatchAssembly` for this reason.
-- **COMPOSITION-ROOT:** Does code outside `main` construct a concrete factory, repository, adapter or decorator? Use cases receive ports through their constructors. Domain value objects (`HexCoord`, `TurnResult`) may be constructed anywhere.
+- **COMPOSITION-ROOT:** Does code outside `main` choose a concrete factory, repository, adapter or aspect? Does a use case construct another use case, a repository or an adapter instead of receiving it through its constructor? A factory building its own products and scoring decorators is allowed, and so is a use case building domain entities (`GameEngine`, `MatchTimer`). Domain value objects (`HexCoord`, `TurnResult`) may be constructed anywhere.
 - **ARC-03:** Is there a use case per variant, such as `StartLinesGame`? Does a use case reach for a concrete class instead of a port?
 - **GEN-03 and LSP:** Does the engine or shared code test the variant, for example `is LinesState`, `gameId == …` or a `switch` over variants? Each variant's behavior belongs in its own rules, factory or strategies.
 - **ARC-04:** Does JSON or DTO mapping appear outside the adapters?
 - **AOP-01:** Is there a logger, timer or retry call inside a use case's business code?
+- **ARC-01 in `app/`:** <!-- doc-owed: checker-covers-app --> <!-- doc-owed: screens-adapter-types --> The script does not read `app/` yet. Does a screen or widget import the domain, or anything but the adapters and Flutter?
 
 ### 3. Report
 

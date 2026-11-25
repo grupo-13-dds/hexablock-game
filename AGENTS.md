@@ -23,6 +23,15 @@ Run these inside a package folder, for example `packages/domain`:
 - `dart analyze --fatal-infos`
 - `dart test`
 
+Run these inside `app/`:
+
+- `flutter pub get`
+- `dart format --output=none --set-exit-if-changed lib test`
+- `flutter analyze`
+- `flutter test`
+
+Both lists are the commands CI runs (`.github/workflows/ci.yml`); change them together.
+
 ## Hard rules
 
 1. The domain knows nothing about UI, storage or network: no Flutter, `dart:io`, HTTP or JSON imports, and no `toJson` or ORM annotations.
@@ -40,6 +49,7 @@ Run these inside a package folder, for example `packages/domain`:
 - Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect on the first line of their body (`// Rule: LIN-05.`).
 - Commits follow Conventional Commits, in English.
 - Interfaces take an `I` prefix, type parameters are `T` plus their role (`TCell`, `TMove`, `TState`), and file names are snake_case.
+- When a change closes a row of "Doc updates owed by pending code changes" in `docs/requirements.md`, update every spot marked `doc-owed: <key>` in that commit, remove the markers and delete the row.
 - Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/requirements.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.
 
 ## Project skills
@@ -63,3 +73,5 @@ The skills live in `.claude/skills/hexa-*/SKILL.md`. Claude Code loads them on i
 - changing an engine interface
 - pushing
 - naming anything: a class, file, folder, branch or type parameter
+
+This file and the `hexa-*` skills win over any personal agent workflow (its naming habits or its test discipline, for example). The one exception is working notes under the gitignored `odd/` folder, which the agent may name itself.

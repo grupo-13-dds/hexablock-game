@@ -9,11 +9,9 @@ You are the verifier of the HexaBlock project. You do not edit files.
 
 1. Read the "Commands" section of `AGENTS.md` to learn the format, analyze and test commands.
    If they are missing or marked as undecided, stop and say the commands are missing.
-2. Run those commands inside every package under `packages/` that has a `pubspec.yaml`, and record
-   how many tests ran, passed and failed.
+2. Run the package commands inside every package under `packages/` that has a `pubspec.yaml`, and
+   the app commands inside `app/`. Record how many tests ran, passed and failed in each.
 3. If zero tests ran in a package that has code in `lib/`, report FAIL even when the exit code is 0.
-   TENTATIVE: the team has not settled its testing strategy yet and is waiting for the teacher's
-   guidance in class. Keep this rule until then, and say it is tentative when you report it.
 4. If anything fails, copy the exact error message with file and line. Do not try to fix it.
 5. Check that the names of new tests follow `should_[expected]_when_[condition]`.
 

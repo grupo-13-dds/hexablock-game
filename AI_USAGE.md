@@ -26,13 +26,13 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Writer | The main Claude Code or claude.ai session | Writes code, tests and documentation from the member's request |
 | Reviewers | The `verifier` and `extensibility-reviewer` subagents (`.claude/agents/`), gentle-ai's review agents, or a second session without the writer's context | Review a change against the assignment, `AGENTS.md` and the variant's spec before it is committed |
 
-Rules (the full list is in [AGENTS.md](AGENTS.md)):
+Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 
 1. Architecture, generics, patterns and principles are decided by the team; the AI proposes and implements (§7.3).
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
-5. Work follows ODD (Organic Driven Development): each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code, and the member approves it. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced.
+5. César Sánchez's sessions follow ODD (Organic Driven Development), a personal gentle-ai setup (`.claude/CLAUDE.md`, gitignored) that other members don't need: each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced. Where ODD and `AGENTS.md` disagree, `AGENTS.md` wins (its "Ask before" list).
 
 ## Usage log
 
@@ -1405,6 +1405,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
 - **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
 - **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
+- **Correction (2026-11-24):** this entry repeats number 99, which entry 99 above already uses. Entries are never renumbered, so both keep it.
 
 ### 100. Whole-domain audit before the application layer; why MatchPhase is closed (2026-11-12, César Sánchez)
 
@@ -2095,6 +2096,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Run on disk: the import checker (exit 0, two folder advisories), `dart analyze --fatal-infos` in the three packages and `flutter analyze` in the app (no issues), and the tests (domain 537, application 34, adapters 74, app 40, all pass).
 - **Team changes:** None yet. The proposed checklist items and the fixes for F1 and F2 wait for the member's decision.
 - **Lessons or limitations:** (draft) The import checker scans the three packages but not `app/`, so the frameworks layer's imports were checked only by reading them.
+- **Note (2026-11-24):** The member extended the audit to the documents: "look for incosistencies, contradictions or currently wrong statements on the different docs which hold rules and whether they are hurting or deserve to remain there, and documentation in the readme which might be old or useless", then "If any more issues are found update the artifact draft". Two read-only reviewer subagents read the rule documents and the whole README; three of their claims were checked by hand (`.claude/CLAUDE.md` is gitignored, FIT-01's hexagon sentence, the import checker's three-package list). The result, added to the same artifact: fifteen rule-document findings, R1 to R15, seven of them judged hurting (for example the architecture skill forbidding the design the code uses on purpose), and a README pass with 13 wrong statements, including a Dependency Inversion snippet whose constructor no longer existed. Entry 146 records how they were fixed.
 
 ### 145. The home menu as a carousel (2026-11-24, César Sánchez)
 
@@ -2114,6 +2116,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Each game card is tinted with a hexagon, its title and a play button. Coming-soon cards stay grey. The cards have a shadow, are about three quarters of the screen wide (the next card peeks in), and keep their full face when they narrow at the edge.
   - The centered "weighted" layout was rejected, because it opens with the first game in a narrow side slot.
   - Then `flutter analyze` reported no issues and `flutter test` passed 43. The build was reinstalled on the phone.
+
+### 146. The documents brought in line with the code, one decision per audit finding (2026-11-24, César Sánchez)
+
+- **Task:** Fix every documentation finding of the audit in entry 144 (the rule documents R1 to R15 and the README), asking the member to choose a fix for each through multiple-choice questions, and leave the code findings for later. Then make every document that a pending code change will make false say so explicitly, so the update is not forgotten.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-readme-structure`, `hexa-design-docs` and `hexa-ai-usage-log` skills.
+- **Prompt:** "You are an agent with the purpose of fixing the many doc mistakes proposed in the artifact HexaBlock Pre-Polish Audit, For each marked issue propose solutions and ask them through the multiple choice interface through here, this chat. […] unless it is a small fix, do not implement code fixes, tackle each issue 1 by 1 and stop when you reach the pending checklist (0 Fix First) since those are code issues. […] After make another draft artifact in which you cross-reference the issues and the best fixes to properly see if each issue was solved."; then "Please make sure that the doc that need updating after a certain fix are very explicit about and that it is not forgotten. Also commit the changes."
+- **Result:**
+  - Each finding was checked against the code before its question was asked; ten rounds of up to four questions. None of the audit's claims was a false positive, but R3 was partly stale.
+  - Rule documents: `AGENTS.md` lists the app's commands and says it and the `hexa-*` skills win over any personal agent workflow; the verifier runs `app/`; the architecture skill describes the composition root by role and no longer allows a `GameSession` facade; the extensibility reviewer checks rules 2 and 7 to 9 in Dart terms; skill examples name the current code; Fit's spec, `docs/requirements.md` and `docs/EXTENSIBILITY.md` describe what is built.
+  - README: a Dependency Inversion example that matches the code (`SaveProgressUseCase`), one wording for the composition root, the status, the layers table, the AOP section with the line in `main` that applies the aspect, the Builder and Observer rows, the running-test commands CI uses, test badges, and the trims of repeated or dated history, with the rejected alternatives kept.
+  - Each document line that a pending code change will make false carries a `doc-owed: <key>` marker, and a new table in `docs/requirements.md`, "Doc updates owed by pending code changes", lists the six keys with every place to update; `AGENTS.md` asks the commit that closes a row to update its marked spots.
+  - Six stale lines the audit had missed were fixed, among them `FixedBoardBuilder` "reading text positions" in `docs/EXTENSIBILITY.md` and a missing `assets` step for level files. A private cross-reference page matches every finding with its decision and status.
+- **Verification:** Documentation only, so no test suite was run. Every relative link and Markdown anchor in the edited files was checked by a script (none broken), each marker key was counted against the table, and each claim written was read against its class, constructor, pubspec or CI step. The layer and extensibility PNGs were not re-rendered.
+- **Team changes:** The member chose the recommended fix in every round except two: the diagram sources were edited but their images left for a later render, and diagrams are updated only when the team asks (R9), not with every change.
+- **Lessons or limitations:** (draft) An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
 
 ## Critical evaluation
 
@@ -2256,6 +2274,7 @@ Each result was found by one of these:
 | 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
 | 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
 | 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
+| 146 | Early edits cited "checklist item 0.3" and similar inside `README.md` and `docs/requirements.md`, though that checklist lives in Engram and an artifact page, not in the repository | Claude noticed it while reusing the wording | The references were replaced by plain descriptions of the pending change before the commit |
 
 Lessons the member drew from this log:
 
