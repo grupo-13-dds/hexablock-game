@@ -4,12 +4,16 @@ import 'dart:math';
 import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
+import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/levels/level_grid_presenter.dart';
+import 'package:adapters/presenters/lines/lines_input_mapper.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
@@ -58,8 +62,10 @@ import 'widgets/game_entry.dart';
 /// aspect each use case gets. It picks each game's factory, grid and layout,
 /// builds the adapters and one active-match slot per game, wraps every use
 /// case with the logging aspect (AOP-01), wraps each game's moves, undos and
-/// redos so that a match's end saves its progress (APP-09), lists the games
-/// on the home screen and starts the app.
+/// redos so that a match's end saves its progress (APP-09), gives each
+/// game's presenter its input and view-model mappers, gives Merge's and
+/// Fit's screens undo controls and Lines' screen plain match controls,
+/// lists the games on the home screen and starts the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -255,6 +261,7 @@ Future<void> main() async {
               pause: pauseLines,
               resume: resumeLines,
               read: readLines,
+              inputMapper: const LinesInputMapper(),
               mapper: const LinesViewModelMapper(layout),
               view: view,
             ),
@@ -263,18 +270,23 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Merge',
           open: (_) => MergeScreen(
-            undo: undoMerge,
-            redo: redoMerge,
-            startMatch: (view) => MatchPresenter.start(
-              startGame: () => startMerge.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+            startMatch: (view) async => UndoControls(
+              await MatchPresenter.start(
+                startGame: () => startMerge.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                play: playMerge,
+                pause: pauseMerge,
+                resume: resumeMerge,
+                read: readMerge,
+                // Both mappers get the same directions, so a direction's
+                // index names the same one in the view model and the move.
+                inputMapper: MergeInputMapper(geometry.directions),
+                mapper: MergeViewModelMapper(layout, geometry.directions),
+                view: view,
               ),
-              play: playMerge,
-              pause: pauseMerge,
-              resume: resumeMerge,
-              read: readMerge,
-              mapper: MergeViewModelMapper(layout, geometry.directions),
-              view: view,
+              undoMerge,
+              redoMerge,
             ),
           ),
         ),
@@ -286,20 +298,23 @@ Future<void> main() async {
                 LevelGridPresenter(listFitLevels, fitGame, view),
             levelScreen: (level, nextLabel, onNext) => FitScreen(
               title: 'Level ${level.number}',
-              startMatch: (view) => MatchPresenter.start(
-                startGame: () => startFitLevel.execute(level.levelId),
-                play: playFit,
-                pause: pauseFit,
-                resume: resumeFit,
-                read: readFit,
-                mapper: FitViewModelMapper(
-                  layout,
-                  turns: geometry.directions.length,
+              startMatch: (view) async => UndoControls(
+                await MatchPresenter.start(
+                  startGame: () => startFitLevel.execute(level.levelId),
+                  play: playFit,
+                  pause: pauseFit,
+                  resume: resumeFit,
+                  read: readFit,
+                  inputMapper: const FitInputMapper(),
+                  mapper: FitViewModelMapper(
+                    layout,
+                    turns: geometry.directions.length,
+                  ),
+                  view: view,
                 ),
-                view: view,
+                undoFit,
+                redoFit,
               ),
-              undo: undoFit,
-              redo: redoFit,
               nextLabel: nextLabel,
               onNext: onNext,
             ),

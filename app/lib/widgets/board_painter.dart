@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
-import 'package:domain/geometry/i_coord.dart';
 import 'package:flutter/material.dart';
 
 /// Paints cells as filled polygons, whatever the grid's shape.
@@ -15,8 +14,7 @@ final class BoardPainter extends CustomPainter {
   /// margin on each side, so the board never touches the screen's edges.
   static const double widthShare = 0.92;
 
-  /// Creates the painter of [cells], each filled with [fillOf] its
-  /// coordinate.
+  /// Creates the painter of [cells], each filled with [fillOf] its index.
   BoardPainter({
     required this.cells,
     required this.fillOf,
@@ -27,8 +25,8 @@ final class BoardPainter extends CustomPainter {
   /// The cells to paint.
   final List<CellView> cells;
 
-  /// The color of the cell at a coordinate.
-  final Color Function(ICoord cell) fillOf;
+  /// The color of the cell at an index of [cells].
+  final Color Function(int cell) fillOf;
 
   /// Pixels per layout unit.
   final double scale;
@@ -70,7 +68,7 @@ final class BoardPainter extends CustomPainter {
           for (final corner in cell.corners) toPixels(corner, scale, topLeft),
         ], true);
       canvas
-        ..drawPath(outline, Paint()..color = fillOf(cell.coord))
+        ..drawPath(outline, Paint()..color = fillOf(cell.index))
         ..drawPath(outline, border);
     }
   }

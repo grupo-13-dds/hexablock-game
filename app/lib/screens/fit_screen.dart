@@ -2,18 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/fit/fit_input.dart';
 import 'package:adapters/presenters/fit/fit_view_model.dart';
 import 'package:adapters/presenters/i_match_view.dart';
-import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/i_undo_controls.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/piece_view.dart';
-import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
-import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/variants/fit/fit_placement.dart';
-import 'package:domain/variants/fit/fit_state.dart';
-import 'package:domain/variants/fit/piece_id.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
@@ -25,21 +19,21 @@ import 'victory_screen.dart';
 /// The Fit screen: the figure, the tray, undo, redo and pause.
 ///
 /// It only draws what its presenter shows (it is the presenter's
-/// [IMatchView]) and passes the player's actions back to it; the rules
-/// decide every placement (AGENTS.md, rule 9). The player turns a tray
-/// piece 60° either way before placing it (FIT-06; turning is not a move,
-/// FIT-10), then drags it onto the figure. When the level is won, the
-/// victory screen shows its stars and offers [nextLabel] (APP-07).
+/// [IMatchView]) and passes the player's actions back to it through its
+/// [IUndoControls], as a [FitInput] made of indexes; the presenter turns it
+/// into the placement and the rules decide it (AGENTS.md, rule 9). The
+/// player turns a tray piece 60° either way before placing it (FIT-06;
+/// turning is not a move, FIT-10), then drags it onto the figure. Undo and
+/// redo take back or place again the last piece (FIT-09). When the level
+/// is won, the victory screen shows its stars and offers [nextLabel]
+/// (APP-07).
 final class FitScreen extends StatefulWidget {
-  /// Creates the screen titled [title]; [startMatch] starts the level,
-  /// [undo] and [redo] are what their buttons do to it, and the victory
-  /// button, labelled [nextLabel], runs [onNext].
+  /// Creates the screen titled [title]; [startMatch] starts the level, and
+  /// the victory button, labelled [nextLabel], runs [onNext].
   const FitScreen({
     super.key,
     required this.title,
     required this.startMatch,
-    required this.undo,
-    required this.redo,
     required this.nextLabel,
     required this.onNext,
   });
@@ -47,18 +41,10 @@ final class FitScreen extends StatefulWidget {
   /// The level's name, shown on top.
   final String title;
 
-  /// Starts the level, shown on the view it is given; `main` builds it.
-  final Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> Function(
-    IMatchView<FitViewModel> view,
-  )
+  /// Starts the level, shown on the view it is given, and gives back its
+  /// controls, undo and redo included; `main` builds it.
+  final Future<IUndoControls<FitInput>> Function(IMatchView<FitViewModel> view)
   startMatch;
-
-  /// Takes the last placement back (FIT-09): the undo use case `main`
-  /// builds over Fit's match.
-  final IUseCase<CurrentMatch, ActionResult> undo;
-
-  /// Places the piece taken back again.
-  final IUseCase<CurrentMatch, ActionResult> redo;
 
   /// What the victory screen's main button says.
   final String nextLabel;
@@ -72,15 +58,14 @@ final class FitScreen extends StatefulWidget {
 
 final class _FitScreenState extends State<FitScreen>
     implements IMatchView<FitViewModel> {
-  late Future<MatchPresenter<FitPlacement, FitState, FitViewModel>> _match =
-      widget.startMatch(this);
+  late Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
   late FitViewModel _shown;
 
   /// The phase last shown, so the end of a level opens its screen once.
-  MatchPhase _phase = MatchPhase.menu;
+  PhaseView _phase = PhaseView.busy;
 
   /// How many steps each slot's piece is turned, by slot; 0 when absent.
   final Map<int, int> _turns = {};
@@ -95,6 +80,7 @@ final class _FitScreenState extends State<FitScreen>
   /// so a tick redraws that text and nothing else.
   final ValueNotifier<Duration> _time = ValueNotifier(Duration.zero);
 
+  /// The pieces' colors, by piece number; past the last, they start again.
   static const List<Color> _pieceColors = [
     Colors.teal,
     Colors.orange,
@@ -119,15 +105,15 @@ final class _FitScreenState extends State<FitScreen>
     super.dispose();
   }
 
-  /// Puts the presenter's playing time on the clock while the level is
-  /// being played; a paused or won level's time does not move (FIT-11).
+  /// Puts the match's playing time on the clock while the level is being
+  /// played; a paused or won level's time does not move (FIT-11).
   Future<void> _tick() async {
-    final presenter = await _match;
-    if (!mounted || _shown.phase != MatchPhase.playing) return;
-    final elapsed = await presenter.elapsed();
+    final controls = await _match;
+    if (!mounted || _shown.phase != PhaseView.playing) return;
+    final elapsed = await controls.elapsed();
     // The level may have closed, been paused or been won while the time was
     // read; then the clock keeps what it shows.
-    if (mounted && _shown.phase == MatchPhase.playing) _time.value = elapsed;
+    if (mounted && _shown.phase == PhaseView.playing) _time.value = elapsed;
   }
 
   @override
@@ -160,7 +146,7 @@ final class _FitScreenState extends State<FitScreen>
     body: FutureBuilder(
       future: _match,
       builder: (context, snapshot) => switch (snapshot.data) {
-        final presenter? => _matchView(presenter),
+        final controls? => _matchView(controls),
         null when snapshot.hasError => Center(
           child: Text('The level could not start: ${snapshot.error}'),
         ),
@@ -169,9 +155,7 @@ final class _FitScreenState extends State<FitScreen>
     ),
   );
 
-  Widget _matchView(
-    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
-  ) => LayoutBuilder(
+  Widget _matchView(IUndoControls<FitInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
@@ -183,11 +167,11 @@ final class _FitScreenState extends State<FitScreen>
       return SingleChildScrollView(
         child: Column(
           children: [
-            _header(presenter),
+            _header(controls),
             DragTarget<int>(
               key: const Key('board'),
               onAcceptWithDetails: (details) =>
-                  _drop(presenter, details, bounds, scale),
+                  _drop(controls, details, bounds, scale),
               builder: (context, _, _) => CustomPaint(
                 painter: BoardPainter(
                   cells: _shown.cells,
@@ -213,9 +197,7 @@ final class _FitScreenState extends State<FitScreen>
     },
   );
 
-  Widget _header(
-    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
-  ) => Padding(
+  Widget _header(IUndoControls<FitInput> controls) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
       children: [
@@ -246,31 +228,31 @@ final class _FitScreenState extends State<FitScreen>
           ),
         ),
         ...switch (_shown.phase) {
-          MatchPhase.playing => [
+          PhaseView.playing => [
             IconButton(
               key: const Key('undo'),
               icon: const Icon(Icons.undo),
               tooltip: 'Undo',
-              onPressed: () => presenter.apply(widget.undo),
+              onPressed: controls.undo,
             ),
             IconButton(
               key: const Key('redo'),
               icon: const Icon(Icons.redo),
               tooltip: 'Redo',
-              onPressed: () => presenter.apply(widget.redo),
+              onPressed: controls.redo,
             ),
             IconButton(
               key: const Key('pause'),
               icon: const Icon(Icons.pause),
-              onPressed: presenter.pause,
+              onPressed: controls.pause,
             ),
           ],
-          MatchPhase.paused => [
+          PhaseView.paused => [
             TextButton.icon(
               key: const Key('resume'),
               icon: const Icon(Icons.play_arrow),
               label: const Text('Paused: resume'),
-              onPressed: presenter.resume,
+              onPressed: controls.resume,
             ),
           ],
           _ => [Text('Stars: ${_shown.stars}')],
@@ -300,7 +282,7 @@ final class _FitScreenState extends State<FitScreen>
         Expanded(
           child:
               _shown.usedSlots.contains(slot) ||
-                  _shown.phase != MatchPhase.playing
+                  _shown.phase != PhaseView.playing
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -353,7 +335,7 @@ final class _FitScreenState extends State<FitScreen>
   );
 
   /// The piece in [slot], turned as the player left it.
-  PieceView<PieceId> _turned(int slot) => _shown.tray[slot][_turnOf(slot)];
+  PieceView _turned(int slot) => _shown.tray[slot][_turnOf(slot)];
 
   int _turnOf(int slot) => _turns[slot] ?? 0;
 
@@ -370,10 +352,9 @@ final class _FitScreenState extends State<FitScreen>
     _match = widget.startMatch(this);
   });
 
-  Color _colorOf(PieceId piece) =>
-      _pieceColors[piece.value % _pieceColors.length];
+  Color _colorOf(int piece) => _pieceColors[piece % _pieceColors.length];
 
-  Color _fillOf(ICoord cell) => switch (_shown.fills[cell]) {
+  Color _fillOf(int cell) => switch (_shown.fills[cell]) {
     final piece? => _colorOf(piece),
     null => Colors.grey.shade300,
   };
@@ -381,7 +362,7 @@ final class _FitScreenState extends State<FitScreen>
   /// Places the dropped piece, turned as shown, where its first footprint
   /// cell landed. A drop before the board has been laid out places nothing.
   Future<void> _drop(
-    MatchPresenter<FitPlacement, FitState, FitViewModel> presenter,
+    IUndoControls<FitInput> controls,
     DragTargetDetails<int> details,
     Rect bounds,
     double scale,
@@ -397,14 +378,10 @@ final class _FitScreenState extends State<FitScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.contains(point)) {
-        final result = await presenter.play(
-          FitPlacement(
-            slot,
-            cell.coord - piece.cells.first.coord,
-            rotation: _turnOf(slot),
-          ),
+        final accepted = await controls.play(
+          FitInput(slot, cell.index, _turnOf(slot)),
         );
-        if (result.accepted) setState(() => _turns.remove(slot));
+        if (accepted) setState(() => _turns.remove(slot));
         return;
       }
     }

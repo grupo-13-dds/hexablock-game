@@ -1,8 +1,12 @@
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/i_undo_controls.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/merge/merge_input.dart';
+import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
@@ -49,22 +53,28 @@ final class _FakeCountingView implements IMatchView<MergeViewModel> {
 const _geometry = HexGeometry();
 const _game = MergeFactory(_geometry);
 
-Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _start(
+/// Starts a match as `main` wires Merge's, behind its undo controls.
+Future<IUndoControls<MergeInput>> _start(
   IMatchView<MergeViewModel> view,
   InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
   match,
-) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
-    _game,
-    _FakeClock(),
-    match,
-  ).execute(const StartGameRequest(seed: 3)),
-  play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
-  pause: PauseGameUseCase(match),
-  resume: ResumeGameUseCase(match),
-  read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
-  mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
-  view: view,
+) async => UndoControls(
+  await MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _game,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+    inputMapper: MergeInputMapper(_geometry.directions),
+    mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
+    view: view,
+  ),
+  UndoMoveUseCase(match),
+  RedoMoveUseCase(match),
 );
 
 /// Opens the screen on a match counted by the view it gives back.
@@ -78,8 +88,6 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
     MaterialApp(
       home: MergeScreen(
         startMatch: (view) => _start(counter = _FakeCountingView(view), match),
-        undo: UndoMoveUseCase(match),
-        redo: RedoMoveUseCase(match),
       ),
     ),
   );

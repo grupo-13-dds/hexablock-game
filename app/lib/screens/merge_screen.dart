@@ -1,15 +1,10 @@
 import 'dart:math';
 
 import 'package:adapters/presenters/i_match_view.dart';
-import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/i_undo_controls.dart';
+import 'package:adapters/presenters/merge/merge_input.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
-import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
-import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/variants/merge/merge_state.dart';
-import 'package:domain/variants/merge/slide_move.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
@@ -21,34 +16,23 @@ import 'victory_screen.dart';
 /// and a new game.
 ///
 /// It only draws what its presenter shows (it is the presenter's
-/// [IMatchView]) and passes the player's swipes back to it; the rules
-/// decide every slide (AGENTS.md, rule 9). A swipe plays the direction its
-/// view model finds nearest to it, so the screen holds no grid math. Undo
-/// and redo take back or replay the last slide (MRG-10). When the match
-/// ends, it opens the victory or defeat screen its phase calls for
-/// (APP-07).
+/// [IMatchView]) and passes the player's swipes back to it through its
+/// [IUndoControls], as a [MergeInput]; the presenter turns it into the
+/// slide and the rules decide it (AGENTS.md, rule 9). A swipe plays the
+/// direction its view model finds nearest to it, so the screen holds no
+/// grid math. Undo and redo take back or replay the last slide (MRG-10),
+/// with the same spawned tile. When the match ends, it opens the victory or
+/// defeat screen its phase calls for (APP-07).
 final class MergeScreen extends StatefulWidget {
-  /// Creates the screen; [startMatch] starts each new match, and [undo] and
-  /// [redo] are what its buttons do to the match.
-  const MergeScreen({
-    super.key,
-    required this.startMatch,
-    required this.undo,
-    required this.redo,
-  });
+  /// Creates the screen; [startMatch] starts each new match.
+  const MergeScreen({super.key, required this.startMatch});
 
-  /// Starts a match shown on the view it is given; `main` builds it.
-  final Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> Function(
+  /// Starts a match shown on the view it is given and gives back its
+  /// controls, undo and redo included; `main` builds it.
+  final Future<IUndoControls<MergeInput>> Function(
     IMatchView<MergeViewModel> view,
   )
   startMatch;
-
-  /// Takes the last slide back (MRG-10): the undo use case `main` builds
-  /// over Merge's match, which only a match that can undo allows.
-  final IUseCase<CurrentMatch, ActionResult> undo;
-
-  /// Plays the slide taken back again, with the same spawned tile.
-  final IUseCase<CurrentMatch, ActionResult> redo;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -56,14 +40,14 @@ final class MergeScreen extends StatefulWidget {
 
 final class _MergeScreenState extends State<MergeScreen>
     implements IMatchView<MergeViewModel> {
-  late Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _match;
+  late Future<IUndoControls<MergeInput>> _match;
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
   late MergeViewModel _shown;
 
   /// The phase last shown, so the end of a match opens its screen once.
-  MatchPhase _phase = MatchPhase.menu;
+  PhaseView _phase = PhaseView.busy;
 
   /// How far the finger has moved since the swipe started, in pixels.
   Offset _swipe = Offset.zero;
@@ -104,7 +88,7 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   /// Opens the victory or defeat screen when [phase] ends the match.
-  void _openEndOf(MatchPhase phase, int score) => openMatchEnd(
+  void _openEndOf(PhaseView phase, int score) => openMatchEnd(
     context,
     phase,
     victory: (_) => VictoryScreen(
@@ -121,7 +105,7 @@ final class _MergeScreenState extends State<MergeScreen>
     body: FutureBuilder(
       future: _match,
       builder: (context, snapshot) => switch (snapshot.data) {
-        final presenter? => _matchView(presenter),
+        final controls? => _matchView(controls),
         null when snapshot.hasError => Center(
           child: Text('The match could not start: ${snapshot.error}'),
         ),
@@ -130,9 +114,7 @@ final class _MergeScreenState extends State<MergeScreen>
     ),
   );
 
-  Widget _matchView(
-    MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
-  ) => LayoutBuilder(
+  Widget _matchView(IUndoControls<MergeInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
@@ -141,12 +123,12 @@ final class _MergeScreenState extends State<MergeScreen>
       );
       return Column(
         children: [
-          _header(presenter),
+          _header(controls),
           GestureDetector(
             key: const Key('board'),
             onPanStart: (_) => _swipe = Offset.zero,
             onPanUpdate: (details) => _swipe += details.delta,
-            onPanEnd: (_) => _slide(presenter),
+            onPanEnd: (_) => _slide(controls),
             child: CustomPaint(
               painter: BoardPainter(
                 cells: _shown.cells,
@@ -165,9 +147,7 @@ final class _MergeScreenState extends State<MergeScreen>
     },
   );
 
-  Widget _header(
-    MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
-  ) => Padding(
+  Widget _header(IUndoControls<MergeInput> controls) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -177,33 +157,33 @@ final class _MergeScreenState extends State<MergeScreen>
           style: Theme.of(context).textTheme.titleLarge,
         ),
         switch (_shown.phase) {
-          MatchPhase.playing => Row(
+          PhaseView.playing => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 key: const Key('undo'),
                 icon: const Icon(Icons.undo),
                 tooltip: 'Undo',
-                onPressed: () => presenter.apply(widget.undo),
+                onPressed: controls.undo,
               ),
               IconButton(
                 key: const Key('redo'),
                 icon: const Icon(Icons.redo),
                 tooltip: 'Redo',
-                onPressed: () => presenter.apply(widget.redo),
+                onPressed: controls.redo,
               ),
               IconButton(
                 key: const Key('pause'),
                 icon: const Icon(Icons.pause),
-                onPressed: presenter.pause,
+                onPressed: controls.pause,
               ),
             ],
           ),
-          MatchPhase.paused => TextButton.icon(
+          PhaseView.paused => TextButton.icon(
             key: const Key('resume'),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Paused: resume'),
-            onPressed: presenter.resume,
+            onPressed: controls.resume,
           ),
           _ => FilledButton(
             key: const Key('new-game'),
@@ -220,7 +200,7 @@ final class _MergeScreenState extends State<MergeScreen>
     final side = scale * 1.2;
     return [
       for (final cell in _shown.cells)
-        if (_shown.tiles[cell.coord] case final value?)
+        if (_shown.tiles[cell.index] case final value?)
           Positioned.fromRect(
             rect: Rect.fromCenter(
               center: BoardPainter.toPixels(cell.center, scale, topLeft),
@@ -237,7 +217,7 @@ final class _MergeScreenState extends State<MergeScreen>
     ];
   }
 
-  Color _fillOf(ICoord cell) => switch (_shown.tiles[cell]) {
+  Color _fillOf(int cell) => switch (_shown.tiles[cell]) {
     final value? => _tileColors[(_log2(value) - 1) % _tileColors.length],
     null => Colors.grey.shade300,
   };
@@ -248,10 +228,10 @@ final class _MergeScreenState extends State<MergeScreen>
   /// Plays the slide the finished swipe points to; a swipe shorter than
   /// [_minimumSwipe], or one made while the match is not running, plays
   /// nothing.
-  void _slide(MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter) {
+  void _slide(IUndoControls<MergeInput> controls) {
     if (_swipe.distance < _minimumSwipe) return;
-    if (_shown.phase != MatchPhase.playing) return;
-    presenter.play(SlideMove(_shown.nearestTo(Point(_swipe.dx, _swipe.dy))));
+    if (_shown.phase != PhaseView.playing) return;
+    controls.play(MergeInput(_shown.nearestTo(Point(_swipe.dx, _swipe.dy))));
   }
 
   void _newGame() => setState(() => _match = widget.startMatch(this));

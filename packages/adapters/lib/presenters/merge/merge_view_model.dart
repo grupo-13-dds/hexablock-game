@@ -1,17 +1,15 @@
 import 'dart:math';
 
-import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/geometry/i_direction.dart';
-
 import '../cell_view.dart';
 import '../direction_view.dart';
+import '../phase_view.dart';
 
 /// What the Merge screen draws: the board, the number on each tile, the
 /// directions a swipe can play, the score and the match's phase.
 ///
 /// Immutable data, ready to draw: the cells are polygons and the directions
-/// are screen vectors, so the screen needs no grid math.
+/// are screen vectors, each named by index, so the screen needs no grid
+/// math and no domain type.
 final class MergeViewModel {
   /// Creates the view model; the collections are copied.
   ///
@@ -19,7 +17,7 @@ final class MergeViewModel {
   /// have a direction to play.
   MergeViewModel({
     required List<CellView> cells,
-    required Map<ICoord, int> tiles,
+    required Map<int, int> tiles,
     required List<DirectionView> directions,
     required this.score,
     required this.phase,
@@ -31,24 +29,28 @@ final class MergeViewModel {
     }
   }
 
-  /// Every cell of the board, holding a tile or not.
+  /// Every cell of the board, holding a tile or not; each cell's index is
+  /// its place in this list.
   final List<CellView> cells;
 
-  /// The number on each cell that holds a tile.
-  final Map<ICoord, int> tiles;
+  /// The number on each cell that holds a tile, by cell index; the screen
+  /// picks the tile's color from it.
+  final Map<int, int> tiles;
 
-  /// The board's directions, each with its screen vector (MRG-03).
+  /// The board's directions, each with its screen vector (MRG-03); each
+  /// direction's index is its place in this list.
   final List<DirectionView> directions;
 
   /// The score so far.
   final int score;
 
   /// Where the match is: playing, paused, won or lost.
-  final MatchPhase phase;
+  final PhaseView phase;
 
-  /// The direction that points most nearly along [swipe], a movement on
-  /// screen: the one whose vector makes the smallest angle with it.
-  IDirection nearestTo(Point<double> swipe) {
+  /// The index of the direction that points most nearly along [swipe], a
+  /// movement on screen: the one whose vector makes the smallest angle with
+  /// it.
+  int nearestTo(Point<double> swipe) {
     var best = directions.first;
     var bestCosine = _cosine(best.vector, swipe);
     for (final candidate in directions.skip(1)) {
@@ -58,7 +60,7 @@ final class MergeViewModel {
         bestCosine = cosine;
       }
     }
-    return best.direction;
+    return best.index;
   }
 
   /// The cosine of the angle between [a] and [b]: 1 when they point the

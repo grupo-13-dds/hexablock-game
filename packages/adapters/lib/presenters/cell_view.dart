@@ -1,18 +1,19 @@
 import 'dart:math';
 
-import 'package:domain/geometry/i_coord.dart';
-
-/// One cell to draw: its coordinate and the polygon around it.
+/// One cell to draw: its index and the polygon around it.
 ///
 /// Every game's view model draws its board and its pieces with these, so a
 /// widget only paints polygons and never knows the grid's shape. Immutable.
 final class CellView {
-  /// Creates the view of [coord], outlined by [corners] (copied).
-  CellView(this.coord, List<Point<double>> corners)
+  /// Creates the view of the cell at [index], outlined by [corners]
+  /// (copied).
+  CellView(this.index, List<Point<double>> corners)
     : corners = List.unmodifiable(corners);
 
-  /// The cell, as the domain names it; a move built from a drop uses it.
-  final ICoord coord;
+  /// The cell's place in the list that holds it: the board's cells or a
+  /// piece's footprint. A screen names a board cell by it, and the game's
+  /// input mapper finds the cell again from it.
+  final int index;
 
   /// The corners around the cell, in layout units.
   final List<Point<double>> corners;

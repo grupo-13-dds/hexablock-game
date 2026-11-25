@@ -1,12 +1,11 @@
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
-import 'package:domain/geometry/hex_coord.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('CellView', () {
-    final square = CellView(const HexCoord(0, 0), const [
+    final square = CellView(0, const [
       Point(0, 0),
       Point(2, 0),
       Point(2, 2),

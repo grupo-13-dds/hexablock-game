@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// The screen shown when a match is won: its result, what to play next, or
 /// back to the menu (APP-07).
 ///
-/// A match screen opens it when its match reaches `MatchPhase.victory`, so
+/// A match screen opens it when its match reaches `PhaseView.won`, so
 /// it serves every game: Merge offers a new game with its score, Fit the
 /// next level with its stars.
 final class VictoryScreen extends StatelessWidget {

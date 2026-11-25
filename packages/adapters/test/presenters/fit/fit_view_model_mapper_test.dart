@@ -1,4 +1,5 @@
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -131,8 +132,8 @@ void main() {
         expect(
           [
             view.tray.first.length,
-            view.tray.first[1].cells.last.coord ==
-                view.tray.first[0].cells.last.coord,
+            view.tray.first[1].cells.last.center ==
+                view.tray.first[0].cells.last.center,
           ],
           [6, false],
         );
@@ -144,6 +145,8 @@ void main() {
       // Arrange
       final session = await _start();
       session.play(const FitPlacement(0, HexCoord(0, 0)));
+
+      final cells = session.copyState().board.outline.cells.toList();
 
       // Act
       final view = _mapper.toViewModel(
@@ -157,8 +160,8 @@ void main() {
 
       // Assert
       expect(view.fills, {
-        const HexCoord(0, 0): const PieceId(0),
-        const HexCoord(1, 0): const PieceId(0),
+        cells.indexOf(const HexCoord(0, 0)): 0,
+        cells.indexOf(const HexCoord(1, 0)): 0,
       });
     });
 
@@ -180,7 +183,7 @@ void main() {
         );
 
         // Assert
-        expect([view.stars, view.phase], [3, MatchPhase.victory]);
+        expect([view.stars, view.phase], [3, PhaseView.won]);
       },
     );
 

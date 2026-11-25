@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_board_layout.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -82,7 +83,10 @@ void main() {
       );
 
       // Assert
-      expect(view.fills[anchor], piece.fill);
+      expect(
+        view.fills[state.board.outline.cells.toList().indexOf(anchor)],
+        piece.fill.index,
+      );
     });
 
     test('should_give_the_tray_and_its_used_slots_when_mapped', () async {
@@ -128,7 +132,7 @@ void main() {
       );
 
       // Assert
-      expect([view.score, view.phase], [42, MatchPhase.paused]);
+      expect([view.score, view.phase], [42, PhaseView.paused]);
     });
 
     test('should_draw_hexagons_when_given_the_hex_layout', () async {

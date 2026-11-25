@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -87,7 +88,7 @@ void main() {
       );
 
       // Assert
-      expect(view.tiles[empty], 64);
+      expect(view.tiles[state.board.outline.cells.toList().indexOf(empty)], 64);
     });
 
     test('should_give_one_direction_per_grid_direction_when_mapped', () async {
@@ -106,10 +107,9 @@ void main() {
       );
 
       // Assert
-      expect(
-        view.directions.map((d) => d.direction).toList(),
-        _geometry.directions,
-      );
+      expect(view.directions.map((d) => d.index).toList(), [
+        for (var i = 0; i < _geometry.directions.length; i++) i,
+      ]);
     });
 
     test(
@@ -128,8 +128,7 @@ void main() {
                 elapsed: Duration.zero,
               ),
             )
-            .directions
-            .firstWhere((d) => d.direction == HexDirection.east);
+            .directions[_geometry.directions.indexOf(HexDirection.east)];
 
         // Assert
         expect([east.vector.x > 0, east.vector.y.abs() < 1e-9], [true, true]);
@@ -154,7 +153,7 @@ void main() {
         );
 
         // Assert
-        expect([view.score, view.phase], [128, MatchPhase.victory]);
+        expect([view.score, view.phase], [128, PhaseView.won]);
       },
     );
 
@@ -174,7 +173,7 @@ void main() {
       final picked = view.nearestTo(const Point(40, 3));
 
       // Assert
-      expect(picked, HexDirection.east);
+      expect(_geometry.directions[picked], HexDirection.east);
     });
 
     test('should_pick_north_west_when_the_swipe_points_up_and_left', () async {
@@ -193,7 +192,7 @@ void main() {
       final picked = view.nearestTo(const Point(-20, -35));
 
       // Assert
-      expect(picked, HexDirection.northWest);
+      expect(_geometry.directions[picked], HexDirection.northWest);
     });
   });
 }

@@ -1,11 +1,17 @@
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
+import 'package:adapters/presenters/lines/lines_input.dart';
+import 'package:adapters/presenters/lines/lines_input_mapper.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
+import 'package:adapters/mappers/i_input_mapper.dart';
 import 'package:adapters/mappers/i_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/merge/merge_input.dart';
+import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -23,7 +29,6 @@ import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/level_id.dart';
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
@@ -71,6 +76,14 @@ final class _FakeSnapshotMapper
       match;
 }
 
+/// Plays each input as the move it already is, so a presenter test plays
+/// any move it names, an illegal one included.
+final class _FakeMoveAsInput<TState, TMove>
+    implements IInputMapper<TState, TMove, TMove> {
+  @override
+  TMove toMove(TMove input, TState state) => input;
+}
+
 /// Keeps every snapshot the presenter shows.
 final class _FakeSnapshotView implements IMatchView<MatchSnapshot<LinesState>> {
   final List<MatchSnapshot<LinesState>> shown = [];
@@ -96,7 +109,7 @@ void main() {
       // Assert
       expect(
         [view.shown.length, view.shown.single.phase, view.shown.single.score],
-        [1, MatchPhase.playing, 0],
+        [1, PhaseView.playing, 0],
       );
     });
 
@@ -114,16 +127,16 @@ void main() {
 
     test('should_show_nothing_new_when_a_move_is_rejected', () async {
       // Arrange
-      final view = _FakeView();
-      final presenter = await _start(view, InMemoryProgressRepository());
+      final view = _FakeSnapshotView();
+      final presenter = await _startSnapshots(view);
 
       // Act
-      final result = await presenter.play(
+      final accepted = await presenter.play(
         PlacePiece(0, const HexCoord(99, 99)),
       );
 
       // Assert
-      expect([result.accepted, view.shown.length], [false, 1]);
+      expect([accepted, view.shown.length], [false, 1]);
     });
 
     test('should_show_a_paused_match_when_paused', () async {
@@ -135,7 +148,7 @@ void main() {
       await presenter.pause();
 
       // Assert
-      expect(view.shown.last.phase, MatchPhase.paused);
+      expect(view.shown.last.phase, PhaseView.paused);
     });
 
     test('should_show_a_playing_match_when_resumed', () async {
@@ -148,7 +161,7 @@ void main() {
       await presenter.resume();
 
       // Assert
-      expect(view.shown.last.phase, MatchPhase.playing);
+      expect(view.shown.last.phase, PhaseView.playing);
     });
 
     test('should_save_the_high_score_when_the_match_ends', () async {
@@ -159,7 +172,7 @@ void main() {
       final presenter = await _start(view, repository);
       for (
         var played = 0;
-        view.shown.last.phase == MatchPhase.playing && played < _moveLimit;
+        view.shown.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
         if (!await _playFirstLegalMove(presenter, view.shown.last)) break;
@@ -173,7 +186,7 @@ void main() {
       // Assert
       expect(
         [view.shown.last.phase, saved.scoreFor(LevelId.none)],
-        [MatchPhase.gameOver, view.shown.last.score],
+        [PhaseView.lost, view.shown.last.score],
       );
     });
   });
@@ -274,10 +287,8 @@ _mergeMatch() =>
       UndoableGameSession<MergeTile, SlideMove, MergeState>
     >();
 
-Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _start(
-  IMatchView<LinesViewModel> view,
-  InMemoryProgressRepository repository,
-) {
+Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
+_start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
   final match = _linesMatch();
   return MatchPresenter.start(
     startGame: () => StartGameUseCase(
@@ -298,6 +309,7 @@ Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _start(
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
     read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,
   );
@@ -305,20 +317,20 @@ Future<MatchPresenter<PlacePiece, LinesState, LinesViewModel>> _start(
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<PlacePiece, LinesState, LinesViewModel> presenter,
+  MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel> presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
     if (shown.usedSlots.contains(slot)) continue;
     for (final cell in shown.cells) {
-      final result = await presenter.play(PlacePiece(slot, cell.coord));
-      if (result.accepted) return true;
+      if (await presenter.play(LinesInput(slot, cell.index))) return true;
     }
   }
   return false;
 }
 
-Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _startMerge(
+Future<MatchPresenter<MergeInput, SlideMove, MergeState, MergeViewModel>>
+_startMerge(
   IMatchView<MergeViewModel> view,
   InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
   match,
@@ -332,6 +344,7 @@ Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _startMerge(
   pause: PauseGameUseCase(match),
   resume: ResumeGameUseCase(match),
   read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+  inputMapper: MergeInputMapper(_mergeGeometry.directions),
   mapper: MergeViewModelMapper(
     const HexBoardLayout(),
     _mergeGeometry.directions,
@@ -342,15 +355,17 @@ Future<MatchPresenter<SlideMove, MergeState, MergeViewModel>> _startMerge(
 /// Plays the first slide the board accepts, trying the grid's directions in
 /// order.
 Future<void> _playFirstLegalSlide(
-  MatchPresenter<SlideMove, MergeState, MergeViewModel> presenter,
+  MatchPresenter<MergeInput, SlideMove, MergeState, MergeViewModel> presenter,
 ) async {
-  for (final direction in _mergeGeometry.directions) {
-    if ((await presenter.play(SlideMove(direction))).accepted) return;
+  for (var index = 0; index < _mergeGeometry.directions.length; index++) {
+    if (await presenter.play(MergeInput(index))) return;
   }
   fail('no slide was accepted');
 }
 
-Future<MatchPresenter<PlacePiece, LinesState, MatchSnapshot<LinesState>>>
+Future<
+  MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
+>
 _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
   final match = _linesMatch();
   return MatchPresenter.start(
@@ -363,6 +378,7 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
     read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),
     view: view,
   );
