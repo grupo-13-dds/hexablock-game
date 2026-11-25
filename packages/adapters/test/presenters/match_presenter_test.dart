@@ -11,6 +11,7 @@ import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -149,7 +150,7 @@ void main() {
     });
 
     test('should_save_the_high_score_when_the_match_ends', () async {
-      // Rule: LIN-12.
+      // Rule: LIN-12, APP-09.
       // Arrange
       final view = _FakeView();
       final repository = InMemoryProgressRepository();
@@ -282,14 +283,18 @@ _start(
     _factory,
     _FakeClock(),
   ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
+  // Wired as `main` wires it: the move saves the progress when it ends the
+  // match.
+  applyMove: ProgressSavingUseCase(
+    ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
+    SaveProgressUseCase(
+      repository,
+      _factory.gameId,
+      _factory.createProgressModel(),
+    ),
+  ),
   pause: PauseGameUseCase(),
   resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    repository,
-    _factory.gameId,
-    _factory.createProgressModel(),
-  ),
   mapper: const LinesViewModelMapper(HexBoardLayout()),
   view: view,
 );
@@ -333,11 +338,6 @@ _startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
   applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
   pause: PauseGameUseCase(),
   resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    InMemoryProgressRepository(),
-    _mergeFactory.gameId,
-    _mergeFactory.createProgressModel(),
-  ),
   mapper: MergeViewModelMapper(
     const HexBoardLayout(),
     _mergeGeometry.directions,
@@ -381,11 +381,6 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) =>
       applyMove: ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
       pause: PauseGameUseCase(),
       resume: ResumeGameUseCase(),
-      saveProgress: SaveProgressUseCase(
-        InMemoryProgressRepository(),
-        _factory.gameId,
-        _factory.createProgressModel(),
-      ),
       mapper: _FakeSnapshotMapper(),
       view: view,
     );

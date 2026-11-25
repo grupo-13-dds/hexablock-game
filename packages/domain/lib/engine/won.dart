@@ -8,7 +8,8 @@ import 'i_outcome.dart';
 import 'states/victory_state.dart';
 
 /// The player has won: the match leaves resolving for victory and announces
-/// `MatchWon` last, with the result the rules conclude for a won match.
+/// `MatchWon` last, with the result the rules conclude for a won match. The
+/// request that won gives back that same result (`ActionResult.ended`).
 final class Won implements IOutcome {
   /// Creates the outcome.
   const Won();
@@ -18,12 +19,12 @@ final class Won implements IOutcome {
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>
-  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) =>
-      ctx.transitionTo(
-        VictoryState<TCell, TMove, TState>(),
-        events: [
-          ...events,
-          MatchWon(ctx.rules.conclude(ctx.state, ctx.elapsed, won: true)),
-        ],
-      );
+  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) {
+    final result = ctx.rules.conclude(ctx.state, ctx.elapsed, won: true);
+    final left = ctx.transitionTo(
+      VictoryState<TCell, TMove, TState>(),
+      events: [...events, MatchWon(result)],
+    );
+    return left.accepted ? ActionResult.ended(result) : left;
+  }
 }

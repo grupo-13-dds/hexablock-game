@@ -3,12 +3,10 @@ import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/match_presenter.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
-import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
@@ -66,11 +64,6 @@ _start(IMatchView<MergeViewModel> view) => MatchPresenter.start(
   applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
   pause: PauseGameUseCase(),
   resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    InMemoryProgressRepository(),
-    _game.gameId,
-    _game.createProgressModel(),
-  ),
   mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
   view: view,
 );

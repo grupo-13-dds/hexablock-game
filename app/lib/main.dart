@@ -16,6 +16,7 @@ import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -49,10 +50,12 @@ import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
 import 'widgets/game_entry.dart';
 
-/// The composition root: the only place that names concrete classes. It
-/// picks each game's factory, grid and layout, builds the adapters, wraps
-/// every use case with the logging aspect (AOP-01), lists the games on the
-/// home screen and starts the app.
+/// The composition root: it chooses which factory, repository, adapter and
+/// aspect each use case gets. It picks each game's factory, grid and layout,
+/// builds the adapters, wraps every use case with the logging aspect
+/// (AOP-01), wraps each game's moves, undos and redos so that a match's end
+/// saves its progress (APP-09), lists the games on the home screen and
+/// starts the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -95,6 +98,29 @@ Future<void> main() async {
     logger,
     name: 'StartLevel',
   );
+  final saveLines = LoggedUseCase(
+    SaveProgressUseCase(
+      progress,
+      linesGame.gameId,
+      linesGame.createProgressModel(),
+    ),
+    logger,
+    name: 'SaveProgress',
+  );
+  final saveMerge = LoggedUseCase(
+    SaveProgressUseCase(
+      progress,
+      mergeGame.gameId,
+      mergeGame.createProgressModel(),
+    ),
+    logger,
+    name: 'SaveProgress',
+  );
+  final saveFit = LoggedUseCase(
+    SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
+    logger,
+    name: 'SaveProgress',
+  );
   final undoMove = LoggedUseCase(
     const UndoMoveUseCase(),
     logger,
@@ -105,6 +131,12 @@ Future<void> main() async {
     logger,
     name: 'RedoMove',
   );
+  // An undo or a redo can end a match too, so each game's undo and redo
+  // save its progress as a move does.
+  final undoMerge = ProgressSavingUseCase(undoMove, saveMerge);
+  final redoMerge = ProgressSavingUseCase(redoMove, saveMerge);
+  final undoFit = ProgressSavingUseCase(undoMove, saveFit);
+  final redoFit = ProgressSavingUseCase(redoMove, saveFit);
 
   runApp(
     HexaBlockApp(
@@ -116,10 +148,13 @@ Future<void> main() async {
               startGame: () => startLines.execute(
                 StartGameRequest(seed: seeds.nextInt(1 << 32)),
               ),
-              applyMove: LoggedUseCase(
-                ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
-                logger,
-                name: 'ApplyMove',
+              applyMove: ProgressSavingUseCase(
+                LoggedUseCase(
+                  ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
+                  logger,
+                  name: 'ApplyMove',
+                ),
+                saveLines,
               ),
               pause: LoggedUseCase(
                 PauseGameUseCase(),
@@ -130,15 +165,6 @@ Future<void> main() async {
                 ResumeGameUseCase(),
                 logger,
                 name: 'ResumeGame',
-              ),
-              saveProgress: LoggedUseCase(
-                SaveProgressUseCase(
-                  progress,
-                  linesGame.gameId,
-                  linesGame.createProgressModel(),
-                ),
-                logger,
-                name: 'SaveProgress',
               ),
               mapper: const LinesViewModelMapper(layout),
               view: view,
@@ -148,16 +174,19 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Merge',
           open: (_) => MergeScreen(
-            undo: (session) => undoMove.execute(session),
-            redo: (session) => redoMove.execute(session),
+            undo: (session) => undoMerge.execute(session),
+            redo: (session) => redoMerge.execute(session),
             startMatch: (view) => MatchPresenter.start(
               startGame: () => startMerge.execute(
                 StartGameRequest(seed: seeds.nextInt(1 << 32)),
               ),
-              applyMove: LoggedUseCase(
-                ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
-                logger,
-                name: 'ApplyMove',
+              applyMove: ProgressSavingUseCase(
+                LoggedUseCase(
+                  ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
+                  logger,
+                  name: 'ApplyMove',
+                ),
+                saveMerge,
               ),
               pause: LoggedUseCase(
                 PauseGameUseCase(),
@@ -168,15 +197,6 @@ Future<void> main() async {
                 ResumeGameUseCase(),
                 logger,
                 name: 'ResumeGame',
-              ),
-              saveProgress: LoggedUseCase(
-                SaveProgressUseCase(
-                  progress,
-                  mergeGame.gameId,
-                  mergeGame.createProgressModel(),
-                ),
-                logger,
-                name: 'SaveProgress',
               ),
               mapper: MergeViewModelMapper(layout, geometry.directions),
               view: view,
@@ -193,10 +213,13 @@ Future<void> main() async {
               title: 'Level ${level.number}',
               startMatch: (view) => MatchPresenter.start(
                 startGame: () => startFitLevel.execute(level.levelId),
-                applyMove: LoggedUseCase(
-                  ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
-                  logger,
-                  name: 'ApplyMove',
+                applyMove: ProgressSavingUseCase(
+                  LoggedUseCase(
+                    ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
+                    logger,
+                    name: 'ApplyMove',
+                  ),
+                  saveFit,
                 ),
                 pause: LoggedUseCase(
                   PauseGameUseCase(),
@@ -208,23 +231,14 @@ Future<void> main() async {
                   logger,
                   name: 'ResumeGame',
                 ),
-                saveProgress: LoggedUseCase(
-                  SaveProgressUseCase(
-                    progress,
-                    fitGame,
-                    const LevelStarsProgress(),
-                  ),
-                  logger,
-                  name: 'SaveProgress',
-                ),
                 mapper: FitViewModelMapper(
                   layout,
                   turns: geometry.directions.length,
                 ),
                 view: view,
               ),
-              undo: (session) => undoMove.execute(session),
-              redo: (session) => redoMove.execute(session),
+              undo: (session) => undoFit.execute(session),
+              redo: (session) => redoFit.execute(session),
               nextLabel: nextLabel,
               onNext: onNext,
             ),

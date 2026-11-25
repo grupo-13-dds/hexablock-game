@@ -3,11 +3,9 @@ import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -66,11 +64,6 @@ _start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
   applyMove: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
   pause: PauseGameUseCase(),
   resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    InMemoryProgressRepository(),
-    _game.gameId,
-    _game.createProgressModel(),
-  ),
   mapper: const LinesViewModelMapper(HexBoardLayout()),
   view: view,
 );

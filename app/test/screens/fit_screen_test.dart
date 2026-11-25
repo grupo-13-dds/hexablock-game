@@ -4,12 +4,10 @@ import 'package:adapters/presenters/fit/fit_view_model.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
@@ -105,11 +103,6 @@ _openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
           applyMove: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
           pause: PauseGameUseCase(),
           resume: ResumeGameUseCase(),
-          saveProgress: SaveProgressUseCase(
-            InMemoryProgressRepository(),
-            factory.gameId,
-            factory.createProgressModel(),
-          ),
           mapper: FitViewModelMapper(
             const HexBoardLayout(),
             turns: _geometry.directions.length,

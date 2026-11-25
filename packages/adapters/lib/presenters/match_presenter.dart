@@ -3,26 +3,21 @@ import 'package:application/use_cases/apply_move_request.dart';
 import 'package:domain/capabilities/i_pausable.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
-import 'package:domain/engine/events/match_lost.dart';
-import 'package:domain/engine/events/match_won.dart';
-import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
-import 'package:domain/shared/progress.dart';
 
 import '../mappers/i_view_model_mapper.dart';
 import 'i_match_view.dart';
 import 'match_snapshot.dart';
 
 /// Runs one match of any game for its screen: plays moves, pauses and
-/// resumes, applies the actions its game alone offers (undo and redo),
-/// saves the progress when the match ends, and shows a new view model after
-/// each change.
+/// resumes, applies the actions its game alone offers (undo and redo), and
+/// shows a new view model after each change.
 ///
 /// Every action goes through an application use case (AGENTS.md, rule 9);
-/// the presenter never touches the engine. The one part that differs per
+/// the presenter never touches the engine. Saving the progress when a match
+/// ends is the application's policy, so it belongs to the use cases `main`
+/// gives it (`ProgressSavingUseCase`), not to the presenter. The one part that differs per
 /// game, the view model, comes from the [IViewModelMapper] `main` gives it,
 /// so one class presents Lines, Merge and Fit.
 ///
@@ -43,7 +38,6 @@ final class MatchPresenter<
     this._applyMove,
     this._pause,
     this._resume,
-    this._saveProgress,
     this._mapper,
     this._view,
   );
@@ -58,8 +52,8 @@ final class MatchPresenter<
   /// needs no change here.
   ///
   /// The other use cases are the ones the match needs: [applyMove],
-  /// [pause], [resume], and [saveProgress] for the result its end
-  /// announces. [mapper] turns the game's state into [view]'s view model.
+  /// [pause] and [resume]. [mapper] turns the game's state into [view]'s
+  /// view model.
   static Future<MatchPresenter<TCell, TMove, TState, TSession, TViewModel>>
   start<
     TCell extends IClonable<TCell>,
@@ -73,7 +67,6 @@ final class MatchPresenter<
     applyMove,
     required IUseCase<IPausable, ActionResult> pause,
     required IUseCase<IPausable, ActionResult> resume,
-    required IUseCase<GameResult, Progress> saveProgress,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
   }) async {
@@ -84,11 +77,9 @@ final class MatchPresenter<
           applyMove,
           pause,
           resume,
-          saveProgress,
           mapper,
           view,
         );
-    session.subscribe(presenter._endings);
     presenter._show();
     return presenter;
   }
@@ -98,20 +89,17 @@ final class MatchPresenter<
   _applyMove;
   final IUseCase<IPausable, ActionResult> _pause;
   final IUseCase<IPausable, ActionResult> _resume;
-  final IUseCase<GameResult, Progress> _saveProgress;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
-  final _MatchEndings _endings = _MatchEndings();
 
-  /// Plays [move]. When the match accepts it, saves the result if the move
-  /// ended the match, then shows the new view model; a refused move shows
-  /// nothing new. Gives back the match's answer.
+  /// Plays [move]. When the match accepts it, shows the new view model; a
+  /// refused move shows nothing new. Gives back the match's answer.
   Future<ActionResult> play(TMove move) =>
       apply((session) => _applyMove.execute(ApplyMoveRequest(session, move)));
 
-  /// Runs [action] on the match's session, then, like [play], saves the
-  /// result if the action ended the match and shows the new view model; a
-  /// refused action shows nothing new. Gives back the match's answer.
+  /// Runs [action] on the match's session, then, like [play], shows the new
+  /// view model; a refused action shows nothing new. Gives back the match's
+  /// answer.
   ///
   /// The way in for what only some games can do: `main` writes Merge's undo
   /// as `(session) => undo.execute(session)`, which compiles because
@@ -121,9 +109,6 @@ final class MatchPresenter<
   ) async {
     final result = await action(_session);
     if (!result.accepted) return result;
-    for (final ending in _endings.takeAll()) {
-      await _saveProgress.execute(ending);
-    }
     _show();
     return result;
   }
@@ -157,30 +142,4 @@ final class MatchPresenter<
       ),
     ),
   );
-}
-
-/// Keeps the result of the match's end until the presenter saves it.
-///
-/// Observer pattern: an observer of the session. The session announces the
-/// end while the move is still being played, so the presenter saves it
-/// afterwards, in order, where a failure reaches the caller.
-final class _MatchEndings implements IDomainEventListener {
-  final List<GameResult> _results = [];
-
-  @override
-  void onEvent(IDomainEvent event) {
-    switch (event) {
-      case MatchWon(:final result):
-        _results.add(result);
-      case MatchLost(:final result):
-        _results.add(result);
-    }
-  }
-
-  /// The results not yet taken, oldest first; none are kept afterwards.
-  List<GameResult> takeAll() {
-    final taken = List<GameResult>.of(_results);
-    _results.clear();
-    return taken;
-  }
 }
