@@ -50,7 +50,7 @@ One subsection per principle, each with a class or module from the code, a snipp
 ## AOP (AOP-01)
 
 - Which aspects exist (at least one of §3.5's list), and which use cases they wrap.
-- The strategy: a decorator over `IUseCase<TInput, TOutput>` (`LoggedUseCase<TInput, TOutput>`), built in `main`, with no AOP library and no logger calls in business code.
+- The strategy: a decorator over `IUseCase<TInput, TOutput>` (`LoggedUseCase<TInput, TOutput>`, extending the `UseCaseDecorator` base), built in `main`, with no AOP library and no logger calls in business code. A decorator for an application policy over the same base (`ProgressSavingUseCase`) is not an aspect; say so where it appears.
 - Why it's SOLID: the use case stays closed to modification (OCP) and the aspect has one job (SRP).
 - Why one aspect covers every variant: it wraps the generic use case (§3.5 counts this as evidence of good design).
 - A snippet of the decorator and of the line in `main` that applies it.

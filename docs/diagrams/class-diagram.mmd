@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-23
+title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-25
 ---
 classDiagram
 direction TB
@@ -176,6 +176,11 @@ namespace engine {
   class ActionResult {
     +accepted bool
     +reason String
+    +reportEndingTo(IMatchEndListener listener) void
+  }
+  class IMatchEndListener {
+    <<interface · Observer>>
+    +onMatchEnded(GameResult result) void
   }
   class GameResult {
     +score int
@@ -543,6 +548,10 @@ IGameRules ..> IOutcome : evaluate returns
 TurnResult --> IOutcome : outcome
 IOutcome <|.. StillPlaying
 IOutcome <|.. Won
+Won ..> ActionResult : ended, with the GameResult
+Lost ..> ActionResult : ended, with the GameResult
+ActionResult ..> IMatchEndListener : reports the ending to
+IMatchEndListener ..> GameResult
 IOutcome <|.. Lost
 IGameEngine <|.. GameEngine
 GameEngine --> IGameRules : rules

@@ -49,7 +49,7 @@ Both lists are the commands CI runs (`.github/workflows/ci.yml`); change them to
 - Tests are named `should_[expected]_when_[condition]`, written in Arrange–Act–Assert, and reference the rule ID they protect on the first line of their body (`// Rule: LIN-05.`).
 - Commits follow Conventional Commits, in English.
 - Interfaces take an `I` prefix, type parameters are `T` plus their role (`TCell`, `TMove`, `TState`), and file names are snake_case.
-- When a change closes a row of "Doc updates owed by pending code changes" in `docs/requirements.md`, update every spot marked `doc-owed: <key>` in that commit, remove the markers and delete the row.
+- When a change closes a row of a "Doc updates owed by pending code changes" table, if one exists in `docs/requirements.md`, update every spot marked `doc-owed: <key>` in that commit, remove the markers and delete the row.
 - Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/requirements.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.
 
 ## Project skills

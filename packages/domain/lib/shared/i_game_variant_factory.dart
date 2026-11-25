@@ -20,7 +20,8 @@ import 'i_scoring_policy.dart';
 /// Abstract Factory pattern: the abstract factory. It only produces the objects
 /// of a variant; board creation, pieces and points live in those objects. Each variant has one
 /// concrete factory, created once in `main`; its configuration or level data
-/// goes to the factory constructor. The use cases only see this interface.
+/// goes to the factory constructor. A use case that needs a variant's parts
+/// reaches them through this interface and never names a concrete factory.
 ///
 /// [TSession] is the session the variant's matches run in, one of the
 /// family's products: each factory binds its own, `GameSession` for a
