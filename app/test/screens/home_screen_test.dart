@@ -63,6 +63,35 @@ void main() {
       );
     });
 
+    testWidgets(
+      'should_draw_each_game_card_apart_from_the_page_when_it_opens',
+      (tester) async {
+        // Rule: APP-01.
+        // Arrange
+        await _openHome(tester);
+
+        // Act
+        final card = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.text('Hexa Lines'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+
+        // Assert
+        expect(
+          card.color,
+          isNot(
+            Theme.of(
+              tester.element(find.text('Hexa Lines')),
+            ).scaffoldBackgroundColor,
+          ),
+        );
+      },
+    );
+
     testWidgets('should_grey_out_the_title_when_a_game_is_coming_soon', (
       tester,
     ) async {
