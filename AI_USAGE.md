@@ -2080,6 +2080,36 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
 - **Note (2026-11-24):** the member asked that turning a piece not move the others ("when a piece rotates sometimes the 3 pieces on the tray move"). Each tray slot drew its piece at the piece's own height, and the row centered the slots, so a taller turned piece moved them all. Each slot now draws its piece in a fixed square (at most 140 pixels, shrunk to fit). RED first: a widget test saw the second piece move 29 pixels when the first turned; then 40 app tests pass.
 
+### 144. Layer audit before Run and Polish (2026-11-24, César Sánchez)
+
+- **Task:** Review the four layers, from the domain to the Flutter app, against SOLID and Clean Architecture before the polish work starts. Say for each finding whether the team had recorded it as a trade-off, and show the pending checklist.
+- **Branch / PR:** None (a read-only review; the report is a private artifact page).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-clean-architecture-check` skill.
+- **Prompt:** "Give the checklist of pending things and, evaluate the layers from domain to framework for consistency with SOLID design and Clean Architecture, correct usage od the dependency rule and the likes, in an artifact, explain if they were stated as a trade-off if any are found. This is supposed to be an audit before the Run an Polish can begin, and the other elements of the checklist"
+- **Result:**
+  - The dependency rule holds between the packages, and the engine has no conditional on the variant.
+  - One trade-off recorded in the README no longer holds. It accepts that the concrete sessions expose `IMatchContext` because "only `main` holds a concrete session", but the three game screens name `GameSession` or `UndoableGameSession` in their types (F1).
+  - Two rule bends were never recorded. The screens build domain moves themselves (F2, rule 9), and `MatchPresenter` finds the match's end by switching on the event's class (AD1, rule 7).
+  - `StartLevelUseCase` creates its own `StartGameUseCase`, which the logging aspect never wraps (A1). Five nits.
+  - Seven of the ten stashed issues (I1–I7) are already resolved in the code, and nine README sentences still describe the app as unbuilt.
+- **Verification:** Run on disk: the import checker (exit 0, two folder advisories), `dart analyze --fatal-infos` in the three packages and `flutter analyze` in the app (no issues), and the tests (domain 537, application 34, adapters 74, app 40, all pass).
+- **Team changes:** None yet. The proposed checklist items and the fixes for F1 and F2 wait for the member's decision.
+- **Lessons or limitations:** (draft) The import checker scans the three packages but not `app/`, so the frameworks layer's imports were checked only by reading them.
+
+### 145. The home menu as a carousel (2026-11-24, César Sánchez)
+
+- **Task:** Show the games on the home screen as a carousel instead of a list.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also i'd like the menu to be a carrousel instead of a list"; then "commit them there".
+- **Result:**
+  - `HomeScreen` shows its games in Flutter's own `CarouselView`, with no new dependency. The cards are 280 pixels wide and the carousel snaps from one card to the next.
+  - `enableSplash: false` lets each `GameEntry` card keep its own tap, so `main` did not change.
+  - `GameEntry` became a card face: the game's title over a play icon. The coming-soon games follow as greyed-out cards, drawn by a private method, so no new class was named.
+- **Verification:** RED first: the new test `should_show_the_games_in_a_carousel_when_it_opens` (APP-01) found no title inside a carousel. Then `flutter analyze` reported no issues and `flutter test` passed 41. The existing tests show that tapping a game still opens it and tapping a coming-soon card does nothing.
+- **Team changes:** None yet. The card size, the play icon and the left-aligned layout are Claude's choices, to tune on the phone.
+- **Lessons or limitations:** (draft) The built-in Material carousel covered the request without a package; reading its `enableSplash` documentation in the installed SDK showed how to keep each card's own tap.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

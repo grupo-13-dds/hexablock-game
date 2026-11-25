@@ -38,6 +38,24 @@ void main() {
       );
     });
 
+    testWidgets('should_show_the_games_in_a_carousel_when_it_opens', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      // Act
+      await _openHome(tester);
+
+      // Assert
+      expect(
+        find.descendant(
+          of: find.byType(CarouselView),
+          matching: find.text('Hexa Lines'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('should_open_the_game_when_its_entry_is_tapped', (
       tester,
     ) async {
