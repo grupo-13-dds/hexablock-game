@@ -2,8 +2,8 @@ import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:domain/engine/action_result.dart';
 
+import 'i_match_presenter.dart';
 import 'i_undo_controls.dart';
-import 'match_presenter.dart';
 
 /// The [IUndoControls] of a match whose game can undo: the presenter's
 /// controls, plus the game's undo and redo use cases run through it.
@@ -11,15 +11,16 @@ import 'match_presenter.dart';
 /// Composition over inheritance: it holds the presenter and delegates play,
 /// pause, resume and the clock to it, and runs undo and redo through the
 /// presenter's `apply`, so the screen sees the new view model after each.
-/// `main` builds it only over a match that can undo, since the undo use
-/// cases accept only such a match (§3.2).
-final class UndoControls<TInput, TMove extends Object, TState, TViewModel>
-    implements IUndoControls<TInput> {
+/// It holds the presenter as an [IMatchPresenter], never the concrete
+/// `MatchPresenter` (Dependency Inversion). `main` builds it only over a
+/// match that can undo, since the undo use cases accept only such a match
+/// (§3.2).
+final class UndoControls<TInput> implements IUndoControls<TInput> {
   /// Creates the controls of [_presenter]'s match, which [_undo] and
   /// [_redo] take back and play again.
   UndoControls(this._presenter, this._undo, this._redo);
 
-  final MatchPresenter<TInput, TMove, TState, TViewModel> _presenter;
+  final IMatchPresenter<TInput> _presenter;
   final IUseCase<CurrentMatch, ActionResult> _undo;
   final IUseCase<CurrentMatch, ActionResult> _redo;
 

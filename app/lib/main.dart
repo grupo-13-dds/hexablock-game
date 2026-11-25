@@ -22,6 +22,7 @@ import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
@@ -182,6 +183,9 @@ Future<void> main() async {
     logger,
     name: 'ReadMatch',
   );
+  // The clock's read runs once a second, so it is left out of the logging
+  // aspect: it would only fill the log.
+  final readElapsedLines = ReadElapsedUseCase(linesMatch);
 
   final playMerge = ProgressSavingUseCase(
     LoggedUseCase(
@@ -214,6 +218,7 @@ Future<void> main() async {
     logger,
     name: 'ReadMatch',
   );
+  final readElapsedMerge = ReadElapsedUseCase(mergeMatch);
 
   final playFit = ProgressSavingUseCase(
     LoggedUseCase(
@@ -246,6 +251,7 @@ Future<void> main() async {
     logger,
     name: 'ReadMatch',
   );
+  final readElapsedFit = ReadElapsedUseCase(fitMatch);
 
   runApp(
     HexaBlockApp(
@@ -261,6 +267,7 @@ Future<void> main() async {
               pause: pauseLines,
               resume: resumeLines,
               read: readLines,
+              elapsed: readElapsedLines,
               inputMapper: const LinesInputMapper(),
               mapper: const LinesViewModelMapper(layout),
               view: view,
@@ -279,6 +286,7 @@ Future<void> main() async {
                 pause: pauseMerge,
                 resume: resumeMerge,
                 read: readMerge,
+                elapsed: readElapsedMerge,
                 // Both mappers get the same directions, so a direction's
                 // index names the same one in the view model and the move.
                 inputMapper: MergeInputMapper(geometry.directions),
@@ -305,6 +313,7 @@ Future<void> main() async {
                   pause: pauseFit,
                   resume: resumeFit,
                   read: readFit,
+                  elapsed: readElapsedFit,
                   inputMapper: const FitInputMapper(),
                   mapper: FitViewModelMapper(
                     layout,

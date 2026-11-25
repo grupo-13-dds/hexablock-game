@@ -2165,6 +2165,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) Marking every document line that a planned change will make false (`doc-owed`) let the final documentation pass find each spot with one search. Taking the session out of the presenter needed the end-of-match channel first, so the order of the fixes followed their dependencies, not their numbers.
 - **Note (2026-11-25):** The member asked to finish the remaining items on Claude's side ("Fix the ones on your side, and move the things waiting on my team to after the polish in order to not forget them"). Commit 3f184c2 renamed the last six tests to `should_[expected]_when_[condition]` (one was added by this branch); the docs commit records why `capabilities` imports `ActionResult` from `engine` (D2) and softens `IGameVariantFactory`'s "the use cases only see this interface" (I9); I8's wording already held. The team's items (README screenshots, the Contributing scope list and required checks) moved after the polish in the checklist.
 
+### 149. The second audit's findings: a clock that reads only the time, and the smaller fixes (2026-11-25, César Sánchez)
+
+- **Task:** Fix what the second layer audit found after entry 148 (checklist item 0.8): Fit's once-a-second clock read the whole match (N1), the presenter ignored the start's result (N2), `UndoControls` depended on the concrete `MatchPresenter` (N3), two diagrams predated the match-end channel (N4), `MergeInputMapper` ignored the state it is given (N5), `ReadMatchUseCase`'s `TMove` had no stated reason (N6), and a README sentence told the `NoHistory` history with two dates.
+- **Branch / PR:** `refactor/clean-boundaries-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Explain each solution adn reasoning behinf N1's solutions […] How to fix the other N2-N6 and leftover"; then "Approved option A for N1. Approved N2 fix. Approved N3 fix but explain in a draft (the ISP). N4 fix approved. N5 fix approved. N6 fix Approved. fix the line 896 but i dont see why you need to mention the mistakes there? Just what it is i believe is good."
+- **Result:**
+  - N1: `ReadElapsedUseCase`, a query over `IActiveMatch<ITimed>` that answers the playing time alone. `MatchPresenter.start` takes it as `elapsed`, and `elapsed()` runs it instead of the whole-match read, so a clock tick copies no state; `main` builds one per game and leaves it out of the logging aspect.
+  - N2: `MatchPresenter.start` throws a `StateError` with the match's reason when the match refuses the start, and shows nothing. What a screen should do about a refused start is left undecided, since no game refuses one.
+  - N3: `IMatchPresenter<TInput>`, an `IMatchControls<TInput>` with `apply`; `MatchPresenter` implements it and `UndoControls<TInput>` holds it, losing three type parameters.
+  - N4: `states.mmd` and `engine.mmd` show `ActionResult`, its ending and `IMatchEndListener`; the layers diagram names `ReadElapsed`, `IMatchPresenter` and `ITimed` and no longer says every use case is logged. All three re-rendered.
+  - N5: an ISP trade-off row for the state `MergeInputMapper` receives and never reads. N6: a doc paragraph on why `ReadMatchUseCase` keeps `TMove`.
+  - The README's `NoHistory` paragraph now states only the current design. The README, `docs/EXTENSIBILITY.md` and `docs/requirements.md` (ARC-03, AOP-01) name the new query and its exception to the logging aspect.
+- **Verification:** RED seen first: the new use case's test failed to load, and the presenter tests failed to compile on the missing `elapsed` parameter. After the change: domain 545, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 200 Dart files. The three PNGs were opened after rendering.
+- **Team changes:** The member chose option A for N1 over not logging the reads, and chose the names `ReadElapsedUseCase` and `IMatchPresenter`. The member rejected keeping the history in the README's `NoHistory` paragraph: "i dont see why you need to mention the mistakes there? Just what it is i believe is good."
+- **Lessons or limitations:** (draft) Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2307,6 +2324,7 @@ Each result was found by one of these:
 | 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
 | 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
 | 146 | Early edits cited "checklist item 0.3" and similar inside `README.md` and `docs/requirements.md`, though that checklist lives in Engram and an artifact page, not in the repository | Claude noticed it while reusing the wording | The references were replaced by plain descriptions of the pending change before the commit |
+| 148 | Moving every read of the match behind `ReadMatchUseCase` made Fit's once-a-second clock copy the whole game state and write two log lines per tick, undoing commit cb1d5cc | The second layer audit (finding N1) | `ReadElapsedUseCase` reads only the time, unlogged (entry 149) |
 
 Lessons the member drew from this log:
 

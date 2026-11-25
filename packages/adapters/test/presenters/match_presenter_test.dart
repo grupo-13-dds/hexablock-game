@@ -14,11 +14,14 @@ import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/match_snapshot.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
@@ -27,6 +30,7 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/undoable_game_session.dart';
@@ -82,6 +86,24 @@ final class _FakeMoveAsInput<TState, TMove>
     implements IInputMapper<TState, TMove, TMove> {
   @override
   TMove toMove(TMove input, TState state) => input;
+}
+
+/// Reads the match through the real query and counts how often it was
+/// asked to.
+final class _FakeCountingRead
+    implements IUseCase<CurrentMatch, MatchSnapshot<LinesState>> {
+  _FakeCountingRead(this._inner);
+
+  final IUseCase<CurrentMatch, MatchSnapshot<LinesState>> _inner;
+
+  /// How many times the match was read.
+  int calls = 0;
+
+  @override
+  Future<MatchSnapshot<LinesState>> execute(CurrentMatch input) {
+    calls++;
+    return _inner.execute(input);
+  }
 }
 
 /// Keeps every snapshot the presenter shows.
@@ -224,6 +246,72 @@ void main() {
         expect([elapsed, view.shown.length], [Duration.zero, 1]);
       },
     );
+
+    test('should_not_read_the_whole_match_when_the_time_is_read', () async {
+      // Rule: FIT-11.
+      // Arrange: the whole-match read counts its calls.
+      final match = _linesMatch();
+      final read = _FakeCountingRead(
+        ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+      );
+      final presenter = await MatchPresenter.start(
+        startGame: () => StartGameUseCase(
+          _factory,
+          _FakeClock(),
+          match,
+        ).execute(const StartGameRequest(seed: 3)),
+        play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+        pause: PauseGameUseCase(match),
+        resume: ResumeGameUseCase(match),
+        read: read,
+        elapsed: ReadElapsedUseCase(match),
+        inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+        mapper: _FakeSnapshotMapper(),
+        view: _FakeSnapshotView(),
+      );
+      final readsBefore = read.calls;
+
+      // Act
+      await presenter.elapsed();
+
+      // Assert: no snapshot, so no copy of the state, for a clock tick.
+      expect(read.calls, readsBefore);
+    });
+
+    test(
+      'should_fail_with_the_reason_when_the_match_refuses_the_start',
+      () async {
+        // Arrange: a start the match refuses.
+        final match = _linesMatch();
+        final view = _FakeSnapshotView();
+
+        // Act
+        final starting = MatchPresenter.start(
+          startGame: () async => const ActionResult.rejected('no level'),
+          play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+          pause: PauseGameUseCase(match),
+          resume: ResumeGameUseCase(match),
+          read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+          elapsed: ReadElapsedUseCase(match),
+          inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+          mapper: _FakeSnapshotMapper(),
+          view: view,
+        );
+
+        // Assert: a clear error with the reason, and nothing shown.
+        await expectLater(
+          starting,
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              contains('no level'),
+            ),
+          ),
+        );
+        expect(view.shown, isEmpty);
+      },
+    );
   });
 
   group('MatchPresenter on a match with undo', () {
@@ -309,6 +397,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
     read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,
@@ -344,6 +433,7 @@ _startMerge(
   pause: PauseGameUseCase(match),
   resume: ResumeGameUseCase(match),
   read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+  elapsed: ReadElapsedUseCase(match),
   inputMapper: MergeInputMapper(_mergeGeometry.directions),
   mapper: MergeViewModelMapper(
     const HexBoardLayout(),
@@ -378,6 +468,7 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
     read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
     inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),
     view: view,

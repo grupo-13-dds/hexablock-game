@@ -14,6 +14,12 @@ import 'match_snapshot.dart';
 /// variant (ARC-03); it is how a presenter learns what to draw without
 /// ever holding the session (AGENTS.md, rule 9). The state is a copy, so
 /// the reader may keep it while the match goes on.
+///
+/// [TMove] is read nowhere in the body; it is there to name the port's
+/// session, `IGameSession<TCell, TMove, TState>`, which has three type
+/// parameters. Writing it as `IGameSession<TCell, Object, TState>` would
+/// compile only through Dart's covariant generics, which are unsound for a
+/// type the session takes as a parameter (AGENTS.md, rule 7).
 final class ReadMatchUseCase<
   TCell extends IClonable<TCell>,
   TMove extends Object,

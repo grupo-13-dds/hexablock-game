@@ -1,5 +1,5 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match - updated 2026-11-23
+title: Engine and sessions - the engine owns the board, a session owns the match - updated 2026-11-25
 ---
 classDiagram
 direction TB
@@ -102,6 +102,15 @@ class IGameState~TCell, TState~ {
   +board Board
   +score int
 }
+class ActionResult {
+  +accepted bool
+  +reason String
+  +reportEndingTo(IMatchEndListener listener) void
+}
+class IMatchEndListener {
+  <<interface · Observer>>
+  +onMatchEnded(GameResult result) void
+}
 class MatchPhase {
   <<enumeration>>
 }
@@ -137,6 +146,8 @@ GameEngine *-- IGameState : the game state
 GameEngine ..> StateMemento : capture, restore
 MoveCommand --> IGameEngine : the receiver
 IGameSession ..> MatchPhase : phase
+IGameSession ..> ActionResult : answers every request with
+ActionResult ..> IMatchEndListener : reports the ending to
 
 IMoveCounted <|-- IMoveCounter
 ITimed <|-- IMatchTimer

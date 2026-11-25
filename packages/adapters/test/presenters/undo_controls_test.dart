@@ -10,6 +10,7 @@ import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
@@ -107,6 +108,7 @@ Future<IUndoControls<MergeInput>> _start(
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
     read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+    elapsed: ReadElapsedUseCase(match),
     inputMapper: MergeInputMapper(_geometry.directions),
     mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
     view: view,

@@ -6,6 +6,7 @@ import 'package:domain/engine/action_result.dart';
 import '../mappers/i_input_mapper.dart';
 import '../mappers/i_view_model_mapper.dart';
 import 'i_match_controls.dart';
+import 'i_match_presenter.dart';
 import 'i_match_view.dart';
 
 /// Runs one match of any game for its screen: plays the player's inputs,
@@ -15,14 +16,16 @@ import 'i_match_view.dart';
 /// Every action goes through an application use case (AGENTS.md, rule 9),
 /// and the presenter holds no domain session: the use cases find the match
 /// through their active-match slot, and the presenter learns what to draw
-/// by reading the match (`ReadMatchUseCase`). Saving the progress when a
+/// by reading the match (`ReadMatchUseCase`); its clock reads only the
+/// playing time (`ReadElapsedUseCase`), so a tick copies no state. Saving the progress when a
 /// match ends is the application's policy, so it belongs to the use cases
 /// `main` gives it (`ProgressSavingUseCase`), not to the presenter. The two
 /// parts that differ per game come from the mappers `main` gives it: the
 /// [IInputMapper] turns the screen's input into the game's move, and the
 /// [IViewModelMapper] turns the match into the view model. So one class
 /// presents Lines, Merge and Fit, and the screen, which holds it as its
-/// [IMatchControls], names no domain type.
+/// [IMatchControls], names no domain type. The controls built on it hold
+/// it as its [IMatchPresenter].
 ///
 /// What only some games can do (undo and redo) reaches it as a use case of
 /// the active match, through [apply], which `UndoControls` calls. `main`
@@ -31,12 +34,13 @@ import 'i_match_view.dart';
 /// and the same undo for Lines' does not (§3.2), with no type check
 /// (AGENTS.md, rule 7).
 final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
-    implements IMatchControls<TInput> {
+    implements IMatchPresenter<TInput> {
   MatchPresenter._(
     this._play,
     this._pause,
     this._resume,
     this._read,
+    this._elapsed,
     this._inputMapper,
     this._mapper,
     this._view,
@@ -52,10 +56,16 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// needs no change here.
   ///
   /// The other use cases are the ones the match needs, all over the same
-  /// active match: [play], [pause], [resume], and [read], which gives the
-  /// match as it is now. [inputMapper] turns the screen's input into the
+  /// active match: [play], [pause], [resume], [read], which gives the
+  /// match as it is now, and [elapsed], which gives only its playing time.
+  /// [inputMapper] turns the screen's input into the
   /// move [play] is given; [mapper] turns the match into [view]'s view
   /// model.
+  ///
+  /// Throws [StateError], with the match's reason, when the match refuses
+  /// the start; nothing is shown then. No game refuses a start today, and
+  /// what a screen should do about one is not decided yet; a start never
+  /// ends a match, so its result is read only for the refusal.
   static Future<MatchPresenter<TInput, TMove, TState, TViewModel>>
   start<TInput, TMove extends Object, TState, TViewModel>({
     required Future<ActionResult> Function() startGame,
@@ -63,16 +73,21 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required IUseCase<CurrentMatch, ActionResult> pause,
     required IUseCase<CurrentMatch, ActionResult> resume,
     required IUseCase<CurrentMatch, MatchSnapshot<TState>> read,
+    required IUseCase<CurrentMatch, Duration> elapsed,
     required IInputMapper<TState, TInput, TMove> inputMapper,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
   }) async {
-    await startGame();
+    final started = await startGame();
+    if (!started.accepted) {
+      throw StateError('the match refused the start: ${started.reason}');
+    }
     final presenter = MatchPresenter<TInput, TMove, TState, TViewModel>._(
       play,
       pause,
       resume,
       read,
+      elapsed,
       inputMapper,
       mapper,
       view,
@@ -85,6 +100,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   final IUseCase<CurrentMatch, ActionResult> _pause;
   final IUseCase<CurrentMatch, ActionResult> _resume;
   final IUseCase<CurrentMatch, MatchSnapshot<TState>> _read;
+  final IUseCase<CurrentMatch, Duration> _elapsed;
   final IInputMapper<TState, TInput, TMove> _inputMapper;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
@@ -107,6 +123,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// The way in for what only some games can do: `main` gives Merge's and
   /// Fit's `UndoControls` their undo and redo use cases, which run them
   /// here. It can only be given a use case, never the session itself.
+  @override
   Future<ActionResult> apply(IUseCase<CurrentMatch, ActionResult> action) =>
       _showIfAccepted(action.execute(const CurrentMatch()));
 
@@ -122,10 +139,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   ///
   /// A screen whose clock ticks between moves reads it once a second and
   /// redraws only its clock: nothing else changes between moves, so the
-  /// match is not mapped and shown again for it.
+  /// match is neither read whole nor mapped and shown again for it.
   @override
-  Future<Duration> elapsed() async =>
-      (await _read.execute(const CurrentMatch())).elapsed;
+  Future<Duration> elapsed() => _elapsed.execute(const CurrentMatch());
 
   Future<ActionResult> _showIfAccepted(Future<ActionResult> action) async {
     final result = await action;
