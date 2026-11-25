@@ -317,10 +317,14 @@ final class _FitScreenState extends State<FitScreen>
   /// The largest side, in pixels, of the square each tray piece is drawn in.
   static const double _slotSide = 140;
 
+  /// The height of a slot's row of turn buttons, Material's touch size.
+  static const double _turnButtonsHeight = 48;
+
   /// The tray: each slot takes an equal share of the width and draws its
   /// piece in a fixed square, shrunk to fit when it is too big. A turned
-  /// piece keeps its square, so turning one never moves the others, and the
-  /// tray never overflows.
+  /// piece keeps its square, and an emptied slot keeps its square and its
+  /// buttons' height, so turning or placing a piece never moves the others,
+  /// and the tray never overflows. The whole square is the piece's handle.
   Widget _tray(double boardScale) => Row(
     children: [
       for (var slot = 0; slot < _shown.tray.length; slot++)
@@ -328,25 +332,26 @@ final class _FitScreenState extends State<FitScreen>
           child:
               _shown.usedSlots.contains(slot) ||
                   _shown.phase != MatchPhase.playing
-              ? SizedBox(key: Key('tray-slot-$slot-unavailable'), height: 48)
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _slotSquare(
+                      SizedBox(key: Key('tray-slot-$slot-unavailable')),
+                    ),
+                    const SizedBox(height: _turnButtonsHeight),
+                  ],
+                )
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: _slotSide),
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: DraggablePiece(
-                            key: Key('tray-slot-$slot'),
-                            piece: _turned(slot),
-                            slot: slot,
-                            color: _colorOf(_turned(slot).fill),
-                            traySize: boardScale * 0.5,
-                            boardScale: boardScale,
-                          ),
-                        ),
+                    _slotSquare(
+                      DraggablePiece(
+                        key: Key('tray-slot-$slot'),
+                        piece: _turned(slot),
+                        slot: slot,
+                        color: _colorOf(_turned(slot).fill),
+                        traySize: boardScale * 0.5,
+                        boardScale: boardScale,
                       ),
                     ),
                     Row(
@@ -370,6 +375,12 @@ final class _FitScreenState extends State<FitScreen>
                 ),
         ),
     ],
+  );
+
+  /// [child] in a slot's square, at most [_slotSide] wide.
+  static Widget _slotSquare(Widget child) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: _slotSide),
+    child: AspectRatio(aspectRatio: 1, child: child),
   );
 
   /// The piece in [slot], turned as the player left it.

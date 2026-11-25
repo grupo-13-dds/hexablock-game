@@ -2134,6 +2134,20 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** (draft) An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
 - **Note (2026-11-24):** The member granted Gentle AI's review of commit 143308e. The first candidate, three commits long, was over the reviewer's context budget, so the docs commit was reviewed alone, with the risk and readability lenses. It approved. The risk lens found nothing; the readability lens noted that DOC-01 in `docs/requirements.md` still listed the test badges as TODO, which the next commit corrects, and suggested that static test badges can look like live status.
 
+### 147. A still tray and a bigger handle for small pieces (2026-11-25, César Sánchez)
+
+- **Task:** Stop the tray's pieces from shifting when one leaves it, and make small pieces, the one-cell ones above all, easier to pick up.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also, when a piece leaves the tray completely sometimes the same thing happens again, where it reshapes slightly, and the draggable space for some pieces (specially the single hexagon ones) is a bit small and can be missed easily"; then "Commit the tray bug, we will get to the other issues after" and "also push".
+- **Result:**
+  - The cause, measured by a test: Lines' tray spaced its slots evenly, each as wide as its own piece, and a used slot shrank to a 48-pixel box, so when a piece left, the other two slid by 6.3 and 3.2 pixels. Fit's emptied slot shrank the same way. The drag handle was exactly the drawn piece, so a one-cell piece was a one-cell target.
+  - Every slot in Lines and Fit is now an equal square that keeps its size when it empties (Fit's also keeps its turn buttons' height). `DraggablePiece` fills that square, draws the piece centered and shrunk to fit, and the whole square starts the drag.
+  - The Lines tray takes the height left under the board, so on a short screen its squares shrink instead of overflowing. The first version overflowed the 800 × 600 test screen by 18 pixels, which is how this was found.
+- **Verification:** RED first: `should_keep_the_other_pieces_still_when_a_piece_leaves_the_tray` (LIN-02) failed with the slots moved, and `should_give_every_piece_the_same_drag_area_when_the_tray_is_shown` (LIN-02) failed with different areas. Then `dart format --set-exit-if-changed`, `flutter analyze` (no issues) and `flutter test` (45 pass, Fit's drop and turn tests included, which go through the changed `DraggablePiece`).
+- **Team changes:** None yet; to be felt on the phone.
+- **Lessons or limitations:** (draft) A layout whose slots take their content's size moves whenever the content changes; fixed slots fix the whole class of bug, not only the turning case fixed in 393d8e5.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -7,7 +7,9 @@ import 'board_painter.dart';
 /// pieces.
 ///
 /// It is drawn small in the tray and at the board's size while dragged.
-/// The finger holds the piece by its middle, a finger's height below it
+/// In the tray it fills the space it is given, with the piece centered and
+/// shrunk to fit, and a touch anywhere in that space starts the drag, so a
+/// one-cell piece is as easy to pick up as a long one. The finger holds the piece by its middle, a finger's height below it
 /// ([dragAnchor]), so the whole piece stays in sight. Where it lands is read
 /// from the dragged piece itself, not from the finger: the board finds the
 /// cell under the piece's first footprint cell ([firstCellCenter]). The drag
@@ -70,9 +72,19 @@ final class DraggablePiece extends StatelessWidget {
     // the board's lowest row still reaches the board.
     feedbackOffset:
         firstCellCenter(piece, boardScale) - dragAnchor(piece, boardScale),
+    // The whole tray space starts a drag, not only the painted cells.
+    hitTestBehavior: HitTestBehavior.opaque,
     feedback: _drawn(boardScale),
-    childWhenDragging: Opacity(opacity: 0.3, child: _drawn(traySize)),
-    child: _drawn(traySize),
+    childWhenDragging: Opacity(opacity: 0.3, child: _inTray()),
+    child: _inTray(),
+  );
+
+  /// The piece as the tray shows it: centered in the space the tray gives
+  /// it, and shrunk when it does not fit.
+  Widget _inTray() => SizedBox.expand(
+    child: Center(
+      child: FittedBox(fit: BoxFit.scaleDown, child: _drawn(traySize)),
+    ),
   );
 
   Widget _drawn(double scale) {
