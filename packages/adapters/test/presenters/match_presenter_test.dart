@@ -3,22 +3,32 @@ import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/merge/merge_view_model.dart';
+import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
+import 'package:domain/variants/merge/merge_factory.dart';
+import 'package:domain/variants/merge/merge_state.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
+import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -38,7 +48,18 @@ final class _FakeView implements IMatchView<LinesViewModel> {
 /// More moves than any match needs, so a broken match fails the test.
 const int _moveLimit = 2000;
 
+/// Keeps every Merge view model the presenter shows.
+final class _FakeMergeView implements IMatchView<MergeViewModel> {
+  final List<MergeViewModel> shown = [];
+
+  @override
+  void show(MergeViewModel viewModel) => shown.add(viewModel);
+}
+
 const _factory = LinesFactory(HexGeometry());
+
+const _mergeGeometry = HexGeometry();
+const _mergeFactory = MergeFactory(_mergeGeometry);
 
 void main() {
   group('MatchPresenter', () {
@@ -133,9 +154,71 @@ void main() {
       );
     });
   });
+  group('MatchPresenter on a match with undo', () {
+    test('should_take_the_slide_back_when_undo_is_applied', () async {
+      // Rule: MRG-10.
+      // Arrange
+      final view = _FakeMergeView();
+      final presenter = await _startMerge(view);
+      final before = view.shown.last.tiles;
+      await _playFirstLegalSlide(presenter);
+
+      // Act
+      final result = await presenter.apply(
+        (session) => const UndoMoveUseCase().execute(session),
+      );
+
+      // Assert
+      expect([result.accepted, view.shown.last.tiles], [true, before]);
+    });
+
+    test('should_play_the_slide_again_when_redo_is_applied', () async {
+      // Rule: MRG-10.
+      // Arrange
+      final view = _FakeMergeView();
+      final presenter = await _startMerge(view);
+      await _playFirstLegalSlide(presenter);
+      final after = view.shown.last.tiles;
+      await presenter.apply(
+        (session) => const UndoMoveUseCase().execute(session),
+      );
+
+      // Act
+      final result = await presenter.apply(
+        (session) => const RedoMoveUseCase().execute(session),
+      );
+
+      // Assert
+      expect([result.accepted, view.shown.last.tiles], [true, after]);
+    });
+
+    test('should_show_nothing_new_when_the_match_refuses_the_action', () async {
+      // Rule: MRG-10.
+      // Arrange
+      final view = _FakeMergeView();
+      final presenter = await _startMerge(view);
+
+      // Act: nothing was played, so there is nothing to undo.
+      final result = await presenter.apply(
+        (session) => const UndoMoveUseCase().execute(session),
+      );
+
+      // Assert
+      expect([result.accepted, view.shown.length], [false, 1]);
+    });
+  });
 }
 
-Future<MatchPresenter<Color, PlacePiece, LinesState, LinesViewModel>> _start(
+Future<
+  MatchPresenter<
+    Color,
+    PlacePiece,
+    LinesState,
+    GameSession<Color, PlacePiece, LinesState>,
+    LinesViewModel
+  >
+>
+_start(
   IMatchView<LinesViewModel> view,
   InMemoryProgressRepository repository,
 ) => MatchPresenter.start(
@@ -155,7 +238,14 @@ Future<MatchPresenter<Color, PlacePiece, LinesState, LinesViewModel>> _start(
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<Color, PlacePiece, LinesState, LinesViewModel> presenter,
+  MatchPresenter<
+    Color,
+    PlacePiece,
+    LinesState,
+    GameSession<Color, PlacePiece, LinesState>,
+    LinesViewModel
+  >
+  presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
@@ -166,4 +256,49 @@ Future<bool> _playFirstLegalMove(
     }
   }
   return false;
+}
+
+Future<
+  MatchPresenter<
+    MergeTile,
+    SlideMove,
+    MergeState,
+    UndoableGameSession<MergeTile, SlideMove, MergeState>,
+    MergeViewModel
+  >
+>
+_startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
+  startGame: StartGameUseCase(_mergeFactory, _FakeClock()),
+  seed: 3,
+  applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
+  pause: PauseGameUseCase(),
+  resume: ResumeGameUseCase(),
+  saveProgress: SaveProgressUseCase(
+    InMemoryProgressRepository(),
+    _mergeFactory.gameId,
+    _mergeFactory.createProgressModel(),
+  ),
+  mapper: MergeViewModelMapper(
+    const HexBoardLayout(),
+    _mergeGeometry.directions,
+  ),
+  view: view,
+);
+
+/// Plays the first slide the board accepts, trying the grid's directions in
+/// order.
+Future<void> _playFirstLegalSlide(
+  MatchPresenter<
+    MergeTile,
+    SlideMove,
+    MergeState,
+    UndoableGameSession<MergeTile, SlideMove, MergeState>,
+    MergeViewModel
+  >
+  presenter,
+) async {
+  for (final direction in _mergeGeometry.directions) {
+    if ((await presenter.play(SlideMove(direction))).accepted) return;
+  }
+  fail('no slide was accepted');
 }

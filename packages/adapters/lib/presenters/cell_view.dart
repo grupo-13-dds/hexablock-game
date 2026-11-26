@@ -17,6 +17,18 @@ final class CellView {
   /// The corners around the cell, in layout units.
   final List<Point<double>> corners;
 
+  /// The middle of the cell: the average of its corners, where a screen
+  /// writes what the cell holds.
+  Point<double> get center {
+    var x = 0.0;
+    var y = 0.0;
+    for (final corner in corners) {
+      x += corner.x;
+      y += corner.y;
+    }
+    return Point(x / corners.length, y / corners.length);
+  }
+
   /// Whether [point] lies inside the cell, so a screen can find the cell
   /// under a finger with any grid shape.
   // Ray casting (even-odd rule): a point is inside a polygon when a ray from
