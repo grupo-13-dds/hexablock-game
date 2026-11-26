@@ -2237,6 +2237,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None in this step.
 - **Lessons or limitations:** (draft) The recorder came before its tests; breaking it on purpose showed the tests can fail, but a test-first RED would have shown it at no extra cost.
 
+### 154. Opening a game continues the kept match, and every accepted action keeps it (2026-11-26, César Sánchez)
+
+- **Task:** Build the application side of the saved matches (rules 11, 14 and 15 of `odd/tasks/saved-matches.md`): the port, the use case that opens a game, and the decorator that keeps the match after each action.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:** [`ISavedMatchRepository<TMove, TState>`](packages/application/lib/ports/i_saved_match_repository.dart), whose `load` returns an `Optional` of the record (nothing kept, or unreadable, is nothing). [`OpenGameUseCase`](packages/application/lib/use_cases/open_game_use_case.dart) restores the kept match into the slot, or runs the start it is given. [`MatchSavingUseCase`](packages/application/lib/use_cases/match_saving_use_case.dart), a decorator, saves the match after an accepted action and clears it when the action won the match; a refused action saves nothing. Restart stays the start itself, so it replaces the kept match. The README's Decorator entry and row name the third decorator.
+- **Verification:** The use cases were written before their tests, so no RED was observed first. Breaking them on purpose (opening always starts; saving after refusals and never clearing) made 4 of the 8 new tests fail; the files were then restored. After the change: application 52 tests pass; `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) A first draft of a test helper returned a record with `dynamic` fields, which AGENTS.md rule 7 forbids; it was rewritten to take the repository as a parameter before the commit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2389,6 +2400,7 @@ Each result was found by one of these:
 | 151 | Counted six removed private helper types as "classes deleted", which read as if public classes went away | The member: "I meant if it deletes classes, not just fields or parameters" | Restated plainly: no public class or file is deleted; the change standardizes absence |
 | 153 | The first recorder tests cited the gitignored task document (`// Rule: S3 of the saved matches.`) instead of a rule in the repository | Claude, recalling entry 146's lesson before the commit | The saved-match rules were written into the specs as LIN-13, LIN-14, MRG-13 and MRG-14, and the tests cite those |
 | 153 | `MatchRecorder` was written before its tests, against the project's test-first policy | Claude, when the tests passed on their first run | Deliberate breaks showed three tests fail; logged here instead of claiming a RED |
+| 154 | A test helper returned a named record with `dynamic` type arguments, a language shortcut AGENTS.md rule 7 forbids | Claude, rereading the test before running it | The helper takes the fake repository as a parameter and returns the typed decorator |
 
 Lessons the member drew from this log:
 
