@@ -1,3 +1,4 @@
+import '../../shared/optional.dart';
 import 'i_command.dart';
 import 'i_command_history.dart';
 
@@ -11,21 +12,21 @@ import 'i_command_history.dart';
 /// and is announced. It counts nothing: the session's move counter does.
 final class CommandHistory implements ICommandHistory {
   /// Creates a history that keeps every command (Fit uses it).
-  CommandHistory() : _limit = null;
+  CommandHistory() : _limit = const Optional.none();
 
   /// Creates a history that keeps only the last [depth] commands and forgets
   /// the oldest (Merge uses 1).
   ///
   /// Throws [ArgumentError] when [depth] is below 1.
-  CommandHistory.limited(int depth) : _limit = depth {
+  CommandHistory.limited(int depth) : _limit = Optional.of(depth) {
     if (depth < 1) {
       throw ArgumentError.value(depth, 'depth', 'must be at least 1');
     }
   }
 
-  /// The most commands kept; null when created without a limit. Callers
+  /// The most commands kept; nothing when created without a limit. Callers
   /// never pass or read it: they pick a constructor.
-  final int? _limit;
+  final Optional<int> _limit;
 
   final List<ICommand<Object>> _done = [];
   final List<ICommand<Object>> _undone = [];
@@ -68,7 +69,11 @@ final class CommandHistory implements ICommandHistory {
 
   void _remember(ICommand<Object> command) {
     _done.add(command);
-    final limit = _limit;
-    if (limit != null && _done.length > limit) _done.removeAt(0);
+    _limit.fold(
+      some: (limit) {
+        if (_done.length > limit) _done.removeAt(0);
+      },
+      none: () {},
+    );
   }
 }

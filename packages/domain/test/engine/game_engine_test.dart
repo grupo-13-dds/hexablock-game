@@ -95,6 +95,28 @@ void main() {
         expect([played, undone, engine.state.counter], [3, 0, 3]);
       },
     );
+
+    test('should_throw_a_state_error_when_undone_before_it_was_played', () {
+      // Arrange
+      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+
+      // Act
+      void undo() => command.undo();
+
+      // Assert
+      expect(undo, throwsStateError);
+    });
+
+    test('should_throw_a_state_error_when_redone_before_it_was_played', () {
+      // Arrange
+      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+
+      // Act
+      void redo() => command.redo();
+
+      // Assert
+      expect(redo, throwsStateError);
+    });
   });
 
   group('GameEngine snapshots', () {

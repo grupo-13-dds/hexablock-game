@@ -1,4 +1,5 @@
 import '../contracts/i_clock.dart';
+import '../shared/optional.dart';
 import 'i_match_timer.dart';
 
 /// Measures the playing time of a match, leaving out the time spent paused.
@@ -14,28 +15,38 @@ final class MatchTimer implements IMatchTimer {
 
   final IClock _clock;
   Duration _accumulated = Duration.zero;
-  Duration? _runningSince;
+
+  /// When the clock last started running; nothing while it is stopped.
+  Optional<Duration> _runningSince = const Optional.none();
 
   /// Stops counting; the time so far is kept. No effect when the clock is
   /// already stopped.
   @override
   void pause() {
-    final since = _runningSince;
-    if (since == null) return;
-    _accumulated += _clock.now() - since;
-    _runningSince = null;
+    _runningSince.fold(
+      some: (since) {
+        _accumulated += _clock.now() - since;
+        _runningSince = const Optional.none();
+      },
+      none: () {},
+    );
   }
 
   /// Counts on from the time so far; on a clock that has never run, this
   /// starts it from zero. No effect when the clock is already running.
   @override
   void resume() {
-    _runningSince ??= _clock.now();
+    _runningSince = _runningSince.fold(
+      some: Optional.of,
+      none: () => Optional.of(_clock.now()),
+    );
   }
 
   @override
   Duration get elapsed {
-    final since = _runningSince;
-    return since == null ? _accumulated : _accumulated + (_clock.now() - since);
+    return _runningSince.fold(
+      some: (since) => _accumulated + (_clock.now() - since),
+      none: () => _accumulated,
+    );
   }
 }

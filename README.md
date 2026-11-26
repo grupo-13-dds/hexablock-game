@@ -381,7 +381,7 @@ The table lists every pattern the code plays, taken from the pattern-role lines 
 | Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameSession`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart), [`IMatchEndListener`](packages/domain/lib/engine/i_match_end_listener.dart) | Sound or analytics will hear what happened without the rules knowing them. The action that ends a match tells an `IMatchEndListener` its result through its `ActionResult`, so `ProgressSavingUseCase` saves it; screens implement [`IMatchView`](packages/adapters/lib/presenters/i_match_view.dart) to be shown each change |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
 | State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so neither session has `if` chains on the phase to decide what an action does. In the adapters, the private slot of [`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart) answers by whether a match was held |
-| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart); the private "no ending" of [`ActionResult`](packages/domain/lib/engine/action_result.dart) and "no match" of `InMemoryActiveMatch` | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random. A result that did not end the match reports nothing, so no caller checks whether it holds an ending |
+| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart); the private empty optional of [`Optional`](packages/domain/lib/shared/optional.dart) | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random. Where the absence is only absence (an [`ActionResult`](packages/domain/lib/engine/action_result.dart) that did not end the match, `InMemoryActiveMatch` before its first match, a move not played yet, a stopped clock), the code holds an empty `Optional`, which always takes the `none` branch of `fold`, so no caller checks for a missing value |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
 | Adapter | Structural | [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart), [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) | The file system and Dart's `Stopwatch` are wrapped behind the ports `IProgressRepository` and `IClock`, so the use cases and the domain never name a library, and the storage can be swapped without touching them |
@@ -632,12 +632,13 @@ The end of a match reaches the application layer through a second, typed channel
   ActionResult.ended(GameResult result)
     : accepted = true,
       reason = 'accepted',
-      _ending = _EndedWith(result);
+      _ending = Optional.of(result);
   // ...
-  void reportEndingTo(IMatchEndListener listener) => _ending.reportTo(listener);
+  void reportEndingTo(IMatchEndListener listener) =>
+      _ending.fold(some: listener.onMatchEnded, none: () {});
 ```
 
-[`action_result.dart`](packages/domain/lib/engine/action_result.dart), trimmed. Every other result holds a private Null Object that reports nothing, so no caller checks which kind of result it holds. `ProgressSavingUseCase` is the listener's caller and saves each ending it hears ([Decorator](#decorator)). The rejected design: `MatchPresenter` subscribed to the session and switched on the event's class (`MatchWon`, `MatchLost`). It was a type check (AGENTS.md rule 7), a new kind of ending would have gone unsaved in silence, and the presenter had to hold the session to subscribe.
+[`action_result.dart`](packages/domain/lib/engine/action_result.dart), trimmed. Every other result holds an empty [`Optional`](#null-object), which reports nothing, so no caller checks which kind of result it holds. `ProgressSavingUseCase` is the listener's caller and saves each ending it hears ([Decorator](#decorator)). The rejected design: `MatchPresenter` subscribed to the session and switched on the event's class (`MatchWon`, `MatchLost`). It was a type check (AGENTS.md rule 7), a new kind of ending would have gone unsaved in silence, and the presenter had to hold the session to subscribe.
 
 The session is the subject itself, with its own listener list, because events describe the match it owns ([Who owns what in a match](#who-owns-what-in-a-match)). A separate event bus (a change manager between the session and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the session also owns the listener list and guards it, so a request a listener makes during an announcement is refused, and a listener's error never reaches the caller of a request: the session catches it and goes on, so every listener still hears every event and the request returns what the match decided. Once the request's own events are announced, the session announces a [`ListenerFailed`](packages/domain/lib/engine/events/listener_failed.dart) for each error, with the event it was thrown on, so a listener in the outer layers (a logger) can report it; an error thrown while hearing a `ListenerFailed` is dropped, so a failing listener cannot start an endless chain. A separate error-sink port passed to every session was rejected: announcing the error uses the channel the session already has, without a parameter every factory would only pass along. Both sessions hold this code, written twice on purpose, and the same tests run against both.
 
@@ -698,6 +699,32 @@ final class NoRandom implements IRandomSource {
 ```
 
 [`no_random.dart`](packages/domain/lib/engine/no_random.dart), without its comments. It keeps the contract every source keeps (a positive `max`, a `seed`, a `clone`), so every game state holds a generator, and nobody asks whether a game is random. It has no position to keep, so a copy is the same object. [`FitFactory.createInitialState`](packages/domain/lib/variants/fit/fit_factory.dart) gives it to every Fit match and ignores the seed it is given.
+
+`NoRandom` has behavior of its own: it draws, it copies, it has a seed. When the absence is only absence, the code uses [`Optional<T>`](packages/domain/lib/shared/optional.dart) instead, whose empty case is a private Null Object:
+
+```dart
+abstract interface class Optional<T> {
+  const factory Optional.of(T value) = _Some<T>;
+  const factory Optional.none() = _None<T>;
+
+  TResult fold<TResult>({
+    required TResult Function(T value) some,
+    required TResult Function() none,
+  });
+}
+
+final class _None<T> implements Optional<T> {
+  const _None();
+
+  @override
+  TResult fold<TResult>({
+    required TResult Function(T value) some,
+    required TResult Function() none,
+  }) => none();
+}
+```
+
+[`optional.dart`](packages/domain/lib/shared/optional.dart), without its comments and its `_Some`. It has no `isPresent` and no `value`: those would be a nullable under another name (AGENTS.md rule 7), and reading the value of an empty one would fail. The caller hands `fold` both branches and the optional runs the one that applies. It holds an `ActionResult`'s ending, the match slot of `InMemoryActiveMatch`, a `MoveCommand`'s two saved points before the move is played, the start of a `MatchTimer`'s running stretch and a `CommandHistory`'s limit. Until 2026-11-26 each of these had its own answer: two hand-written private Null Objects (three small types each) and four nullable fields. The trade-off: a branch with nothing to do is written out (`none: () {}`).
 
 ### State
 

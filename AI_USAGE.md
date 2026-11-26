@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-25
+**Last updated:** 2026-11-26
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2182,6 +2182,28 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose option A for N1 over not logging the reads, and chose the names `ReadElapsedUseCase` and `IMatchPresenter`. The member rejected keeping the history in the README's `NoHistory` paragraph: "i dont see why you need to mention the mistakes there? Just what it is i believe is good."
 - **Lessons or limitations:** (draft) Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
 
+### 150. Saved matches designed, checklist reordered, Sort dropped from the plan (2026-11-25, César Sánchez)
+
+- **Task:** Design how Lines and Merge keep a match across closing the app, random sequence and whole undo history included, without breaking SOLID or Clean Architecture; keep the remote draft pages current; reorder the checklist; check whether Sort's foundation is in place.
+- **Branch / PR:** None (design only; the task document `odd/tasks/saved-matches.md` is gitignored, and the design lives in artifact pages). This entry is logged in the first commit of the feature, on `feat/saved-matches-cesar-sanchez`.
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Accidentally got out of a merge game and lost all my progress, so yeah i think all games should keep the state they were left at even when closing […] would it be hard to implement btw?"; "I do want the random to be saved and be the same, i do want the undo to be kept […] teach said it MUST work in airplane mode"; "In order to reduce the number i propose: 1. May the IRandomSource interface get a step attribute […]"; "Re-order the confusing list based on priority and scope"; "Sort is likely not being implemented, but all the foundation for adding such a game must be there, so check if it's possible and if yes delete that step from the checklist".
+- **Result:** An approved design of 10 new types (domain: the wide history view, the match record, the recorder; application: the saved-match port, the open-the-game use case, the saving decorator; adapters: the record-mapper interface, the Lines and Merge mappers, the JSON file repository), 18 design rules and 8 known risks, each with what to build, test and document. The checklist was reordered by priority, and Sort was removed after checking that the generic engine, the level machinery and the EXTENSIBILITY guide already cover a fifth game.
+- **Verification:** The design was checked against the code at e956095 by reading the cited files (`IRandomSource`/`SeededRandom`/`NoRandom`, `CommandHistory`/`MoveCommand`/`StateMemento`, the sessions, the factories, the states' history calls, `StartGameUseCase`, `MatchPresenter`, the screens' `_newGame`, `LinesState`/`MergeState`/`PieceTray`/`Board`). No code changed.
+- **Team changes:** The member cut the first design from 14 types to 10: a step on `IRandomSource` instead of a position type, the commands themselves instead of a recorded-move interface, and the saved-move DTO and the memento-reading engine role questioned and removed. The member chose the narrow/wide history split, chose "Kept" (back from a lost game-over keeps the save), chose that automatic changes must run as commands (nothing built now), and decided Sort is likely not implemented.
+- **Lessons or limitations:** (draft) A member's "can this be smaller?" removed four types and the only Memento trade-off. Mapping the outer layers found a real bug the domain-only design missed: retry would have reloaded a lost save.
+
+### 151. Names for the saved matches, and one `Optional<T>` for every "maybe nothing" (2026-11-26, César Sánchez)
+
+- **Task:** Start checklist item 3 (saved matches) on a local branch: ask the name of every new type with why it must exist, who else could fill the role and what it does; settle how the saved-match port says "nothing saved" without a nullable.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez` (local until the open PR stack merges).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Ask for names, and in that same question give a small explanation of why that class has to exist, if no one else can properly fill instead and what they are meant to do."; then, on the port: "Maybe wrapped in something like an optional? I feel like i dont get why a visitor would be needed" and "I don't recall banning optionals, but i probably did, either way evaluate: can some things be reduced/improved if the project adopts a generic optional? I think optionals are a good way to prevent nullables since it is their exact use case".
+- **Result:** The names `IHistoryRecord`, `MatchRecord`, `MatchRecorder`, `ISavedMatchRepository`, `OpenGameUseCase`, `MatchSavingUseCase`, `IMatchRecordJsonMapper`, `LinesMatchRecordJsonMapper`, `MergeMatchRecordJsonMapper`, `JsonFileSavedMatchRepository` and `PauseOnLeave`, all chosen by the member. A new [`Optional<T>`](packages/domain/lib/shared/optional.dart) with only `fold(some:, none:)` and a private Null Object for its empty case. It replaces the private "no ending" types of `ActionResult` (three) and the private "no match" types of `InMemoryActiveMatch` (three), and the nullable fields of `MoveCommand`, `MatchTimer` and `CommandHistory`; no public or engine interface changed. AGENTS.md rule 7, the code-conventions skill, the README's Null Object entry and row, and PAT-15 now name it. The saved-match port will return an `Optional`, so no `SavedMatch` type is needed.
+- **Verification:** RED seen first: the new `optional_test.dart` failed to load. Two tests now pin that a `MoveCommand` undone or redone before it was played throws a `StateError`. After the change: domain 550, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
+- **Team changes:** The member asked whether `MatchRecorder`'s throwaway engine breaks SOLID or Clean Architecture ("Does it break SOLID or Clean in any way?") and kept it after the answer. The member rejected the proposed visitor as unclear and proposed optionals instead; then asked "Explain how much is saved" and "I meant if it deletes classes, not just fields or parameters", and chose "Optional, private swaps" once told that no public class or file is deleted.
+- **Lessons or limitations:** (draft) Asking for the plain count of deleted classes separated what a change removes from what it only tidies; the visitor and the optional were the same idea, and the familiar name made it clear.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2325,6 +2347,13 @@ Each result was found by one of these:
 | 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
 | 146 | Early edits cited "checklist item 0.3" and similar inside `README.md` and `docs/requirements.md`, though that checklist lives in Engram and an artifact page, not in the repository | Claude noticed it while reusing the wording | The references were replaced by plain descriptions of the pending change before the commit |
 | 148 | Moving every read of the match behind `ReadMatchUseCase` made Fit's once-a-second clock copy the whole game state and write two log lines per tick, undoing commit cb1d5cc | The second layer audit (finding N1) | `ReadElapsedUseCase` reads only the time, unlogged (entry 149) |
+| 150 | Proposed «IHistoryRecord» implemented by both sessions, though `UndoableGameSession.undo()` returns `ActionResult` and the history's `undo()` returns `bool`, so a session cannot be the history | Claude, reading the states' and the session's history calls after the member asked why both sessions implement it | The session holds the wide view and passes the narrow one to its states |
+| 150 | A first design of 14 types, including a position value type, a recorded-move interface, a saved-move DTO and an engine role that weakened the Memento | The member's challenges: "May the IRandomSource interface get a step attribute", "Why does IHistoryRecord have IRecordedMove instead of just the Commands", "What is SavedMove" | Cut to 10 types; the Memento stays whole through a throwaway engine |
+| 150 | The domain design missed that the screens' "new game" and "retry" reuse `startMatch`, which would reload a lost save | Claude, while mapping the application and adapters at the member's request | `IMatchControls.restart()` added to the design |
+| 150 | Asked to "update" the pre-polish audit page, Claude added a status banner and a link instead of rewriting it | The member: "I meant updating it as chaning the things to be resolved and mark only what is still wrong not just give the link again. It is my error's checklist" | The page was rewritten as an error checklist |
+| 150 | The first reordered checklist kept confusing numbering | The member: "doing 3.5 second and 2.3 third is very confusing" | Renumbered in execution order, with "was" labels |
+| 151 | Proposed a visitor interface for "nothing saved", explained by its pattern name | The member: "I feel like i dont get why a visitor would be needed" | A generic `Optional<T>` with `fold`, which also replaced six private helper types and four nullable fields |
+| 151 | Counted six removed private helper types as "classes deleted", which read as if public classes went away | The member: "I meant if it deletes classes, not just fields or parameters" | Restated plainly: no public class or file is deleted; the change standardizes absence |
 
 Lessons the member drew from this log:
 

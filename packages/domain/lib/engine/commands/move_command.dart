@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../../shared/optional.dart';
 import '../game_engine.dart';
 import '../i_game_engine.dart';
 import '../i_game_state.dart';
@@ -24,8 +25,8 @@ final class MoveCommand<
 
   final IGameEngine<TCell, TMove, TState> _engine;
   final TMove _move;
-  StateMemento<TState>? _before;
-  StateMemento<TState>? _after;
+  Optional<StateMemento<TState>> _before = Optional.none();
+  Optional<StateMemento<TState>> _after = Optional.none();
 
   /// Saves the board, asks the rules for the turn and commits it when it was
   /// accepted; gives back the turn's result. A rejected move restores the
@@ -34,7 +35,7 @@ final class MoveCommand<
   @override
   TurnResult<TState> execute() {
     final before = _engine.capture();
-    _before = before;
+    _before = Optional.of(before);
     final TurnResult<TState> result;
     try {
       result = _engine.rules.takeTurn(_engine.state, _move);
@@ -47,20 +48,24 @@ final class MoveCommand<
       return result;
     }
     _engine.commit(result);
-    _after = _engine.capture();
+    _after = Optional.of(_engine.capture());
     return result;
   }
 
   /// Puts the board back to how it was before the move.
   @override
-  void undo() => _engine.restore(
-    _before ?? (throw StateError('The move has not been played.')),
-  );
+  void undo() => _engine.restore(_played(_before));
 
   /// Puts the board back to how it was after the move. The rules never run
   /// again.
   @override
-  void redo() => _engine.restore(
-    _after ?? (throw StateError('The move has not been played.')),
-  );
+  void redo() => _engine.restore(_played(_after));
+
+  /// The saved point [copy] holds; throws [StateError] before the move was
+  /// played, when it holds nothing.
+  StateMemento<TState> _played(Optional<StateMemento<TState>> copy) =>
+      copy.fold(
+        some: (memento) => memento,
+        none: () => throw StateError('The move has not been played.'),
+      );
 }
