@@ -1,4 +1,5 @@
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/engine/level_id.dart';
@@ -7,6 +8,8 @@ import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/piece_id.dart';
+
+import '../../support/drawn_figure.dart';
 
 /// A hexagon of radius 1, seven cells: (1,0) (2,0) / (0,1) (1,1) (2,1) /
 /// (0,2) (1,2).
@@ -25,9 +28,9 @@ Piece<PieceId> line(int id, int length) => Piece<PieceId>(
 /// The small figure with four pieces offered in this order: a line of 3, a
 /// line of 2 and two single cells. Minimum 4 moves, two stars lost over 6;
 /// one star lost after 30 s, two after 60 s.
-FitLevel smallLevel({String layout = smallFigure}) => FitLevel(
+FitLevel smallLevel({String figure = smallFigure}) => FitLevel(
   id: LevelId('test-1'),
-  layout: layout,
+  figure: drawnCells(const HexGeometry(), figure),
   pieces: [line(0, 3), line(1, 2), line(2, 1), line(3, 1)],
   brackets: StarBrackets(
     minimumMoves: 4,

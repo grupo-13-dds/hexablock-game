@@ -30,7 +30,7 @@ Read [`AGENTS.md`](AGENTS.md) first. Its hard rules bind everything below, and i
 | `ListLevelsUseCase(catalog, repository)` | `GameId` | `List<LevelEntry>` | One grid tile per level: number, best stars, unlocked (FIT-16). |
 | `StartLevelUseCase(catalog, source, clock)` | `LevelId` | the level's session type | `main` gives it the game's catalog and `ILevelFactorySource` (Fit: `FitLevelFactorySource(HexGeometry())`). |
 
-**Ports** (in `lib/ports/`, no adapter yet): `IProgressRepository` (`load`, `save` per `GameId`), `ILevelCatalog<TLevel>` (`levelIds()` in order, `level(id)`), `ILogger` (`log`).
+**Ports** (in `lib/ports/`): `IProgressRepository` (`load`, `save` per `GameId`), `ILevelCatalog<TLevel>` (`levelIds()` in order, `level(id)`), `ILogger` (`log`). Their adapters: `JsonFileProgressRepository`, `JsonLevelCatalog` (reads the agreed level records from the bundled file) and `ConsoleLogger`.
 
 **Aspect** (in `lib/aspects/`): `LoggedUseCase<TInput, TOutput>` wraps any use case and logs when it starts, finishes or fails (AOP-01).
 

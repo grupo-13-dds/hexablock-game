@@ -1,10 +1,13 @@
+import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/use_cases/apply_move_request.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
@@ -14,7 +17,14 @@ import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/level_stars_progress.dart';
+import 'package:domain/variants/fit/fit_level_factory_source.dart';
+import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_state.dart';
+import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
@@ -45,6 +55,27 @@ final class _FakeEndCatcher implements IDomainEventListener {
 /// More moves than any of these matches needs, so a broken match fails the
 /// test instead of looping forever.
 const int _moveLimit = 2000;
+
+/// The agreed example level (HANDOFF.md, section 3), as the bundled file
+/// writes it: ten cells filled by a line of 4, a piece of 5 and one cell.
+const String _fitFile = '''
+[
+  {
+    "gameId": "fit", "levelId": "fit-01", "order": 1, "title": "First steps",
+    "difficulty": 1, "published": true, "revision": 1,
+    "updatedAt": "2026-11-24T00:00:00Z",
+    "content": {
+      "figure": [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1],
+                 [3, 1], [1, 2], [2, 2]],
+      "pieces": [[[0, 0], [1, 0], [2, 0], [3, 0]],
+                 [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]],
+                 [[0, 0]]],
+      "brackets": {"minimumMoves": 3, "secondMoveLimit": 5,
+                   "firstTimeLimitSeconds": 30, "secondTimeLimitSeconds": 60}
+    }
+  }
+]
+''';
 
 void main() {
   group('Saving and restoring progress through the use cases', () {
@@ -107,6 +138,48 @@ void main() {
 
         // Assert
         expect(restored.scoreFor(LevelId.none), result.score);
+      },
+    );
+
+    test(
+      'should_restore_the_stars_when_a_fit_level_is_won_saved_and_loaded',
+      () async {
+        // Rule: FIT-14, TST-05.
+        // Arrange: the level is read from JSON, started by id and solved
+        // in its minimum moves with no time, so it earns three stars.
+        const fit = GameId('fit');
+        final level = LevelId('fit-01');
+        final repository = InMemoryProgressRepository();
+        final catalog = JsonLevelCatalog(
+          _fitFile,
+          const FitLevelJsonMapper(HexGeometry()),
+        );
+        final session = await StartLevelUseCase(
+          catalog,
+          const FitLevelFactorySource(HexGeometry()),
+          _FakeClock(),
+        ).execute(level);
+        final ends = _FakeEndCatcher();
+        session.subscribe(ends);
+        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
+        for (final placement in const [
+          FitPlacement(0, HexCoord(0, 0)),
+          FitPlacement(1, HexCoord(0, 1)),
+          FitPlacement(2, HexCoord(3, 1)),
+        ]) {
+          await applyMove.execute(ApplyMoveRequest(session, placement));
+        }
+        await SaveProgressUseCase(
+          repository,
+          fit,
+          const LevelStarsProgress(),
+        ).execute(ends.results.single);
+
+        // Act
+        final restored = await LoadProgressUseCase(repository).execute(fit);
+
+        // Assert
+        expect(restored.scoreFor(level), 3);
       },
     );
   });

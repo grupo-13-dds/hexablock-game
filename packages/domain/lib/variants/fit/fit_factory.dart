@@ -56,20 +56,17 @@ final class FitFactory
   /// The grid the level's figure is read on.
   final IGridGeometry geometry;
 
-  @override
-  GameId get gameId => const GameId('fit');
+  /// Fit's game id, the same for every level: the composition root names
+  /// the game with it before any level is read, so the id is written once.
+  static const GameId id = GameId('fit');
 
-  /// The level's figure. A figure has only empty cells and holes, so any
-  /// other token is an error.
   @override
-  IBoardBuilder<PieceId> createBoardBuilder() => FixedBoardBuilder<PieceId>(
-    geometry,
-    (token) => throw FormatException(
-      'A Fit figure has only "." cells and "-" holes',
-      token,
-    ),
-    level.layout,
-  );
+  GameId get gameId => id;
+
+  /// The level's figure, every cell empty.
+  @override
+  IBoardBuilder<PieceId> createBoardBuilder() =>
+      FixedBoardBuilder<PieceId>(geometry, level.figure);
 
   @override
   IPieceSource<Piece<PieceId>> createPieceSource() =>

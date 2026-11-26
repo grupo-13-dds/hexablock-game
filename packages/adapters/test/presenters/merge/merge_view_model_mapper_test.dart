@@ -11,6 +11,7 @@ import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
+import 'package:adapters/presenters/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -34,7 +35,14 @@ void main() {
       final state = await _startedState();
 
       // Act
-      final view = _mapper.toViewModel(state, MatchPhase.playing);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.cells, hasLength(19));
@@ -46,7 +54,14 @@ void main() {
       final state = await _startedState();
 
       // Act
-      final view = _mapper.toViewModel(state, MatchPhase.playing);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.tiles, hasLength(2));
@@ -59,7 +74,14 @@ void main() {
       state.board.place(empty, MergeTile(64));
 
       // Act
-      final view = _mapper.toViewModel(state, MatchPhase.playing);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(view.tiles[empty], 64);
@@ -71,7 +93,14 @@ void main() {
       final state = await _startedState();
 
       // Act
-      final view = _mapper.toViewModel(state, MatchPhase.playing);
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
 
       // Assert
       expect(
@@ -88,7 +117,14 @@ void main() {
 
         // Act
         final east = _mapper
-            .toViewModel(state, MatchPhase.playing)
+            .toViewModel(
+              MatchSnapshot(
+                state: state,
+                phase: MatchPhase.playing,
+                moves: 0,
+                elapsed: Duration.zero,
+              ),
+            )
             .directions
             .firstWhere((d) => d.direction == HexDirection.east);
 
@@ -105,7 +141,14 @@ void main() {
           ..score = 128;
 
         // Act
-        final view = _mapper.toViewModel(state, MatchPhase.victory);
+        final view = _mapper.toViewModel(
+          MatchSnapshot(
+            state: state,
+            phase: MatchPhase.victory,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
 
         // Assert
         expect([view.score, view.phase], [128, MatchPhase.victory]);
@@ -116,8 +159,12 @@ void main() {
       // Rule: MRG-03.
       // Arrange
       final view = _mapper.toViewModel(
-        await _startedState(),
-        MatchPhase.playing,
+        MatchSnapshot(
+          state: await _startedState(),
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
       );
 
       // Act
@@ -131,8 +178,12 @@ void main() {
       // Rule: MRG-03.
       // Arrange
       final view = _mapper.toViewModel(
-        await _startedState(),
-        MatchPhase.playing,
+        MatchSnapshot(
+          state: await _startedState(),
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
       );
 
       // Act

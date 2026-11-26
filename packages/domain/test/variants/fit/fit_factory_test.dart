@@ -202,7 +202,7 @@ void main() {
       // Rule: FIT-02, FIT-07.
       // Arrange
       final factory = FitFactory(
-        smallLevel(layout: '. . . . . . . .'),
+        smallLevel(figure: '. . . . . . . .'),
         const HexGeometry(),
       );
 
@@ -213,20 +213,20 @@ void main() {
       expect(create, throwsArgumentError);
     });
 
-    test('should_refuse_a_figure_when_it_has_anything_but_cells_and_holes', () {
-      // Rule: FIT-01.
-      // Arrange
-      final factory = FitFactory(
-        smallLevel(layout: '. x .'),
-        const HexGeometry(),
-      );
+    test(
+      'should_name_every_match_with_the_same_id_when_any_level_is_given',
+      () {
+        // Arrange
+        final factory = FitFactory(smallLevel(), const HexGeometry());
 
-      // Act
-      FitState create() => initialStateOf(factory, 1);
+        // Act
+        final id = factory.gameId;
 
-      // Assert
-      expect(create, throwsFormatException);
-    });
+        // Assert: the id needs no level, so main can name the game before
+        // reading any.
+        expect([id, FitFactory.id.value], [FitFactory.id, 'fit']);
+      },
+    );
 
     test('should_give_the_match_no_randomness_when_any_seed_is_given', () {
       // Rule: FIT-03.

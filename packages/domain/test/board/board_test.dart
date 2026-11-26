@@ -11,6 +11,8 @@ import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import '../support/test_shapes.dart';
 import 'package:test/test.dart';
+
+import '../support/drawn_figure.dart';
 import '../support/tag_cell.dart';
 import '../geometry/fake_square_grid.dart';
 
@@ -463,7 +465,17 @@ void main() {
 
   group('Board on a square grid', () {
     const geometry = FakeSquareGeometry();
-    FakeTagCell parse(String token) => FakeTagCell(token);
+
+    /// The board drawn in [text]: `.` an empty cell, `-` a hole, any other
+    /// token a cell holding that tag.
+    Board<FakeTagCell> tagged(String text) {
+      final tokens = drawnTokens(geometry, text);
+      final builder = FixedBoardBuilder<FakeTagCell>(geometry, tokens.keys);
+      tokens.forEach((cell, token) {
+        if (token != '.') builder.place(cell, FakeTagCell(token));
+      });
+      return builder.build();
+    }
 
     test(
       'should_place_every_token_on_its_square_cell_when_built_from_text',
@@ -477,11 +489,7 @@ void main() {
       ''';
 
         // Act
-        final board = FixedBoardBuilder<FakeTagCell>(
-          geometry,
-          parse,
-          layout,
-        ).build();
+        final board = tagged(layout);
 
         // Assert
         expect(board.outline.size, 9);
@@ -496,11 +504,7 @@ void main() {
     test('should_walk_rows_and_columns_when_both_axes_are_iterated', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b c\nd e f',
-      ).build();
+      final board = tagged('a b c\nd e f');
 
       // Act
       final rows = _drain(board.axisLines([FakeSquareAxis.horizontal]));
@@ -521,11 +525,7 @@ void main() {
     test('should_split_a_line_in_two_when_a_hole_interrupts_it', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b c\nd - f\ng h i',
-      ).build();
+      final board = tagged('a b c\nd - f\ng h i');
 
       // Act
       final rows = _drain(board.axisLines([FakeSquareAxis.horizontal]));
@@ -542,11 +542,7 @@ void main() {
     test('should_walk_the_eight_neighbors_when_the_ring_is_at_distance_1', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b c\nd e f\ng h i',
-      ).build();
+      final board = tagged('a b c\nd e f\ng h i');
 
       // Act
       final ring = _drainRing(board.ring(const FakeSquareCoord(1, 1), 1));
@@ -567,11 +563,7 @@ void main() {
     test('should_skip_cells_outside_the_outline_when_the_ring_overhangs', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b c\nd e f\ng h i',
-      ).build();
+      final board = tagged('a b c\nd e f\ng h i');
 
       // Act
       final ring = _drainRing(board.ring(const FakeSquareCoord(0, 0), 1));
@@ -587,11 +579,7 @@ void main() {
     test('should_copy_the_cells_when_a_square_board_is_cloned', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b\nc d',
-      ).build();
+      final board = tagged('a b\nc d');
 
       // Act
       final copy = board.clone()..remove(const FakeSquareCoord(0, 0));
@@ -608,11 +596,7 @@ void main() {
     test('should_refuse_a_cell_when_it_is_outside_the_square_outline', () {
       // Rule: GEN-01.
       // Arrange
-      final board = FixedBoardBuilder<FakeTagCell>(
-        geometry,
-        parse,
-        'a b\nc d',
-      ).build();
+      final board = tagged('a b\nc d');
 
       // Act
       void place() =>

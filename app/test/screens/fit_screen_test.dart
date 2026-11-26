@@ -1,0 +1,361 @@
+import 'package:adapters/presenters/fit/fit_view_model.dart';
+import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
+import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/redo_move_use_case.dart';
+import 'package:application/use_cases/resume_game_use_case.dart';
+import 'package:application/use_cases/save_progress_use_case.dart';
+import 'package:application/use_cases/start_game_request.dart';
+import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:application/use_cases/undo_move_use_case.dart';
+import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/level_id.dart';
+import 'package:domain/engine/undoable_game_session.dart';
+import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/geometry/hex_geometry.dart';
+import 'package:domain/geometry/shape_cell.dart';
+import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/shared/piece.dart';
+import 'package:domain/variants/fit/fit_factory.dart';
+import 'package:domain/variants/fit/fit_level.dart';
+import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_state.dart';
+import 'package:domain/variants/fit/piece_id.dart';
+import 'package:domain/variants/fit/star_brackets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/screens/fit_screen.dart';
+import 'package:hexablock/widgets/draggable_piece.dart';
+
+/// A clock that never moves, so every win is in time.
+final class _FakeClock implements IClock {
+  @override
+  Duration now() => Duration.zero;
+}
+
+/// A clock a test moves forward by hand.
+final class _FakeManualClock implements IClock {
+  Duration time = Duration.zero;
+
+  @override
+  Duration now() => time;
+}
+
+const _geometry = HexGeometry();
+
+/// A straight piece of [length] cells along q, filled with [id].
+Piece<PieceId> _line(int id, int length) => Piece<PieceId>(
+  ShapeComposite([for (var q = 0; q < length; q++) ShapeCell(HexCoord(q, 0))]),
+  PieceId(id),
+);
+
+/// Two rows of two cells, filled by two lines of two.
+final _level = FitLevel(
+  id: LevelId('screen-test'),
+  figure: const [
+    HexCoord(0, 0),
+    HexCoord(1, 0),
+    HexCoord(0, 1),
+    HexCoord(1, 1),
+  ],
+  pieces: [_line(0, 2), _line(1, 2)],
+  brackets: StarBrackets(
+    minimumMoves: 2,
+    secondMoveLimit: 4,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
+);
+
+/// Opens the screen on [level] and gives back its presenter, to play
+/// placements as a drop would.
+Future<
+  MatchPresenter<
+    PieceId,
+    FitPlacement,
+    FitState,
+    UndoableGameSession<PieceId, FitPlacement, FitState>,
+    FitViewModel
+  >
+>
+_openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
+  late MatchPresenter<
+    PieceId,
+    FitPlacement,
+    FitState,
+    UndoableGameSession<PieceId, FitPlacement, FitState>,
+    FitViewModel
+  >
+  presenter;
+  final factory = FitFactory(level, _geometry);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: FitScreen(
+        title: 'Level 1',
+        startMatch: (view) async => presenter = await MatchPresenter.start(
+          startGame: () => StartGameUseCase(
+            factory,
+            clock,
+          ).execute(const StartGameRequest(seed: 0)),
+          applyMove: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
+          pause: PauseGameUseCase(),
+          resume: ResumeGameUseCase(),
+          saveProgress: SaveProgressUseCase(
+            InMemoryProgressRepository(),
+            factory.gameId,
+            factory.createProgressModel(),
+          ),
+          mapper: FitViewModelMapper(
+            const HexBoardLayout(),
+            turns: _geometry.directions.length,
+          ),
+          view: view,
+        ),
+        undo: (session) => const UndoMoveUseCase().execute(session),
+        redo: (session) => const RedoMoveUseCase().execute(session),
+        nextLabel: 'Next level',
+        onNext: () {},
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return presenter;
+}
+
+/// Opens the screen on [_level].
+Future<
+  MatchPresenter<
+    PieceId,
+    FitPlacement,
+    FitState,
+    UndoableGameSession<PieceId, FitPlacement, FitState>,
+    FitViewModel
+  >
+>
+_openScreen(WidgetTester tester) => _openLevel(tester, _level, _FakeClock());
+
+/// One upright pair of cells, (0, 0) above (0, 1), filled by one line of
+/// two that lies along q: it fits only once turned one step clockwise.
+final _uprightLevel = FitLevel(
+  id: LevelId('turn-test'),
+  figure: const [HexCoord(0, 0), HexCoord(0, 1)],
+  pieces: [_line(0, 2)],
+  brackets: StarBrackets(
+    minimumMoves: 1,
+    secondMoveLimit: 2,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
+);
+
+/// Drags tray slot 0 and drops it with the finger on the center of the
+/// upper cell of [_uprightLevel]'s board.
+Future<void> _dropOnUpperCell(WidgetTester tester) async {
+  // The board is the two hexagons' bounding box: 3 * sqrt(3) / 2 wide and
+  // 3.5 tall in layout units, and the upper cell's center sits at
+  // sqrt(3) / 2 from its left and 1 from its top.
+  final board = tester.getRect(find.byKey(const Key('board')));
+  final upperCell = board.topLeft + Offset(board.width / 3, board.height / 3.5);
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(const Key('tray-slot-0'))),
+  );
+  await gesture.moveBy(const Offset(0, -20));
+  await tester.pump();
+  await gesture.moveTo(upperCell);
+  await tester.pump();
+  await gesture.up();
+  await tester.pump();
+  await tester.pump();
+}
+
+void main() {
+  group('FitScreen', () {
+    testWidgets('should_show_the_figure_and_the_pieces_when_the_level_starts', (
+      tester,
+    ) async {
+      // Rule: FIT-01, FIT-04.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert
+      expect(
+        [
+          find.byKey(const Key('board')).evaluate().length,
+          find.byKey(const Key('tray-slot-0')).evaluate().length,
+          find.byKey(const Key('tray-slot-1')).evaluate().length,
+        ],
+        [1, 1, 1],
+      );
+    });
+
+    testWidgets('should_turn_the_piece_when_a_rotate_button_is_pressed', (
+      tester,
+    ) async {
+      // Rule: FIT-06.
+      // Arrange
+      await _openScreen(tester);
+      List<Object> shown() => tester
+          .widget<DraggablePiece>(find.byKey(const Key('tray-slot-0')))
+          .piece
+          .cells
+          .map((cell) => cell.coord)
+          .toList();
+      final before = shown();
+
+      // Act
+      await tester.tap(find.byKey(const Key('turn-left-0')));
+      await tester.pump();
+
+      // Assert
+      expect(shown(), isNot(before));
+    });
+
+    testWidgets('should_take_the_piece_back_when_undo_is_pressed', (
+      tester,
+    ) async {
+      // Rule: FIT-09.
+      // Arrange
+      final presenter = await _openScreen(tester);
+      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(const Key('undo')));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
+    });
+
+    testWidgets('should_offer_the_next_level_with_the_stars_when_it_is_won', (
+      tester,
+    ) async {
+      // Rule: FIT-07, FIT-14.
+      // Arrange
+      final presenter = await _openScreen(tester);
+
+      // Act
+      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      await presenter.play(const FitPlacement(1, HexCoord(0, 1)));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        [
+          find.text('Next level').evaluate().length,
+          find.text('Stars: 3').evaluate().length,
+        ],
+        [1, 1],
+      );
+    });
+
+    testWidgets('should_show_the_moves_and_the_time_when_a_piece_is_placed', (
+      tester,
+    ) async {
+      // Rule: FIT-10, FIT-11.
+      // Arrange
+      final presenter = await _openScreen(tester);
+
+      // Act
+      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          find.text('Moves: 1').evaluate().length,
+          find.text('Time: 0:00').evaluate().length,
+        ],
+        [1, 1],
+      );
+    });
+
+    testWidgets('should_place_the_turned_piece_when_it_is_dropped', (
+      tester,
+    ) async {
+      // Rule: FIT-05, FIT-06.
+      // Arrange
+      await _openLevel(tester, _uprightLevel, _FakeClock());
+      await tester.tap(find.byKey(const Key('turn-right-0')));
+      await tester.pump();
+
+      // Act
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Assert: the only piece fills the figure, so the level is won.
+      expect(find.text('Next level'), findsOneWidget);
+    });
+
+    testWidgets('should_refuse_the_unturned_piece_when_it_does_not_fit', (
+      tester,
+    ) async {
+      // Rule: FIT-05.
+      // Arrange
+      await _openLevel(tester, _uprightLevel, _FakeClock());
+
+      // Act
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
+    });
+
+    testWidgets('should_tick_the_time_when_the_level_is_being_played', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange
+      final clock = _FakeManualClock();
+      await _openLevel(tester, _level, clock);
+
+      // Act
+      clock.time = const Duration(seconds: 65);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      // Assert
+      expect(find.text('Time: 1:05'), findsOneWidget);
+    });
+
+    testWidgets('should_redraw_only_the_time_when_the_clock_ticks', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange: the board's painter is made anew on every rebuild of the
+      // match, so the same painter means the board was not rebuilt.
+      final clock = _FakeManualClock();
+      await _openLevel(tester, _level, clock);
+      CustomPainter? boardPainter() => tester
+          .widget<CustomPaint>(
+            find.descendant(
+              of: find.byKey(const Key('board')),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .painter;
+      final before = boardPainter();
+
+      // Act
+      clock.time = const Duration(seconds: 7);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          identical(boardPainter(), before),
+          find.text('Time: 0:07').evaluate().length,
+        ],
+        [true, 1],
+      );
+    });
+  });
+}

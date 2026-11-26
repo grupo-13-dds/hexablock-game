@@ -9,6 +9,7 @@ import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
+import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -58,8 +59,10 @@ Future<
   >
 >
 _start(IMatchView<MergeViewModel> view) => MatchPresenter.start(
-  startGame: StartGameUseCase(_game, _FakeClock()),
-  seed: 3,
+  startGame: () => StartGameUseCase(
+    _game,
+    _FakeClock(),
+  ).execute(const StartGameRequest(seed: 3)),
   applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
   pause: PauseGameUseCase(),
   resume: ResumeGameUseCase(),

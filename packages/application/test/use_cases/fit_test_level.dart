@@ -10,11 +10,15 @@ import 'package:domain/variants/fit/star_brackets.dart';
 
 /// A hexagon of radius 1, seven cells: (1,0) (2,0) / (0,1) (1,1) (2,1) /
 /// (0,2) (1,2). The same figure the domain's Fit tests use.
-const String _figure = '''
-- . .
-. . .
-. . -
-''';
+const _figure = [
+  HexCoord(1, 0),
+  HexCoord(2, 0),
+  HexCoord(0, 1),
+  HexCoord(1, 1),
+  HexCoord(2, 1),
+  HexCoord(0, 2),
+  HexCoord(1, 2),
+];
 
 /// A straight piece of [length] cells along q, filled with [id].
 Piece<PieceId> _line(int id, int length) => Piece<PieceId>(
@@ -27,7 +31,7 @@ Piece<PieceId> _line(int id, int length) => Piece<PieceId>(
 /// [testSolution].
 FitLevel testLevel() => FitLevel(
   id: LevelId('application-test'),
-  layout: _figure,
+  figure: _figure,
   pieces: [_line(0, 3), _line(1, 2), _line(2, 1), _line(3, 1)],
   brackets: StarBrackets(
     minimumMoves: 4,

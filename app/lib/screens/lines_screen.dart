@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
 import 'defeat_screen.dart';
+import 'match_end.dart';
 import 'victory_screen.dart';
 
 /// The Lines screen: the board, the tray, the score, pause and a new game.
@@ -93,23 +94,17 @@ final class _LinesScreenState extends State<LinesScreen>
     if (changed) _openEndOf(viewModel.phase, viewModel.score);
   }
 
-  /// Opens the victory or defeat screen when [phase] ends the match; the
-  /// other phases open nothing.
-  void _openEndOf(MatchPhase phase, int score) {
-    final Widget end;
-    switch (phase) {
-      case MatchPhase.victory:
-        end = VictoryScreen(score: score, onNewGame: _newGame);
-      case MatchPhase.gameOver:
-        end = DefeatScreen(score: score, onRetry: _newGame);
-      case MatchPhase.menu ||
-          MatchPhase.playing ||
-          MatchPhase.paused ||
-          MatchPhase.resolving:
-        return;
-    }
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => end));
-  }
+  /// Opens the victory or defeat screen when [phase] ends the match.
+  void _openEndOf(MatchPhase phase, int score) => openMatchEnd(
+    context,
+    phase,
+    victory: (_) => VictoryScreen(
+      result: 'Score: $score',
+      actionLabel: 'New game',
+      onAction: _newGame,
+    ),
+    defeat: (_) => DefeatScreen(score: score, onRetry: _newGame),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
