@@ -1,0 +1,133 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:application/ports/i_saved_match_repository.dart';
+import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/shared/optional.dart';
+
+import '../mappers/i_match_record_json_mapper.dart';
+
+/// Keeps one game's unfinished match on the device, in one JSON file, so
+/// it survives closing the app (LIN-13, MRG-13) with no network.
+///
+/// Adapter pattern: the adapter. The file system (`dart:io`) is the adaptee
+/// and the application's [ISavedMatchRepository] the target. It writes what
+/// every `MatchRecord` shares (the timeline's lists, where the match
+/// stands, the phase, the move count, the time) and hands each state and
+/// move to the game's [IMatchRecordJsonMapper], so the same class keeps
+/// Lines' and Merge's matches. `main` gives each game its own file and
+/// mapper.
+///
+/// Writes never overlap. The decorator saves after each action without the
+/// screen waiting on the previous save, so two saves of one file could run
+/// at once and leave it half written; each save, clear and load here waits
+/// for the ones before it, and a save writes a temporary file first and
+/// then puts it in place of the old one, so a crash while writing leaves
+/// the last match whole. A failed write reaches its caller and never blocks
+/// the next one.
+///
+/// Reading never fails the game: a missing, empty or unreadable file, or
+/// one written in another format version (the mapper's `version`), reads as
+/// nothing saved, so the game starts a new match (LIN-13, MRG-13).
+final class JsonFileSavedMatchRepository<TMove, TState>
+    implements ISavedMatchRepository<TMove, TState> {
+  /// Creates the store that keeps its match in the file at [_path], in the
+  /// format of [_mapper]; the file's folder is created on the first save.
+  JsonFileSavedMatchRepository(this._path, this._mapper);
+
+  final String _path;
+  final IMatchRecordJsonMapper<TMove, TState> _mapper;
+
+  /// The last write or clear asked for; the next one waits for it.
+  Future<void> _pending = Future<void>.value();
+
+  @override
+  Future<Optional<MatchRecord<TMove, TState>>> load() async {
+    await _pending;
+    final file = File(_path);
+    if (!await file.exists()) return const Optional.none();
+    final text = await file.readAsString();
+    if (text.trim().isEmpty) return const Optional.none();
+    try {
+      return _decode(text);
+    } on FormatException {
+      return const Optional.none();
+    } on ArgumentError {
+      return const Optional.none();
+    }
+  }
+
+  @override
+  Future<void> save(MatchRecord<TMove, TState> record) {
+    final text = jsonEncode(_encode(record));
+    return _afterPending(() async {
+      final file = File(_path);
+      await file.parent.create(recursive: true);
+      final temporary = File('$_path.tmp');
+      await temporary.writeAsString(text, flush: true);
+      await temporary.rename(_path);
+    });
+  }
+
+  @override
+  Future<void> clear() => _afterPending(() async {
+    final file = File(_path);
+    if (await file.exists()) await file.delete();
+  });
+
+  /// Runs [write] once every earlier write has finished, failed or not.
+  Future<void> _afterPending(Future<void> Function() write) {
+    final next = _pending.then((_) => write());
+    _pending = next.catchError((Object _) {});
+    return next;
+  }
+
+  Map<String, Object?> _encode(MatchRecord<TMove, TState> record) => {
+    'version': _mapper.version,
+    'states': [for (final state in record.states) _mapper.stateToJson(state)],
+    'moves': [for (final move in record.moves) _mapper.moveToJson(move)],
+    'done': record.done,
+    'phase': record.phase.name,
+    'movesPlayed': record.movesPlayed,
+    'elapsedMicroseconds': record.elapsed.inMicroseconds,
+  };
+
+  Optional<MatchRecord<TMove, TState>> _decode(String text) {
+    return switch (jsonDecode(text)) {
+      {'version': final int version} when version != _mapper.version =>
+        const Optional.none(),
+      {
+        'states': final List<Object?> states,
+        'moves': final List<Object?> moves,
+        'done': final int done,
+        'phase': final String phase,
+        'movesPlayed': final int movesPlayed,
+        'elapsedMicroseconds': final int elapsed,
+      } =>
+        Optional.of(
+          MatchRecord<TMove, TState>(
+            states: [
+              for (final state in states) _mapper.stateFromJson(_map(state)),
+            ],
+            moves: [for (final move in moves) _mapper.moveFromJson(_map(move))],
+            done: done,
+            phase: _phase(phase),
+            movesPlayed: movesPlayed,
+            elapsed: Duration(microseconds: elapsed),
+          ),
+        ),
+      _ => const Optional.none(),
+    };
+  }
+
+  Map<String, Object?> _map(Object? json) => switch (json) {
+    final Map<String, Object?> map => map,
+    _ => throw FormatException('a saved state or move must be an object', json),
+  };
+
+  MatchPhase _phase(String name) => MatchPhase.values.firstWhere(
+    (phase) => phase.name == name,
+    orElse: () => throw FormatException('not a match phase', name),
+  );
+}

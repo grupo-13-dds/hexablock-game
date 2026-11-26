@@ -2248,6 +2248,21 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None in this step.
 - **Lessons or limitations:** (draft) A first draft of a test helper returned a record with `dynamic` fields, which AGENTS.md rule 7 forbids; it was rewritten to take the repository as a parameter before the commit.
 
+### 155. Saved matches on the device: one JSON file per game, written in turn (2026-11-26, César Sánchez)
+
+- **Task:** Build the adapter side of the saved matches (rule 12 and risks R1, R2, R5 and R8 of `odd/tasks/saved-matches.md`): a per-game JSON format and a file repository that never leaves a half-written save.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - [`IMatchRecordJsonMapper<TMove, TState>`](packages/adapters/lib/mappers/i_match_record_json_mapper.dart), a Strategy with a format `version`. [`LinesMatchRecordJsonMapper`](packages/adapters/lib/mappers/lines_match_record_json_mapper.dart) writes the placed cells, the tray, the generator's seed and step, the score, streak and last turn; [`MergeMatchRecordJsonMapper`](packages/adapters/lib/mappers/merge_match_record_json_mapper.dart) the tiles, generator, score and last merges, and a move as its direction's index. Both rebuild the generator from the factory's own with `at`, never naming `SeededRandom`.
+  - [`JsonFileSavedMatchRepository`](packages/adapters/lib/repositories/json_file_saved_match_repository.dart) writes the shared envelope, runs its saves, clears and loads in turn, and writes through a temporary file. A missing, empty, unreadable or other-version file reads as nothing saved.
+  - The README's Adapter row and section, ARC-04, and a new step 15 in `docs/EXTENSIBILITY.md` (a new game without levels adds one mapper) describe them.
+  - One change from the written design: the mapper converts a state and a move rather than a whole record, so the record's envelope lives once, in the repository.
+- **Verification:** The adapters were written before their tests, so no RED was observed first. Removing the write queue on purpose made the overlapping-saves test fail three runs out of three; the file was then restored. Two guard tests over the real Lines and Merge rules compare each command's after snapshot with the next one's before snapshot through the mappers' JSON (R5). End-to-end tests save a match to a file, read it with a new store, restore it, and play both on to the same JSON (R8). After the change: adapters 112 tests pass (22 new); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) A test of overlapping writes is only worth keeping if removing the lock makes it fail; checking that took one run.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
