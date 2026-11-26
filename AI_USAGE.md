@@ -2263,6 +2263,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None in this step.
 - **Lessons or limitations:** (draft) A test of overlapping writes is only worth keeping if removing the lock makes it fail; checking that took one run.
 
+_Note (2026-11-26):_ an independent verifier (a separate Claude Code subagent that ran the suite and its own probes in a scratch clone) found every spec item met and raised four advisories. Two were fixed in the next commit: a save file with no `version` key loaded instead of reading as nothing saved (a test now pins it; it failed on the earlier code), and a mapper error in `save` was thrown before the returned future existed (`save` is now `async`). The other two need no change: a leftover `.tmp` file is overwritten by the next save, and writes are serialized per repository instance, so `main` builds one per game file.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2416,6 +2418,7 @@ Each result was found by one of these:
 | 153 | The first recorder tests cited the gitignored task document (`// Rule: S3 of the saved matches.`) instead of a rule in the repository | Claude, recalling entry 146's lesson before the commit | The saved-match rules were written into the specs as LIN-13, LIN-14, MRG-13 and MRG-14, and the tests cite those |
 | 153 | `MatchRecorder` was written before its tests, against the project's test-first policy | Claude, when the tests passed on their first run | Deliberate breaks showed three tests fail; logged here instead of claiming a RED |
 | 154 | A test helper returned a named record with `dynamic` type arguments, a language shortcut AGENTS.md rule 7 forbids | Claude, rereading the test before running it | The helper takes the fake repository as a parameter and returns the typed decorator |
+| 155 | The file repository read a save with no `version` key as a match instead of as nothing saved | The independent verifier's probe of hand-edited files | The version is part of the pattern a save must match; a test pins it |
 
 Lessons the member drew from this log:
 

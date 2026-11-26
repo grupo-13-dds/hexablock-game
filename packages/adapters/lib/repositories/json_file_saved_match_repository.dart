@@ -59,9 +59,9 @@ final class JsonFileSavedMatchRepository<TMove, TState>
   }
 
   @override
-  Future<void> save(MatchRecord<TMove, TState> record) {
+  Future<void> save(MatchRecord<TMove, TState> record) async {
     final text = jsonEncode(_encode(record));
-    return _afterPending(() async {
+    await _afterPending(() async {
       final file = File(_path);
       await file.parent.create(recursive: true);
       final temporary = File('$_path.tmp');
@@ -95,16 +95,16 @@ final class JsonFileSavedMatchRepository<TMove, TState>
 
   Optional<MatchRecord<TMove, TState>> _decode(String text) {
     return switch (jsonDecode(text)) {
-      {'version': final int version} when version != _mapper.version =>
-        const Optional.none(),
       {
+        'version': final int version,
         'states': final List<Object?> states,
         'moves': final List<Object?> moves,
         'done': final int done,
         'phase': final String phase,
         'movesPlayed': final int movesPlayed,
         'elapsedMicroseconds': final int elapsed,
-      } =>
+      }
+          when version == _mapper.version =>
         Optional.of(
           MatchRecord<TMove, TState>(
             states: [

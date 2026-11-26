@@ -114,6 +114,21 @@ void main() {
       expect(nothing, isTrue);
     });
 
+    test('should_keep_nothing_when_the_file_has_no_version', () async {
+      // Rule: MRG-13.
+      // Arrange
+      await store().save(recordAfter(2));
+      final saved = jsonDecode(await File(path).readAsString()) as Map;
+      saved.remove('version');
+      await File(path).writeAsString(jsonEncode(saved));
+
+      // Act
+      final nothing = await keepsNothing();
+
+      // Assert
+      expect(nothing, isTrue);
+    });
+
     test(
       'should_give_back_the_saved_match_when_a_new_store_reads_it',
       () async {
