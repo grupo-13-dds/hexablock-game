@@ -70,6 +70,18 @@ void main() {
       expect(nothing, isTrue);
     });
 
+    test('should_keep_nothing_when_the_file_is_not_text', () async {
+      // Rule: MRG-13.
+      // Arrange
+      await File(path).writeAsBytes([0xff, 0xfe, 0x00, 0xc3]);
+
+      // Act
+      final nothing = await keepsNothing();
+
+      // Assert
+      expect(nothing, isTrue);
+    });
+
     test('should_keep_nothing_when_the_file_is_not_json', () async {
       // Rule: MRG-13.
       // Arrange

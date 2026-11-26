@@ -39,23 +39,14 @@ final class JsonFileSavedMatchRepository<TMove, TState>
   final String _path;
   final IMatchRecordJsonMapper<TMove, TState> _mapper;
 
-  /// The last write or clear asked for; the next one waits for it.
+  /// The last read, write or clear asked for; the next one waits for it.
   Future<void> _pending = Future<void>.value();
 
   @override
-  Future<Optional<MatchRecord<TMove, TState>>> load() async {
-    await _pending;
-    final file = File(_path);
-    if (!await file.exists()) return const Optional.none();
-    final text = await file.readAsString();
-    if (text.trim().isEmpty) return const Optional.none();
-    try {
-      return _decode(text);
-    } on FormatException {
-      return const Optional.none();
-    } on ArgumentError {
-      return const Optional.none();
-    }
+  Future<Optional<MatchRecord<TMove, TState>>> load() {
+    final read = _pending.then((_) => _read());
+    _pending = read.then((_) {}, onError: (Object _) {});
+    return read;
   }
 
   @override
@@ -81,6 +72,24 @@ final class JsonFileSavedMatchRepository<TMove, TState>
     final next = _pending.then((_) => write());
     _pending = next.catchError((Object _) {});
     return next;
+  }
+
+  /// The kept match, or nothing when the file is missing, empty, cannot be
+  /// read from the disk or as text, or holds no match of this format.
+  Future<Optional<MatchRecord<TMove, TState>>> _read() async {
+    final file = File(_path);
+    try {
+      if (!await file.exists()) return const Optional.none();
+      final text = await file.readAsString();
+      if (text.trim().isEmpty) return const Optional.none();
+      return _decode(text);
+    } on FileSystemException {
+      return const Optional.none();
+    } on FormatException {
+      return const Optional.none();
+    } on ArgumentError {
+      return const Optional.none();
+    }
   }
 
   Map<String, Object?> _encode(MatchRecord<TMove, TState> record) => {

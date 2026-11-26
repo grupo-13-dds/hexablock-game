@@ -2265,6 +2265,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
 _Note (2026-11-26):_ an independent verifier (a separate Claude Code subagent that ran the suite and its own probes in a scratch clone) found every spec item met and raised four advisories. Two were fixed in the next commit: a save file with no `version` key loaded instead of reading as nothing saved (a test now pins it; it failed on the earlier code), and a mapper error in `save` was thrown before the returned future existed (`save` is now `async`). The other two need no change: a leftover `.tmp` file is overwritten by the next save, and writes are serialized per repository instance, so `main` builds one per game file.
 
+_Note (2026-11-26):_ the member then granted the native Gentle AI review of these two commits (lenses resilience and reliability). It approved them with three non-blocking warnings, two of them about the same gap: a file the system cannot read (an I/O error, bytes that are not UTF-8) escaped `load` as an error instead of reading as nothing saved, and a load did not wait in the same queue as later writes. Both were fixed in the next commit; a test with non-UTF-8 bytes failed on the earlier code.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2419,6 +2421,7 @@ Each result was found by one of these:
 | 153 | `MatchRecorder` was written before its tests, against the project's test-first policy | Claude, when the tests passed on their first run | Deliberate breaks showed three tests fail; logged here instead of claiming a RED |
 | 154 | A test helper returned a named record with `dynamic` type arguments, a language shortcut AGENTS.md rule 7 forbids | Claude, rereading the test before running it | The helper takes the fake repository as a parameter and returns the typed decorator |
 | 155 | The file repository read a save with no `version` key as a match instead of as nothing saved | The independent verifier's probe of hand-edited files | The version is part of the pattern a save must match; a test pins it |
+| 155 | `load` let an I/O or text-decoding error escape instead of reading an unreadable file as nothing saved (LIN-13, MRG-13) | The native Gentle AI review's resilience and reliability lenses, after the member granted it | `load` runs in the write queue and reads any such file as nothing saved; a test with non-UTF-8 bytes pins it |
 
 Lessons the member drew from this log:
 
