@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
+import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
+import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -16,10 +18,13 @@ import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
+import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
+import 'package:application/use_cases/match_saving_use_case.dart';
+import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:application/use_cases/read_elapsed_use_case.dart';
@@ -31,7 +36,10 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
+import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/match_recorder.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/level_stars_progress.dart';
@@ -95,15 +103,63 @@ Future<void> main() async {
         UndoableGameSession<PieceId, FitPlacement, FitState>
       >();
 
-  final startLines = LoggedUseCase(
-    StartGameUseCase(linesGame, clock, linesMatch),
-    logger,
-    name: 'StartGame',
+  // Lines and Merge keep the match the player leaves unfinished, one JSON
+  // file each, in the game's own format (LIN-13, MRG-13). Each game's
+  // recorder reaches its match's history: Merge's session's own, and for
+  // Lines, which has no undo, an empty one. One store per file, so its
+  // writes run in turn.
+  final matchesFolder = '${appFolder.path}${Platform.pathSeparator}matches';
+  final linesSaves = JsonFileSavedMatchRepository(
+    '$matchesFolder${Platform.pathSeparator}lines_match.json',
+    LinesMatchRecordJsonMapper(linesGame, geometry),
   );
-  final startMerge = LoggedUseCase(
-    StartGameUseCase(mergeGame, clock, mergeMatch),
+  final mergeSaves = JsonFileSavedMatchRepository(
+    '$matchesFolder${Platform.pathSeparator}merge_match.json',
+    MergeMatchRecordJsonMapper(mergeGame, geometry),
+  );
+  final linesRecorder = MatchRecorder(
+    linesGame,
+    clock,
+    (_) => CommandHistory<MoveCommand<lines.Color, PlacePiece, LinesState>>(),
+  );
+  final mergeRecorder = MatchRecorder(
+    mergeGame,
+    clock,
+    (session) => session.history,
+  );
+
+  // The start deals a new match and keeps it at once, so "new game" and
+  // "retry" replace the kept match; opening the game brings the kept match
+  // back, or runs that start when none is kept.
+  final startLines = MatchSavingUseCase(
+    LoggedUseCase(
+      StartGameUseCase(linesGame, clock, linesMatch),
+      logger,
+      name: 'StartGame',
+    ),
+    linesMatch,
+    linesRecorder,
+    linesSaves,
+  );
+  final openLines = LoggedUseCase(
+    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
     logger,
-    name: 'StartGame',
+    name: 'OpenGame',
+  );
+  final startMerge = MatchSavingUseCase(
+    LoggedUseCase(
+      StartGameUseCase(mergeGame, clock, mergeMatch),
+      logger,
+      name: 'StartGame',
+    ),
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
+  );
+  final openMerge = LoggedUseCase(
+    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
+    logger,
+    name: 'OpenGame',
   );
 
   // Fit: its levels come from the bundled file, read by the generic catalog
@@ -159,19 +215,26 @@ Future<void> main() async {
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
   // has no undo: its match is not undoable, so an undo over it would not
-  // compile (§3.2).
-  final playLines = ProgressSavingUseCase(
-    LoggedUseCase(
-      ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
-      logger,
-      name: 'ApplyMove',
+  // compile (§3.2). For Lines and Merge, every action that changes the
+  // match (a move, an undo, a redo, a pause) also keeps it.
+  final playLines = MatchSavingUseCase(
+    ProgressSavingUseCase(
+      LoggedUseCase(
+        ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
+        logger,
+        name: 'ApplyMove',
+      ),
+      saveLines,
     ),
-    saveLines,
+    linesMatch,
+    linesRecorder,
+    linesSaves,
   );
-  final pauseLines = LoggedUseCase(
-    PauseGameUseCase(linesMatch),
-    logger,
-    name: 'PauseGame',
+  final pauseLines = MatchSavingUseCase(
+    LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
+    linesMatch,
+    linesRecorder,
+    linesSaves,
   );
   final resumeLines = LoggedUseCase(
     ResumeGameUseCase(linesMatch),
@@ -187,26 +250,42 @@ Future<void> main() async {
   // aspect: it would only fill the log.
   final readElapsedLines = ReadElapsedUseCase(linesMatch);
 
-  final playMerge = ProgressSavingUseCase(
-    LoggedUseCase(
-      ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
-      logger,
-      name: 'ApplyMove',
+  final playMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
+      LoggedUseCase(
+        ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
+        logger,
+        name: 'ApplyMove',
+      ),
+      saveMerge,
     ),
-    saveMerge,
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
   );
-  final undoMerge = ProgressSavingUseCase(
-    LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
-    saveMerge,
+  final undoMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
+      LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
+      saveMerge,
+    ),
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
   );
-  final redoMerge = ProgressSavingUseCase(
-    LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
-    saveMerge,
+  final redoMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
+      LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
+      saveMerge,
+    ),
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
   );
-  final pauseMerge = LoggedUseCase(
-    PauseGameUseCase(mergeMatch),
-    logger,
-    name: 'PauseGame',
+  final pauseMerge = MatchSavingUseCase(
+    LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
   );
   final resumeMerge = LoggedUseCase(
     ResumeGameUseCase(mergeMatch),
@@ -260,7 +339,10 @@ Future<void> main() async {
           title: 'Hexa Lines',
           open: (_) => LinesScreen(
             startMatch: (view) => MatchPresenter.start(
-              startGame: () => startLines.execute(
+              open: () => openLines.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+              ),
+              restart: () => startLines.execute(
                 StartGameRequest(seed: seeds.nextInt(1 << 32)),
               ),
               play: playLines,
@@ -279,7 +361,10 @@ Future<void> main() async {
           open: (_) => MergeScreen(
             startMatch: (view) async => UndoControls(
               await MatchPresenter.start(
-                startGame: () => startMerge.execute(
+                open: () => openMerge.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                restart: () => startMerge.execute(
                   StartGameRequest(seed: seeds.nextInt(1 << 32)),
                 ),
                 play: playMerge,
@@ -308,7 +393,10 @@ Future<void> main() async {
               title: 'Level ${level.number}',
               startMatch: (view) async => UndoControls(
                 await MatchPresenter.start(
-                  startGame: () => startFitLevel.execute(level.levelId),
+                  // A Fit level keeps no unfinished match: opening and
+                  // retrying both start the level.
+                  open: () => startFitLevel.execute(level.levelId),
+                  restart: () => startFitLevel.execute(level.levelId),
                   play: playFit,
                   pause: pauseFit,
                   resume: resumeFit,

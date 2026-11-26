@@ -2267,6 +2267,21 @@ _Note (2026-11-26):_ an independent verifier (a separate Claude Code subagent th
 
 _Note (2026-11-26):_ the member then granted the native Gentle AI review of these two commits (lenses resilience and reliability). It approved them with three non-blocking warnings, two of them about the same gap: a file the system cannot read (an I/O error, bytes that are not UTF-8) escaped `load` as an error instead of reading as nothing saved, and a load did not wait in the same queue as later writes. Both were fixed in the next commit; a test with non-UTF-8 bytes failed on the earlier code.
 
+### 156. Lines and Merge reopen where the player left them (2026-11-26, César Sánchez)
+
+- **Task:** Wire the saved matches into the presenters, the screens and `main` (rule 13 of `odd/tasks/saved-matches.md`), so a phone build keeps an unfinished Lines or Merge match across leaving and closing the app.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I want this as i want to test this on my phone and not have to wait for the PR merge."
+- **Result:**
+  - `IMatchControls.restart()`; `MatchPresenter.start(open:, restart:)` opens with one action and deals new matches with the other, so a retry after a loss never reopens the lost match; `UndoControls` forwards `restart`.
+  - `PauseOnLeave` (`app/lib/widgets`) pauses a match when its screen is left or the app is hidden. The Lines and Merge screens use it, and their "new game" and "retry" call `restart()`.
+  - `main` builds one saved-match file, mapper and recorder per game, wraps Lines' and Merge's start, moves, undos, redos and pauses with `MatchSavingUseCase`, and opens both games through `OpenGameUseCase`; Fit passes its level start as both actions.
+  - The README (`main`'s row, the AOP strategy and snippet), APP-09 and the `main` step of `docs/EXTENSIBILITY.md` describe the wiring.
+- **Verification:** RED seen first for `restart`: the new presenter and `UndoControls` tests failed to compile. After the change: domain 583, application 52, adapters 118 and app 49 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 212 Dart files.
+- **Team changes:** None in this step; the member will test the build on a phone.
+- **Lessons or limitations:** (draft) A Merge loss takes too many moves for a widget test, so the Merge screen's restart is covered one layer down, by the `UndoControls` test.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

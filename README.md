@@ -225,7 +225,7 @@ The diagrams are Mermaid, rendered to PNG by the pinned Mermaid CLI 12.0.0 throu
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built: Hexa Lines, Hexa Merge and Hexa Fit, with tests; pending: Hexa Sort ([ARC-02](docs/requirements.md#clean-architecture-34)) |
 | Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, their requests and responses, the ports they declare, and the decorators over `IUseCase` | `packages/application` | Built: [`IUseCase`](packages/application/lib/i_use_case.dart) and twelve generic use cases, among them `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, [`ReadMatchUseCase`](packages/application/lib/use_cases/read_match_use_case.dart) (which answers a [`MatchSnapshot`](packages/application/lib/use_cases/match_snapshot.dart)) and `SaveProgressUseCase`, over the ports [`IActiveMatch`](packages/application/lib/ports/i_active_match.dart), [`IActiveMatchHolder`](packages/application/lib/ports/i_active_match_holder.dart), [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) and `ILogger`; the decorator base [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), with the logging aspect and [`ProgressSavingUseCase`](packages/application/lib/use_cases/progress_saving_use_case.dart); pending: `SyncLeaderboard` ([ARC-03](docs/requirements.md#clean-architecture-34)) |
 | Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Built, in pure Dart: the progress stores, each game's active-match slot ([`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart)), [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) for levels, the JSON mappers, [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) (one for every game) with an input mapper and a view-model mapper per game, the controls a screen holds ([`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), [`IUndoControls`](packages/adapters/lib/presenters/i_undo_controls.dart) and `UndoControls`), `LevelGridPresenter`, the clock and the logger; pending: per-variant state serialization ([ARC-04](docs/requirements.md#clean-architecture-34)) |
-| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires Lines, Merge and Fit, builds one active-match slot per game, wraps every use case but the clock's `ReadElapsedUseCase` with the logging aspect and each game's moves, undos and redos with `ProgressSavingUseCase`; the screens and widgets import only the adapters and Flutter; [`HomeScreen`](app/lib/screens/home_screen.dart) opens [`LinesScreen`](app/lib/screens/lines_screen.dart), [`MergeScreen`](app/lib/screens/merge_screen.dart) and Fit's [`LevelGridScreen`](app/lib/screens/level_grid_screen.dart), whose levels [`FitScreen`](app/lib/screens/fit_screen.dart) plays; pending: Sort's screen ([ARC-05](docs/requirements.md#clean-architecture-34)) |
+| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires Lines, Merge and Fit, builds one active-match slot per game, wraps every use case but the clock's `ReadElapsedUseCase` with the logging aspect and each game's moves, undos and redos with `ProgressSavingUseCase`, and Lines' and Merge's start, moves, undos, redos and pauses with `MatchSavingUseCase`, opening those two games through `OpenGameUseCase` so they continue where the player left; the screens and widgets import only the adapters and Flutter; [`HomeScreen`](app/lib/screens/home_screen.dart) opens [`LinesScreen`](app/lib/screens/lines_screen.dart), [`MergeScreen`](app/lib/screens/merge_screen.dart) and Fit's [`LevelGridScreen`](app/lib/screens/level_grid_screen.dart), whose levels [`FitScreen`](app/lib/screens/fit_screen.dart) plays; pending: Sort's screen ([ARC-05](docs/requirements.md#clean-architecture-34)) |
 
 ### The domain's folders
 
@@ -988,7 +988,7 @@ An aspect, in this project, is a cross-cutting concern such as logging, timing o
 
 ### The strategy
 
-- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` extends [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), the Decorator base that implements it too, so it can wrap any of them and the caller cannot tell the difference. `ProgressSavingUseCase` extends the same base, but it is not an aspect: it applies the application's own rule that a match's end is saved ([Decorator](#decorator)).
+- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` extends [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), the Decorator base that implements it too, so it can wrap any of them and the caller cannot tell the difference. `ProgressSavingUseCase` and `MatchSavingUseCase` extend the same base, but neither is an aspect: they apply the application's own rules that a match's end is saved and that an unfinished match is kept ([Decorator](#decorator)).
 - **Built in `main`.** The composition root, [`app/lib/main.dart`](app/lib/main.dart), wraps each use case with its aspects when it assembles the app. Business code contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which [`ConsoleLogger`](packages/adapters/lib/logging/console_logger.dart) implements.
 - **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends. The tests wrap `ApplyMoveUseCase`, §3.5's own example, and play a real Fit move through it.
 - **Why it is SOLID.** The use case stays closed to modification (OCP) and the aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
@@ -1011,14 +1011,19 @@ Future<TOutput> execute(TInput input) async {
 [`logged_use_case.dart`](packages/application/lib/aspects/logged_use_case.dart), the method. It logs only the name `main` gives it, never the input or the output, since a generic aspect knows nothing about what they hold. A failure is logged and passed on unchanged.
 
 ```dart
-  final startLines = LoggedUseCase(
-    StartGameUseCase(linesGame, clock, linesMatch),
-    logger,
-    name: 'StartGame',
+  final startLines = MatchSavingUseCase(
+    LoggedUseCase(
+      StartGameUseCase(linesGame, clock, linesMatch),
+      logger,
+      name: 'StartGame',
+    ),
+    linesMatch,
+    linesRecorder,
+    linesSaves,
   );
 ```
 
-[`main.dart`](app/lib/main.dart), where the aspect is applied: the presenter receives the wrapped use case as an `IUseCase` and cannot tell it from the plain one.
+[`main.dart`](app/lib/main.dart), where the aspect is applied: the logging aspect wraps the start, and the policy that keeps the match wraps both. The presenter receives the wrapped use case as an `IUseCase` and cannot tell it from the plain one.
 
 ### The same technique in the domain
 

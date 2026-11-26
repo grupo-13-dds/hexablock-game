@@ -8,6 +8,7 @@ import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
+import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
@@ -102,15 +103,18 @@ final class _MergeScreenState extends State<MergeScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Hexa Merge')),
-    body: FutureBuilder(
-      future: _match,
-      builder: (context, snapshot) => switch (snapshot.data) {
-        final controls? => _matchView(controls),
-        null when snapshot.hasError => Center(
-          child: Text('The match could not start: ${snapshot.error}'),
-        ),
-        null => const Center(child: CircularProgressIndicator()),
-      },
+    body: PauseOnLeave(
+      onLeave: _pause,
+      child: FutureBuilder(
+        future: _match,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final controls? => _matchView(controls),
+          null when snapshot.hasError => Center(
+            child: Text('The match could not start: ${snapshot.error}'),
+          ),
+          null => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     ),
   );
 
@@ -234,5 +238,12 @@ final class _MergeScreenState extends State<MergeScreen>
     controls.play(MergeInput(_shown.nearestTo(Point(_swipe.dx, _swipe.dy))));
   }
 
-  void _newGame() => setState(() => _match = widget.startMatch(this));
+  /// Deals a new match in place of this one, which also replaces the kept
+  /// match (new game, retry).
+  void _newGame() => _match.then((controls) => controls.restart());
+
+  /// Pauses the match when the player leaves or the app is hidden, so the
+  /// kept match reopens paused (LIN-13, MRG-13).
+  void _pause() =>
+      _match.then((controls) => controls.pause(), onError: (Object _) {});
 }

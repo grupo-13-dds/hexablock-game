@@ -36,6 +36,7 @@ import 'i_match_view.dart';
 final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     implements IMatchPresenter<TInput> {
   MatchPresenter._(
+    this._restart,
     this._play,
     this._pause,
     this._resume,
@@ -46,12 +47,18 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     this._view,
   );
 
-  /// Starts a match with [startGame], shows it on [view], and gives back
-  /// the presenter that runs it.
+  /// Opens a match with [open], shows it on [view], and gives back the
+  /// presenter that runs it.
   ///
-  /// [startGame] runs the game's start use case with its input already
-  /// chosen in `main`: a seed for Lines and Merge (`StartGameUseCase`), a
-  /// level for Fit (`StartLevelUseCase`). So the presenter starts any kind
+  /// [open] and [restart] run the game's use cases with their input
+  /// already chosen in `main`. [open] brings the match the screen shows
+  /// first: for Lines and Merge the kept match, or a new one dealt from a
+  /// seed when none is kept (`OpenGameUseCase`); for Fit the level
+  /// (`StartLevelUseCase`). [restart] deals a new match for "new game" and
+  /// "retry" ([restart] on the presenter): a new seed for Lines and Merge,
+  /// which also replaces the kept match, and the same level for Fit. They
+  /// are two actions because reopening the kept match would bring back a
+  /// lost match the player asked to retry. So the presenter starts any kind
   /// of match without knowing what it starts from, and a new kind of start
   /// needs no change here.
   ///
@@ -68,7 +75,8 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// ends a match, so its result is read only for the refusal.
   static Future<MatchPresenter<TInput, TMove, TState, TViewModel>>
   start<TInput, TMove extends Object, TState, TViewModel>({
-    required Future<ActionResult> Function() startGame,
+    required Future<ActionResult> Function() open,
+    required Future<ActionResult> Function() restart,
     required IUseCase<TMove, ActionResult> play,
     required IUseCase<CurrentMatch, ActionResult> pause,
     required IUseCase<CurrentMatch, ActionResult> resume,
@@ -78,11 +86,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
   }) async {
-    final started = await startGame();
-    if (!started.accepted) {
-      throw StateError('the match refused the start: ${started.reason}');
-    }
+    _refusalOf(await open());
     final presenter = MatchPresenter<TInput, TMove, TState, TViewModel>._(
+      restart,
       play,
       pause,
       resume,
@@ -96,6 +102,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     return presenter;
   }
 
+  final Future<ActionResult> Function() _restart;
   final IUseCase<TMove, ActionResult> _play;
   final IUseCase<CurrentMatch, ActionResult> _pause;
   final IUseCase<CurrentMatch, ActionResult> _resume;
@@ -135,6 +142,16 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   @override
   Future<void> resume() => _showAfter(_resume.execute(const CurrentMatch()));
 
+  /// Deals a new match with the restart `main` gave and shows it.
+  ///
+  /// Throws [StateError], with the match's reason, when the new match
+  /// refuses its start; nothing new is shown then.
+  @override
+  Future<void> restart() async {
+    _refusalOf(await _restart());
+    await _show();
+  }
+
   /// The match's playing time now, paused time excluded.
   ///
   /// A screen whose clock ticks between moves reads it once a second and
@@ -142,6 +159,13 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// match is neither read whole nor mapped and shown again for it.
   @override
   Future<Duration> elapsed() => _elapsed.execute(const CurrentMatch());
+
+  /// Throws [StateError] with the reason when [started] was refused.
+  static void _refusalOf(ActionResult started) {
+    if (!started.accepted) {
+      throw StateError('the match refused the start: ${started.reason}');
+    }
+  }
 
   Future<ActionResult> _showIfAccepted(Future<ActionResult> action) async {
     final result = await action;
