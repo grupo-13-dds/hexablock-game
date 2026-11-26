@@ -1936,6 +1936,35 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None.
 - **Lessons or limitations:** (draft) A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
 
+### 134. Commit messages fixed for commitlint, and the first run on a phone (2026-11-24, César Sánchez)
+
+- **Task:** Make the first pull request of the chain pass the commitlint check, set up the Android toolchain, install the game on the member's phone, and collect the feedback from that first run as one checklist.
+- **Branch / PR:** the five chained branches (`feat/application-use-cases-cesar-sanchez` to `ci/flutter-app-cesar-sanchez`), then `feat/game-menu-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "pr 1 does not pass commitlint"; "Do the pushes"; "Eh, please do those things so i can get it on py phone"; "Please unify the names and terms, as Blocks, Tiers and Checks are convoluted, work only with the checklist."
+- **Result:**
+  - Five commit bodies in the first pull request were written as single lines over commitlint's 100-character limit. They were rewrapped at 72 characters with a scripted rebase of the whole chain; every branch's files stayed identical except entry 133's citation of the verified commit, which now names its new id. The five branches were force-pushed with leases.
+  - Android Studio and the Android SDK (platform 36, build tools 36.0.0, NDK 28.2) installed outside the repository; the release build was installed on a Pixel 11 Pro and started a Lines match.
+  - The member's feedback from playing (board margin, the dragged piece hidden by the finger, animations, menu, pause screen, score style, other screen sizes) and every unfinished requirement merged into one numbered checklist, kept in the member's Engram memory.
+  - The three Windows plugin files Flutter generates once Developer Mode is on (`app/windows/flutter/generated_plugin_registrant.*`, `generated_plugins.cmake`) committed on the new branch.
+- **Verification:** `npx commitlint --from <base> --to <head>` gave 0 errors on each of the five pull-request ranges; `git diff --stat` between each old and new branch showed only the one `AI_USAGE.md` line. `flutter build apk --release` built a 43.3 MB APK, `flutter install` installed it, and the phone's log showed the app starting a match with no errors.
+- **Team changes:** The member asked to drop the tiers and blocks and keep only the checklist.
+- **Lessons or limitations:** (draft) Wrap commit bodies at 72 characters; CI's commitlint only runs on pull requests, so a long line is caught after the push. On Windows, `sdkmanager.bat` splits package names at the `;`, so packages are passed in a file.
+
+### 135. The level format agreed, the home screen, and the victory and defeat screens (2026-11-24, César Sánchez)
+
+- **Task:** Start the checklist's first section: agree Fit's level file format with the team (Q-4), then build the home screen (APP-01) and the victory and defeat screens (APP-07) with their widget tests (TST-06).
+- **Branch / PR:** `feat/game-menu-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; the format explained for the team in a Claude Docs page.
+- **Prompt:** "Begin the implementation of the priority number 1 items of the checklist of pending items of the project. Change branches when necessary if the implementations of the games differs too much from just the menu."; on the format, "Explicit coords, levels are intrinsically tied to their geometry", "seconds", "second option for the number", "option A for bundled", then "Format agreed on, make it explicit in the HANDOFF.md file"; on the menu, "Yeah, then the disabled one".
+- **Result:**
+  - `HANDOFF.md` section 3 holds Fit's agreed level format: the backend's envelope, with `content` holding the figure and the pieces as explicit axial `[q, r]` cells (each piece numbered by its position) and the star limits in whole seconds; the app bundles the same envelopes the server returns and hides unpublished levels. `docs/requirements.md` marks Q-4 resolved for Fit.
+  - `HomeScreen` shows the suite's name, a settings icon (disabled until there are settings, items 3.1 and 3.2) and one `GameEntry` per playable game; Merge and Fit are listed as "Coming soon" until their screens exist. `main` builds the entries, each with its game's screen already wired, so the menu names no game.
+  - `VictoryScreen` (score, "New game", "Menu") and `DefeatScreen` (score, "Retry", "Menu"). `LinesScreen` opens the one its match's phase calls for (`victory` or `gameOver`), once, when the phase changes.
+- **Verification:** RED first: the three new test files failed to load and the Lines defeat test found no "Retry". Then in `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 14 tests pass (new: four for the home screen, three each for victory and defeat, and a Lines match played to its end through the presenter that opens the defeat screen, LIN-09).
+- **Team changes:** The member chose every name (`HomeScreen`, `GameEntry`, `VictoryScreen`, `DefeatScreen`), the level format's choices, and showing unfinished games disabled. The member also spotted that `FixedBoardBuilder` ties the domain to a text format, just as a JSON builder would; the fix (the builder takes cells, the text drawing moves to a test helper) is planned for the level reader.
+- **Lessons or limitations:** (draft) The first proposal for the format wrote figures as text rows because the domain already read them; the member's choice of explicit coordinates showed that the text reader itself was a format living in the domain.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -1999,6 +2028,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 62 | Recommended named record fields `({int from, TTile tile})` for Merge's change check, another language construct for a design question | The member ("no record and no extra class. Compute the change check inline during the slide"; "No language shortcuts, ONLY SOLID design") | One `changed` flag computed during the slide; the rule became hard rule 7 in `AGENTS.md` |
 | 62 | Recommended keeping `MergeRules.standard(MergeTile? target)` with a doc line, a whole object passed to read one field and a nullable parameter standing in for a default | The member ("a parameter should ask only for what the method uses") | `MergeRules.standard({int target = 2048})`; the rule became hard rule 8 |
 | 63 | Briefed a writer to build the spec's `Iterable` wrappers over dart:core's `Iterator` the same day the member had made "No language shortcuts" a hard rule, without checking the brief against it | The member ("No language shortcuts, this breaks it") | The unit was stopped and reverted before any commit; the iterator is now a hand-written GoF interface |
+| 134 | Commit bodies written as one long line each, over commitlint's 100-character limit, in five commits of the first pull request | The commitlint check on the pull request; the member reported it | The bodies were rewrapped at 72 characters and the chain force-pushed; no file changed |
 | 132 | Committed `!` assertions and a cast in the Lines screen (AGENTS rule 7), and named private classes without asking | Claude's own report after the member asked whether removing an unapproved alias was allowed | The cast and assertions were removed; the member approved the private names |
 | 131 | Proposed a `HexBoardPainter` in the Flutter app, which would have tied every screen to hexagons | The member ("Can this presenters make different boards? Like square or triangle ones?") | Replaced before any code by `IBoardLayout` (one class per grid) and a generic `BoardPainter`; a test draws Lines with a fake square layout |
 

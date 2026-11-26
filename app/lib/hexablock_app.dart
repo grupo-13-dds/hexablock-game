@@ -1,31 +1,29 @@
-import 'package:adapters/presenters/i_match_view.dart';
-import 'package:adapters/presenters/lines/lines_view_model.dart';
-import 'package:adapters/presenters/match_presenter.dart';
-import 'package:domain/variants/lines/color.dart' as lines;
-import 'package:domain/variants/lines/lines_state.dart';
-import 'package:domain/variants/lines/place_piece.dart';
 import 'package:flutter/material.dart';
 
-import 'screens/lines_screen.dart';
+import 'screens/home_screen.dart';
+import 'widgets/game_entry.dart';
 
-/// The HexaBlock Suite app. For now it opens straight on Lines; the game
-/// menu comes with the other games.
+/// The HexaBlock Suite app. It opens on the home screen, whose games `main`
+/// wired.
 final class HexaBlockApp extends StatelessWidget {
-  /// Creates the app; [startLines] starts each Lines match, as `main`
-  /// wired it.
-  const HexaBlockApp({super.key, required this.startLines});
+  /// Creates the app with the [games] it can play and the [comingSoon]
+  /// titles of those still being built.
+  const HexaBlockApp({
+    super.key,
+    required this.games,
+    this.comingSoon = const [],
+  });
 
-  /// Starts a Lines match shown on the view it is given.
-  final Future<
-    MatchPresenter<lines.Color, PlacePiece, LinesState, LinesViewModel>
-  >
-  Function(IMatchView<LinesViewModel> view)
-  startLines;
+  /// The games that can be played, in menu order.
+  final List<GameEntry> games;
+
+  /// The titles of the games not playable yet.
+  final List<String> comingSoon;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'HexaBlock',
+    title: 'HexaBlock Suite',
     theme: ThemeData(colorSchemeSeed: Colors.teal),
-    home: LinesScreen(startMatch: startLines),
+    home: HomeScreen(games: games, comingSoon: comingSoon),
   );
 }

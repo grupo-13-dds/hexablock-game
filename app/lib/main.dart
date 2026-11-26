@@ -22,10 +22,13 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'hexablock_app.dart';
+import 'screens/lines_screen.dart';
+import 'widgets/game_entry.dart';
 
 /// The composition root: the only place that names concrete classes. It
 /// picks each game's factory, grid and layout, builds the adapters, wraps
-/// every use case with the logging aspect (AOP-01) and starts the app.
+/// every use case with the logging aspect (AOP-01), lists the games on the
+/// home screen and starts the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -42,32 +45,48 @@ Future<void> main() async {
 
   runApp(
     HexaBlockApp(
-      startLines: (view) => MatchPresenter.start(
-        startGame: LoggedUseCase(
-          StartGameUseCase(linesGame, clock),
-          logger,
-          name: 'StartGame',
-        ),
-        seed: seeds.nextInt(1 << 32),
-        applyMove: LoggedUseCase(
-          ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
-          logger,
-          name: 'ApplyMove',
-        ),
-        pause: LoggedUseCase(PauseGameUseCase(), logger, name: 'PauseGame'),
-        resume: LoggedUseCase(ResumeGameUseCase(), logger, name: 'ResumeGame'),
-        saveProgress: LoggedUseCase(
-          SaveProgressUseCase(
-            progress,
-            linesGame.gameId,
-            linesGame.createProgressModel(),
+      games: [
+        GameEntry(
+          title: 'Hexa Lines',
+          open: (_) => LinesScreen(
+            startMatch: (view) => MatchPresenter.start(
+              startGame: LoggedUseCase(
+                StartGameUseCase(linesGame, clock),
+                logger,
+                name: 'StartGame',
+              ),
+              seed: seeds.nextInt(1 << 32),
+              applyMove: LoggedUseCase(
+                ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
+                logger,
+                name: 'ApplyMove',
+              ),
+              pause: LoggedUseCase(
+                PauseGameUseCase(),
+                logger,
+                name: 'PauseGame',
+              ),
+              resume: LoggedUseCase(
+                ResumeGameUseCase(),
+                logger,
+                name: 'ResumeGame',
+              ),
+              saveProgress: LoggedUseCase(
+                SaveProgressUseCase(
+                  progress,
+                  linesGame.gameId,
+                  linesGame.createProgressModel(),
+                ),
+                logger,
+                name: 'SaveProgress',
+              ),
+              mapper: const LinesViewModelMapper(layout),
+              view: view,
+            ),
           ),
-          logger,
-          name: 'SaveProgress',
         ),
-        mapper: const LinesViewModelMapper(layout),
-        view: view,
-      ),
+      ],
+      comingSoon: const ['Hexa Merge', 'Hexa Fit'],
     ),
   );
 }
