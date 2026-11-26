@@ -1,17 +1,14 @@
-import 'i_command.dart';
-
-/// Keeps the commands that took effect so they can be undone and redone.
+/// Takes back and puts back the moves of a match: the history as its match
+/// states see it.
 ///
-/// Command pattern: the history of done commands. Only `UndoableGameSession`
-/// holds one: it records each move command that took effect, so a refused
-/// move is never kept, and it hands the history to its match states for
-/// undo and redo, so every undo and redo follows the match's rules and is
-/// announced. A match without undo (Lines) has no history at all.
+/// Command pattern: the history of done commands, in its narrow view. The
+/// match states take moves back and put them back through it, so every undo
+/// and redo follows the match's rules and is announced; they never record a
+/// move or read the list of moves. Its owner, `UndoableGameSession`, holds
+/// the wide view, `IHistoryRecord`, records each move that took effect there
+/// and hands the states only this one (Interface Segregation). A match
+/// without undo (Lines) has no history at all.
 abstract interface class ICommandHistory {
-  /// Keeps [command], which has already been executed and took effect, and
-  /// forgets anything that was waiting to be redone.
-  void record(ICommand<Object> command);
-
   /// Whether there is a command to take back.
   bool get canUndo;
 

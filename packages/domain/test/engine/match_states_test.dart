@@ -219,7 +219,7 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final history = CommandHistory();
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final session = fakeUndoableSession(
         matchState: const PlayingState(),
         history: history,
@@ -243,7 +243,7 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final history = CommandHistory();
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final session = fakeUndoableSession(
         matchState: const PlayingState(),
         history: history,
@@ -451,14 +451,15 @@ void main() {
             FakeRules(),
             FakeState(),
           );
-          final history = CommandHistory()
-            ..record(
-              MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
-            )
-            ..record(
-              MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
-            )
-            ..undo();
+          final history =
+              CommandHistory<MoveCommand<FakeCell, int, FakeState>>()
+                ..record(
+                  MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+                )
+                ..record(
+                  MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+                )
+                ..undo();
           final session = UndoableGameSession<FakeCell, int, FakeState>(
             engine,
             state,

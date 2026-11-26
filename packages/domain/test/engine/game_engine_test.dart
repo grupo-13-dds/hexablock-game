@@ -117,6 +117,54 @@ void main() {
       // Assert
       expect(redo, throwsStateError);
     });
+
+    test('should_give_its_move_and_both_saved_points_when_played', () {
+      // Arrange
+      final engine = _engine();
+      final command = MoveCommand<FakeCell, int, FakeState>(engine, 3);
+
+      // Act
+      command.execute();
+
+      // Assert
+      final opener = _engine();
+      expect(command.move, 3);
+      expect((opener..restore(command.before)).state.counter, 0);
+      expect((opener..restore(command.after)).state.counter, 3);
+    });
+
+    test('should_throw_a_state_error_when_a_saved_point_is_read_unplayed', () {
+      // Arrange
+      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+
+      // Act
+      void read() => command.before;
+
+      // Assert
+      expect(read, throwsStateError);
+    });
+
+    test('should_undo_and_redo_without_running_when_made_already_done', () {
+      // Rule: PAT-11.
+      // Arrange
+      final engine = _engine(state: FakeState(counter: 5));
+      final before = _engine().capture();
+      final after = _engine(state: FakeState(counter: 5)).capture();
+      final command = MoveCommand<FakeCell, int, FakeState>.done(
+        engine,
+        5,
+        before: before,
+        after: after,
+      );
+
+      // Act
+      command.undo();
+      final undone = engine.state.counter;
+      command.redo();
+
+      // Assert
+      expect([undone, engine.state.counter], [0, 5]);
+    });
   });
 
   group('GameEngine snapshots', () {

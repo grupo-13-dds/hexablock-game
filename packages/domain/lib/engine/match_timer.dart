@@ -10,11 +10,19 @@ import 'i_match_timer.dart';
 /// the second call changes nothing, so the clock moves only when the phase
 /// does. Undo and redo never rewind it (FIT-11).
 final class MatchTimer implements IMatchTimer {
-  /// Creates a stopped timer that reads time from [clock].
-  MatchTimer(this._clock);
+  /// Creates a stopped timer that reads time from [clock], with [elapsed]
+  /// already played (a reopened saved match), none by default.
+  ///
+  /// Throws [ArgumentError] when [elapsed] is negative.
+  MatchTimer(this._clock, {Duration elapsed = Duration.zero})
+    : _accumulated = elapsed {
+    if (elapsed.isNegative) {
+      throw ArgumentError.value(elapsed, 'elapsed', 'must not be negative');
+    }
+  }
 
   final IClock _clock;
-  Duration _accumulated = Duration.zero;
+  Duration _accumulated;
 
   /// When the clock last started running; nothing while it is stopped.
   Optional<Duration> _runningSince = const Optional.none();

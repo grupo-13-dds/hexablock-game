@@ -8,7 +8,17 @@ import 'i_move_counter.dart';
 /// no way to go down and it is not part of a snapshot, so undo and redo
 /// never change it (FIT-10).
 final class MoveCounter implements IMoveCounter {
-  int _moves = 0;
+  /// Creates a counter with [moves] already made (a reopened saved match),
+  /// none by default.
+  ///
+  /// Throws [ArgumentError] when [moves] is negative.
+  MoveCounter({int moves = 0}) : _moves = moves {
+    if (moves < 0) {
+      throw ArgumentError.value(moves, 'moves', 'must not be negative');
+    }
+  }
+
+  int _moves;
 
   @override
   int get moves => _moves;

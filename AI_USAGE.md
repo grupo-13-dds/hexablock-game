@@ -2204,6 +2204,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member asked whether `MatchRecorder`'s throwaway engine breaks SOLID or Clean Architecture ("Does it break SOLID or Clean in any way?") and kept it after the answer. The member rejected the proposed visitor as unclear and proposed optionals instead; then asked "Explain how much is saved" and "I meant if it deletes classes, not just fields or parameters", and chose "Optional, private swaps" once told that no public class or file is deleted.
 - **Lessons or limitations:** (draft) Asking for the plain count of deleted classes separated what a change removes from what it only tidies; the visitor and the optional were the same idea, and the familiar name made it clear.
 
+### 152. The engine ready to save a match: a resumable generator, a two-view history, already-played commands (2026-11-26, César Sánchez)
+
+- **Task:** Make the engine changes the approved saved-matches design needs (rules 3, 5–8 and 10 of `odd/tasks/saved-matches.md`) before any saving code exists.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - `IRandomSource` gains `step` (draws so far) and `at(seed:, step:)`. `SeededRandom` counts its draws and rebuilds its state as the seed plus `step` times mulberry32's increment, so no draw is replayed; `NoRandom` stays at step 0 and answers `at` with itself.
+  - `ICommandHistory` becomes the narrow view the match states use (`canUndo`, `canRedo`, `undo`, `redo`). The new [`IHistoryRecord<TCommand>`](packages/domain/lib/engine/commands/i_history_record.dart) adds `record`, `done`, `undone` and `refill`; `CommandHistory<TCommand>` implements it with typed lists, and a refill keeps the limit.
+  - `UndoableGameSession` holds the wide view, passes the narrow one to its states, and has a `history` getter that only `main` will read.
+  - `MoveCommand` gains `move`, `before` and `after` (the snapshots stay sealed) and `MoveCommand.done(...)` for a command already played.
+  - `MatchTimer(clock, elapsed:)` and `MoveCounter(moves:)` start from saved values, with no setters.
+  - The README (ownership table, Prototype, Command and Memento, the ISP trade-off row) and `docs/EXTENSIBILITY.md` describe the two views.
+- **Verification:** RED seen first: the new tests failed to compile on the missing members. After the change: domain 572 (22 new), application 44 and adapters 90 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
+- **Team changes:** None in this step; the member approved these engine-interface changes in the design (entry 150) and chose the names (entry 151).
+- **Lessons or limitations:** (draft) Typing the history by its commands moved one line of each session test from `CommandHistory()` to `CommandHistory<MoveCommand<…>>()`; the states' tests did not change, as the narrow view promised.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
