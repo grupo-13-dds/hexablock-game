@@ -149,6 +149,57 @@ void main() {
       expect(find.byKey(const Key('tray-slot-0-unavailable')), findsOneWidget);
     });
 
+    testWidgets(
+      'should_keep_the_other_pieces_still_when_a_piece_leaves_the_tray',
+      (tester) async {
+        // Rule: LIN-02.
+        // Arrange
+        await _openScreen(tester);
+        final before = [
+          tester.getRect(find.byKey(const Key('tray-slot-1'))),
+          tester.getRect(find.byKey(const Key('tray-slot-2'))),
+        ];
+        final from = tester.getCenter(find.byKey(const Key('tray-slot-0')));
+        final to = tester.getCenter(find.byKey(const Key('board')));
+
+        // Act
+        final gesture = await tester.startGesture(from);
+        await gesture.moveBy(const Offset(0, -20));
+        await tester.pump();
+        await gesture.moveTo(to);
+        await tester.pump();
+        await gesture.up();
+        await tester.pump();
+        await tester.pump();
+
+        // Assert
+        expect([
+          tester.getRect(find.byKey(const Key('tray-slot-1'))),
+          tester.getRect(find.byKey(const Key('tray-slot-2'))),
+        ], before);
+      },
+    );
+
+    testWidgets(
+      'should_give_every_piece_the_same_drag_area_when_the_tray_is_shown',
+      (tester) async {
+        // Rule: LIN-02.
+        // Arrange
+        // Act
+        await _openScreen(tester);
+
+        // Assert
+        final areas = [
+          for (var slot = 0; slot < 3; slot++)
+            tester.getSize(find.byKey(Key('tray-slot-$slot'))),
+        ];
+        expect(
+          areas.every((area) => area == areas.first && area.shortestSide >= 64),
+          isTrue,
+        );
+      },
+    );
+
     testWidgets('should_show_the_match_paused_when_pause_is_pressed', (
       tester,
     ) async {
@@ -203,6 +254,22 @@ void main() {
 
       // Assert
       expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
+      tester,
+    ) async {
+      // Arrange
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      // Act
+      await _openScreen(tester);
+
+      // Assert: the board never touches the screen's sides.
+      final board = tester.getRect(find.byKey(const Key('board')));
+      expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
     });
   });
 }

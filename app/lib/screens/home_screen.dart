@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../widgets/game_entry.dart';
@@ -5,10 +7,11 @@ import '../widgets/game_entry.dart';
 /// The home screen: the suite's name, settings and the game selector
 /// (APP-01).
 ///
-/// It lists the [games] `main` gives it and opens none by itself, so a new
-/// game needs a new entry in `main` and no change here. The games still
-/// being built show under [comingSoon], greyed out, and settings stays
-/// disabled until there is a setting to change.
+/// It shows the [games] `main` gives it as cards in a carousel that snaps
+/// from one card to the next, with the next card peeking in, and opens
+/// none by itself, so a new game needs a new entry in `main` and no change
+/// here. The games still being built follow as grey [comingSoon] cards,
+/// and settings stays disabled until there is a setting to change.
 final class HomeScreen extends StatelessWidget {
   /// Creates the menu of [games], with [comingSoon] listed but disabled.
   const HomeScreen({
@@ -36,19 +39,81 @@ final class HomeScreen extends StatelessWidget {
         ),
       ],
     ),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ...games,
-        for (final title in comingSoon)
-          Card(
-            child: ListTile(
-              enabled: false,
-              title: Text(title),
-              subtitle: const Text('Coming soon'),
+    body: LayoutBuilder(
+      builder: (context, constraints) {
+        // A card takes three quarters of the screen, so the next one peeks
+        // in beside it.
+        final cardWidth = math.min(constraints.maxWidth * 0.75, 320.0);
+        final faceWidth = cardWidth - 2 * _gap;
+        return Center(
+          child: SizedBox(
+            height: 360,
+            child: CarouselView(
+              itemExtent: cardWidth,
+              shrinkExtent: cardWidth / 2,
+              itemSnapping: true,
+              // Each card handles its own tap, so a game opens the screen
+              // its entry was built with and a coming-soon card does
+              // nothing.
+              enableSplash: false,
+              // The default card color is the page's own, which hid the
+              // cards; a container color and a shadow set them apart.
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest,
+              elevation: 3,
+              padding: const EdgeInsets.symmetric(
+                horizontal: _gap,
+                vertical: 12,
+              ),
+              children: [
+                for (final game in games) _fixedFace(faceWidth, game),
+                for (final title in comingSoon)
+                  _fixedFace(faceWidth, _comingSoonCard(context, title)),
+              ],
             ),
           ),
-      ],
+        );
+      },
     ),
   );
+
+  /// The space on each side of a card.
+  static const double _gap = 8;
+
+  /// Lays [face] out at the card's full width, so a card narrowing at the
+  /// carousel's edge hides part of its face instead of squeezing its text.
+  Widget _fixedFace(double width, Widget face) =>
+      OverflowBox(minWidth: width, maxWidth: width, child: face);
+
+  /// The greyed-out card of a game not playable yet; it has no tap.
+  Widget _comingSoonCard(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return DefaultTextStyle.merge(
+      style: TextStyle(color: theme.disabledColor),
+      textAlign: TextAlign.center,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.hexagon_outlined, size: 72, color: theme.disabledColor),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              // The headline style carries its own color, so the grey is
+              // set again on top of it.
+              style: const TextStyle()
+                  .merge(theme.textTheme.headlineSmall)
+                  .copyWith(color: theme.disabledColor),
+            ),
+            const SizedBox(height: 16),
+            const Text('Coming soon'),
+          ],
+        ),
+      ),
+    );
+  }
 }

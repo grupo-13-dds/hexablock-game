@@ -26,13 +26,13 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Writer | The main Claude Code or claude.ai session | Writes code, tests and documentation from the member's request |
 | Reviewers | The `verifier` and `extensibility-reviewer` subagents (`.claude/agents/`), gentle-ai's review agents, or a second session without the writer's context | Review a change against the assignment, `AGENTS.md` and the variant's spec before it is committed |
 
-Rules (the full list is in [AGENTS.md](AGENTS.md)):
+Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 
 1. Architecture, generics, patterns and principles are decided by the team; the AI proposes and implements (§7.3).
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
-5. Work follows ODD (Organic Driven Development): each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code, and the member approves it. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced.
+5. César Sánchez's sessions follow ODD (Organic Driven Development), a personal gentle-ai setup (`.claude/CLAUDE.md`, gitignored) that other members don't need: each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced. Where ODD and `AGENTS.md` disagree, `AGENTS.md` wins (its "Ask before" list).
 
 ## Usage log
 
@@ -1405,6 +1405,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
 - **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
 - **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
+- **Correction (2026-11-24):** this entry repeats number 99, which entry 99 above already uses. Entries are never renumbered, so both keep it.
 
 ### 100. Whole-domain audit before the application layer; why MatchPhase is closed (2026-11-12, César Sánchez)
 
@@ -2064,6 +2065,89 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose the ten shapes with each shape equally likely, and asked that the turn come from the seed as well.
 - **Lessons or limitations:** (draft) Equal odds per shape make the line of 5 as common as one cell; whether that feels right is for the next phone run.
 
+### 143. Pieces held by their middle above the finger, and a margin around the board (2026-11-24, César Sánchez)
+
+- **Task:** Fix what felt off on the phone: "board size on the screen" and "the pieces are under the finger and held by what i assume to be the 0,0 coord and not \"the middle\" of the shape".
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez` (stacked on `feat/lines-pieces-cesar-sanchez`)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** the member's feedback above, after the second phone run; "Two, and I'll stack them with the other pending one's" for the branches.
+- **Result:**
+  - The member's guess was right: `DraggablePiece` held a piece by its first footprint cell, the piece's origin. It now holds it by its middle, 40 pixels below its lowest edge (`dragAnchor`), so the finger never covers it. Where it lands is still read from the piece's first cell (`firstCellCenter`, the old `grabPoint`), so the screens' drop math did not change.
+  - Flutter finds the drop target under the finger, which is now below the piece: a drop on the board's lowest row would have missed the board. `feedbackOffset` moves that look to the piece's first cell.
+  - `BoardPainter.widthShare` (0.92) leaves an equal margin on each side of every board (Lines, Merge, Fit).
+  - Two overflows the new 360-dp-wide test found on Fit: the tray (a small figure's large scale drew pieces wider than the screen), now one equal share per slot with pieces shrunk to fit; and the header, whose counters now shrink before the buttons do.
+- **Verification:** RED first: the new `DraggablePiece` tests did not compile and the Lines margin test failed at phone width. Then `flutter analyze --no-pub` no issues and `flutter test --no-pub` 39 pass (new: three for the hold point, a margin test per screen at 360 dp; the Fit drag test now aims with the new helpers and wins). Not yet felt on the phone.
+- **Team changes:** The member found the cause by playing; the margin's size (4% each side) and the 40-pixel lift are Claude's values, to tune on the phone.
+- **Lessons or limitations:** (draft) The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
+- **Note (2026-11-24):** the member asked that turning a piece not move the others ("when a piece rotates sometimes the 3 pieces on the tray move"). Each tray slot drew its piece at the piece's own height, and the row centered the slots, so a taller turned piece moved them all. Each slot now draws its piece in a fixed square (at most 140 pixels, shrunk to fit). RED first: a widget test saw the second piece move 29 pixels when the first turned; then 40 app tests pass.
+
+### 144. Layer audit before Run and Polish (2026-11-24, César Sánchez)
+
+- **Task:** Review the four layers, from the domain to the Flutter app, against SOLID and Clean Architecture before the polish work starts. Say for each finding whether the team had recorded it as a trade-off, and show the pending checklist.
+- **Branch / PR:** None (a read-only review; the report is a private artifact page).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-clean-architecture-check` skill.
+- **Prompt:** "Give the checklist of pending things and, evaluate the layers from domain to framework for consistency with SOLID design and Clean Architecture, correct usage od the dependency rule and the likes, in an artifact, explain if they were stated as a trade-off if any are found. This is supposed to be an audit before the Run an Polish can begin, and the other elements of the checklist"
+- **Result:**
+  - The dependency rule holds between the packages, and the engine has no conditional on the variant.
+  - One trade-off recorded in the README no longer holds. It accepts that the concrete sessions expose `IMatchContext` because "only `main` holds a concrete session", but the three game screens name `GameSession` or `UndoableGameSession` in their types (F1).
+  - Two rule bends were never recorded. The screens build domain moves themselves (F2, rule 9), and `MatchPresenter` finds the match's end by switching on the event's class (AD1, rule 7).
+  - `StartLevelUseCase` creates its own `StartGameUseCase`, which the logging aspect never wraps (A1). Five nits.
+  - Seven of the ten stashed issues (I1–I7) are already resolved in the code, and nine README sentences still describe the app as unbuilt.
+- **Verification:** Run on disk: the import checker (exit 0, two folder advisories), `dart analyze --fatal-infos` in the three packages and `flutter analyze` in the app (no issues), and the tests (domain 537, application 34, adapters 74, app 40, all pass).
+- **Team changes:** None yet. The proposed checklist items and the fixes for F1 and F2 wait for the member's decision.
+- **Lessons or limitations:** (draft) The import checker scans the three packages but not `app/`, so the frameworks layer's imports were checked only by reading them.
+- **Note (2026-11-24):** The member extended the audit to the documents: "look for incosistencies, contradictions or currently wrong statements on the different docs which hold rules and whether they are hurting or deserve to remain there, and documentation in the readme which might be old or useless", then "If any more issues are found update the artifact draft". Two read-only reviewer subagents read the rule documents and the whole README; three of their claims were checked by hand (`.claude/CLAUDE.md` is gitignored, FIT-01's hexagon sentence, the import checker's three-package list). The result, added to the same artifact: fifteen rule-document findings, R1 to R15, seven of them judged hurting (for example the architecture skill forbidding the design the code uses on purpose), and a README pass with 13 wrong statements, including a Dependency Inversion snippet whose constructor no longer existed. Entry 146 records how they were fixed.
+
+### 145. The home menu as a carousel (2026-11-24, César Sánchez)
+
+- **Task:** Show the games on the home screen as a carousel instead of a list.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also i'd like the menu to be a carrousel instead of a list"; then "commit them there".
+- **Result:**
+  - `HomeScreen` shows its games in Flutter's own `CarouselView`, with no new dependency. The cards are 280 pixels wide and the carousel snaps from one card to the next.
+  - `enableSplash: false` lets each `GameEntry` card keep its own tap, so `main` did not change.
+  - `GameEntry` became a card face: the game's title over a play icon. The coming-soon games follow as greyed-out cards, drawn by a private method, so no new class was named.
+- **Verification:** RED first: the new test `should_show_the_games_in_a_carousel_when_it_opens` (APP-01) found no title inside a carousel. Then `flutter analyze` reported no issues and `flutter test` passed 41. The existing tests show that tapping a game still opens it and tapping a coming-soon card does nothing.
+- **Team changes:** None yet. The card size, the play icon and the left-aligned layout are Claude's choices, to tune on the phone.
+- **Lessons or limitations:** (draft) The built-in Material carousel covered the request without a package; reading its `enableSplash` documentation in the installed SDK showed how to keep each card's own tap.
+- **Note (2026-11-24):** The member granted Gentle AI's review of the commit (one reliability lens). It approved and added two non-blocking notes. The first: a coming-soon card's title was not greyed, because the `headlineSmall` style carries its own color, which overrode the inherited grey. The old list had greyed both lines. A new test, `should_grey_out_the_title_when_a_game_is_coming_soon`, failed first. The title now sets the grey on top of the headline style. The second note asked for coverage, so the carousel test now also finds the coming-soon card inside the carousel. Then `flutter analyze` reported no issues and `flutter test` passed 42. The app on the phone shows no coming-soon card, because `main` lists none.
+- **Note (2026-11-24):** On the phone, the member found that the carousel "has no cards like i imagined it, it only has text and a play button on a seamless wide bar", and asked to "fix the carrousel and make it have proper cards and reinstall". The cause, read in the installed SDK: `CarouselView` paints each card in `ColorScheme.surface`, which is also the page's color, with no shadow, so the cards and their gaps disappeared. A new test, `should_draw_each_game_card_apart_from_the_page_when_it_opens`, failed first, because the card's color equaled the page's. The changes:
+  - Each game card is tinted with a hexagon, its title and a play button. Coming-soon cards stay grey. The cards have a shadow, are about three quarters of the screen wide (the next card peeks in), and keep their full face when they narrow at the edge.
+  - The centered "weighted" layout was rejected, because it opens with the first game in a narrow side slot.
+  - Then `flutter analyze` reported no issues and `flutter test` passed 43. The build was reinstalled on the phone.
+
+### 146. The documents brought in line with the code, one decision per audit finding (2026-11-24, César Sánchez)
+
+- **Task:** Fix every documentation finding of the audit in entry 144 (the rule documents R1 to R15 and the README), asking the member to choose a fix for each through multiple-choice questions, and leave the code findings for later. Then make every document that a pending code change will make false say so explicitly, so the update is not forgotten.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the `hexa-readme-structure`, `hexa-design-docs` and `hexa-ai-usage-log` skills.
+- **Prompt:** "You are an agent with the purpose of fixing the many doc mistakes proposed in the artifact HexaBlock Pre-Polish Audit, For each marked issue propose solutions and ask them through the multiple choice interface through here, this chat. […] unless it is a small fix, do not implement code fixes, tackle each issue 1 by 1 and stop when you reach the pending checklist (0 Fix First) since those are code issues. […] After make another draft artifact in which you cross-reference the issues and the best fixes to properly see if each issue was solved."; then "Please make sure that the doc that need updating after a certain fix are very explicit about and that it is not forgotten. Also commit the changes."
+- **Result:**
+  - Each finding was checked against the code before its question was asked; ten rounds of up to four questions. None of the audit's claims was a false positive, but R3 was partly stale.
+  - Rule documents: `AGENTS.md` lists the app's commands and says it and the `hexa-*` skills win over any personal agent workflow; the verifier runs `app/`; the architecture skill describes the composition root by role and no longer allows a `GameSession` facade; the extensibility reviewer checks rules 2 and 7 to 9 in Dart terms; skill examples name the current code; Fit's spec, `docs/requirements.md` and `docs/EXTENSIBILITY.md` describe what is built.
+  - README: a Dependency Inversion example that matches the code (`SaveProgressUseCase`), one wording for the composition root, the status, the layers table, the AOP section with the line in `main` that applies the aspect, the Builder and Observer rows, the running-test commands CI uses, test badges, and the trims of repeated or dated history, with the rejected alternatives kept.
+  - Each document line that a pending code change will make false carries a `doc-owed: <key>` marker, and a new table in `docs/requirements.md`, "Doc updates owed by pending code changes", lists the six keys with every place to update; `AGENTS.md` asks the commit that closes a row to update its marked spots.
+  - Six stale lines the audit had missed were fixed, among them `FixedBoardBuilder` "reading text positions" in `docs/EXTENSIBILITY.md` and a missing `assets` step for level files. A private cross-reference page matches every finding with its decision and status.
+- **Verification:** Documentation only, so no test suite was run. Every relative link and Markdown anchor in the edited files was checked by a script (none broken), each marker key was counted against the table, and each claim written was read against its class, constructor, pubspec or CI step. The layer and extensibility PNGs were not re-rendered.
+- **Team changes:** The member chose the recommended fix in every round except two: the diagram sources were edited but their images left for a later render, and diagrams are updated only when the team asks (R9), not with every change.
+- **Lessons or limitations:** (draft) An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
+- **Note (2026-11-24):** The member granted Gentle AI's review of commit 143308e. The first candidate, three commits long, was over the reviewer's context budget, so the docs commit was reviewed alone, with the risk and readability lenses. It approved. The risk lens found nothing; the readability lens noted that DOC-01 in `docs/requirements.md` still listed the test badges as TODO, which the next commit corrects, and suggested that static test badges can look like live status.
+
+### 147. A still tray and a bigger handle for small pieces (2026-11-25, César Sánchez)
+
+- **Task:** Stop the tray's pieces from shifting when one leaves it, and make small pieces, the one-cell ones above all, easier to pick up.
+- **Branch / PR:** `fix/drag-and-board-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also, when a piece leaves the tray completely sometimes the same thing happens again, where it reshapes slightly, and the draggable space for some pieces (specially the single hexagon ones) is a bit small and can be missed easily"; then "Commit the tray bug, we will get to the other issues after" and "also push".
+- **Result:**
+  - The cause, measured by a test: Lines' tray spaced its slots evenly, each as wide as its own piece, and a used slot shrank to a 48-pixel box, so when a piece left, the other two slid by 6.3 and 3.2 pixels. Fit's emptied slot shrank the same way. The drag handle was exactly the drawn piece, so a one-cell piece was a one-cell target.
+  - Every slot in Lines and Fit is now an equal square that keeps its size when it empties (Fit's also keeps its turn buttons' height). `DraggablePiece` fills that square, draws the piece centered and shrunk to fit, and the whole square starts the drag.
+  - The Lines tray takes the height left under the board, so on a short screen its squares shrink instead of overflowing. The first version overflowed the 800 × 600 test screen by 18 pixels, which is how this was found.
+- **Verification:** RED first: `should_keep_the_other_pieces_still_when_a_piece_leaves_the_tray` (LIN-02) failed with the slots moved, and `should_give_every_piece_the_same_drag_area_when_the_tray_is_shown` (LIN-02) failed with different areas. Then `dart format --set-exit-if-changed`, `flutter analyze` (no issues) and `flutter test` (45 pass, Fit's drop and turn tests included, which go through the changed `DraggablePiece`).
+- **Team changes:** None yet; to be felt on the phone.
+- **Lessons or limitations:** (draft) A layout whose slots take their content's size moves whenever the content changes; fixed slots fix the whole class of bug, not only the turning case fixed in 393d8e5.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2205,6 +2289,7 @@ Each result was found by one of these:
 | 119 | The plan for outcome objects missed that `conclude` also compared outcomes | Found while implementing | Claude Code asked; the outcome now tells `conclude` whether the match was won |
 | 121 | A writer subagent ran `git rm` on a file although the parent session owned git | The writer reported it | Unstaged at once; the parent checked the index before committing |
 | 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
+| 146 | Early edits cited "checklist item 0.3" and similar inside `README.md` and `docs/requirements.md`, though that checklist lives in Engram and an artifact page, not in the repository | Claude noticed it while reusing the wording | The references were replaced by plain descriptions of the pending change before the commit |
 
 Lessons the member drew from this log:
 

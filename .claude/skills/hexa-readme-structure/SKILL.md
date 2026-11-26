@@ -36,12 +36,12 @@ The three diagrams of §4 must appear in the README as images. The layer and cla
 
 - **Badges.** Use shields.io or the CI's own badge URL: the build status of the GitHub Actions workflow, one badge per kind of test the suite has (unit, integration, widget), and the license. A badge must reflect something real; don't add one for tests or a license that doesn't exist yet.
 - **Description.** Three or four sentences: one app with hex-puzzle variants on one generic engine, the variants the team implements, Flutter and Dart with a pure-Dart domain, and the separate NestJS backend repository (linked).
-- **Demo / Screenshots.** One image or GIF per variant, stored in the repository. Leave the heading with a short note until the screens exist; never use mock-ups as if they were the app.
+- **Demo / Screenshots.** One image or GIF per variant, stored in the repository. Leave the heading with a short note until the screenshots are taken on the phone, after the visual polish; never use mock-ups as if they were the app.
 - **Getting Started.** The exact SDK versions (Dart 3.11 or later, from `packages/domain/pubspec.yaml`, plus Flutter's version once the app exists), the clone and install steps, and the command that starts the app. Run every command before writing it down.
 - **Running Tests.** One command per package (`dart test` inside each `packages/*`, `flutter test` for the app), or a single script if the team adds one. Run them before writing them down.
-- **Contributing.** This is the written policy that gentle-ai's `work-unit-commits`, `branch-pr` and `chained-pr` skills follow, so make it explicit:
+- **Contributing.** This is the team's written policy, so make it explicit. Where a generic commit or pull-request skill (gentle-ai's `work-unit-commits`, `branch-pr`, `chained-pr`) asks for more, such as a linked issue, a `type:*` label or a `CONTRIBUTING.md`, this section wins:
   - Conventional Commits in English (§6.2), for example `feat(engine): add generic HexBoard with axial coordinates` or `test(engine): add unit tests for GameEngine with fake cell type`. List the allowed scopes. §6.2's examples use `engine`, `readme` and `hexa-<variant>`; the team confirms the list.
-  - The branch workflow: the protected `main`, how branches are named, and when they merge.
+  - The branch workflow: `main`, reached only through pull requests (the repository has no branch protection, REP-01), how branches are named, and when they merge.
   - The pull-request process: who reviews, which checks must pass (tests in CI, TST-08), and how a PR is merged.
   - The recommended commitlint pre-commit hook, if the team installs it.
 - **License.** The type and a link to the `LICENSE` file.

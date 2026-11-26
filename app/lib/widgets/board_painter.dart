@@ -11,6 +11,10 @@ import 'package:flutter/material.dart';
 /// `main` chose. Cells are in layout units: [scale] turns one unit into
 /// pixels, and [topLeft] is the layout point drawn at the canvas' corner.
 final class BoardPainter extends CustomPainter {
+  /// The share of the screen's width a board may take: the rest is an equal
+  /// margin on each side, so the board never touches the screen's edges.
+  static const double widthShare = 0.92;
+
   /// Creates the painter of [cells], each filled with [fillOf] its
   /// coordinate.
   BoardPainter({

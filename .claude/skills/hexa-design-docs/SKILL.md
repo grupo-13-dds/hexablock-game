@@ -20,7 +20,7 @@ These four README sections are where the course's main criteria (SOLID, GoF, Cle
 - The dependency rule (§3.4), and how it's enforced: package dependencies, the import checker from `hexa-clean-architecture-check`, and any tests the team adds.
 - The ports and their adapters, such as `IProgressRepository` with its local-storage implementation.
 - What would change to swap a framework or a database (ARC-05). The teacher may ask for exactly this at the defense.
-- Embed `docs/diagrams/layers-diagram.png`, `overview.png` and the smaller diagrams from `hexa-diagrams` inline, and the full `class-diagram.png` in a collapsed `<details>` block with a link to the PNG; each with a link to its `.mmd` source.
+- Embed `docs/diagrams/layers-diagram.png` and the smaller diagrams from `hexa-diagrams` inline, and the full `class-diagram.png` in a collapsed `<details>` block with a link to the PNG; each with a link to its `.mmd` source.
 
 ## Design Patterns (PAT-01…15)
 
@@ -45,12 +45,12 @@ One subsection per principle, each with a class or module from the code, a snipp
 - **OCP:** a new variant is a new factory and new rules; `GameEngine` and the screens don't change.
 - **LSP:** any `IGameRules` works in `GameEngine`, which has no conditionals on the variant.
 - **ISP:** `IUndoable` and `ITimed` are separate, and Lines doesn't implement `IUndoable`. (§3.2 also names `IRandomSeeded`; the team removed it on 2026-11-11 because every `IRandomSource` reports its seed.)
-- **DIP:** use cases depend on `IProgressRepository` and `IPieceSource`, not on concrete classes.
+- **DIP:** use cases depend on ports and roles, not on concrete classes: `SaveProgressUseCase` on `IProgressRepository`, the undo and pause use cases on `IUndoable` and `IPausable`.
 
 ## AOP (AOP-01)
 
 - Which aspects exist (at least one of §3.5's list), and which use cases they wrap.
-- The strategy: a decorator over `IUseCase<TInput, TOutput>` (for example `Logged<TInput, TOutput>`), built in `main`, with no AOP library and no logger calls in business code.
+- The strategy: a decorator over `IUseCase<TInput, TOutput>` (`LoggedUseCase<TInput, TOutput>`), built in `main`, with no AOP library and no logger calls in business code.
 - Why it's SOLID: the use case stays closed to modification (OCP) and the aspect has one job (SRP).
 - Why one aspect covers every variant: it wraps the generic use case (§3.5 counts this as evidence of good design).
 - A snippet of the decorator and of the line in `main` that applies it.

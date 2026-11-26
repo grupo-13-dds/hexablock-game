@@ -134,7 +134,7 @@ final class _LinesScreenState extends State<LinesScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
-        constraints.maxWidth / bounds.width,
+        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.6 / bounds.height,
       );
       return Column(
@@ -162,7 +162,9 @@ final class _LinesScreenState extends State<LinesScreen>
             ),
           ),
           const SizedBox(height: 24),
-          _tray(scale),
+          // The tray takes the height left under the board, so on a short
+          // screen its squares shrink instead of overflowing.
+          Flexible(child: _tray(scale)),
         ],
       );
     },
@@ -208,20 +210,37 @@ final class _LinesScreenState extends State<LinesScreen>
     ),
   );
 
+  /// The largest side, in pixels, of the square each tray piece is drawn in.
+  static const double _slotSide = 140;
+
+  /// The tray: each slot takes an equal share of the width and keeps the
+  /// same square whether it holds a piece or not, so a piece leaving the
+  /// tray never moves the others. The whole square is the piece's handle.
   Widget _tray(double boardScale) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       for (var slot = 0; slot < _shown.tray.length; slot++)
-        _shown.usedSlots.contains(slot) || _shown.phase != MatchPhase.playing
-            ? SizedBox(key: Key('tray-slot-$slot-unavailable'), width: 48)
-            : DraggablePiece(
-                key: Key('tray-slot-$slot'),
-                piece: _shown.tray[slot],
-                slot: slot,
-                color: _colorOf(_shown.tray[slot].fill),
-                traySize: boardScale * 0.5,
-                boardScale: boardScale,
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _slotSide),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child:
+                    _shown.usedSlots.contains(slot) ||
+                        _shown.phase != MatchPhase.playing
+                    ? SizedBox(key: Key('tray-slot-$slot-unavailable'))
+                    : DraggablePiece(
+                        key: Key('tray-slot-$slot'),
+                        piece: _shown.tray[slot],
+                        slot: slot,
+                        color: _colorOf(_shown.tray[slot].fill),
+                        traySize: boardScale * 0.5,
+                        boardScale: boardScale,
+                      ),
               ),
+            ),
+          ),
+        ),
     ],
   );
 
@@ -251,7 +270,7 @@ final class _LinesScreenState extends State<LinesScreen>
         ?.findAncestorRenderObjectOfType<RenderBox>();
     if (board == null) return;
     final pixel = board.globalToLocal(
-      details.offset + DraggablePiece.grabPoint(piece, scale),
+      details.offset + DraggablePiece.firstCellCenter(piece, scale),
     );
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {

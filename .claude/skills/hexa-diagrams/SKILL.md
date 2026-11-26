@@ -1,6 +1,6 @@
 ---
 name: hexa-diagrams
-description: Produces HexaBlock Suite's required diagrams (assignment §4) as Mermaid sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area and one per variant, with generics written Name~T~, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram", "the sequence diagram" or to "update/render the diagrams", even if Mermaid isn't mentioned.
+description: Produces HexaBlock Suite's required diagrams (assignment §4) as Mermaid sources plus high-resolution PNG images in docs/diagrams. Its modes are class (the full class diagram, plus smaller diagrams split by area and one per variant, with generics written Name~T~, every relationship kind, layers and patterns), layers (the four Clean Architecture layers with inward dependency arrows, ports, adapters and a legend) and extensibility (the engine at the center, the variants around it, the extension points highlighted). Use it whenever a diagram is created, updated, rendered or checked, whenever classes, layers or extension points change enough that a diagram is out of date, or when someone asks for "the class diagram", "the layer diagram", "the extensibility diagram" or to "update/render the diagrams", even if Mermaid isn't mentioned.
 ---
 
 # hexa-diagrams
@@ -66,7 +66,7 @@ Then check the result:
 
 1. Open each PNG and confirm it rendered: an error renders as an image of a stack trace, not as a diagram. Every class or node is present, labels are readable and generics are shown.
 2. Confirm every class in a diagram exists in the code, and every main class in the code appears in the full class diagram.
-3. Commit each `.mmd` together with its `.png`, in the same commit as any change that affects the diagram, so the source and the image never disagree.
+3. When the team asks for a diagram update, commit each `.mmd` together with its `.png`, so the source and the image never disagree.
 
 ## Scope
 

@@ -199,7 +199,7 @@ final class _FitScreenState extends State<FitScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
-        constraints.maxWidth / bounds.width,
+        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.5 / bounds.height,
       );
       // A turned piece can be taller than the room under the board, so the
@@ -250,21 +250,32 @@ final class _FitScreenState extends State<FitScreen>
     padding: const EdgeInsets.all(12),
     child: Row(
       children: [
-        Text(
-          'Moves: ${_shown.moves}',
-          key: const Key('moves'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(width: 16),
-        ValueListenableBuilder<Duration>(
-          valueListenable: _time,
-          builder: (context, elapsed, _) => Text(
-            'Time: ${_clockText(elapsed)}',
-            key: const Key('time'),
-            style: Theme.of(context).textTheme.titleMedium,
+        // The counters take the room the buttons leave, and shrink on a
+        // narrow screen rather than push the buttons off it.
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                Text(
+                  'Moves: ${_shown.moves}',
+                  key: const Key('moves'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(width: 16),
+                ValueListenableBuilder<Duration>(
+                  valueListenable: _time,
+                  builder: (context, elapsed, _) => Text(
+                    'Time: ${_clockText(elapsed)}',
+                    key: const Key('time'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const Spacer(),
         ...switch (_shown.phase) {
           MatchPhase.playing => [
             IconButton(
@@ -303,43 +314,73 @@ final class _FitScreenState extends State<FitScreen>
   static String _clockText(Duration elapsed) =>
       '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
 
+  /// The largest side, in pixels, of the square each tray piece is drawn in.
+  static const double _slotSide = 140;
+
+  /// The height of a slot's row of turn buttons, Material's touch size.
+  static const double _turnButtonsHeight = 48;
+
+  /// The tray: each slot takes an equal share of the width and draws its
+  /// piece in a fixed square, shrunk to fit when it is too big. A turned
+  /// piece keeps its square, and an emptied slot keeps its square and its
+  /// buttons' height, so turning or placing a piece never moves the others,
+  /// and the tray never overflows. The whole square is the piece's handle.
   Widget _tray(double boardScale) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       for (var slot = 0; slot < _shown.tray.length; slot++)
-        _shown.usedSlots.contains(slot) || _shown.phase != MatchPhase.playing
-            ? SizedBox(key: Key('tray-slot-$slot-unavailable'), width: 48)
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DraggablePiece(
-                    key: Key('tray-slot-$slot'),
-                    piece: _turned(slot),
-                    slot: slot,
-                    color: _colorOf(_turned(slot).fill),
-                    traySize: boardScale * 0.5,
-                    boardScale: boardScale,
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        key: Key('turn-left-$slot'),
-                        icon: const Icon(Icons.rotate_left),
-                        tooltip: 'Turn left',
-                        onPressed: () => _turn(slot, 1),
+        Expanded(
+          child:
+              _shown.usedSlots.contains(slot) ||
+                  _shown.phase != MatchPhase.playing
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _slotSquare(
+                      SizedBox(key: Key('tray-slot-$slot-unavailable')),
+                    ),
+                    const SizedBox(height: _turnButtonsHeight),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _slotSquare(
+                      DraggablePiece(
+                        key: Key('tray-slot-$slot'),
+                        piece: _turned(slot),
+                        slot: slot,
+                        color: _colorOf(_turned(slot).fill),
+                        traySize: boardScale * 0.5,
+                        boardScale: boardScale,
                       ),
-                      IconButton(
-                        key: Key('turn-right-$slot'),
-                        icon: const Icon(Icons.rotate_right),
-                        tooltip: 'Turn right',
-                        onPressed: () => _turn(slot, -1),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: Key('turn-left-$slot'),
+                          icon: const Icon(Icons.rotate_left),
+                          tooltip: 'Turn left',
+                          onPressed: () => _turn(slot, 1),
+                        ),
+                        IconButton(
+                          key: Key('turn-right-$slot'),
+                          icon: const Icon(Icons.rotate_right),
+                          tooltip: 'Turn right',
+                          onPressed: () => _turn(slot, -1),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
     ],
+  );
+
+  /// [child] in a slot's square, at most [_slotSide] wide.
+  static Widget _slotSquare(Widget child) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: _slotSide),
+    child: AspectRatio(aspectRatio: 1, child: child),
   );
 
   /// The piece in [slot], turned as the player left it.
@@ -389,7 +430,7 @@ final class _FitScreenState extends State<FitScreen>
         ?.findAncestorRenderObjectOfType<RenderBox>();
     if (board == null) return;
     final pixel = board.globalToLocal(
-      details.offset + DraggablePiece.grabPoint(piece, scale),
+      details.offset + DraggablePiece.firstCellCenter(piece, scale),
     );
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {

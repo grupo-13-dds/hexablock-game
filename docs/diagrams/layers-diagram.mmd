@@ -4,17 +4,18 @@ title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        Screens["Screens and widgets: HexaBlockApp, LinesScreen,<br/>BoardPainter, DraggablePiece"]
-        Main["main: the composition root; picks LinesFactory, HexGeometry,<br/>HexBoardLayout and the adapters; wraps every use case with LoggedUseCase"]
+        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece"]
+        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout and the adapters; wraps every use case with LoggedUseCase"]
         Plugins["Flutter plugins: path_provider, the app's folder"]
-        OtherScreens["Menu, Merge and Fit screens<br/>planned"]
+        OtherScreens["Hexa Sort's screen<br/>planned"]
 
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
-            Presenters["MatchPresenter, IMatchView,<br/>IViewModelMapper, LinesViewModelMapper, LinesViewModel,<br/>CellView, PieceView"]
+            %% doc-owed: screens-adapter-types (add the input mappers)
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>LevelGridPresenter, CellView, PieceView"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
-            Repos["JsonFileProgressRepository, InMemoryProgressRepository"]
-            Mappers["ProgressJsonMapper: Progress to JSON"]
+            Repos["JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
+            Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON"]
             Services["StopwatchClock, ConsoleLogger"]
             Gateways["HTTP gateways: auth, progress sync, leaderboard<br/>planned"]
 
@@ -23,6 +24,7 @@ flowchart TB
                 StartGame["StartGameUseCase, StartLevelUseCase:<br/>build a match from a factory"]
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>SaveProgress, LoadProgress, ListLevels; all implement IUseCase"]
                 Aspects["LoggedUseCase: the logging aspect (AOP-01)"]
+                %% doc-owed: match-store (add the match store port)
                 Ports["Ports: IProgressRepository, ILevelCatalog, ILogger"]
                 Sync["SyncLeaderboard and its ports<br/>planned"]
 

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:adapters/presenters/fit/fit_view_model.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -160,12 +162,23 @@ Future<void> _dropOnUpperCell(WidgetTester tester) async {
   // sqrt(3) / 2 from its left and 1 from its top.
   final board = tester.getRect(find.byKey(const Key('board')));
   final upperCell = board.topLeft + Offset(board.width / 3, board.height / 3.5);
+  // The finger holds the piece below its middle, so it goes where the
+  // piece's first cell lands on the upper cell; the dragged piece is drawn
+  // at the board's scale.
+  final scale = board.width / (3 * sqrt(3) / 2);
+  final piece = tester
+      .widget<DraggablePiece>(find.byKey(const Key('tray-slot-0')))
+      .piece;
+  final finger =
+      upperCell +
+      DraggablePiece.dragAnchor(piece, scale) -
+      DraggablePiece.firstCellCenter(piece, scale);
   final gesture = await tester.startGesture(
     tester.getCenter(find.byKey(const Key('tray-slot-0'))),
   );
   await gesture.moveBy(const Offset(0, -20));
   await tester.pump();
-  await gesture.moveTo(upperCell);
+  await gesture.moveTo(finger);
   await tester.pump();
   await gesture.up();
   await tester.pump();
@@ -356,6 +369,37 @@ void main() {
         ],
         [true, 1],
       );
+    });
+    testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
+      tester,
+    ) async {
+      // Arrange
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      // Act
+      await _openScreen(tester);
+
+      // Assert: the board never touches the screen's sides.
+      final board = tester.getRect(find.byKey(const Key('board')));
+      expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
+    });
+
+    testWidgets('should_keep_the_other_pieces_still_when_a_piece_is_turned', (
+      tester,
+    ) async {
+      // Rule: FIT-06.
+      // Arrange: a line of two lies flat and turns into a taller piece.
+      await _openScreen(tester);
+      final before = tester.getCenter(find.byKey(const Key('tray-slot-1')));
+
+      // Act
+      await tester.tap(find.byKey(const Key('turn-left-0')));
+      await tester.pump();
+
+      // Assert
+      expect(tester.getCenter(find.byKey(const Key('tray-slot-1'))), before);
     });
   });
 }
