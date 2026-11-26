@@ -2221,6 +2221,22 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** None in this step; the member approved these engine-interface changes in the design (entry 150) and chose the names (entry 151).
 - **Lessons or limitations:** (draft) Typing the history by its commands moved one line of each session test from `CommandHistory()` to `CommandHistory<MoveCommand<…>>()`; the states' tests did not change, as the narrow view promised.
 
+### 153. A match recorded as a timeline and put back paused (2026-11-26, César Sánchez)
+
+- **Task:** Build the domain side of the saved matches (rule 9 of `odd/tasks/saved-matches.md`): the saved value and the class that captures a live match and restores one; write the saved-match rules into the Lines and Merge specs first (AGENTS.md rule 5).
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - LIN-13, LIN-14, MRG-13 and MRG-14 in `docs/specs/`, from the member's own words: an unfinished game is kept and reopens paused; a new game replaces it; a won Merge game is no longer kept; a lost game stays on its game-over screen until a new game.
+  - [`MatchRecord<TMove, TState>`](packages/domain/lib/engine/match_record.dart): the timeline of states (`s0 … sN`), the moves between them, `done`, and the phase, move count and time.
+  - [`MatchRecorder`](packages/domain/lib/engine/match_recorder.dart): `capture(session)` and `restore(record)`. It opens and makes snapshots only through short-lived engines, assembles a restored match like `StartGameUseCase`, starts it on `PausedState` (or `GameOverState` when lost) and refills the history with `MoveCommand.done`.
+  - Two changes from the written design: `capture` takes only the session, since the recorder already holds the function that finds a match's history (one collaborator fewer for the saving decorator); and the recorder has a `TPiece` type parameter, because the variant factory it receives carries one.
+  - The README's Command and Memento section explains the throwaway engines and the timeline rule.
+- **Verification:** The recorder was written before its tests, so no RED was observed first. Instead, three deliberate breaks in a copy of `restore` (move count reset, no redo list) made three of the new tests fail; the file was then restored. After the change: domain 583 tests pass (11 new, run with a fake factory over the fake cell, no variant imported); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) The recorder came before its tests; breaking it on purpose showed the tests can fail, but a test-first RED would have shown it at no extra cost.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2371,6 +2387,8 @@ Each result was found by one of these:
 | 150 | The first reordered checklist kept confusing numbering | The member: "doing 3.5 second and 2.3 third is very confusing" | Renumbered in execution order, with "was" labels |
 | 151 | Proposed a visitor interface for "nothing saved", explained by its pattern name | The member: "I feel like i dont get why a visitor would be needed" | A generic `Optional<T>` with `fold`, which also replaced six private helper types and four nullable fields |
 | 151 | Counted six removed private helper types as "classes deleted", which read as if public classes went away | The member: "I meant if it deletes classes, not just fields or parameters" | Restated plainly: no public class or file is deleted; the change standardizes absence |
+| 153 | The first recorder tests cited the gitignored task document (`// Rule: S3 of the saved matches.`) instead of a rule in the repository | Claude, recalling entry 146's lesson before the commit | The saved-match rules were written into the specs as LIN-13, LIN-14, MRG-13 and MRG-14, and the tests cite those |
+| 153 | `MatchRecorder` was written before its tests, against the project's test-first policy | Claude, when the tests passed on their first run | Deliberate breaks showed three tests fail; logged here instead of claiming a RED |
 
 Lessons the member drew from this log:
 
