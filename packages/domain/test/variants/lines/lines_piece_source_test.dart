@@ -7,11 +7,13 @@ import 'package:test/test.dart';
 
 import '../../geometry/fake_square_grid.dart';
 
-/// Returns 0, 1, 2, … in turn, so drawing `max` times visits every outcome
-/// exactly once and the odds can be read off exactly. Its seed is fixed.
+/// Returns 0, 1, 2, … in turn for each `max` it is asked for, so drawing
+/// `max` times visits every outcome exactly once and the odds can be read
+/// off exactly; the shape draws and the turn draws count apart. Its seed is
+/// fixed.
 final class _FakeEveryValue implements IRandomSource {
   final List<int> asked = [];
-  int _next = 0;
+  final Map<int, int> _next = {};
 
   @override
   int get seed => 0;
@@ -19,7 +21,9 @@ final class _FakeEveryValue implements IRandomSource {
   @override
   int nextInt(int max) {
     asked.add(max);
-    return _next++ % max;
+    final value = _next[max] ?? 0;
+    _next[max] = value + 1;
+    return value % max;
   }
 
   /// A scripted source is shared, not copied: a copy would restart the
@@ -63,29 +67,58 @@ void main() {
       final randomB = SeededRandom(8);
 
       // Act
-      final a = [for (var i = 0; i < 20; i++) first.next(randomA).fill];
-      final b = [for (var i = 0; i < 20; i++) second.next(randomB).fill];
+      final a = [
+        for (var i = 0; i < 20; i++) first.next(randomA).footprint.cells,
+      ];
+      final b = [
+        for (var i = 0; i < 20; i++) second.next(randomB).footprint.cells,
+      ];
 
-      // Assert
+      // Assert: the same shapes in the same turns.
       expect(a, b);
     });
 
     test(
-      'should_give_each_of_the_six_pieces_one_chance_in_six_when_each_outcome_is_drawn_once',
+      'should_give_each_of_the_ten_shapes_one_chance_in_ten_when_each_outcome_is_drawn_once',
       () {
         // Rule: LIN-03.
         // Arrange
         final source = LinesPieceSource(const HexGeometry());
         final random = _FakeEveryValue();
 
-        // Act: one draw for each of the six possible outcomes.
-        final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+        // Act: one draw for each of the ten possible shapes.
+        final pieces = [for (var i = 0; i < 10; i++) source.next(random)];
 
-        // Assert: six different pieces, each drawn from a 1-in-6 pick.
-        expect(random.asked, everyElement(6));
-        expect(pieces.map((p) => p.fill).toSet(), hasLength(6));
+        // Assert: each piece is a 1-in-10 shape pick and a 1-in-6 turn
+        // pick, and the ten pieces have ten different shapes.
+        expect(random.asked, [
+          for (var i = 0; i < 10; i++) ...[10, 6],
+        ]);
+        expect(
+          [for (final p in pieces) p.footprint.size],
+          [1, 2, 3, 4, 5, 3, 3, 4, 4, 4],
+        );
       },
     );
+
+    test('should_lay_a_line_along_every_direction_when_drawing_many', () {
+      // Rule: LIN-03.
+      // Arrange
+      final source = LinesPieceSource(const HexGeometry());
+      final random = SeededRandom(5);
+
+      // Act: the two cells of every line of 2, as a difference.
+      final steps = {
+        for (var i = 0; i < 600; i++)
+          ...[source.next(random)].where((p) => p.footprint.size == 2).map((p) {
+            final cells = p.footprint.cells.toList();
+            return cells[1] - cells[0];
+          }),
+      };
+
+      // Assert: the six turns of a line of 2 point six different ways.
+      expect(steps, hasLength(6));
+    });
 
     test('should_never_be_exhausted_when_it_has_dealt_many_pieces', () {
       // Rule: LIN-02.
@@ -110,10 +143,10 @@ void main() {
       final copyRandom = _FakeEveryValue();
       final sourceRandom = _FakeEveryValue();
 
-      // Act: each side visits all six outcomes, in the same order.
-      final fromCopy = [for (var i = 0; i < 6; i++) copy.next(copyRandom)];
+      // Act: each side visits all ten shapes, in the same order.
+      final fromCopy = [for (var i = 0; i < 10; i++) copy.next(copyRandom)];
       final fromSource = [
-        for (var i = 0; i < 6; i++) source.next(sourceRandom),
+        for (var i = 0; i < 10; i++) source.next(sourceRandom),
       ];
 
       // Assert: a new object that walks the same catalog.
@@ -130,10 +163,13 @@ void main() {
       final random = _FakeEveryValue();
 
       // Act
-      final pieces = [for (var i = 0; i < 6; i++) source.next(random)];
+      final pieces = [for (var i = 0; i < 10; i++) source.next(random)];
 
-      // Assert: the same six sizes, every cell a square coordinate.
-      expect([for (final p in pieces) p.footprint.size], [1, 2, 3, 3, 4, 5]);
+      // Assert: the same ten sizes, every cell a square coordinate.
+      expect(
+        [for (final p in pieces) p.footprint.size],
+        [1, 2, 3, 4, 5, 3, 3, 4, 4, 4],
+      );
       expect(
         pieces.expand((p) => p.footprint.cells),
         everyElement(isA<FakeSquareCoord>()),

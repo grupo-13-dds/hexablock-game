@@ -41,7 +41,7 @@ The assignment leaves each game's scoring to the team (§5.1.6). These are the t
 | Cells placed | 1 point per cell |
 | Lines cleared in one turn (combo) | `n` lines score `10 × n × n`: 10 for one line, 40 for two, 90 for three |
 | Streak | from the second turn in a row that clears at least one line, the whole turn's points are doubled; a turn that clears nothing resets the streak |
-| Pieces | six, equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle |
+| Pieces | ten shapes, equally likely: one cell; straight lines of 2, 3, 4 and 5 cells; the 3-cell triangle and bent line; the 4-cell rhombus, arch and zigzag. Each comes in one of the six turns, also equally likely, all drawn from the game's seed (LIN-03, LIN-11) |
 | End | when no piece in the tray fits anywhere |
 
 The combo is part of the scoring Strategy (`LinesScoring`). The streak is a Decorator: `LinesFactory` wraps the scoring policy in `BonusMultiplierScoring`. That way the same decorator can give any game a bonus, and `LinesScoring` stays a plain formula.

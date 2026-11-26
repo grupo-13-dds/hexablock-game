@@ -6,7 +6,7 @@ The rules of Hexa Lines (assignment §1.1), with the values the team approved on
 |---|---|---|
 | LIN-01 | The board is a hexagon of radius 4: 61 cells. | `LinesFactory` |
 | LIN-02 | The tray offers 3 pieces. A played slot stays empty until all three are used; then the whole tray is refilled. | `LinesRules.replenish`, `PieceTray` |
-| LIN-03 | Pieces come from a catalog of six, all equally likely: one cell, straight lines of 2, 3, 4 and 5 cells, and a 3-cell triangle. Each piece fills its cells with its own color. | `LinesPieceSource` |
+| LIN-03 | Pieces come from a catalog of ten shapes, all equally likely: one cell; straight lines of 2, 3, 4 and 5 cells; the 3-cell triangle and bent line; and the 4-cell rhombus, arch and zigzag. The piece then comes in one of the grid's turns (six on the hex grid, 60° apart), also equally likely, so a line can lie along any of the three axes. Both the shape and the turn are drawn from the match's generator, so the same seed deals the same pieces (LIN-11). Each piece fills its cells with its shape's color: red for one cell, orange for 2 cells, yellow for the line of 3, green for the triangle and the bent line, blue for the 4-cell pieces, purple for the line of 5. | `LinesPieceSource` |
 | LIN-04 | A piece can be placed anywhere all its cells are on the board and empty; there is no gravity. A move outside the board, onto a filled cell, or with a used or missing tray slot is rejected and changes nothing. | `LinesRules.validate` |
 | LIN-05 | After a placement, every full line on any of the three axes is cleared. Lines that cross clear their shared cell once. | `LinesRules.resolve` |
 | LIN-06 | Each cell placed scores 1 point. | `LinesScoring` |
