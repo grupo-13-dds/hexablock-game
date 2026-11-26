@@ -1,5 +1,5 @@
 ---
-title: Moves - the move command, its snapshots and the history of the undoable session - updated 2026-11-23
+title: Moves - the move command, its snapshots and the history of the undoable session - updated 2026-11-26
 ---
 classDiagram
 direction TB
@@ -13,6 +13,10 @@ class ICommand~TResult~ {
 class MoveCommand~TCell, TMove, TState~ {
   <<Command · Memento caretaker>>
   +MoveCommand(IGameEngine engine, TMove move)
+  +MoveCommand.done(IGameEngine engine, TMove move, before, after)
+  +move TMove
+  +before StateMemento~TState~
+  +after StateMemento~TState~
   +execute() TurnResult~TState~
   +undo() void
   +redo() void
@@ -42,13 +46,19 @@ class IGameEngine~TCell, TMove, TState~ {
 }
 class ICommandHistory {
   <<interface>>
-  +record(ICommand command) void
   +canUndo bool
   +canRedo bool
   +undo() bool
   +redo() bool
 }
-class CommandHistory {
+class IHistoryRecord~TCommand~ {
+  <<interface · Command history>>
+  +record(TCommand command) void
+  +done List~TCommand~
+  +undone List~TCommand~
+  +refill(done, undone) void
+}
+class CommandHistory~TCommand~ {
   <<Command history>>
   +CommandHistory()
   +CommandHistory.limited(int depth)
@@ -58,7 +68,9 @@ class IMatchContext~TCell, TMove, TState~ {
   +playTurn(TMove move) TurnResult~TState~
 }
 class GameSession~TCell, TMove, TState~
-class UndoableGameSession~TCell, TMove, TState~
+class UndoableGameSession~TCell, TMove, TState~ {
+  +history IHistoryRecord~MoveCommand~
+}
 class PlayingState
 class ResolvingState
 
@@ -71,7 +83,8 @@ IMatchContext <|.. GameSession
 IMatchContext <|.. UndoableGameSession
 GameSession ..> MoveCommand : creates, executes
 UndoableGameSession ..> MoveCommand : creates, executes, records
-UndoableGameSession o-- ICommandHistory : history
+UndoableGameSession o-- IHistoryRecord : history, of MoveCommand
+UndoableGameSession ..> ICommandHistory : hands its states the narrow view
 
 ICommand <|.. MoveCommand
 MoveCommand --> IGameEngine : engine, the receiver
@@ -81,5 +94,6 @@ TurnResult *-- ActionResult : verdict
 TurnResult --> IOutcome : outcome
 IGameEngine ..> StateMemento : capture, restore
 
-ICommandHistory <|.. CommandHistory
-CommandHistory o-- "0..*" ICommand : done, undone
+ICommandHistory <|-- IHistoryRecord
+IHistoryRecord <|.. CommandHistory
+CommandHistory o-- "0..*" ICommand : done, undone, TCommand extends ICommand

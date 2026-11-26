@@ -2282,6 +2282,20 @@ _Note (2026-11-26):_ the member then granted the native Gentle AI review of thes
 - **Team changes:** None in this step; the member will test the build on a phone.
 - **Lessons or limitations:** (draft) A Merge loss takes too many moves for a widget test, so the Merge screen's restart is covered one layer down, by the `UndoControls` test.
 
+### 157. The saved match in the diagrams, after the member's review (2026-11-26, César Sánchez)
+
+- **Task:** Draw the saved-matches changes in the diagrams, only in the feature's last commit and only after the member had reviewed a visual draft of every change and tested the build on the phone.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram. The diagrams were written by a bounded Claude Code subagent; the parent session reviewed its report, opened the full class diagram and made the commit.
+- **Prompt:** "update the diagrams only in the last commit after kinks and bruises have been confirmed as non-existant or ironed-out by me, for that create a draft or artifact for me to read, and visualize, the changes"; then "Update the draft to show what deviated, what was the original, why your implementation should be better. Does your implementation tackle the same issues as before and does it solve the same problemas and keeps the correct usage of SOLID and Clean Architecture? Answer clearly"; then "Approved all, i got it".
+- **Result:**
+  - A review page (an artifact, not in the repository) with the change map by layer, Mermaid previews of the new diagrams, the four flows, a table of the eleven places the build departs from the approved design (the original, what was built, why, whether the same problem is solved) and a verdict. The member approved all eleven.
+  - In `docs/diagrams/`: `moves` (the narrow and wide history, `MoveCommand`'s getters and `.done`, the session's `history`), `engine` (`MatchRecord`, `MatchRecorder`, `Optional`, `IRandomSource.step`/`at`), `class-diagram` (all of these plus the saved match's application and adapter classes), `layers-diagram` and `extensibility-diagram` (the record mapper as a per-variant extension point), all re-rendered.
+  - The full class diagram has its own layout setting, because with the shared config it rendered blank below two thirds. The README's caption and DIA-01 now say it draws the saved match's application and adapter classes.
+- **Verification:** `bash tools/render-diagrams` rendered all 12 diagrams without errors; only the five edited PNGs changed, and the other seven came out byte-identical. The subagent opened the five PNGs; the parent opened the full class diagram (9965×12993) and saw it complete to its last row. The member's phone test of the build: "the saves on the matches seems to be working, going back and closing the app works the same, also the losing screen being there until a new match is manually selected, i could not test the victory one, if a test says it worked then I'd trust it."
+- **Team changes:** The member approved every departure, including `late final` in `MatchRecorder` ("Approved all, i got it"), and declined a review of the whole branch against main ("Skip this time"). The member found that the high score is saved but never shown; it was added to the checklist as item 4.4 (APP-04).
+- **Lessons or limitations:** (draft) Showing the original design beside the built one, with a reason per row, let the member approve eleven departures in one pass. The `engine` diagram now has about 30 boxes, above the 12–15 the diagram skill suggests; splitting the saved match into its own diagram would need a new file and a name from the member.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

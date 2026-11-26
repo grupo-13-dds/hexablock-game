@@ -1,5 +1,8 @@
 ---
-title: HexaBlock Suite domain layer, drawn from the code - updated 2026-11-25
+title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-11-26
+config:
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
 ---
 classDiagram
 direction TB
@@ -17,6 +20,8 @@ namespace contracts {
   class IRandomSource {
     <<interface>>
     +seed int
+    +step int
+    +at(int seed, int step) IRandomSource
     +nextInt(int max) int
     +clone() IRandomSource
   }
@@ -232,6 +237,7 @@ namespace engine {
   }
   class UndoableGameSession~TCell, TMove, TState~ {
     <<State context · Observer subject · Command invoker>>
+    +history IHistoryRecord~MoveCommand~
   }
   class IMatchTimer {
     <<interface>>
@@ -242,8 +248,26 @@ namespace engine {
     <<interface>>
     +increment() void
   }
-  class MatchTimer
-  class MoveCounter
+  class MatchTimer {
+    +MatchTimer(IClock clock, Duration elapsed)
+  }
+  class MoveCounter {
+    +MoveCounter(int moves)
+  }
+  class MatchRecord~TMove, TState~ {
+    +states List~TState~
+    +moves List~TMove~
+    +done int
+    +phase MatchPhase
+    +movesPlayed int
+    +elapsed Duration
+    +current TState
+  }
+  class MatchRecorder~TCell, TMove, TPiece, TState, TSession~ {
+    +MatchRecorder(factory, clock, historyOf)
+    +capture(TSession session) MatchRecord~TMove, TState~
+    +restore(MatchRecord record) TSession
+  }
   class SeededRandom
   class NoRandom {
     <<Null Object>>
@@ -292,17 +316,27 @@ namespace engine_commands {
   }
   class MoveCommand~TCell, TMove, TState~ {
     <<Command · Memento caretaker>>
+    +move TMove
+    +before StateMemento~TState~
+    +after StateMemento~TState~
+    +MoveCommand.done(engine, move, before, after)
   }
   class StateMemento~TState~
   class ICommandHistory {
     <<interface>>
-    +record(ICommand command) void
     +canUndo bool
     +canRedo bool
     +undo() bool
     +redo() bool
   }
-  class CommandHistory {
+  class IHistoryRecord~TCommand~ {
+    <<interface>>
+    +record(TCommand command) void
+    +done List~TCommand~
+    +undone List~TCommand~
+    +refill(done, undone) void
+  }
+  class CommandHistory~TCommand~ {
     +CommandHistory()
     +CommandHistory.limited(int depth)
   }
@@ -395,6 +429,16 @@ namespace shared {
   }
   class GameId {
     +value String
+  }
+  class Optional~T~ {
+    <<interface>>
+    +Optional.of(T value)
+    +Optional.none()
+    +fold(some, none) TResult
+  }
+  class _Some~T~
+  class _None~T~ {
+    <<Null Object>>
   }
   class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
     <<interface>>
@@ -511,6 +555,85 @@ namespace variants_fit {
   }
 }
 
+namespace application {
+  class IUseCase~TInput, TOutput~ {
+    <<interface>>
+    +execute(TInput input) Future~TOutput~
+  }
+  class UseCaseDecorator~TInput, TOutput~ {
+    <<abstract · Decorator>>
+    +inner IUseCase
+  }
+  class IActiveMatch~TSession~ {
+    <<interface · port>>
+    +current TSession
+  }
+  class IActiveMatchHolder~TSession~ {
+    <<interface · port>>
+    +hold(TSession session) void
+  }
+  class ISavedMatchRepository~TMove, TState~ {
+    <<interface · port>>
+    +load() Future~Optional~MatchRecord~~
+    +save(MatchRecord record) Future~void~
+    +clear() Future~void~
+  }
+  class OpenGameUseCase~TCell, TMove, TPiece, TState, TSession~ {
+    +execute(StartGameRequest input) Future~ActionResult~
+  }
+  class MatchSavingUseCase~TInput, TCell, TMove, TPiece, TState, TSession~ {
+    <<Decorator>>
+    +execute(TInput input) Future~ActionResult~
+  }
+}
+
+namespace adapters {
+  class IMatchRecordJsonMapper~TMove, TState~ {
+    <<interface · Strategy>>
+    +version int
+    +stateToJson(TState state) Map
+    +stateFromJson(Map json) TState
+    +moveToJson(TMove move) Map
+    +moveFromJson(Map json) TMove
+  }
+  class LinesMatchRecordJsonMapper {
+    +LinesMatchRecordJsonMapper(factory, IGridGeometry geometry)
+  }
+  class MergeMatchRecordJsonMapper {
+    +MergeMatchRecordJsonMapper(factory, IGridGeometry geometry)
+  }
+  class JsonFileSavedMatchRepository~TMove, TState~ {
+    <<Adapter>>
+    +JsonFileSavedMatchRepository(String path, mapper)
+  }
+  class InMemoryActiveMatch~TSession~
+  class IMatchControls~TInput~ {
+    <<interface>>
+    +play(TInput input) Future~bool~
+    +pause() Future~void~
+    +resume() Future~void~
+    +elapsed() Future~Duration~
+    +restart() Future~void~
+  }
+  class IUndoControls~TInput~ {
+    <<interface>>
+    +undo() Future~bool~
+    +redo() Future~bool~
+  }
+  class IMatchPresenter~TInput~ {
+    <<interface>>
+    +apply(IUseCase action) Future~ActionResult~
+  }
+  class MatchPresenter~TInput, TMove, TState, TViewModel~ {
+    +start(open, restart, play, pause, resume, read, elapsed, inputMapper, mapper, view)$ Future~MatchPresenter~
+    +restart() Future~void~
+  }
+  class UndoControls~TInput~ {
+    +UndoControls(IMatchPresenter presenter, undo, redo)
+    +restart() Future~void~
+  }
+}
+
 %% contracts and capabilities
 IClonable <|-- IMergeable
 IClonable <|-- IShape
@@ -551,6 +674,7 @@ IOutcome <|.. Won
 Won ..> ActionResult : ended, with the GameResult
 Lost ..> ActionResult : ended, with the GameResult
 ActionResult ..> IMatchEndListener : reports the ending to
+ActionResult *-- Optional : the ending, of GameResult
 IMatchEndListener ..> GameResult
 IOutcome <|.. Lost
 IGameEngine <|.. GameEngine
@@ -572,7 +696,7 @@ GameSession o-- IGameEngine : engine
 UndoableGameSession o-- IGameEngine : engine
 GameSession --> IMatchState : current phase
 UndoableGameSession --> IMatchState : current phase
-UndoableGameSession o-- ICommandHistory : history
+UndoableGameSession o-- IHistoryRecord : history, of MoveCommand
 GameSession o-- IMatchTimer : timer
 UndoableGameSession o-- IMatchTimer : timer
 GameSession o-- IMoveCounter : moveCounter
@@ -603,8 +727,21 @@ Lost ..> MatchLost : with the GameResult of the rules
 ICommand <|.. MoveCommand
 MoveCommand --> IGameEngine : the receiver
 MoveCommand *-- "0..2" StateMemento : before, after
-ICommandHistory <|.. CommandHistory
-CommandHistory o-- "0..*" ICommand : done, undone
+ICommandHistory <|-- IHistoryRecord
+IHistoryRecord <|.. CommandHistory
+CommandHistory o-- "0..*" ICommand : done, undone, TCommand extends ICommand
+
+%% the saved match, domain side
+MatchRecorder --> IGameVariantFactory : factory
+MatchRecorder --> IClock : clock
+MatchRecorder ..> IGameSession : capture reads, restore creates, TSession
+MatchRecorder ..> IHistoryRecord : historyOf(session), refill
+MatchRecorder ..> MatchRecord : capture, restore
+MatchRecorder ..> GameEngine : short-lived, opens and makes StateMemento
+MatchRecorder ..> MoveCommand : MoveCommand.done
+MatchRecorder ..> MoveCounter : creates at movesPlayed
+MatchRecorder ..> MatchTimer : creates at elapsed
+MatchRecord --> MatchPhase : phase
 
 %% events
 
@@ -622,6 +759,8 @@ IProgressModel <|.. LevelStarsProgress
 Progress o-- GameResult : bests, one per stage
 Progress ..> IProgressModel : asks beats
 PieceTray o-- "0..*" Piece : by slot
+Optional <|.. _Some
+Optional <|.. _None
 IGameVariantFactory --> GameId : gameId
 IGameVariantFactory ..> IGameRules : creates
 IGameVariantFactory ..> IGameSession : creates TSession
@@ -677,3 +816,54 @@ FitFactory ..> CommandHistory : unlimited
 FitFactory --> IGridGeometry : geometry
 
 %% pattern roles
+
+%% application: the saved match
+IUseCase <|.. UseCaseDecorator
+UseCaseDecorator o-- IUseCase : inner
+UseCaseDecorator <|-- MatchSavingUseCase
+IUseCase <|.. OpenGameUseCase
+OpenGameUseCase --> ISavedMatchRepository : load
+OpenGameUseCase --> MatchRecorder : recorder, restore
+OpenGameUseCase --> IActiveMatchHolder : holds the restored match
+OpenGameUseCase --> IUseCase : start, when nothing is saved
+MatchSavingUseCase --> IActiveMatch : the match
+MatchSavingUseCase --> MatchRecorder : recorder, capture
+MatchSavingUseCase --> ISavedMatchRepository : save, or clear on a win
+ISavedMatchRepository ..> Optional : load returns
+ISavedMatchRepository ..> MatchRecord : load, save
+
+%% adapters: the saved match
+ISavedMatchRepository <|.. JsonFileSavedMatchRepository
+JsonFileSavedMatchRepository o-- IMatchRecordJsonMapper : mapper
+IMatchRecordJsonMapper <|.. LinesMatchRecordJsonMapper : PlacePiece, LinesState
+IMatchRecordJsonMapper <|.. MergeMatchRecordJsonMapper : SlideMove, MergeState
+LinesMatchRecordJsonMapper --> IGameVariantFactory : rebuilds from its products
+MergeMatchRecordJsonMapper --> IGameVariantFactory : rebuilds from its products
+IActiveMatch <|.. InMemoryActiveMatch
+IActiveMatchHolder <|.. InMemoryActiveMatch
+InMemoryActiveMatch *-- Optional : the slot, of TSession
+IMatchControls <|-- IUndoControls
+IMatchControls <|-- IMatchPresenter
+IMatchPresenter <|.. MatchPresenter
+IUndoControls <|.. UndoControls
+UndoControls o-- IMatchPresenter : presenter, restart forwarded
+MatchPresenter ..> IUseCase : play, pause, resume, read, elapsed
+
+%% layer colours: application and interface adapters
+style IUseCase fill:#F8C6C6,stroke:#AA3333
+style UseCaseDecorator fill:#F8C6C6,stroke:#AA3333
+style IActiveMatch fill:#F8C6C6,stroke:#AA3333
+style IActiveMatchHolder fill:#F8C6C6,stroke:#AA3333
+style ISavedMatchRepository fill:#F8C6C6,stroke:#AA3333
+style OpenGameUseCase fill:#F8C6C6,stroke:#AA3333
+style MatchSavingUseCase fill:#F8C6C6,stroke:#AA3333
+style IMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style LinesMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style MergeMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style JsonFileSavedMatchRepository fill:#C9EBC9,stroke:#3A7A3A
+style InMemoryActiveMatch fill:#C9EBC9,stroke:#3A7A3A
+style IMatchControls fill:#C9EBC9,stroke:#3A7A3A
+style IUndoControls fill:#C9EBC9,stroke:#3A7A3A
+style IMatchPresenter fill:#C9EBC9,stroke:#3A7A3A
+style MatchPresenter fill:#C9EBC9,stroke:#3A7A3A
+style UndoControls fill:#C9EBC9,stroke:#3A7A3A

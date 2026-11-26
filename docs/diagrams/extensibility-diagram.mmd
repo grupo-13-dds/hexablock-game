@@ -1,12 +1,12 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-25
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-11-26
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
         direction TB
         GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>the board: the game state and the rules,<br/>snapshots and commit; never sees the factory"]
         Sessions["GameSession, UndoableGameSession<br/>the match: its phase, listeners, clock and move count;<br/>only the undoable one owns a history and is IUndoable"]
-        Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, Lost;<br/>an ending outcome returns ActionResult.ended"]
+        Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, Lost;<br/>an ending outcome returns ActionResult.ended;<br/>MatchRecorder, MatchRecord: the saved match, generic"]
         Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected into the session;<br/>MoveCounter, MatchTimer from an IClock"]
         Closed["Closed on purpose: MatchPhase,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
         Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]
@@ -24,21 +24,22 @@ flowchart LR
             Progress["IProgressModel"]:::ext
             Builder["IBoardBuilder&lt;TCell&gt;"]:::ext
             Session["IGameSession&lt;TCell, TMove, TState&gt; as TSession<br/>GameSession, or UndoableGameSession;<br/>a variant chooses one and writes none"]:::ext
-            History["ICommandHistory<br/>the undoable session's history:<br/>CommandHistory() or CommandHistory.limited(n)"]:::ext
+            History["ICommandHistory, IHistoryRecord&lt;TCommand&gt;<br/>the undoable session's history:<br/>CommandHistory() or CommandHistory.limited(n)"]:::ext
             Cell["TCell bound: IClonable&lt;TCell&gt;<br/>IMergeable&lt;T&gt; to merge"]:::ext
             Events["IDomainEvent, optional"]:::ext
             Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>given to each factory: HexGeometry, or a square grid;<br/>rotations in the grid's own steps"]:::ext
         end
     end
 
-    Root["Composition root: app/lib/main.dart<br/>chooses the factory, its input and view-model mappers, its board layout<br/>and the game's active-match slot;<br/>StartGameUseCase builds the board and pieces, asks the factory<br/>for the parts, builds GameEngine, then asks createSession"]:::frameworks
+    Root["Composition root: app/lib/main.dart<br/>chooses the factory, its input and view-model mappers, its board layout<br/>and the game's active-match slot;<br/>for a game without levels, its record mapper;<br/>StartGameUseCase builds the board and pieces, asks the factory<br/>for the parts, builds GameEngine, then asks createSession"]:::frameworks
 
-    subgraph VIEW["Presentation extension points - packages/adapters"]
+    subgraph VIEW["Presentation and saved-match extension points - packages/adapters"]
         direction TB
         Presenter["MatchPresenter&lt;TInput, TMove, TState, TViewModel&gt;<br/>one presenter for every variant, through the use cases;<br/>holds no session"]:::adapters
         Input["IInputMapper&lt;TState, TInput, TMove&gt;<br/>one per variant: LinesInputMapper,<br/>MergeInputMapper, FitInputMapper;<br/>the screen's input of indexes to the move"]:::ext
         Mapper["IViewModelMapper&lt;TState, TViewModel&gt;<br/>one per variant: LinesViewModelMapper,<br/>MergeViewModelMapper, FitViewModelMapper"]:::ext
         Layout["IBoardLayout<br/>one per grid: HexBoardLayout;<br/>cells as polygons, so widgets know no shape"]:::ext
+        Record["IMatchRecordJsonMapper&lt;TMove, TState&gt;<br/>one per variant without levels: LinesMatchRecordJsonMapper,<br/>MergeMatchRecordJsonMapper; the state and the move as JSON<br/>for the generic JsonFileSavedMatchRepository"]:::ext
     end
 
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
@@ -76,6 +77,7 @@ flowchart LR
     Root -->|chooses| Mapper
     Root -->|chooses| Input
     Root -->|chooses, to match the geometry| Layout
+    Root -->|chooses, for a game without levels| Record
     Presenter -->|asks for the view model| Mapper
     Presenter -->|asks for the move| Input
     Mapper -->|asks for each cell's corners| Layout
@@ -86,6 +88,8 @@ flowchart LR
     Lines -->|LinesInputMapper| Input
     Merge -->|MergeInputMapper| Input
     Fit -->|FitInputMapper| Input
+    Lines -->|LinesMatchRecordJsonMapper| Record
+    Merge -->|MergeMatchRecordJsonMapper| Record
 
     Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, GameSession| POINTS
     Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable, UndoableGameSession| POINTS

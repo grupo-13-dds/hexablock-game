@@ -205,12 +205,12 @@ Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
 
 ### The full class diagram
 
-The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them, including the engine, the two sessions and the session each factory binds. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
+The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them, including the engine, the two sessions and the session each factory binds. Since 2026-11-26 it also draws the application and adapter classes of the saved match (pink and green): the port, the two use cases, the mappers, the file repository and the presenter's `restart`. It uses its own layout setting (`nodePlacementStrategy: NETWORK_SIMPLEX`), because with the shared one it rendered too large for the headless browser and came out blank below two thirds. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
 
 <details>
-<summary>Full class diagram of the domain layer</summary>
+<summary>Full class diagram of the domain layer, with the saved match's application and adapter classes</summary>
 
-![Class diagram of the domain layer](docs/diagrams/class-diagram.png)
+![Class diagram of the domain layer, with the saved match's application and adapter classes](docs/diagrams/class-diagram.png)
 
 </details>
 
