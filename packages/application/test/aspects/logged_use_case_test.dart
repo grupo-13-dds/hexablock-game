@@ -1,10 +1,10 @@
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/apply_move_request.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
@@ -12,6 +12,7 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import '../support/fake_logger.dart';
 import '../use_cases/fit_test_level.dart';
 
@@ -84,25 +85,28 @@ void main() {
     test('should_log_a_move_when_it_wraps_apply_move', () async {
       // Rule: AOP-01.
       // Arrange: the generic move use case, wrapped as main will wrap it.
-      final session = await StartGameUseCase(
+      final match =
+          FakeActiveMatch<
+            UndoableGameSession<PieceId, FitPlacement, FitState>
+          >();
+      await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
+        match,
       ).execute(const StartGameRequest(seed: 1));
       final logger = FakeLogger();
       final applyMove = LoggedUseCase(
-        ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
+        ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
         logger,
         name: 'ApplyMove',
       );
 
       // Act
-      final result = await applyMove.execute(
-        ApplyMoveRequest(session, testSolution.first),
-      );
+      final result = await applyMove.execute(testSolution.first);
 
       // Assert: the move was played, and the aspect logged it.
       expect(result.accepted, isTrue);
-      expect(session.moves, 1);
+      expect(match.current.moves, 1);
       expect(logger.messages, ['ApplyMove started', 'ApplyMove finished']);
     });
   });

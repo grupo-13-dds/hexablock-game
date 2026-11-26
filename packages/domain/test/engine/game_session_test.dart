@@ -1,12 +1,15 @@
 import 'package:domain/capabilities/i_undoable.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
+import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_session.dart';
+import 'package:domain/engine/i_match_end_listener.dart';
 import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/i_move_counter.dart';
 import 'package:domain/engine/i_outcome.dart';
@@ -185,6 +188,50 @@ void _matchScenarios(String kind, _BuildSession build) {
         'MatchLost',
         'MatchStateChanged',
       ]);
+    });
+
+    test('should_report_the_announced_won_result_when_the_move_wins', () {
+      // Rule: PAT-12, APP-09.
+      // Arrange: one move of 2 takes the counter from 8 to 10, a win.
+      final session = build(state: FakeState(counter: 8))..start();
+      final announced = FakeRecordingListener();
+      session.subscribe(announced);
+      final endings = _FakeMatchEndListener();
+
+      // Act
+      session.play(2).reportEndingTo(endings);
+
+      // Assert: the result the move reports is the one MatchWon announced.
+      final won = announced.events.whereType<MatchWon>().single.result;
+      expect(
+        [endings.results, won.won],
+        [
+          [same(won)],
+          true,
+        ],
+      );
+    });
+
+    test('should_report_the_announced_lost_result_when_the_move_loses', () {
+      // Rule: PAT-12, APP-09.
+      // Arrange: one move of -1 takes the counter from -4 to -5, a loss.
+      final session = build(state: FakeState(counter: -4))..start();
+      final announced = FakeRecordingListener();
+      session.subscribe(announced);
+      final endings = _FakeMatchEndListener();
+
+      // Act
+      session.play(-1).reportEndingTo(endings);
+
+      // Assert: the result the move reports is the one MatchLost announced.
+      final lost = announced.events.whereType<MatchLost>().single.result;
+      expect(
+        [endings.results, lost.won],
+        [
+          [same(lost)],
+          false,
+        ],
+      );
     });
 
     test('should_tell_conclude_the_match_was_won_when_the_outcome_is_won', () {
@@ -722,27 +769,30 @@ void _matchScenarios(String kind, _BuildSession build) {
       },
     );
 
-    test('should_drop_an_error_thrown_while_hearing_a_failure', () {
-      // Rule: PAT-10.
-      // Arrange: a listener that throws on everything, failures included.
-      final failures = FakeListenerFailures();
-      final session = build(state: FakeState(counter: 8), failures: failures)
-        ..start();
-      final failing = FakeRecordingListener()
-        ..onEachEvent = (_) => throw StateError('listener failed');
-      session.subscribe(failing);
+    test(
+      'should_drop_the_error_when_a_listener_throws_while_hearing_a_failure',
+      () {
+        // Rule: PAT-10.
+        // Arrange: a listener that throws on everything, failures included.
+        final failures = FakeListenerFailures();
+        final session = build(state: FakeState(counter: 8), failures: failures)
+          ..start();
+        final failing = FakeRecordingListener()
+          ..onEachEvent = (_) => throw StateError('listener failed');
+        session.subscribe(failing);
 
-      // Act
-      final played = session.play(2).accepted;
+        // Act
+        final played = session.play(2).accepted;
 
-      // Assert: its errors on the five failures are dropped, not announced
-      // again, so no chain starts.
-      expect(played, isTrue);
-      expect(failures.failures, hasLength(5));
-      expect([
-        for (final f in failures.failures) f.event.name,
-      ], isNot(contains('ListenerFailed')));
-    });
+        // Assert: its errors on the five failures are dropped, not announced
+        // again, so no chain starts.
+        expect(played, isTrue);
+        expect(failures.failures, hasLength(5));
+        expect([
+          for (final f in failures.failures) f.event.name,
+        ], isNot(contains('ListenerFailed')));
+      },
+    );
 
     test('should_announce_no_old_failure_when_the_next_request_runs', () {
       // Rule: PAT-10.
@@ -1042,6 +1092,14 @@ final class _FakeConcludeRecordingRules
     concluded.add(won);
     return _inner.conclude(state, elapsed, won: won);
   }
+}
+
+/// Keeps every result it is told a match ended with.
+final class _FakeMatchEndListener implements IMatchEndListener {
+  final List<GameResult> results = [];
+
+  @override
+  void onMatchEnded(GameResult result) => results.add(result);
 }
 
 /// Earns a fixed number of points on every turn.

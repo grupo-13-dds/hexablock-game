@@ -1,5 +1,7 @@
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -17,7 +19,7 @@ import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -56,11 +58,18 @@ final _level = FitLevel(
   ),
 );
 
-Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _start() =>
-    StartGameUseCase(
-      FitFactory(_level, _geometry),
-      _FakeClock(),
-    ).execute(const StartGameRequest(seed: 0));
+Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _start() async {
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState>
+      >();
+  await StartGameUseCase(
+    FitFactory(_level, _geometry),
+    _FakeClock(),
+    match,
+  ).execute(const StartGameRequest(seed: 0));
+  return match.current;
+}
 
 void main() {
   group('FitViewModelMapper', () {
@@ -123,36 +132,41 @@ void main() {
         expect(
           [
             view.tray.first.length,
-            view.tray.first[1].cells.last.coord ==
-                view.tray.first[0].cells.last.coord,
+            view.tray.first[1].cells.last.center ==
+                view.tray.first[0].cells.last.center,
           ],
           [6, false],
         );
       },
     );
 
-    test('should_fill_the_cells_of_a_placed_piece_with_its_id', () async {
-      // Rule: FIT-05.
-      // Arrange
-      final session = await _start();
-      session.play(const FitPlacement(0, HexCoord(0, 0)));
+    test(
+      'should_fill_the_cells_with_the_piece_number_when_a_piece_is_placed',
+      () async {
+        // Rule: FIT-05.
+        // Arrange
+        final session = await _start();
+        session.play(const FitPlacement(0, HexCoord(0, 0)));
 
-      // Act
-      final view = _mapper.toViewModel(
-        MatchSnapshot(
-          state: session.copyState(),
-          phase: session.phase,
-          moves: 0,
-          elapsed: Duration.zero,
-        ),
-      );
+        final cells = session.copyState().board.outline.cells.toList();
 
-      // Assert
-      expect(view.fills, {
-        const HexCoord(0, 0): const PieceId(0),
-        const HexCoord(1, 0): const PieceId(0),
-      });
-    });
+        // Act
+        final view = _mapper.toViewModel(
+          MatchSnapshot(
+            state: session.copyState(),
+            phase: session.phase,
+            moves: 0,
+            elapsed: Duration.zero,
+          ),
+        );
+
+        // Assert
+        expect(view.fills, {
+          cells.indexOf(const HexCoord(0, 0)): 0,
+          cells.indexOf(const HexCoord(1, 0)): 0,
+        });
+      },
+    );
 
     test(
       'should_give_the_stars_and_the_phase_when_a_state_is_mapped',
@@ -172,7 +186,7 @@ void main() {
         );
 
         // Assert
-        expect([view.stars, view.phase], [3, MatchPhase.victory]);
+        expect([view.stars, view.phase], [3, PhaseView.won]);
       },
     );
 

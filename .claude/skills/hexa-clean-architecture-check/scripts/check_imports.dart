@@ -4,7 +4,9 @@
 // - ARC-02: the domain depends on no package and imports no I/O, JSON or UI,
 //   and no package imports a file outside its own lib/ (such as tools/);
 // - ARC-03: use cases depend only on the domain and their own ports;
-// - ARC-05: the application layer imports no Flutter or I/O;
+// - ARC-05: the application layer imports no Flutter or I/O, and in the app
+//   (app/lib) only main, the composition root, imports the domain or the
+//   application layer: screens and widgets reach them through the adapters;
 // - FOLDERS: the domain's folders import each other in their layer order.
 //
 // Usage: dart check_imports.dart [repository root]
@@ -13,8 +15,8 @@
 import 'dart:io';
 
 // Baseline section 5, innermost first. A package may depend only on the
-// packages before it. The app at the repository root is the outermost layer
-// (frameworks and main), so it may depend on all of them.
+// packages before it. The app in app/ is the outermost layer (frameworks and
+// main), so its pubspec may depend on all of them.
 const _layers = ['domain', 'application', 'adapters'];
 
 // FOLDERS: which domain folders each folder may
@@ -74,7 +76,7 @@ void main(List<String> args) {
   }
   final root = Directory(args.isEmpty ? '.' : args.first);
   final packages = _packages(root);
-  final appPubspec = File('${root.path}/pubspec.yaml');
+  final appPubspec = File('${root.path}/app/pubspec.yaml');
   final app = appPubspec.existsSync() ? _name(appPubspec) : null;
   final internal = {...packages.keys, ?app};
 
@@ -122,6 +124,27 @@ void main(List<String> args) {
     }
   }
 
+  // ARC-05 in the app: only main may name the inner layers.
+  final appLib = Directory('${root.path}/app/lib');
+  if (appLib.existsSync()) {
+    for (final file in _dartFiles(appLib)) {
+      files++;
+      if (_isMain(appLib, file)) continue;
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final uri = _directive.firstMatch(lines[i])?.group(1);
+        if (uri == null) continue;
+        if (uri.startsWith('package:domain/') ||
+            uri.startsWith('package:application/')) {
+          findings.add(
+            'ARC-05  ${_rel(root, file.path)}:${i + 1}  imports $uri '
+            '(only main may; screens and widgets use the adapters)',
+          );
+        }
+      }
+    }
+  }
+
   findings.forEach(stdout.writeln);
   // The folder order is a best-practice guideline, not a hard rule: only
   // layer imports are. It is reported as advice and never fails the check.
@@ -130,7 +153,8 @@ void main(List<String> args) {
   }
   stdout.writeln(
     findings.isEmpty
-        ? 'No violations in $files Dart files of ${packages.length} packages.'
+        ? 'No violations in $files Dart files of ${packages.length} packages '
+              '${appLib.existsSync() ? 'and the app' : ''}.'
         : '${findings.length} finding(s) in $files Dart files.',
   );
   stdout.writeln(
@@ -262,6 +286,11 @@ String? _folderOf(Directory lib, Uri file) {
   }
   return segments.first;
 }
+
+/// Whether [file] is the app's composition root, lib/main.dart.
+bool _isMain(Directory lib, File file) =>
+    file.absolute.uri.normalizePath().path.toLowerCase() ==
+    lib.absolute.uri.resolve('main.dart').normalizePath().path.toLowerCase();
 
 Iterable<File> _dartFiles(Directory dir) => dir
     .listSync(recursive: true)

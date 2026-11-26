@@ -15,12 +15,12 @@ This skill only reports. It never edits code: the team writes HexaBlock's code a
 
 | ID | Rule | Checked by |
 |---|---|---|
-| ARC-01 | Dependencies between layers point inward only: domain ← application ← adapters ← app (frameworks and `main`) | Script for the three packages; review for `app/` until the script covers it <!-- doc-owed: checker-covers-app --> |
+| ARC-01 | Dependencies between layers point inward only: domain ← application ← adapters ← app (frameworks and `main`) | Script, for the three packages and `app/lib` |
 | ARC-02 | The domain (`packages/domain`) depends on no package and imports no I/O, JSON or UI (`dart:io`, `dart:convert`, `dart:html`, `dart:ui`, Flutter) | Script |
 | ARC-03 | Use cases depend only on the domain and on ports declared in the application layer; they are generic, never one per variant | Script (external imports) and review |
-| ARC-05 | The application layer imports no Flutter or I/O, so the frameworks layer can be replaced | Script |
+| ARC-05 | The application layer imports no Flutter or I/O, and in `app/lib` only `main` imports the domain or the application layer (screens and widgets use the adapters), so the frameworks layer can be replaced | Script |
 | FOLDERS | Guideline, not a hard rule (only layer imports are hard rules): inside the domain, folders preferably import in order: `contracts` ← `capabilities` ← `geometry` ← `board` ← `engine` ← each variant, and every folder may import `shared`, which holds what the engine and the variants share (the scoring policy, the piece source, the factory interface); a variant never imports another variant. The domain may import from itself, so the script reports these as advice and they never fail the check; move a file only when the move makes the design clearer | Script (advice) |
-| APP-LAYER | The application layer holds only use cases and what they declare: ports, inputs and outputs, plus the aspects (decorators) over `IUseCase` | Review |
+| APP-LAYER | The application layer holds only use cases and what they declare: ports, inputs and outputs, plus the decorators over `IUseCase`, the aspects among them | Review |
 | COMPOSITION-ROOT | `main` (the composition root) chooses which factory, repository, adapter and aspect is used. A factory builds its own products and scoring decorators. A use case builds domain entities, but never another use case, a repository or an adapter: it receives those through its constructor | Review |
 | ARC-04 | Mappers and serialization live in the adapters layer | Review |
 | GEN-03, §3.2 LSP | The engine has no conditionals on the variant | Review |
@@ -37,7 +37,7 @@ dart analyze packages/domain        # repeat for each package with a pubspec.yam
 dart .claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart
 ```
 
-`check_imports.dart` reads each package's `dependencies` and every `import` and `export` in its `lib/`. It prints one line per finding (`ARC-02  packages/domain/lib/engine/x.dart:3  imports dart:io`) and exits with 1 when it finds anything. It skips `dev_dependencies` and `test/`, because tests may use `package:test` and `dart:io`.
+`check_imports.dart` reads each package's `dependencies` and every `import` and `export` in its `lib/`, and every import in `app/lib`, where only `main.dart` may name the domain or the application layer. CI runs it on every pull request, in the Flutter app's job. It prints one line per finding (`ARC-02  packages/domain/lib/engine/x.dart:3  imports dart:io`) and exits with 1 when it finds anything. It skips `dev_dependencies` and `test/`, because tests may use `package:test` and `dart:io`.
 
 If the team has written tests that guard the architecture, run them too, for example `dart test` in `packages/domain`.
 
@@ -53,7 +53,6 @@ Read the changed files with these questions, and cite the rule ID for each probl
 - **GEN-03 and LSP:** Does the engine or shared code test the variant, for example `is LinesState`, `gameId == …` or a `switch` over variants? Each variant's behavior belongs in its own rules, factory or strategies.
 - **ARC-04:** Does JSON or DTO mapping appear outside the adapters?
 - **AOP-01:** Is there a logger, timer or retry call inside a use case's business code?
-- **ARC-01 in `app/`:** <!-- doc-owed: checker-covers-app --> <!-- doc-owed: screens-adapter-types --> The script does not read `app/` yet. Does a screen or widget import the domain, or anything but the adapters and Flutter?
 
 ### 3. Report
 

@@ -1,5 +1,5 @@
 ---
-title: States - the phases of a match and how each request and outcome moves between them - updated 2026-11-23
+title: States - the phases of a match and how each request and outcome moves between them - updated 2026-11-25
 ---
 classDiagram
 direction TB
@@ -41,6 +41,16 @@ class IOutcome {
 class StillPlaying
 class Won
 class Lost
+class ActionResult {
+  +accepted bool
+  +reason String
+  +reportEndingTo(IMatchEndListener listener) void
+}
+class IMatchEndListener {
+  <<interface · Observer>>
+  +onMatchEnded(GameResult result) void
+}
+class GameResult
 class MatchPhase {
   <<enumeration>>
   menu
@@ -76,3 +86,7 @@ ResolvingState ..> PlayingState : a refused turn, or the rules threw
 StillPlaying ..> PlayingState : leave
 Won ..> VictoryState : leave, announces MatchWon
 Lost ..> GameOverState : leave, announces MatchLost
+Won ..> ActionResult : ended, with the GameResult
+Lost ..> ActionResult : ended, with the GameResult
+ActionResult ..> IMatchEndListener : reports the ending to
+IMatchEndListener ..> GameResult

@@ -1,36 +1,36 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-24
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-25
 ---
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece"]
-        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout and the adapters; wraps every use case with LoggedUseCase"]
+        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece; they import only the adapters"]
+        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with ProgressSavingUseCase; the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
 
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
-            %% doc-owed: screens-adapter-types (add the input mappers)
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>LevelGridPresenter, CellView, PieceView"]
+            Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, undo and redo"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView"]
+            Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
-            Repos["JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
+            Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
             Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON"]
             Services["StopwatchClock, ConsoleLogger"]
             Gateways["HTTP gateways: auth, progress sync, leaderboard<br/>planned"]
 
             subgraph AP["Application - packages/application"]
                 direction TB
-                StartGame["StartGameUseCase, StartLevelUseCase:<br/>build a match from a factory"]
-                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>SaveProgress, LoadProgress, ListLevels; all implement IUseCase"]
-                Aspects["LoggedUseCase: the logging aspect (AOP-01)"]
-                %% doc-owed: match-store (add the match store port)
-                Ports["Ports: IProgressRepository, ILevelCatalog, ILogger"]
+                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory"]
+                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
+                Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end"]
+                Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ILevelCatalog, ILogger"]
                 Sync["SyncLeaderboard and its ports<br/>planned"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
-                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, commands and history, domain events"]
+                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, ActionResult, IMatchEndListener,<br/>commands and history, domain events"]
                     Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource,<br/>IProgressModel, Progress, LevelUnlockRule"]
                     Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
                     DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
@@ -40,19 +40,25 @@ flowchart TB
         end
     end
 
-    Screens -->|implements IMatchView, calls| Presenters
+    Screens -->|holds, sends its inputs to| Controls
+    Screens -->|implements IMatchView, shown by| Presenters
     Screens -->|paints the polygons of| Layouts
     Main --> Screens
     Main -->|chooses the factory| Variants
+    Main --> Controls
     Main --> Presenters
+    Main --> Inputs
     Main --> Repos
     Main --> Services
     Main -->|wraps the use cases with| Aspects
     Main --> Plugins
-    OtherScreens -.-> Presenters
+    OtherScreens -.-> Controls
+    Controls -->|MatchPresenter implements IMatchPresenter,<br/>an IMatchControls; UndoControls wraps it| Presenters
+    Presenters -->|asks for the move| Inputs
     Presenters -->|every action through| UseCases
     Presenters --> StartGame
-    Presenters -->|IGameSession, events| Engine
+    Presenters -->|ActionResult, MatchPhase| Engine
+    Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
     Repos -->|implements| Ports
     Repos --> Mappers
@@ -62,10 +68,12 @@ flowchart TB
     Gateways -.->|implements| Sync
     Aspects -->|decorates IUseCase| UseCases
     Aspects --> Ports
+    Aspects -->|reportEndingTo an IMatchEndListener| Engine
     StartGame -->|IGameVariantFactory| Shared
     StartGame -->|builds GameEngine and the session| Engine
-    UseCases --> Ports
-    UseCases -->|IGameSession, IUndoable, IPausable| Engine
+    StartGame -->|IActiveMatchHolder| Ports
+    UseCases -->|IActiveMatch| Ports
+    UseCases -->|IGameSession, IUndoable, IPausable, ITimed| Engine
     Sync -.-> Ports
     Engine --> Board
     Engine --> DomainPorts
@@ -79,7 +87,7 @@ flowchart TB
     classDef planned stroke-dasharray:6 4
     class Engine,Shared,Board,DomainPorts,Variants domain
     class StartGame,UseCases,Aspects,Ports,Sync application
-    class Presenters,Layouts,Repos,Mappers,Services,Gateways adapters
+    class Controls,Presenters,Inputs,Layouts,Repos,Mappers,Services,Gateways adapters
     class Screens,Main,Plugins,OtherScreens frameworks
     class OtherScreens,Gateways,Sync planned
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px

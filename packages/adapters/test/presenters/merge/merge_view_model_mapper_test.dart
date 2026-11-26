@@ -2,16 +2,20 @@ import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:domain/variants/merge/slide_move.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -84,7 +88,7 @@ void main() {
       );
 
       // Assert
-      expect(view.tiles[empty], 64);
+      expect(view.tiles[state.board.outline.cells.toList().indexOf(empty)], 64);
     });
 
     test('should_give_one_direction_per_grid_direction_when_mapped', () async {
@@ -103,10 +107,9 @@ void main() {
       );
 
       // Assert
-      expect(
-        view.directions.map((d) => d.direction).toList(),
-        _geometry.directions,
-      );
+      expect(view.directions.map((d) => d.index).toList(), [
+        for (var i = 0; i < _geometry.directions.length; i++) i,
+      ]);
     });
 
     test(
@@ -125,8 +128,7 @@ void main() {
                 elapsed: Duration.zero,
               ),
             )
-            .directions
-            .firstWhere((d) => d.direction == HexDirection.east);
+            .directions[_geometry.directions.indexOf(HexDirection.east)];
 
         // Assert
         expect([east.vector.x > 0, east.vector.y.abs() < 1e-9], [true, true]);
@@ -151,7 +153,7 @@ void main() {
         );
 
         // Assert
-        expect([view.score, view.phase], [128, MatchPhase.victory]);
+        expect([view.score, view.phase], [128, PhaseView.won]);
       },
     );
 
@@ -171,7 +173,7 @@ void main() {
       final picked = view.nearestTo(const Point(40, 3));
 
       // Assert
-      expect(picked, HexDirection.east);
+      expect(_geometry.directions[picked], HexDirection.east);
     });
 
     test('should_pick_north_west_when_the_swipe_points_up_and_left', () async {
@@ -190,15 +192,20 @@ void main() {
       final picked = view.nearestTo(const Point(-20, -35));
 
       // Assert
-      expect(picked, HexDirection.northWest);
+      expect(_geometry.directions[picked], HexDirection.northWest);
     });
   });
 }
 
 Future<MergeState> _startedState() async {
-  final session = await StartGameUseCase(
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<MergeTile, SlideMove, MergeState>
+      >();
+  await StartGameUseCase(
     const MergeFactory(_geometry),
     _FakeClock(),
+    match,
   ).execute(const StartGameRequest(seed: 3));
-  return session.copyState();
+  return match.current.copyState();
 }

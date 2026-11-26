@@ -1,7 +1,8 @@
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
-import 'package:application/use_cases/apply_move_request.dart';
+import 'package:application/ports/i_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -14,9 +15,11 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
+import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/game_id.dart';
@@ -86,13 +89,16 @@ void main() {
         // Arrange
         const factory = LinesFactory(HexGeometry());
         final repository = InMemoryProgressRepository();
-        final session = await StartGameUseCase(
+        final match =
+            InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+        await StartGameUseCase(
           factory,
           _FakeClock(),
+          match,
         ).execute(const StartGameRequest(seed: 3));
         final ends = _FakeEndCatcher();
-        session.subscribe(ends);
-        await _playLinesToTheEnd(session);
+        match.current.subscribe(ends);
+        await _playLinesToTheEnd(match);
         final result = ends.results.single;
         await SaveProgressUseCase(
           repository,
@@ -117,13 +123,18 @@ void main() {
         // Arrange
         const factory = MergeFactory(HexGeometry());
         final repository = InMemoryProgressRepository();
-        final session = await StartGameUseCase(
+        final match =
+            InMemoryActiveMatch<
+              UndoableGameSession<MergeTile, SlideMove, MergeState>
+            >();
+        await StartGameUseCase(
           factory,
           _FakeClock(),
+          match,
         ).execute(const StartGameRequest(seed: 3));
         final ends = _FakeEndCatcher();
-        session.subscribe(ends);
-        await _playMergeToTheEnd(session);
+        match.current.subscribe(ends);
+        await _playMergeToTheEnd(match);
         final result = ends.results.single;
         await SaveProgressUseCase(
           repository,
@@ -154,20 +165,26 @@ void main() {
           _fitFile,
           const FitLevelJsonMapper(HexGeometry()),
         );
-        final session = await StartLevelUseCase(
+        final match =
+            InMemoryActiveMatch<
+              UndoableGameSession<PieceId, FitPlacement, FitState>
+            >();
+        await StartLevelUseCase(
           catalog,
           const FitLevelFactorySource(HexGeometry()),
-          _FakeClock(),
+          (factory) => StartGameUseCase(factory, _FakeClock(), match),
         ).execute(level);
         final ends = _FakeEndCatcher();
-        session.subscribe(ends);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
+        match.current.subscribe(ends);
+        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+          match,
+        );
         for (final placement in const [
           FitPlacement(0, HexCoord(0, 0)),
           FitPlacement(1, HexCoord(0, 1)),
           FitPlacement(2, HexCoord(3, 1)),
         ]) {
-          await applyMove.execute(ApplyMoveRequest(session, placement));
+          await applyMove.execute(placement);
         }
         await SaveProgressUseCase(
           repository,
@@ -187,9 +204,10 @@ void main() {
 
 /// Plays the first legal placement, again and again, until the match ends.
 Future<void> _playLinesToTheEnd(
-  IGameSession<Color, PlacePiece, LinesState> session,
+  IActiveMatch<IGameSession<Color, PlacePiece, LinesState>> match,
 ) async {
-  final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>();
+  final session = match.current;
+  final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;
@@ -200,9 +218,7 @@ Future<void> _playLinesToTheEnd(
     for (var slot = 0; slot < state.tray.pieces.length && !accepted; slot++) {
       if (state.tray.isUsed(slot)) continue;
       for (final cell in state.board.outline.cells) {
-        final result = await applyMove.execute(
-          ApplyMoveRequest(session, PlacePiece(slot, cell)),
-        );
+        final result = await applyMove.execute(PlacePiece(slot, cell));
         if (result.accepted) {
           accepted = true;
           break;
@@ -216,9 +232,10 @@ Future<void> _playLinesToTheEnd(
 /// Slides in the first direction that changes the board, again and again,
 /// until the match ends.
 Future<void> _playMergeToTheEnd(
-  IGameSession<MergeTile, SlideMove, MergeState> session,
+  IActiveMatch<IGameSession<MergeTile, SlideMove, MergeState>> match,
 ) async {
-  final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>();
+  final session = match.current;
+  final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;
@@ -226,9 +243,7 @@ Future<void> _playMergeToTheEnd(
   ) {
     var accepted = false;
     for (final direction in const HexGeometry().directions) {
-      final result = await applyMove.execute(
-        ApplyMoveRequest(session, SlideMove(direction)),
-      );
+      final result = await applyMove.execute(SlideMove(direction));
       if (result.accepted) {
         accepted = true;
         break;

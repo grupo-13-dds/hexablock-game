@@ -1,16 +1,28 @@
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
+import 'package:adapters/presenters/lines/lines_input.dart';
+import 'package:adapters/presenters/lines/lines_input_mapper.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
+import 'package:adapters/mappers/i_input_mapper.dart';
 import 'package:adapters/mappers/i_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:adapters/presenters/merge/merge_input.dart';
+import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -18,9 +30,9 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/level_id.dart';
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
@@ -68,6 +80,32 @@ final class _FakeSnapshotMapper
       match;
 }
 
+/// Plays each input as the move it already is, so a presenter test plays
+/// any move it names, an illegal one included.
+final class _FakeMoveAsInput<TState, TMove>
+    implements IInputMapper<TState, TMove, TMove> {
+  @override
+  TMove toMove(TMove input, TState state) => input;
+}
+
+/// Reads the match through the real query and counts how often it was
+/// asked to.
+final class _FakeCountingRead
+    implements IUseCase<CurrentMatch, MatchSnapshot<LinesState>> {
+  _FakeCountingRead(this._inner);
+
+  final IUseCase<CurrentMatch, MatchSnapshot<LinesState>> _inner;
+
+  /// How many times the match was read.
+  int calls = 0;
+
+  @override
+  Future<MatchSnapshot<LinesState>> execute(CurrentMatch input) {
+    calls++;
+    return _inner.execute(input);
+  }
+}
+
 /// Keeps every snapshot the presenter shows.
 final class _FakeSnapshotView implements IMatchView<MatchSnapshot<LinesState>> {
   final List<MatchSnapshot<LinesState>> shown = [];
@@ -93,7 +131,7 @@ void main() {
       // Assert
       expect(
         [view.shown.length, view.shown.single.phase, view.shown.single.score],
-        [1, MatchPhase.playing, 0],
+        [1, PhaseView.playing, 0],
       );
     });
 
@@ -111,16 +149,16 @@ void main() {
 
     test('should_show_nothing_new_when_a_move_is_rejected', () async {
       // Arrange
-      final view = _FakeView();
-      final presenter = await _start(view, InMemoryProgressRepository());
+      final view = _FakeSnapshotView();
+      final presenter = await _startSnapshots(view);
 
       // Act
-      final result = await presenter.play(
+      final accepted = await presenter.play(
         PlacePiece(0, const HexCoord(99, 99)),
       );
 
       // Assert
-      expect([result.accepted, view.shown.length], [false, 1]);
+      expect([accepted, view.shown.length], [false, 1]);
     });
 
     test('should_show_a_paused_match_when_paused', () async {
@@ -132,7 +170,7 @@ void main() {
       await presenter.pause();
 
       // Assert
-      expect(view.shown.last.phase, MatchPhase.paused);
+      expect(view.shown.last.phase, PhaseView.paused);
     });
 
     test('should_show_a_playing_match_when_resumed', () async {
@@ -145,18 +183,18 @@ void main() {
       await presenter.resume();
 
       // Assert
-      expect(view.shown.last.phase, MatchPhase.playing);
+      expect(view.shown.last.phase, PhaseView.playing);
     });
 
     test('should_save_the_high_score_when_the_match_ends', () async {
-      // Rule: LIN-12.
+      // Rule: LIN-12, APP-09.
       // Arrange
       final view = _FakeView();
       final repository = InMemoryProgressRepository();
       final presenter = await _start(view, repository);
       for (
         var played = 0;
-        view.shown.last.phase == MatchPhase.playing && played < _moveLimit;
+        view.shown.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
         if (!await _playFirstLegalMove(presenter, view.shown.last)) break;
@@ -170,7 +208,7 @@ void main() {
       // Assert
       expect(
         [view.shown.last.phase, saved.scoreFor(LevelId.none)],
-        [MatchPhase.gameOver, view.shown.last.score],
+        [PhaseView.lost, view.shown.last.score],
       );
     });
   });
@@ -194,7 +232,7 @@ void main() {
     });
 
     test(
-      'should_give_the_playing_time_without_showing_the_match_again',
+      'should_give_the_playing_time_without_showing_the_match_again_when_the_time_is_read',
       () async {
         // Rule: FIT-11.
         // Arrange
@@ -202,10 +240,76 @@ void main() {
         final presenter = await _startSnapshots(view);
 
         // Act
-        final elapsed = presenter.elapsed;
+        final elapsed = await presenter.elapsed();
 
         // Assert: the time is read, and nothing is drawn again for it.
         expect([elapsed, view.shown.length], [Duration.zero, 1]);
+      },
+    );
+
+    test('should_not_read_the_whole_match_when_the_time_is_read', () async {
+      // Rule: FIT-11.
+      // Arrange: the whole-match read counts its calls.
+      final match = _linesMatch();
+      final read = _FakeCountingRead(
+        ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+      );
+      final presenter = await MatchPresenter.start(
+        startGame: () => StartGameUseCase(
+          _factory,
+          _FakeClock(),
+          match,
+        ).execute(const StartGameRequest(seed: 3)),
+        play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+        pause: PauseGameUseCase(match),
+        resume: ResumeGameUseCase(match),
+        read: read,
+        elapsed: ReadElapsedUseCase(match),
+        inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+        mapper: _FakeSnapshotMapper(),
+        view: _FakeSnapshotView(),
+      );
+      final readsBefore = read.calls;
+
+      // Act
+      await presenter.elapsed();
+
+      // Assert: no snapshot, so no copy of the state, for a clock tick.
+      expect(read.calls, readsBefore);
+    });
+
+    test(
+      'should_fail_with_the_reason_when_the_match_refuses_the_start',
+      () async {
+        // Arrange: a start the match refuses.
+        final match = _linesMatch();
+        final view = _FakeSnapshotView();
+
+        // Act
+        final starting = MatchPresenter.start(
+          startGame: () async => const ActionResult.rejected('no level'),
+          play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+          pause: PauseGameUseCase(match),
+          resume: ResumeGameUseCase(match),
+          read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+          elapsed: ReadElapsedUseCase(match),
+          inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+          mapper: _FakeSnapshotMapper(),
+          view: view,
+        );
+
+        // Assert: a clear error with the reason, and nothing shown.
+        await expectLater(
+          starting,
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              contains('no level'),
+            ),
+          ),
+        );
+        expect(view.shown, isEmpty);
       },
     );
   });
@@ -215,14 +319,13 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
       final before = view.shown.last.tiles;
       await _playFirstLegalSlide(presenter);
 
       // Act
-      final result = await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(UndoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.last.tiles], [true, before]);
@@ -232,17 +335,14 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
       await _playFirstLegalSlide(presenter);
       final after = view.shown.last.tiles;
-      await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      await presenter.apply(UndoMoveUseCase(match));
 
       // Act
-      final result = await presenter.apply(
-        (session) => const RedoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(RedoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.last.tiles], [true, after]);
@@ -252,12 +352,11 @@ void main() {
       // Rule: MRG-10.
       // Arrange
       final view = _FakeMergeView();
-      final presenter = await _startMerge(view);
+      final match = _mergeMatch();
+      final presenter = await _startMerge(view, match);
 
       // Act: nothing was played, so there is nothing to undo.
-      final result = await presenter.apply(
-        (session) => const UndoMoveUseCase().execute(session),
-      );
+      final result = await presenter.apply(UndoMoveUseCase(match));
 
       // Assert
       expect([result.accepted, view.shown.length], [false, 1]);
@@ -265,79 +364,77 @@ void main() {
   });
 }
 
-Future<
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
->
-_start(
-  IMatchView<LinesViewModel> view,
-  InMemoryProgressRepository repository,
-) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
-    _factory,
-    _FakeClock(),
-  ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    repository,
-    _factory.gameId,
-    _factory.createProgressModel(),
-  ),
-  mapper: const LinesViewModelMapper(HexBoardLayout()),
-  view: view,
-);
+/// A new slot for a Lines match.
+InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>> _linesMatch() =>
+    InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+
+/// A new slot for a Merge match.
+InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+_mergeMatch() =>
+    InMemoryActiveMatch<
+      UndoableGameSession<MergeTile, SlideMove, MergeState>
+    >();
+
+Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
+_start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
+  final match = _linesMatch();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    // Wired as `main` wires it: the move saves the progress when it ends the
+    // match.
+    play: ProgressSavingUseCase(
+      ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+      SaveProgressUseCase(
+        repository,
+        _factory.gameId,
+        _factory.createProgressModel(),
+      ),
+    ),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
+    inputMapper: const LinesInputMapper(),
+    mapper: const LinesViewModelMapper(HexBoardLayout()),
+    view: view,
+  );
+}
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
-  presenter,
+  MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel> presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
     if (shown.usedSlots.contains(slot)) continue;
     for (final cell in shown.cells) {
-      final result = await presenter.play(PlacePiece(slot, cell.coord));
-      if (result.accepted) return true;
+      if (await presenter.play(LinesInput(slot, cell.index))) return true;
     }
   }
   return false;
 }
 
-Future<
-  MatchPresenter<
-    MergeTile,
-    SlideMove,
-    MergeState,
-    UndoableGameSession<MergeTile, SlideMove, MergeState>,
-    MergeViewModel
-  >
->
-_startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
+Future<MatchPresenter<MergeInput, SlideMove, MergeState, MergeViewModel>>
+_startMerge(
+  IMatchView<MergeViewModel> view,
+  InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+  match,
+) => MatchPresenter.start(
   startGame: () => StartGameUseCase(
     _mergeFactory,
     _FakeClock(),
+    match,
   ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    InMemoryProgressRepository(),
-    _mergeFactory.gameId,
-    _mergeFactory.createProgressModel(),
-  ),
+  play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+  pause: PauseGameUseCase(match),
+  resume: ResumeGameUseCase(match),
+  read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+  elapsed: ReadElapsedUseCase(match),
+  inputMapper: MergeInputMapper(_mergeGeometry.directions),
   mapper: MergeViewModelMapper(
     const HexBoardLayout(),
     _mergeGeometry.directions,
@@ -348,44 +445,32 @@ _startMerge(IMatchView<MergeViewModel> view) => MatchPresenter.start(
 /// Plays the first slide the board accepts, trying the grid's directions in
 /// order.
 Future<void> _playFirstLegalSlide(
-  MatchPresenter<
-    MergeTile,
-    SlideMove,
-    MergeState,
-    UndoableGameSession<MergeTile, SlideMove, MergeState>,
-    MergeViewModel
-  >
-  presenter,
+  MatchPresenter<MergeInput, SlideMove, MergeState, MergeViewModel> presenter,
 ) async {
-  for (final direction in _mergeGeometry.directions) {
-    if ((await presenter.play(SlideMove(direction))).accepted) return;
+  for (var index = 0; index < _mergeGeometry.directions.length; index++) {
+    if (await presenter.play(MergeInput(index))) return;
   }
   fail('no slide was accepted');
 }
 
 Future<
-  MatchPresenter<
-    Color,
-    PlacePiece,
-    LinesState,
-    GameSession<Color, PlacePiece, LinesState>,
-    MatchSnapshot<LinesState>
-  >
+  MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
 >
-_startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) =>
-    MatchPresenter.start(
-      startGame: () => StartGameUseCase(
-        _factory,
-        _FakeClock(),
-      ).execute(const StartGameRequest(seed: 3)),
-      applyMove: ApplyMoveUseCase<Color, PlacePiece, LinesState>(),
-      pause: PauseGameUseCase(),
-      resume: ResumeGameUseCase(),
-      saveProgress: SaveProgressUseCase(
-        InMemoryProgressRepository(),
-        _factory.gameId,
-        _factory.createProgressModel(),
-      ),
-      mapper: _FakeSnapshotMapper(),
-      view: view,
-    );
+_startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
+  final match = _linesMatch();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
+    inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+    mapper: _FakeSnapshotMapper(),
+    view: view,
+  );
+}

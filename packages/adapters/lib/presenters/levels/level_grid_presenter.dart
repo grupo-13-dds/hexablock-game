@@ -4,6 +4,7 @@ import 'package:domain/shared/game_id.dart';
 
 import 'i_level_grid_view.dart';
 import 'level_grid_view_model.dart';
+import 'level_view.dart';
 
 /// Shows the levels of one level-based game on its grid screen: their
 /// numbers, best stars and locks.
@@ -24,6 +25,9 @@ final class LevelGridPresenter {
   /// Reads the levels again and shows them; called when the grid opens and
   /// each time the player comes back to it, so a level just won shows its
   /// stars and unlocks the next one.
-  Future<void> refresh() async =>
-      _view.show(LevelGridViewModel(await _listLevels.execute(_gameId)));
+  Future<void> refresh() async => _view.show(
+    LevelGridViewModel([
+      for (final entry in await _listLevels.execute(_gameId)) LevelView(entry),
+    ]),
+  );
 }

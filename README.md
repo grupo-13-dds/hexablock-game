@@ -83,7 +83,7 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 ![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Dashed boxes and arrows are **planned**: Hexa Sort's screen, the HTTP gateways and `SyncLeaderboard`. The PNG is re-rendered with `bash tools/render-diagrams`. <!-- doc-owed: diagram-render -->
+Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Dashed boxes and arrows are **planned**: Hexa Sort's screen, the HTTP gateways and `SyncLeaderboard`. The PNG is rendered from it with `bash tools/render-diagrams`.
 
 ### Who owns what in a match
 
@@ -112,7 +112,7 @@ From facts 1 and 2, the object that owns the phases must exist in two kinds, one
 | The listeners, and announcing to them | each session | Events describe the match (a phase changed, a move was refused, points were scored), so listeners subscribe to the match. The session also refuses requests while it is announcing, and keeps a listener's error from stopping the others. |
 | What to announce, and when | the match phases and the rules | Phases announce phase changes and refusals; the rules return each turn's events. Neither the engine nor the session decides it. |
 
-The engine therefore asks nothing and decides nothing: it holds the board and does the work it is asked to do. Its interface, [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart), is the board's state, its rules, `capture`, `restore` and `commit`. The outer layers never hold it: a factory hands it to the session it builds, and the screens and use cases see only the session's roles, [`IGameSession`](packages/domain/lib/engine/i_game_session.dart) and, for Fit and Merge, [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart).
+The engine therefore asks nothing and decides nothing: it holds the board and does the work it is asked to do. Its interface, [`IGameEngine`](packages/domain/lib/engine/i_game_engine.dart), is the board's state, its rules, `capture`, `restore` and `commit`. The outer layers never hold it: a factory hands it to the session it builds. Outside the domain, only the use cases see a session, and only through its roles, [`IGameSession`](packages/domain/lib/engine/i_game_session.dart) and, for Fit and Merge, [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart). They find it through the game's active-match slot ([Ports and adapters](#ports-and-adapters)), so no presenter or screen holds a session.
 
 #### Why the undoable session owns the history
 
@@ -125,19 +125,27 @@ The engine therefore asks nothing and decides nothing: it holds the board and do
 
 #### How a move travels
 
-<!-- doc-owed: match-store (the flow starts from a match id, not the session) -->
-
 ```
-Screen → MatchPresenter → ApplyMoveUseCase → IGameSession.play(move)
-  UndoableGameSession → current phase.play(this, move)              (State)
-    PlayingState → ResolvingState.resolvePlay(ctx, move)
-      ctx.playTurn(move) → MoveCommand(engine, move).execute()     (Command)
-        engine.capture() · rules.takeTurn(engine.state, move) · engine.commit(result) · engine.capture()   (Memento)
-      session: count the move; UndoableGameSession also records the command
-      result.outcome.leave(ctx, events) → next phase, events announced by the session   (Observer)
+Screen → IMatchControls.play(FitInput) → MatchPresenter
+  ReadMatchUseCase → IInputMapper.toMove(input, state) → FitPlacement
+  ProgressSavingUseCase → LoggedUseCase → ApplyMoveUseCase          (Decorator)
+    IActiveMatch.current.play(move)
+      UndoableGameSession → current phase.play(this, move)          (State)
+        PlayingState → ResolvingState.resolvePlay(ctx, move)
+          ctx.playTurn(move) → MoveCommand(engine, move).execute()  (Command)
+            engine.capture() · rules.takeTurn(engine.state, move) · engine.commit(result) · engine.capture()   (Memento)
+          session: count the move; UndoableGameSession also records the command
+          result.outcome.leave(ctx, events) → next phase, events announced by the session   (Observer)
+          Won or Lost → ActionResult.ended(result)
+    result.reportEndingTo(...) → SaveProgressUseCase, only when the move ended the match   (Observer)
+  ActionResult accepted → ReadMatchUseCase → MatchSnapshot → IViewModelMapper → IMatchView.show
 ```
 
-An undo travels the same way: `IUndoable.undo()` → the current phase with the session's history → `ResolvingState.resolveUndo` → `history.undo()` → the command restores its "before" snapshot through the engine → the restored board's outcome picks the next phase, announcing `StateRestored`.
+The screen sends only its game's input, made of indexes (a tray slot, a cell, a turn), and gets back whether the move was accepted; it names no domain type. The presenter holds no session: every use case finds the match through the game's `IActiveMatch` slot, which `StartGameUseCase` filled when the match started.
+
+An undo travels the same way: `IUndoControls.undo()` → `MatchPresenter.apply` with the wrapped `UndoMoveUseCase` → `IUndoable.undo()` → the current phase with the session's history → `ResolvingState.resolveUndo` → `history.undo()` → the command restores its "before" snapshot through the engine → the restored board's outcome picks the next phase, announcing `StateRestored`.
+
+Fit's clock ticks once a second between moves, and reads only the time: `IMatchControls.elapsed()` → `MatchPresenter` → [`ReadElapsedUseCase`](packages/application/lib/use_cases/read_elapsed_use_case.dart) → `ITimed.elapsed`. It copies no game state, and `main` leaves it unlogged.
 
 The costs of this split, the two sessions' repeated code, the concrete sessions' public `IMatchContext` members and the factories' fifth type parameter, are rows of the [trade-offs table](#trade-offs-accepted).
 
@@ -215,9 +223,9 @@ The diagrams are Mermaid, rendered to PNG by the pinned Mermaid CLI 12.0.0 throu
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
 | Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built: Hexa Lines, Hexa Merge and Hexa Fit, with tests; pending: Hexa Sort ([ARC-02](docs/requirements.md#clean-architecture-34)) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, and the ports they declare | `packages/application` | Built: [`IUseCase`](packages/application/lib/i_use_case.dart) and ten generic use cases, among them `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase` and `SaveProgressUseCase`, over the ports [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) and `ILogger`, plus the logging aspect; pending: `SyncLeaderboard` ([ARC-03](docs/requirements.md#clean-architecture-34)) <!-- doc-owed: match-store --> |
-| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Built, in pure Dart: the progress stores, [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) for levels, the JSON mappers, [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) (one for every game) with a view-model mapper per game, `LevelGridPresenter`, the clock and the logger; pending: per-variant state serialization ([ARC-04](docs/requirements.md#clean-architecture-34)) |
-| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires Lines, Merge and Fit and wraps every use case with the logging aspect; [`HomeScreen`](app/lib/screens/home_screen.dart) opens [`LinesScreen`](app/lib/screens/lines_screen.dart), [`MergeScreen`](app/lib/screens/merge_screen.dart) and Fit's [`LevelGridScreen`](app/lib/screens/level_grid_screen.dart), whose levels [`FitScreen`](app/lib/screens/fit_screen.dart) plays; pending: Sort's screen ([ARC-05](docs/requirements.md#clean-architecture-34)) |
+| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, their requests and responses, the ports they declare, and the decorators over `IUseCase` | `packages/application` | Built: [`IUseCase`](packages/application/lib/i_use_case.dart) and twelve generic use cases, among them `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, [`ReadMatchUseCase`](packages/application/lib/use_cases/read_match_use_case.dart) (which answers a [`MatchSnapshot`](packages/application/lib/use_cases/match_snapshot.dart)) and `SaveProgressUseCase`, over the ports [`IActiveMatch`](packages/application/lib/ports/i_active_match.dart), [`IActiveMatchHolder`](packages/application/lib/ports/i_active_match_holder.dart), [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) and `ILogger`; the decorator base [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), with the logging aspect and [`ProgressSavingUseCase`](packages/application/lib/use_cases/progress_saving_use_case.dart); pending: `SyncLeaderboard` ([ARC-03](docs/requirements.md#clean-architecture-34)) |
+| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Built, in pure Dart: the progress stores, each game's active-match slot ([`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart)), [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) for levels, the JSON mappers, [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) (one for every game) with an input mapper and a view-model mapper per game, the controls a screen holds ([`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), [`IUndoControls`](packages/adapters/lib/presenters/i_undo_controls.dart) and `UndoControls`), `LevelGridPresenter`, the clock and the logger; pending: per-variant state serialization ([ARC-04](docs/requirements.md#clean-architecture-34)) |
+| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires Lines, Merge and Fit, builds one active-match slot per game, wraps every use case but the clock's `ReadElapsedUseCase` with the logging aspect and each game's moves, undos and redos with `ProgressSavingUseCase`; the screens and widgets import only the adapters and Flutter; [`HomeScreen`](app/lib/screens/home_screen.dart) opens [`LinesScreen`](app/lib/screens/lines_screen.dart), [`MergeScreen`](app/lib/screens/merge_screen.dart) and Fit's [`LevelGridScreen`](app/lib/screens/level_grid_screen.dart), whose levels [`FitScreen`](app/lib/screens/fit_screen.dart) plays; pending: Sort's screen ([ARC-05](docs/requirements.md#clean-architecture-34)) |
 
 ### The domain's folders
 
@@ -227,22 +235,28 @@ Inside `packages/domain/lib`, each folder preferably imports only the folders be
 
 `shared` holds what the engine and the variants have in common: the scoring policy that `TurnTemplate` asks for points, the piece source, the progress models and the factory interface. Sharing them is its point, so `engine` imports it (`TurnTemplate` and the scoring decorators import `IScoringPolicy`) and it imports `engine` back (the factory names `IGameRules`; the progress models read `GameResult`). The two folders depend on each other on purpose.
 
+One import runs against the order: `capabilities` names `ActionResult`, which lives in `engine`, because `IPausable` and `IUndoable` answer with it. Moving `ActionResult` down to `contracts` would remove it, but it would edit 31 imports across four packages for a guideline, so the import checker reports it as advice and the team keeps it.
+
 A variant folder (`variants/lines`, `variants/merge`, `variants/fit`) may import the core folders and itself, never another variant. A new variant needs no change to this rule.
 
 ### How the dependency rule is enforced
 
 - **Package dependencies.** [`packages/domain/pubspec.yaml`](packages/domain/pubspec.yaml) lists no dependencies, only `test` and `lints` for development. Each outer package lists only the layers it may depend on: [`packages/application/pubspec.yaml`](packages/application/pubspec.yaml) depends on `domain` alone, and [`packages/adapters/pubspec.yaml`](packages/adapters/pubspec.yaml) depends on `application` and `domain` and on no Flutter package.
-- **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It reads the three Dart packages, not `app/`, and is run by hand, through the `hexa-clean-architecture-check` skill; CI does not run it yet. <!-- doc-owed: checker-covers-app -->
+- **Import checker.** [`check_imports.dart`](.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart) reads every `import` and `export` and reports a layer that depends outward, a domain file that imports `dart:io`, `dart:convert` or UI code, and, as advice that never fails the check, a domain folder that imports against the order above. It reads the three Dart packages and `app/lib`, where only `main`, the composition root, may import the domain or the application layer: a screen or widget that imports either is reported (ARC-05). It runs by hand through the `hexa-clean-architecture-check` skill, and CI runs it on every pull request, in the Flutter app's job.
 - **Rules without a script yet.** That the engine has no conditional on the variant, and that only `main` chooses the factories, repositories, adapters and aspects, are checked by review.
 
 ### Ports and adapters
 
-A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it: [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart) keeps each game's progress in a JSON file on the device, and `InMemoryProgressRepository` keeps it in memory for integration tests. The use case receives the port through its constructor and never names the adapter. The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
+A use case declares the port it needs, for example [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), and an adapter implements it: [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart) keeps each game's progress in a JSON file on the device, and `InMemoryProgressRepository` keeps it in memory for integration tests. The use case receives the port through its constructor and never names the adapter.
+
+The match being played is kept the same way. [`StartGameUseCase`](packages/application/lib/use_cases/start_game_use_case.dart) holds each new match through the [`IActiveMatchHolder`](packages/application/lib/ports/i_active_match_holder.dart) port, and the other use cases of the match (play, undo, redo, pause, resume, read) find it through [`IActiveMatch`](packages/application/lib/ports/i_active_match.dart). [`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart) implements both; `main` builds one per game, typed by that game's session, so the undo use cases accept Merge's and Fit's slots and not Lines' (§3.2). The use cases own the match, and no presenter or screen holds a domain session (AGENTS.md rule 9).
+
+The domain already follows this idea at its own scale: the rules draw randomness from the `IRandomSource` their state holds, and a session's clock (`MatchTimer`) reads time through an `IClock`, never through `Random()` or `DateTime.now()`. See [`i_random_source.dart`](packages/domain/lib/contracts/i_random_source.dart) and [`i_clock.dart`](packages/domain/lib/contracts/i_clock.dart).
 
 ### What changes to swap a framework or a database (ARC-05)
 
 - **Another database or storage:** write a new class that implements the port (for example `IProgressRepository`) in `packages/adapters`, and register it in `main`. The use cases, the engine and the games do not change.
-- **Another UI framework:** replace the screens, the widgets and the composition root. The presenters, the use cases and the domain do not change. Today the screens also turn gestures into the games' moves (`PlacePiece`, `FitPlacement`, `SlideMove`), so a new UI rewrites that too, until that translation moves into the adapters as planned ([ARC-05](docs/requirements.md#clean-architecture-34)). <!-- doc-owed: screens-adapter-types -->
+- **Another UI framework:** replace the screens, the widgets and the composition root. The presenters, the mappers, the use cases and the domain do not change. A screen speaks only adapter types: it sends its game's input (`LinesInput`, `MergeInput`, `FitInput`, made of indexes) through [`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), the game's [`IInputMapper`](packages/adapters/lib/mappers/i_input_mapper.dart) builds the move, and the view models carry only presentation values (`PhaseView`, cells and directions by index, fills as palette indexes). The import checker keeps it so: only `main` may import the domain or the application layer ([ARC-05](docs/requirements.md#clean-architecture-34)).
 
 ## Generic Engine
 
@@ -266,7 +280,7 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TMove` | `extends Object` | Nothing is called on a move (the rules interpret it), but a nullable move type would let `null` be played. |
 | `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
 | `TState` (engine, sessions, rules, match states, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states for its copies and snapshots, and the generic turn reads and writes their score (`TurnTemplate`, `ResolvingState`); the second `TState` makes `clone()` return the concrete type without a cast. |
-| `TSession` (factory) | `extends IGameSession<TCell, TMove, TState>` | The session must run a match of this game: the bound ties its moves and its state to the factory's own `TMove` and `TState`, so a factory can't hand out a session of another game. It also lets generic code (`StartGameUseCase` and the domain's tests) start, play and read any variant's session through `IGameSession`, while the concrete type, with `IUndoable` or without it, still reaches its caller. |
+| `TSession` (factory) | `extends IGameSession<TCell, TMove, TState>` | The session must run a match of this game: the bound ties its moves and its state to the factory's own `TMove` and `TState`, so a factory can't hand out a session of another game. It also lets generic code (`StartGameUseCase` and the domain's tests) start, play and read any variant's session through `IGameSession`, while the concrete type, with `IUndoable` or without it, still reaches the active-match slot `main` types for that game. |
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
@@ -349,25 +363,25 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the presentation's extension points (one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the presentation's extension points (one input mapper and one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `ICommandHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 
 ## Design Patterns
 
-The table lists every pattern the code plays, taken from the pattern-role lines in the doc comments of `packages/domain` and `packages/adapters`. Patterns that are not built yet are listed after it, as pending. Strategy and Abstract Factory are the two the assignment requires.
+The table lists every pattern the code plays, taken from the pattern-role lines in the doc comments of `packages/domain`, `packages/application` and `packages/adapters`. Patterns that are not built yet are listed after it, as pending. Strategy and Abstract Factory are the two the assignment requires.
 
 | Pattern | Category | Where | Why here |
 |---|---|---|---|
-| Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds. In the adapters, [`IViewModelMapper`](packages/adapters/lib/mappers/i_view_model_mapper.dart) is each game's view model and [`IBoardLayout`](packages/adapters/lib/presenters/i_board_layout.dart) each grid's drawing, so one presenter shows any game on any grid |
+| Strategy | Behavioral | [`IGameRules`](packages/domain/lib/engine/i_game_rules.dart), [`IScoringPolicy`](packages/domain/lib/shared/i_scoring_policy.dart), [`IPieceSource`](packages/domain/lib/shared/i_piece_source.dart), [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Lines, Merge and Fit score, deal pieces and save progress differently, and the engine never knows which one it holds. In the adapters, [`IViewModelMapper`](packages/adapters/lib/mappers/i_view_model_mapper.dart) is each game's view model, [`IInputMapper`](packages/adapters/lib/mappers/i_input_mapper.dart) each game's move from a screen's input, and [`IBoardLayout`](packages/adapters/lib/presenters/i_board_layout.dart) each grid's drawing, so one presenter runs any game on any grid |
 | Abstract Factory | Creational | [`IGameVariantFactory`](packages/domain/lib/shared/i_game_variant_factory.dart), [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart), [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart), with [`ILevelFactorySource`](packages/domain/lib/shared/i_level_factory_source.dart) and [`FitLevelFactorySource`](packages/domain/lib/variants/fit/fit_level_factory_source.dart) for Fit's one factory per level | One factory per variant makes the whole family: board builder, piece source, scoring, rules, initial state, session and progress model |
 | Builder | Creational | [`IBoardBuilder`](packages/domain/lib/board/i_board_builder.dart), [`RadialBoardBuilder`](packages/domain/lib/board/radial_board_builder.dart), [`FixedBoardBuilder`](packages/domain/lib/board/fixed_board_builder.dart) | A board can be a plain hexagon or a fixed layout; the factories ask for a builder and never know how the board was made |
 | Prototype | Creational | [`IClonable`](packages/domain/lib/contracts/i_clonable.dart), [`Board`](packages/domain/lib/board/board.dart), [`IGameState`](packages/domain/lib/engine/i_game_state.dart) | Boards and states are mutable; undo, previews and iterators clone them instead of sharing them |
 | Composite | Structural | [`IShape`](packages/domain/lib/geometry/i_shape.dart), [`ShapeCell`](packages/domain/lib/geometry/shape_cell.dart), [`ShapeComposite`](packages/domain/lib/geometry/shape_composite.dart) | A hexagon, a parallelogram or a piece is built from cells; the board does not know which |
-| Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart); [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart) in the application layer | A bonus or a time penalty is added to any scoring policy without editing it; logging is added to any use case the same way (the AOP aspect) |
-| Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameSession`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart) | Screens, sound or analytics will hear what happened without the rules knowing them. [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) listens for the end of a match to save it, and screens implement [`IMatchView`](packages/adapters/lib/presenters/i_match_view.dart) to be shown each change |
+| Decorator | Structural | [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart), [`BonusMultiplierScoring`](packages/domain/lib/engine/decorators/bonus_multiplier_scoring.dart), [`TimedScoring`](packages/domain/lib/engine/decorators/timed_scoring.dart); in the application layer, [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart) and [`ProgressSavingUseCase`](packages/application/lib/use_cases/progress_saving_use_case.dart) | A bonus or a time penalty is added to any scoring policy without editing it; logging (the AOP aspect) and saving a match's end are added to any use case the same way |
+| Observer | Behavioral | [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), [`IDomainEventListener`](packages/domain/lib/engine/events/i_domain_event_listener.dart), [`GameSession`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart), [`IMatchEndListener`](packages/domain/lib/engine/i_match_end_listener.dart) | Sound or analytics will hear what happened without the rules knowing them. The action that ends a match tells an `IMatchEndListener` its result through its `ActionResult`, so `ProgressSavingUseCase` saves it; screens implement [`IMatchView`](packages/adapters/lib/presenters/i_match_view.dart) to be shown each change |
 | Command (with Memento) | Behavioral | [`ICommand`](packages/domain/lib/engine/commands/i_command.dart), [`MoveCommand`](packages/domain/lib/engine/commands/move_command.dart), [`CommandHistory`](packages/domain/lib/engine/commands/command_history.dart), [`StateMemento`](packages/domain/lib/engine/commands/state_memento.dart) | Each move is a command, so a history can undo and redo it; the memento keeps the state before the move |
-| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so neither session has `if` chains on the phase to decide what an action does |
-| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart) | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random |
+| State | Behavioral | [`IMatchState`](packages/domain/lib/engine/states/i_match_state.dart) and its six states (`MenuState`, `PlayingState`, `ResolvingState`, `PausedState`, `GameOverState`, `VictoryState`) | Each phase decides what every action means in it and changes the match through `IMatchContext` (`transitionTo`, `reject`), so neither session has `if` chains on the phase to decide what an action does. In the adapters, the private slot of [`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart) answers by whether a match was held |
+| Null Object | Behavioral | [`NoRandom`](packages/domain/lib/engine/no_random.dart); the private "no ending" of [`ActionResult`](packages/domain/lib/engine/action_result.dart) and "no match" of `InMemoryActiveMatch` | Fit has no randomness, yet every game state is dealt from a generator: `FitFactory` gives its match the one whose every draw is 0, so Fit is started like any variant, with no null and no question of whether a game is random. A result that did not end the match reports nothing, so no caller checks whether it holds an ending |
 | Template Method | Behavioral | [`TurnTemplate`](packages/domain/lib/engine/turn_template.dart), [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart), [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart), [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) | The order of a turn is fixed once; each variant supplies only its steps |
 | Iterator | Behavioral | [`IBoardIterator`](packages/domain/lib/board/i_board_iterator.dart), [`AxisLineIterator`](packages/domain/lib/board/axis_line_iterator.dart), [`RingIterator`](packages/domain/lib/board/ring_iterator.dart), created by [`Board`](packages/domain/lib/board/board.dart) | Lines and Merge walk every line on an axis, and Sort will need rings, without seeing how the board stores its cells; the iterator is written by hand (`hasNext`/`next`) |
 | Adapter | Structural | [`JsonFileProgressRepository`](packages/adapters/lib/repositories/json_file_progress_repository.dart), [`StopwatchClock`](packages/adapters/lib/clock/stopwatch_clock.dart) | The file system and Dart's `Stopwatch` are wrapped behind the ports `IProgressRepository` and `IClock`, so the use cases and the domain never name a library, and the storage can be swapped without touching them |
@@ -445,7 +459,7 @@ abstract interface class IGameVariantFactory<
 
 [`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart), trimmed. The other products are `createBoardBuilder()`, `createPieceSource()`, `createScoringPolicy(moves, time)`, `createRules(scoring, moves, time)`, `createInitialState(board, pieces, seed)` and `createProgressModel()`. [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart), [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) and [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) implement it.
 
-The session is a product of the family, and `TSession` is its type. Each factory binds its own session class, so the session's real type reaches whoever starts the match: a Lines match is a `GameSession`, with no undo request at all, and a Fit or Merge match is an `UndoableGameSession`, which implements `IUndoable`. The factory also chooses the history's depth:
+The session is a product of the family, and `TSession` is its type. Each factory binds its own session class, so the session's real type reaches the game's active-match slot, which `StartGameUseCase` holds it in: a Lines match is a `GameSession`, with no undo request at all, and a Fit or Merge match is an `UndoableGameSession`, which implements `IUndoable`. The factory also chooses the history's depth:
 
 ```dart
   @override
@@ -469,21 +483,28 @@ The engine never sees the factory. A match is assembled outside it, in this orde
 
 The rejected alternative was the engine building itself: receiving the factory and asking it for its own rules and state. It mixed creating a match with running one, and it tied the engine to `IGameVariantFactory`. The engine now takes its rules and its start state through its constructor, and `grep -rn IGameVariantFactory packages/domain/lib/engine` finds nothing. A factory making only a history (`createHistory()`, a Null Object for Lines) instead of the session was rejected; the [Interface Segregation](#interface-segregation-isp) section tells why. The trade-off: every factory has a fifth type parameter.
 
-**Level-based games get their factory from a source.** A Fit factory is built for one level (`FitFactory(level, geometry)`): the level's figure, pieces, star limits and id shape five of its seven products. The player picks the level long after `main` has run, and only `main` may choose a concrete factory, so `main` hands the start code an [`ILevelFactorySource`](packages/domain/lib/shared/i_level_factory_source.dart) instead: [`FitLevelFactorySource`](packages/domain/lib/variants/fit/fit_level_factory_source.dart) makes a new, immutable `FitFactory` for whichever level it is given. The generic [`StartLevelUseCase`](packages/application/lib/use_cases/start_level_use_case.dart) loads the level by its id, asks the source for its factory, and runs `StartGameUseCase` with it, so the assembly is written once.
+**Level-based games get their factory from a source.** A Fit factory is built for one level (`FitFactory(level, geometry)`): the level's figure, pieces, star limits and id shape five of its seven products. The player picks the level long after `main` has run, and only `main` may choose a concrete factory, so `main` hands the start code an [`ILevelFactorySource`](packages/domain/lib/shared/i_level_factory_source.dart) instead: [`FitLevelFactorySource`](packages/domain/lib/variants/fit/fit_level_factory_source.dart) makes a new, immutable `FitFactory` for whichever level it is given. The generic [`StartLevelUseCase`](packages/application/lib/use_cases/start_level_use_case.dart) loads the level by its id, asks the source for its factory, and runs the start that its start function gives for that factory, so the assembly is written once, in `StartGameUseCase`.
 
 ```dart
 @override
-Future<TSession> execute(LevelId input) async {
+Future<ActionResult> execute(LevelId input) async {
   final level = await _catalog.level(input);
   final factory = _source.forLevel(level);
-  return StartGameUseCase(
-    factory,
-    _clock,
-  ).execute(const StartGameRequest(seed: _levelSeed));
+  return _startFor(factory).execute(const StartGameRequest(seed: _levelSeed));
 }
 ```
 
-[`start_level_use_case.dart`](packages/application/lib/use_cases/start_level_use_case.dart). Three alternatives were rejected. A level parameter on the factory's methods would make Lines and Merge take a level they do not have in five methods each, and change the shared interface. One factory whose level is changed at runtime would make the factory stateful, and the setter would need code that knows the game is Fit. One factory per level built at startup works, but loads every level at launch and has to be rebuilt when a level changes. The difference with the seed, which the factory does take as a parameter: a seed reaches one product, a level reaches five.
+[`start_level_use_case.dart`](packages/application/lib/use_cases/start_level_use_case.dart). The start function is written in `main`, so the use case builds no other use case (COMPOSITION-ROOT) and the inner start is logged like every other:
+
+```dart
+      (factory) => LoggedUseCase(
+        StartGameUseCase(factory, clock, fitMatch),
+        logger,
+        name: 'StartGame',
+      ),
+```
+
+[`main.dart`](app/lib/main.dart), the third argument of Fit's `StartLevelUseCase`. Three alternatives were rejected. A level parameter on the factory's methods would make Lines and Merge take a level they do not have in five methods each, and change the shared interface. One factory whose level is changed at runtime would make the factory stateful, and the setter would need code that knows the game is Fit. One factory per level built at startup works, but loads every level at launch and has to be rebuilt when a level changes. The difference with the seed, which the factory does take as a parameter: a seed reaches one product, a level reaches five.
 
 ### Builder
 
@@ -545,6 +566,37 @@ abstract base class ScoringPolicyDecorator<TState>
 
 The assignment places these decorators on the rules (PAT-06). They wrap the scoring policy instead, as the teacher allowed on 2026-11-09: a decorator only returns points, so it never rebuilds a `TurnResult`, and the rules stay free of points logic. Decorators on the rules were rejected because each one had to unwrap and rebuild the turn's result to change its points. The trade-off: a scoring decorator can change only points, never whether a move is legal. A rule such as "no moves after the time runs out" would have to live in the rules themselves.
 
+The application layer uses the same shape for use cases. [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart) is the base decorator: it is an `IUseCase` and holds another one, so decorators stack on any use case.
+
+```dart
+abstract base class UseCaseDecorator<TInput, TOutput>
+    implements IUseCase<TInput, TOutput> {
+  UseCaseDecorator(this.inner);
+
+  final IUseCase<TInput, TOutput> inner;
+
+  @override
+  Future<TOutput> execute(TInput input) => inner.execute(input);
+}
+```
+
+[`use_case_decorator.dart`](packages/application/lib/use_case_decorator.dart), without its comments. Two concrete decorators extend it. [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart) is the logging aspect ([AOP](#aop)). [`ProgressSavingUseCase`](packages/application/lib/use_cases/progress_saving_use_case.dart) applies an application policy, "progress is saved when a match ends", around any action that can end a match:
+
+```dart
+@override
+Future<ActionResult> execute(TInput input) async {
+  final result = await inner.execute(input);
+  final endings = _Endings();
+  result.reportEndingTo(endings);
+  for (final ending in endings.results) {
+    await _save.execute(ending);
+  }
+  return result;
+}
+```
+
+[`progress_saving_use_case.dart`](packages/application/lib/use_cases/progress_saving_use_case.dart). `main` wraps each game's move, undo and redo with it and that game's `SaveProgressUseCase`, so no presenter has to remember to save, and a failing save reaches the caller. It is not an aspect: saving is the application's own rule, not a cross-cutting concern. Saving in the presenter was the earlier design and was rejected: the rule lived in an adapter, and the presenter told the endings apart by the event's class ([Observer](#observer)).
+
 ### Adapter
 
 The adapters wrap a library behind a port the inner layers declare, so the domain and the use cases never name the library. `JsonFileProgressRepository` wraps the file system (`dart:io`) behind the application's `IProgressRepository`:
@@ -564,7 +616,7 @@ Future<void> save(GameId gameId, Progress progress) async {
 
 ### Observer
 
-Each session is the subject: [`GameSession`](packages/domain/lib/engine/game_session.dart) and [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart) keep the listeners and announce to them. Anyone who implements `IDomainEventListener` hears every event of a match; the rules stay pure and only return their events, and the engine announces nothing. The outer layers hold the session as [`IGameSession`](packages/domain/lib/engine/i_game_session.dart), which extends [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), so they make requests, `subscribe` and `unsubscribe` through the same interface.
+Each session is the subject: [`GameSession`](packages/domain/lib/engine/game_session.dart) and [`UndoableGameSession`](packages/domain/lib/engine/undoable_game_session.dart) keep the listeners and announce to them. Anyone who implements `IDomainEventListener` hears every event of a match; the rules stay pure and only return their events, and the engine announces nothing. The use cases hold the session as [`IGameSession`](packages/domain/lib/engine/i_game_session.dart), which extends [`IDomainEventPublisher`](packages/domain/lib/engine/events/i_domain_event_publisher.dart), so a request, `subscribe` and `unsubscribe` go through the same interface.
 
 ```dart
 abstract interface class IDomainEventListener {
@@ -572,7 +624,20 @@ abstract interface class IDomainEventListener {
 }
 ```
 
-[`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). In the app, `MatchPresenter` listens for the match's end to save progress (today it tells the endings apart by the event's class; a typed end-of-match channel is planned); audio and analytics listeners are planned. <!-- doc-owed: match-end-channel -->
+[`i_domain_event_listener.dart`](packages/domain/lib/engine/events/i_domain_event_listener.dart). Audio and analytics listeners are planned; no layer outside the domain subscribes to a session today.
+
+The end of a match reaches the application layer through a second, typed channel, without reading events. The request that ended the match gives back `ActionResult.ended(result)`: `Won` and `Lost` return it, and still announce `MatchWon` and `MatchLost`. The result tells an [`IMatchEndListener`](packages/domain/lib/engine/i_match_end_listener.dart) the `GameResult`:
+
+```dart
+  ActionResult.ended(GameResult result)
+    : accepted = true,
+      reason = 'accepted',
+      _ending = _EndedWith(result);
+  // ...
+  void reportEndingTo(IMatchEndListener listener) => _ending.reportTo(listener);
+```
+
+[`action_result.dart`](packages/domain/lib/engine/action_result.dart), trimmed. Every other result holds a private Null Object that reports nothing, so no caller checks which kind of result it holds. `ProgressSavingUseCase` is the listener's caller and saves each ending it hears ([Decorator](#decorator)). The rejected design: `MatchPresenter` subscribed to the session and switched on the event's class (`MatchWon`, `MatchLost`). It was a type check (AGENTS.md rule 7), a new kind of ending would have gone unsaved in silence, and the presenter had to hold the session to subscribe.
 
 The session is the subject itself, with its own listener list, because events describe the match it owns ([Who owns what in a match](#who-owns-what-in-a-match)). A separate event bus (a change manager between the session and its listeners) was rejected: one match has one source of events, so a bus would be one more object to create, pass around and keep in sync, with nothing to route. The trade-off: the session also owns the listener list and guards it, so a request a listener makes during an announcement is refused, and a listener's error never reaches the caller of a request: the session catches it and goes on, so every listener still hears every event and the request returns what the match decided. Once the request's own events are announced, the session announces a [`ListenerFailed`](packages/domain/lib/engine/events/listener_failed.dart) for each error, with the event it was thrown on, so a listener in the outer layers (a logger) can report it; an error thrown while hearing a `ListenerFailed` is dropped, so a failing listener cannot start an endless chain. A separate error-sink port passed to every session was rejected: announcing the error uses the channel the session already has, without a parameter every factory would only pass along. Both sessions hold this code, written twice on purpose, and the same tests run against both.
 
@@ -821,14 +886,16 @@ final class UndoableGameSession<
 
 `MatchTimer` implements `ITimed`, so code that only needs the elapsed time, such as `TimedScoring`, can depend on that one capability. In the same way, `FitScoring` reads only `IMoveCounted`, implemented by the match's `MoveCounter`. Each session holds them through [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart) and [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart), implemented by [`MatchTimer`](packages/domain/lib/engine/match_timer.dart) and [`MoveCounter`](packages/domain/lib/engine/move_counter.dart), and is the only caller of their controls (`pause`, `resume`, `increment`); everyone else reads them through `ITimed` and `IMoveCounted`, which those two interfaces extend.
 
+The outer layers split their interfaces the same way. Only `StartGameUseCase` holds a match, through [`IActiveMatchHolder`](packages/application/lib/ports/i_active_match_holder.dart); the other use cases read it through [`IActiveMatch`](packages/application/lib/ports/i_active_match.dart) and cannot replace it. Lines' screen holds [`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart) (play, pause, resume, the clock), and Merge's and Fit's screens hold [`IUndoControls`](packages/adapters/lib/presenters/i_undo_controls.dart), which adds undo and redo, so Lines' screen has no undo to call. [`UndoControls`](packages/adapters/lib/presenters/undo_controls.dart) holds the presenter as [`IMatchPresenter`](packages/adapters/lib/presenters/i_match_presenter.dart), the controls plus `apply`, the one way to run another use case on the match; no screen holds that interface. The clock's query, `ReadElapsedUseCase`, reads the match through `ITimed` alone.
+
 Two alternatives were rejected:
 
 - **One combined metrics interface** for the moves and the time. `FitScoring` needs only the moves and `TimedScoring` only the time, so each would depend on a member it never reads. The factory receives `IMoveCounted` and `ITimed` as two parameters instead.
 - **A private context adapter** that each session would hand to its states, with the context members hidden behind Dart privacy. Each session implements its faces itself and protects them by interface: outer layers hold `IGameSession` (and `IUndoable`), and the states hold `IMatchContext`. The adapter would be one more class and one more object per match.
 
-The trade-off accepted: the concrete `GameSession` and `UndoableGameSession` expose the `IMatchContext` members publicly (the live `state`, `rules`, `elapsed`, `playTurn`, `transitionTo` and `reject`). Outer layers are kept off them only because they hold a role: only `main`, the composition root, should hold a concrete session, and generic code sees `TSession` only through its bound, `IGameSession`. Today the three game screens also name a concrete session in their types; they stop when they speak only adapter types. <!-- doc-owed: screens-adapter-types -->
+The trade-off accepted: the concrete `GameSession` and `UndoableGameSession` expose the `IMatchContext` members publicly (the live `state`, `rules`, `elapsed`, `playTurn`, `transitionTo` and `reject`). Outer layers are kept off them only because they hold a role: only `main`, the composition root, should hold a concrete session, and generic code sees `TSession` only through its bound, `IGameSession`. `main` names the concrete session once per game, as the type of its active-match slot; the presenters and screens hold no session at all.
 
-Until 2026-11-23 Lines held an `IUndoable` that always refused, through `NoHistory`, a Null Object history, so §3.2's example held only by documentation. A second engine class for the undoable games was rejected on 2026-11-13 (a subclass of `GameEngine` and four changed engine interfaces, to remove a refusal the Null Object already gave); moving the match into two sessions made the example literal without inheritance ([Who owns what in a match](#who-owns-what-in-a-match)).
+Lines' session, `GameSession`, does not implement `IUndoable`; only `UndoableGameSession`, the session of Merge and Fit, does. So §3.2's example, "Lines doesn't implement `IUndoable`", holds by type, without inheritance ([Who owns what in a match](#who-owns-what-in-a-match)).
 
 ### Dependency Inversion (DIP)
 
@@ -842,7 +909,19 @@ High-level code depends on abstractions, and the abstraction belongs to the laye
   final IProgressModel _model;
 ```
 
-[`save_progress_use_case.dart`](packages/application/lib/use_cases/save_progress_use_case.dart), trimmed. The other use cases depend on abstractions in the same way: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) and `RedoMoveUseCase` take only `IUndoable`, [`PauseGameUseCase`](packages/application/lib/use_cases/pause_game_use_case.dart) and `ResumeGameUseCase` take only `IPausable`, and `StartGameUseCase` takes the factory interface and an `IClock`. <!-- doc-owed: match-store -->
+[`save_progress_use_case.dart`](packages/application/lib/use_cases/save_progress_use_case.dart), trimmed. The use cases of the match read it through a port the application declares, typed by the role each one needs: [`UndoMoveUseCase`](packages/application/lib/use_cases/undo_move_use_case.dart) and `RedoMoveUseCase` take an `IActiveMatch<IUndoable>`, [`PauseGameUseCase`](packages/application/lib/use_cases/pause_game_use_case.dart) and `ResumeGameUseCase` an `IActiveMatch<IPausable>`, `ApplyMoveUseCase` and `ReadMatchUseCase` an `IActiveMatch<IGameSession<...>>`, and `StartGameUseCase` takes the factory interface, an `IClock` and an `IActiveMatchHolder`. `main` hands each of them the game's `InMemoryActiveMatch`.
+
+```dart
+  const UndoMoveUseCase(this._match);
+
+  final IActiveMatch<IUndoable> _match;
+
+  @override
+  Future<ActionResult> execute(CurrentMatch input) async =>
+      _match.current.undo();
+```
+
+[`undo_move_use_case.dart`](packages/application/lib/use_cases/undo_move_use_case.dart), trimmed.
 
 The domain follows the same rule at its own scale. [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) receives an `IScoringPolicy` (passed on to `TurnTemplate`) and the grid's `IAxis` list (`LinesRules(super.scoring, this._axes)`), and draws from the `IPieceSource` and the `IRandomSource` its state holds; `Board` walks rings through the `IGridGeometry` it was built with; `GameEngine` receives an `IGameRules` and its start state; each session receives an `IGameEngine`, its first `IMatchState` and the match's move count and clock through [`IMoveCounter`](packages/domain/lib/engine/i_move_counter.dart) and [`IMatchTimer`](packages/domain/lib/engine/i_match_timer.dart), and `UndoableGameSession` also an `ICommandHistory`. `StartGameUseCase` assembles each match from the factory and injects them (`MoveCounter` and `MatchTimer`; fakes in tests), giving the same counter and timer to the factory's scoring policy and rules; `main`, the composition root, chooses the factories, repositories, adapters and aspects. Time and randomness arrive through `IClock` and `IRandomSource` (`MatchTimer` takes an `IClock`), so tests inject a fixed clock and a seeded generator.
 
@@ -853,22 +932,26 @@ The principles above hold in the examples shown. These are the places where the 
 | Principle | Trade-off | Why it was accepted | Explained in |
 |---|---|---|---|
 | OCP | The set of requests is closed: a new request (a timer tick, for example) is a new method on `IMatchState` and `IGameSession` (or `IUndoable`), answered by every state and written in the sessions that accept it | The compiler makes every state answer every request; the earlier open design needed a type check on the request and refused a forgotten one silently | [State](#state) |
-| OCP | `MatchPhase` is a closed enum: a new phase edits it and adds a state. <!-- doc-owed: match-end-channel --> A new way for a match to end is open (a new `IOutcome`), but it needs a phase of its own | The compiler checks that every phase has a state | [`match_phase.dart`](packages/domain/lib/engine/states/match_phase.dart), [`i_outcome.dart`](packages/domain/lib/engine/i_outcome.dart) |
+| OCP | `MatchPhase` is a closed enum: a new phase edits it and adds a state. A new way for a match to end is open (a new `IOutcome` whose `leave` returns `ActionResult.ended`, saved with no other change), but it needs a phase of its own | The compiler checks that every phase has a state | [`match_phase.dart`](packages/domain/lib/engine/states/match_phase.dart), [`i_outcome.dart`](packages/domain/lib/engine/i_outcome.dart) |
 | OCP | One `GameResult` shape for every game: a result that needs a fact besides the score, the level and the time adds a field to it | A generic result would make `MatchWon`, `MatchLost`, `IProgressModel` and its two implementations generic too. Listeners receive every event as an `IDomainEvent`: one that serves every game would get the final state untyped and gain nothing, and one that reads it typed would need a type check or a generic event system. A game that must report another fact at the end can announce its own event, as Lines does with `LinesCleared` | [`game_result.dart`](packages/domain/lib/engine/game_result.dart) |
 | SRP | Each session is the State context, the event subject and the command invoker, and keeps the clock and the move counter (and, in `UndoableGameSession`, the history) | Each is a part of the match the session owns; the engine, which owns the board, needs none of them | [Who owns what in a match](#who-owns-what-in-a-match), [State](#state) |
 | ISP | The factory passes the move count and the playing time to every game's `createScoringPolicy` and `createRules`; only Fit's scoring reads them | The scoring policies and the rules are Strategies, and the Strategy pattern lists this among its consequences: some concrete strategies don't use all the information passed to them. It bends AGENTS.md rule 8 on purpose. In exchange, each factory is created once and keeps nothing of a match: the start code makes a new counter and timer per match and hands them to the policy and rules it builds. Rules with a move or time limit need no interface change | [`i_game_variant_factory.dart`](packages/domain/lib/shared/i_game_variant_factory.dart) |
-| ISP | The concrete `GameSession` and `UndoableGameSession` expose the `IMatchContext` members publicly | A private context adapter would be one more class per match; outer layers hold `IGameSession` and `IUndoable`, and only `main` should hold a concrete session (today the three game screens also name one) <!-- doc-owed: screens-adapter-types --> | [Interface Segregation](#interface-segregation-isp) |
+| ISP | `IInputMapper.toMove(input, state)` gives every game's input mapper the state; `MergeInputMapper` never reads it, since a slide needs only its direction | The input mappers are Strategies, the same consequence as the row above. Fit's mapper needs the state to turn a drop into a `FitPlacement`, and one signature keeps one path from input to move in `MatchPresenter`; splitting the interface would give the presenter two | [`merge_input_mapper.dart`](packages/adapters/lib/presenters/merge/merge_input_mapper.dart) |
+| ISP | The concrete `GameSession` and `UndoableGameSession` expose the `IMatchContext` members publicly | A private context adapter would be one more class per match; the use cases hold `IGameSession`, `IUndoable` or `IPausable`, and only `main` names a concrete session, as the type of each game's active-match slot | [Interface Segregation](#interface-segregation-isp) |
 | Duplication (no SOLID principle) | `GameSession` and `UndoableGameSession` repeat the match code: the phases, announcing with its guard and error handling, the clock and the counter | The member chose it over a shared helper class or inheritance, so each session reads on its own and owns its phase; the same tests run against both sessions to keep the two copies in step | [Who owns what in a match](#who-owns-what-in-a-match) |
 | Generics (no SOLID principle) | Every factory has a fifth type parameter, `TSession` | It carries the session's real type, and with it `IUndoable`, to `main` without a type check (hard rule 7) | [Abstract Factory](#abstract-factory) |
 | Type safety (no SOLID principle) | Coordinates of two grids are told apart at run time, by their number of components | A match has one grid; a coordinate type parameter would spread through most of the domain | [The grid abstraction](#the-grid-abstraction) |
+| Clean Architecture (no SOLID principle) | [`MatchSnapshot`](packages/application/lib/use_cases/match_snapshot.dart), the response model of `ReadMatchUseCase`, carries a copy of the game state, a domain type (`LinesState`, `MergeState`, `FitState`), to the adapters' view-model mappers | It is a clone, so a mapper cannot change the match through it. A response model per game would repeat each view model's fields in the application layer, and the mappers would copy them twice | [How a move travels](#how-a-move-travels) |
+| Clean Architecture (no SOLID principle) | [`LevelView`](packages/adapters/lib/presenters/levels/level_view.dart) relays a `LevelId`, a domain value, through the level grid screen to `main`, which starts that level with it | The screen never reads it and imports no domain file: it only hands the view back when the player opens a level. The team approved `LevelView` as it is | [`level_view.dart`](packages/adapters/lib/presenters/levels/level_view.dart) |
+| Clean Architecture (no SOLID principle) | `MatchPresenter` and `UndoControls` receive `ActionResult`, a domain value, from the use cases that act on the match | `ActionResult` is already what the use cases answer, and it carries the ending that `ProgressSavingUseCase` reads; the screens see only a `bool` through `IMatchControls` and `IUndoControls` | [`match_presenter.dart`](packages/adapters/lib/presenters/match_presenter.dart) |
 
 ## AOP
 
-An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. One aspect exists: logging, as [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart). The app's `main` wraps every use case it builds with it, for every game; the one gap is the start that `StartLevelUseCase` creates inside itself, which is not wrapped yet; injecting that start from `main` is planned. <!-- doc-owed: start-injected --> [docs/requirements.md](docs/requirements.md) tracks it as AOP-01.
+An aspect, in this project, is a cross-cutting concern such as logging, timing or retries that wraps a use case without being written inside it. One aspect exists: logging, as [`LoggedUseCase`](packages/application/lib/aspects/logged_use_case.dart). The app's `main` wraps every use case it builds with it, for every game, the start of a level's match included, except `ReadElapsedUseCase`, the clock's read, which runs once a second and would only fill the log: `StartLevelUseCase` receives that start from `main`, already wrapped, instead of building it ([Abstract Factory](#abstract-factory)). [docs/requirements.md](docs/requirements.md) tracks it as AOP-01.
 
 ### The strategy
 
-- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` implements it too, so it can wrap any of them and the caller cannot tell the difference.
+- **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` extends [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), the Decorator base that implements it too, so it can wrap any of them and the caller cannot tell the difference. `ProgressSavingUseCase` extends the same base, but it is not an aspect: it applies the application's own rule that a match's end is saved ([Decorator](#decorator)).
 - **Built in `main`.** The composition root, [`app/lib/main.dart`](app/lib/main.dart), wraps each use case with its aspects when it assembles the app. Business code contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which [`ConsoleLogger`](packages/adapters/lib/logging/console_logger.dart) implements.
 - **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge, Fit and Sort. That is the placement the assignment recommends. The tests wrap `ApplyMoveUseCase`, §3.5's own example, and play a real Fit move through it.
 - **Why it is SOLID.** The use case stays closed to modification (OCP) and the aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
@@ -878,7 +961,7 @@ An aspect, in this project, is a cross-cutting concern such as logging, timing o
 Future<TOutput> execute(TInput input) async {
   _logger.log('$_name started');
   try {
-    final output = await _inner.execute(input);
+    final output = await inner.execute(input);
     _logger.log('$_name finished');
     return output;
   } catch (error) {
@@ -892,7 +975,7 @@ Future<TOutput> execute(TInput input) async {
 
 ```dart
   final startLines = LoggedUseCase(
-    StartGameUseCase(linesGame, clock),
+    StartGameUseCase(linesGame, clock, linesMatch),
     logger,
     name: 'StartGame',
   );
@@ -952,11 +1035,17 @@ flutter analyze
 flutter test
 ```
 
+From the repository root, the layer check:
+
+```bash
+dart .claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart
+```
+
 These are the commands CI runs, so a local pass means a CI pass.
 
 The [CI workflow](.github/workflows/ci.yml) runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` on every pull request and every push to `main`, for each package under `packages/`, on Dart 3.11.0 (the minimum the packages support) and on the latest stable SDK.
 
-The Flutter app's widget tests run from `app/` with `flutter test`. CI runs them too, in its own job (Flutter 3.47.9): format, `flutter analyze` and `flutter test`.
+The Flutter app's widget tests run from `app/` with `flutter test`. CI runs them too, in its own job (Flutter 3.47.9): the layer check, format, `flutter analyze` and `flutter test`.
 
 ## Documentation
 
@@ -990,7 +1079,7 @@ echo "feat(engine): add generic Board" | npx commitlint
 
 Every change reaches `main` through a pull request; nobody pushes to `main` directly. Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`, `ci/…`.
 
-Scopes are not restricted yet. On every pull request CI runs three jobs: format, analyze and test every Dart package; the same for the Flutter app; and commitlint on each commit message. A member reviews every pull request before it merges. No local commit-msg hook is installed; check a message by hand with `npx commitlint` as above.
+Scopes are not restricted yet. On every pull request CI runs three jobs: format, analyze and test every Dart package; the layer check and the same for the Flutter app; and commitlint on each commit message. A member reviews every pull request before it merges. No local commit-msg hook is installed; check a message by hand with `npx commitlint` as above.
 
 TODO: the team's list of allowed scopes, and which checks are required before merging.
 

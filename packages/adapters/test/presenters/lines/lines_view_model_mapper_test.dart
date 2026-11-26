@@ -3,15 +3,20 @@ import 'dart:math';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_board_layout.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
-import 'package:adapters/presenters/match_snapshot.dart';
+import 'package:domain/variants/lines/place_piece.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves.
@@ -78,7 +83,10 @@ void main() {
       );
 
       // Assert
-      expect(view.fills[anchor], piece.fill);
+      expect(
+        view.fills[state.board.outline.cells.toList().indexOf(anchor)],
+        piece.fill.index,
+      );
     });
 
     test('should_give_the_tray_and_its_used_slots_when_mapped', () async {
@@ -124,7 +132,7 @@ void main() {
       );
 
       // Assert
-      expect([view.score, view.phase], [42, MatchPhase.paused]);
+      expect([view.score, view.phase], [42, PhaseView.paused]);
     });
 
     test('should_draw_hexagons_when_given_the_hex_layout', () async {
@@ -175,9 +183,12 @@ void main() {
 }
 
 Future<LinesState> _startedState() async {
-  final session = await StartGameUseCase(
+  final match =
+      InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+  await StartGameUseCase(
     const LinesFactory(HexGeometry()),
     _FakeClock(),
+    match,
   ).execute(const StartGameRequest(seed: 3));
-  return session.copyState();
+  return match.current.copyState();
 }

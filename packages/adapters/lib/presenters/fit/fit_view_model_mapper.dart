@@ -1,11 +1,11 @@
+import 'package:application/use_cases/match_snapshot.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/fit/fit_state.dart';
-import 'package:domain/variants/fit/piece_id.dart';
 
 import '../../mappers/i_view_model_mapper.dart';
 import '../cell_view.dart';
 import '../i_board_layout.dart';
-import '../match_snapshot.dart';
+import '../phase_view.dart';
 import '../piece_view.dart';
 import 'fit_view_model.dart';
 
@@ -14,7 +14,10 @@ import 'fit_view_model.dart';
 /// Strategy pattern: the concrete [IViewModelMapper] for Fit. It asks the
 /// [IBoardLayout] it is given for every cell's polygon, and turns each tray
 /// piece with the domain's own rotation, so the same mapper draws Fit on any
-/// grid whose layout and number of turns `main` passes.
+/// grid whose layout and number of turns `main` passes. The figure's cells
+/// are listed in the board outline's order, and turn `n` of a piece is the
+/// piece rotated `n` steps: the order and the rotation `FitInputMapper`
+/// reads an input back with. A piece is shown by its number.
 final class FitViewModelMapper
     implements IViewModelMapper<FitState, FitViewModel> {
   /// Creates the mapper that draws cells with [_layout] and offers each
@@ -28,31 +31,35 @@ final class FitViewModelMapper
   @override
   FitViewModel toViewModel(MatchSnapshot<FitState> match) {
     final state = match.state;
-    final phase = match.phase;
     final board = state.board;
+    final cells = board.outline.cells.toList();
     return FitViewModel(
-      cells: [for (final cell in board.outline.cells) _cellView(cell)],
+      cells: _cellViews(cells),
       fills: {
-        for (final cell in board.outline.cells)
-          if (!board.isEmpty(cell)) cell: board.at(cell),
+        for (var index = 0; index < cells.length; index++)
+          if (!board.isEmpty(cells[index])) index: board.at(cells[index]).value,
       },
       tray: [
         for (final piece in state.tray.pieces)
           [
             for (var turn = 0; turn < _turns; turn++)
-              PieceView<PieceId>([
-                for (final cell in piece.rotated(turn).footprint.cells)
-                  _cellView(cell),
-              ], piece.fill),
+              PieceView(
+                _cellViews(piece.rotated(turn).footprint.cells.toList()),
+                piece.fill.value,
+              ),
           ],
       ],
       usedSlots: state.tray.usedSlots,
       moves: match.moves,
       elapsed: match.elapsed,
       stars: state.score,
-      phase: phase,
+      phase: PhaseView.of(match.phase),
     );
   }
 
-  CellView _cellView(ICoord cell) => CellView(cell, _layout.cornersOf(cell));
+  /// The views of [cells], each named by its place in the list.
+  List<CellView> _cellViews(List<ICoord> cells) => [
+    for (var index = 0; index < cells.length; index++)
+      CellView(index, _layout.cornersOf(cells[index])),
+  ];
 }

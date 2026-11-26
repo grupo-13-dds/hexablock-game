@@ -1,18 +1,21 @@
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/lines/lines_input.dart';
+import 'package:adapters/presenters/lines/lines_input_mapper.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:adapters/presenters/phase_view.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_session.dart';
-import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/lines/color.dart' as lines;
 import 'package:domain/variants/lines/lines_factory.dart';
@@ -49,49 +52,36 @@ const _game = LinesFactory(HexGeometry());
 /// More moves than any Lines match on this board can last.
 const _moveLimit = 500;
 
-Future<
-  MatchPresenter<
-    lines.Color,
-    PlacePiece,
-    LinesState,
-    GameSession<lines.Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
->
-_start(IMatchView<LinesViewModel> view) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
-    _game,
-    _FakeClock(),
-  ).execute(const StartGameRequest(seed: 3)),
-  applyMove: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(),
-  pause: PauseGameUseCase(),
-  resume: ResumeGameUseCase(),
-  saveProgress: SaveProgressUseCase(
-    InMemoryProgressRepository(),
-    _game.gameId,
-    _game.createProgressModel(),
-  ),
-  mapper: const LinesViewModelMapper(HexBoardLayout()),
-  view: view,
-);
+Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
+_start(IMatchView<LinesViewModel> view) {
+  final match =
+      InMemoryActiveMatch<GameSession<lines.Color, PlacePiece, LinesState>>();
+  return MatchPresenter.start(
+    startGame: () => StartGameUseCase(
+      _game,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
+    inputMapper: const LinesInputMapper(),
+    mapper: const LinesViewModelMapper(HexBoardLayout()),
+    view: view,
+  );
+}
 
 /// Plays the first placement the shown board accepts; whether one was found.
 Future<bool> _playFirstLegalMove(
-  MatchPresenter<
-    lines.Color,
-    PlacePiece,
-    LinesState,
-    GameSession<lines.Color, PlacePiece, LinesState>,
-    LinesViewModel
-  >
-  presenter,
+  MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel> presenter,
   LinesViewModel shown,
 ) async {
   for (var slot = 0; slot < shown.tray.length; slot++) {
     if (shown.usedSlots.contains(slot)) continue;
     for (final cell in shown.cells) {
-      final result = await presenter.play(PlacePiece(slot, cell.coord));
-      if (result.accepted) return true;
+      if (await presenter.play(LinesInput(slot, cell.index))) return true;
     }
   }
   return false;
@@ -221,13 +211,7 @@ void main() {
       // Rule: LIN-09.
       // Arrange
       late _FakeRecordingView recorder;
-      late MatchPresenter<
-        lines.Color,
-        PlacePiece,
-        LinesState,
-        GameSession<lines.Color, PlacePiece, LinesState>,
-        LinesViewModel
-      >
+      late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
       await tester.pumpWidget(
         MaterialApp(
@@ -245,7 +229,7 @@ void main() {
       // Act
       for (
         var played = 0;
-        recorder.last.phase == MatchPhase.playing && played < _moveLimit;
+        recorder.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
         if (!await _playFirstLegalMove(presenter, recorder.last)) break;

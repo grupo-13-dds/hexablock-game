@@ -2,17 +2,22 @@ import 'package:domain/capabilities/i_pausable.dart';
 import 'package:domain/engine/action_result.dart';
 
 import '../i_use_case.dart';
+import '../ports/i_active_match.dart';
+import 'current_match.dart';
 
-/// Resumes a paused match and its clock, and gives back whether the match
-/// allowed it.
+/// Resumes the paused active match and its clock, and gives back whether
+/// the match allowed it.
 ///
 /// It depends on `IPausable` alone (Interface Segregation), so one class
 /// resumes a match of any variant. The match decides: only its paused phase
 /// accepts a resume.
-final class ResumeGameUseCase implements IUseCase<IPausable, ActionResult> {
-  /// Creates the use case.
-  const ResumeGameUseCase();
+final class ResumeGameUseCase implements IUseCase<CurrentMatch, ActionResult> {
+  /// Creates the use case, resuming the match [_match] holds.
+  const ResumeGameUseCase(this._match);
+
+  final IActiveMatch<IPausable> _match;
 
   @override
-  Future<ActionResult> execute(IPausable input) async => input.resume();
+  Future<ActionResult> execute(CurrentMatch input) async =>
+      _match.current.resume();
 }

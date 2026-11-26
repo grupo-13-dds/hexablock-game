@@ -1,7 +1,7 @@
 import 'package:adapters/presenters/levels/i_level_grid_view.dart';
 import 'package:adapters/presenters/levels/level_grid_presenter.dart';
 import 'package:adapters/presenters/levels/level_grid_view_model.dart';
-import 'package:application/use_cases/level_entry.dart';
+import 'package:adapters/presenters/levels/level_view.dart';
 import 'package:flutter/material.dart';
 
 /// The level grid of a level-based game: every level with its number, its
@@ -28,9 +28,10 @@ final class LevelGridScreen extends StatefulWidget {
   /// `main` builds it.
   final LevelGridPresenter Function(ILevelGridView view) presenterFor;
 
-  /// Builds the screen of [level]. Its victory offers [nextLabel], which
-  /// runs [onNext]: the next level, or back to this grid after the last.
-  final Widget Function(LevelEntry level, String nextLabel, VoidCallback onNext)
+  /// Builds the screen of [level], as the grid shows it. Its victory offers
+  /// [nextLabel], which runs [onNext]: the next level, or back to this grid
+  /// after the last.
+  final Widget Function(LevelView level, String nextLabel, VoidCallback onNext)
   levelScreen;
 
   @override

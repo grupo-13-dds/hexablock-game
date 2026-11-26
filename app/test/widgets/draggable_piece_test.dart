@@ -7,9 +7,9 @@ import 'package:hexablock/widgets/board_painter.dart';
 import 'package:hexablock/widgets/draggable_piece.dart';
 
 /// A line of three cells along q, drawn with the hex layout.
-final _line = PieceView<int>([
+final _line = PieceView([
   for (var q = 0; q < 3; q++)
-    CellView(HexCoord(q, 0), const HexBoardLayout().cornersOf(HexCoord(q, 0))),
+    CellView(q, const HexBoardLayout().cornersOf(HexCoord(q, 0))),
 ], 0);
 
 const _scale = 20.0;

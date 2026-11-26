@@ -1,4 +1,4 @@
-import '../presenters/match_snapshot.dart';
+import 'package:application/use_cases/match_snapshot.dart';
 
 /// Turns one game's match into what its screen draws.
 ///

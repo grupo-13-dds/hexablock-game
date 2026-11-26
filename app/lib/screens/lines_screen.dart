@@ -1,15 +1,11 @@
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/i_match_controls.dart';
 import 'package:adapters/presenters/i_match_view.dart';
+import 'package:adapters/presenters/lines/lines_input.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
-import 'package:adapters/presenters/match_presenter.dart';
-import 'package:domain/engine/game_session.dart';
-import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/variants/lines/color.dart' as lines;
-import 'package:domain/variants/lines/lines_state.dart';
-import 'package:domain/variants/lines/place_piece.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
@@ -21,25 +17,20 @@ import 'victory_screen.dart';
 /// The Lines screen: the board, the tray, the score, pause and a new game.
 ///
 /// It only draws what its presenter shows (it is the presenter's
-/// [IMatchView]) and passes the player's actions back to it; the rules
-/// decide every move (AGENTS.md, rule 9). The player drags a tray piece
-/// onto the board. When the match ends, it opens the victory or defeat
-/// screen its phase calls for (APP-07).
+/// [IMatchView]) and passes the player's actions back to it through its
+/// [IMatchControls], as a [LinesInput] made of indexes; the presenter turns
+/// it into the move and the rules decide it (AGENTS.md, rule 9). The player
+/// drags a tray piece onto the board. When the match ends, it opens the
+/// victory or defeat screen its phase calls for (APP-07).
 final class LinesScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match.
   const LinesScreen({super.key, required this.startMatch});
 
-  /// Starts a match shown on the view it is given; `main` builds it.
-  final Future<
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-  >
-  Function(IMatchView<LinesViewModel> view)
+  /// Starts a match shown on the view it is given and gives back its
+  /// controls; `main` builds it.
+  final Future<IMatchControls<LinesInput>> Function(
+    IMatchView<LinesViewModel> view,
+  )
   startMatch;
 
   @override
@@ -48,34 +39,30 @@ final class LinesScreen extends StatefulWidget {
 
 final class _LinesScreenState extends State<LinesScreen>
     implements IMatchView<LinesViewModel> {
-  late Future<
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-  >
-  _match;
+  late Future<IMatchControls<LinesInput>> _match;
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
   late LinesViewModel _shown;
 
   /// The phase last shown, so the end of a match opens its screen once.
-  MatchPhase _phase = MatchPhase.menu;
+  PhaseView _phase = PhaseView.busy;
 
   final GlobalKey _boardKey = GlobalKey();
 
-  static Color _colorOf(lines.Color color) => switch (color) {
-    lines.Color.red => Colors.red,
-    lines.Color.orange => Colors.orange,
-    lines.Color.yellow => Colors.amber,
-    lines.Color.green => Colors.green,
-    lines.Color.blue => Colors.blue,
-    lines.Color.purple => Colors.purple,
-  };
+  /// The pieces' colors, in the order of the game's colors: red, orange,
+  /// yellow, green, blue, purple. A view model names a color by its index
+  /// here.
+  static const List<Color> _palette = [
+    Colors.red,
+    Colors.orange,
+    Colors.amber,
+    Colors.green,
+    Colors.blue,
+    Colors.purple,
+  ];
+
+  static Color _colorOf(int fill) => _palette[fill % _palette.length];
 
   @override
   void initState() {
@@ -95,7 +82,7 @@ final class _LinesScreenState extends State<LinesScreen>
   }
 
   /// Opens the victory or defeat screen when [phase] ends the match.
-  void _openEndOf(MatchPhase phase, int score) => openMatchEnd(
+  void _openEndOf(PhaseView phase, int score) => openMatchEnd(
     context,
     phase,
     victory: (_) => VictoryScreen(
@@ -112,7 +99,7 @@ final class _LinesScreenState extends State<LinesScreen>
     body: FutureBuilder(
       future: _match,
       builder: (context, snapshot) => switch (snapshot.data) {
-        final presenter? => _matchView(presenter),
+        final controls? => _matchView(controls),
         null when snapshot.hasError => Center(
           child: Text('The match could not start: ${snapshot.error}'),
         ),
@@ -121,16 +108,7 @@ final class _LinesScreenState extends State<LinesScreen>
     ),
   );
 
-  Widget _matchView(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
-  ) => LayoutBuilder(
+  Widget _matchView(IMatchControls<LinesInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOf(_shown.cells);
       final scale = min(
@@ -139,11 +117,11 @@ final class _LinesScreenState extends State<LinesScreen>
       );
       return Column(
         children: [
-          _header(presenter),
+          _header(controls),
           DragTarget<int>(
             key: const Key('board'),
             onAcceptWithDetails: (details) =>
-                _drop(presenter, details, bounds, scale),
+                _drop(controls, details, bounds, scale),
             builder: (context, _, _) => CustomPaint(
               painter: BoardPainter(
                 cells: _shown.cells,
@@ -170,16 +148,7 @@ final class _LinesScreenState extends State<LinesScreen>
     },
   );
 
-  Widget _header(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
-  ) => Padding(
+  Widget _header(IMatchControls<LinesInput> controls) => Padding(
     padding: const EdgeInsets.all(12),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -189,16 +158,16 @@ final class _LinesScreenState extends State<LinesScreen>
           style: Theme.of(context).textTheme.titleLarge,
         ),
         switch (_shown.phase) {
-          MatchPhase.playing => IconButton(
+          PhaseView.playing => IconButton(
             key: const Key('pause'),
             icon: const Icon(Icons.pause),
-            onPressed: presenter.pause,
+            onPressed: controls.pause,
           ),
-          MatchPhase.paused => TextButton.icon(
+          PhaseView.paused => TextButton.icon(
             key: const Key('resume'),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Paused: resume'),
-            onPressed: presenter.resume,
+            onPressed: controls.resume,
           ),
           _ => FilledButton(
             key: const Key('new-game'),
@@ -227,7 +196,7 @@ final class _LinesScreenState extends State<LinesScreen>
                 aspectRatio: 1,
                 child:
                     _shown.usedSlots.contains(slot) ||
-                        _shown.phase != MatchPhase.playing
+                        _shown.phase != PhaseView.playing
                     ? SizedBox(key: Key('tray-slot-$slot-unavailable'))
                     : DraggablePiece(
                         key: Key('tray-slot-$slot'),
@@ -244,7 +213,7 @@ final class _LinesScreenState extends State<LinesScreen>
     ],
   );
 
-  Color _fillOf(ICoord cell) => switch (_shown.fills[cell]) {
+  Color _fillOf(int cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
     null => Colors.grey.shade300,
   };
@@ -252,14 +221,7 @@ final class _LinesScreenState extends State<LinesScreen>
   /// Plays the dropped piece where its first footprint cell landed. A drop
   /// before the board has been laid out lands nowhere and plays nothing.
   void _drop(
-    MatchPresenter<
-      lines.Color,
-      PlacePiece,
-      LinesState,
-      GameSession<lines.Color, PlacePiece, LinesState>,
-      LinesViewModel
-    >
-    presenter,
+    IMatchControls<LinesInput> controls,
     DragTargetDetails<int> details,
     Rect bounds,
     double scale,
@@ -275,7 +237,7 @@ final class _LinesScreenState extends State<LinesScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.contains(point)) {
-        presenter.play(PlacePiece(slot, cell.coord - piece.cells.first.coord));
+        controls.play(LinesInput(slot, cell.index));
         return;
       }
     }

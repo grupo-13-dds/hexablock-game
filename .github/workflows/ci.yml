@@ -78,6 +78,11 @@ jobs:
           channel: stable
           cache: true
 
+      # The layer boundaries of the three packages and the app (ARC-01 to
+      # ARC-05): only main may import the domain or the application layer.
+      - name: Check the layer boundaries
+        run: dart ../.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart ..
+
       - name: Format, analyze and test the Flutter app
         run: |
           flutter pub get

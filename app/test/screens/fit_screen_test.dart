@@ -1,15 +1,19 @@
 import 'dart:math';
 
-import 'package:adapters/presenters/fit/fit_view_model.dart';
+import 'package:adapters/presenters/fit/fit_input.dart';
+import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/i_undo_controls.dart';
 import 'package:adapters/presenters/match_presenter.dart';
-import 'package:adapters/repositories/in_memory_progress_repository.dart';
+import 'package:adapters/presenters/undo_controls.dart';
+import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
@@ -72,52 +76,49 @@ final _level = FitLevel(
   ),
 );
 
-/// Opens the screen on [level] and gives back its presenter, to play
+/// The index the view model gives the cell of [_level]'s figure at
+/// [coord]: the figure's order, which the board keeps.
+int _cellOf(HexCoord coord) => _level.figure.indexOf(coord);
+
+/// Opens the screen on [level] and gives back its controls, to play
 /// placements as a drop would.
-Future<
-  MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
->
-_openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
-  late MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
-  presenter;
+Future<IUndoControls<FitInput>> _openLevel(
+  WidgetTester tester,
+  FitLevel level,
+  IClock clock,
+) async {
+  late IUndoControls<FitInput> controls;
   final factory = FitFactory(level, _geometry);
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState>
+      >();
   await tester.pumpWidget(
     MaterialApp(
       home: FitScreen(
         title: 'Level 1',
-        startMatch: (view) async => presenter = await MatchPresenter.start(
-          startGame: () => StartGameUseCase(
-            factory,
-            clock,
-          ).execute(const StartGameRequest(seed: 0)),
-          applyMove: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(),
-          pause: PauseGameUseCase(),
-          resume: ResumeGameUseCase(),
-          saveProgress: SaveProgressUseCase(
-            InMemoryProgressRepository(),
-            factory.gameId,
-            factory.createProgressModel(),
+        startMatch: (view) async => controls = UndoControls(
+          await MatchPresenter.start(
+            startGame: () => StartGameUseCase(
+              factory,
+              clock,
+              match,
+            ).execute(const StartGameRequest(seed: 0)),
+            play: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
+            pause: PauseGameUseCase(match),
+            resume: ResumeGameUseCase(match),
+            read: ReadMatchUseCase<PieceId, FitPlacement, FitState>(match),
+            elapsed: ReadElapsedUseCase(match),
+            inputMapper: const FitInputMapper(),
+            mapper: FitViewModelMapper(
+              const HexBoardLayout(),
+              turns: _geometry.directions.length,
+            ),
+            view: view,
           ),
-          mapper: FitViewModelMapper(
-            const HexBoardLayout(),
-            turns: _geometry.directions.length,
-          ),
-          view: view,
+          UndoMoveUseCase(match),
+          RedoMoveUseCase(match),
         ),
-        undo: (session) => const UndoMoveUseCase().execute(session),
-        redo: (session) => const RedoMoveUseCase().execute(session),
         nextLabel: 'Next level',
         onNext: () {},
       ),
@@ -125,20 +126,12 @@ _openLevel(WidgetTester tester, FitLevel level, IClock clock) async {
   );
   await tester.pump();
   await tester.pump();
-  return presenter;
+  return controls;
 }
 
 /// Opens the screen on [_level].
-Future<
-  MatchPresenter<
-    PieceId,
-    FitPlacement,
-    FitState,
-    UndoableGameSession<PieceId, FitPlacement, FitState>,
-    FitViewModel
-  >
->
-_openScreen(WidgetTester tester) => _openLevel(tester, _level, _FakeClock());
+Future<IUndoControls<FitInput>> _openScreen(WidgetTester tester) =>
+    _openLevel(tester, _level, _FakeClock());
 
 /// One upright pair of cells, (0, 0) above (0, 1), filled by one line of
 /// two that lies along q: it fits only once turned one step clockwise.
@@ -216,7 +209,7 @@ void main() {
           .widget<DraggablePiece>(find.byKey(const Key('tray-slot-0')))
           .piece
           .cells
-          .map((cell) => cell.coord)
+          .map((cell) => cell.center)
           .toList();
       final before = shown();
 
@@ -233,8 +226,8 @@ void main() {
     ) async {
       // Rule: FIT-09.
       // Arrange
-      final presenter = await _openScreen(tester);
-      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      final controls = await _openScreen(tester);
+      await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
       await tester.pump();
 
       // Act
@@ -251,11 +244,11 @@ void main() {
     ) async {
       // Rule: FIT-07, FIT-14.
       // Arrange
-      final presenter = await _openScreen(tester);
+      final controls = await _openScreen(tester);
 
       // Act
-      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
-      await presenter.play(const FitPlacement(1, HexCoord(0, 1)));
+      await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
+      await controls.play(FitInput(1, _cellOf(const HexCoord(0, 1)), 0));
       await tester.pumpAndSettle();
 
       // Assert
@@ -273,10 +266,10 @@ void main() {
     ) async {
       // Rule: FIT-10, FIT-11.
       // Arrange
-      final presenter = await _openScreen(tester);
+      final controls = await _openScreen(tester);
 
       // Act
-      await presenter.play(const FitPlacement(0, HexCoord(0, 0)));
+      await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
       await tester.pump();
 
       // Assert

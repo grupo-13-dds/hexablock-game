@@ -28,7 +28,7 @@ final class DraggablePiece extends StatelessWidget {
   });
 
   /// The piece to drag.
-  final PieceView<Object> piece;
+  final PieceView piece;
 
   /// The tray slot the drag carries.
   final int slot;
@@ -49,7 +49,7 @@ final class DraggablePiece extends StatelessWidget {
   /// Where the finger holds a piece dragged at [scale], measured from the
   /// dragged piece's top-left corner: centered across it, [_lift] pixels
   /// below it.
-  static Offset dragAnchor(PieceView<Object> piece, double scale) {
+  static Offset dragAnchor(PieceView piece, double scale) {
     final size = BoardPainter.boundsOf(piece.cells).size * scale;
     return Offset(size.width / 2, size.height + _lift);
   }
@@ -57,7 +57,7 @@ final class DraggablePiece extends StatelessWidget {
   /// Where, on a piece dragged at [scale], the center of its first
   /// footprint cell is, measured from the dragged piece's top-left corner;
   /// a screen adds it to the drop's position to find the cell it lands on.
-  static Offset firstCellCenter(PieceView<Object> piece, double scale) {
+  static Offset firstCellCenter(PieceView piece, double scale) {
     final bounds = BoardPainter.boundsOf(piece.cells);
     final first = BoardPainter.boundsOf([piece.cells.first]).center;
     return (first - bounds.topLeft) * scale;

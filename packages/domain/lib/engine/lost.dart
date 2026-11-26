@@ -9,7 +9,8 @@ import 'states/game_over_state.dart';
 
 /// The player has lost: the match leaves resolving for game over and
 /// announces `MatchLost` last, with the result the rules conclude for a lost
-/// match.
+/// match. The request that lost gives back that same result
+/// (`ActionResult.ended`).
 final class Lost implements IOutcome {
   /// Creates the outcome.
   const Lost();
@@ -19,12 +20,12 @@ final class Lost implements IOutcome {
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>
-  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) =>
-      ctx.transitionTo(
-        GameOverState<TCell, TMove, TState>(),
-        events: [
-          ...events,
-          MatchLost(ctx.rules.conclude(ctx.state, ctx.elapsed, won: false)),
-        ],
-      );
+  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) {
+    final result = ctx.rules.conclude(ctx.state, ctx.elapsed, won: false);
+    final left = ctx.transitionTo(
+      GameOverState<TCell, TMove, TState>(),
+      events: [...events, MatchLost(result)],
+    );
+    return left.accepted ? ActionResult.ended(result) : left;
+  }
 }

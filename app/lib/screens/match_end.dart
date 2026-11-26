@@ -1,4 +1,4 @@
-import 'package:domain/engine/states/match_phase.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
 /// Opens the screen that ends a match when [phase] ends it: what [victory]
@@ -10,20 +10,17 @@ import 'package:flutter/material.dart';
 /// never by game.
 void openMatchEnd(
   BuildContext context,
-  MatchPhase phase, {
+  PhaseView phase, {
   required WidgetBuilder victory,
   required WidgetBuilder defeat,
 }) {
   final WidgetBuilder end;
   switch (phase) {
-    case MatchPhase.victory:
+    case PhaseView.won:
       end = victory;
-    case MatchPhase.gameOver:
+    case PhaseView.lost:
       end = defeat;
-    case MatchPhase.menu ||
-        MatchPhase.playing ||
-        MatchPhase.paused ||
-        MatchPhase.resolving:
+    case PhaseView.busy || PhaseView.playing || PhaseView.paused:
       return;
   }
   Navigator.of(context).push(MaterialPageRoute<void>(builder: end));

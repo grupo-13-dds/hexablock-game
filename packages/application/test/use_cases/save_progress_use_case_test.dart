@@ -1,4 +1,3 @@
-import 'package:application/use_cases/apply_move_request.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -9,6 +8,7 @@ import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/high_score_progress.dart';
@@ -19,6 +19,7 @@ import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import '../support/fake_progress_repository.dart';
 import 'fit_test_level.dart';
 
@@ -97,15 +98,22 @@ void main() {
           factory.gameId,
           factory.createProgressModel(),
         );
-        final session = await StartGameUseCase(
+        final match =
+            FakeActiveMatch<
+              UndoableGameSession<PieceId, FitPlacement, FitState>
+            >();
+        await StartGameUseCase(
           factory,
           _FakeClock(),
+          match,
         ).execute(const StartGameRequest(seed: 1));
         final wins = _FakeWinCatcher();
-        session.subscribe(wins);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
+        match.current.subscribe(wins);
+        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+          match,
+        );
         for (final move in testSolution) {
-          await applyMove.execute(ApplyMoveRequest(session, move));
+          await applyMove.execute(move);
         }
 
         // Act

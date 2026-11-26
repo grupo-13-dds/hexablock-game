@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// The screen shown when a match is lost: its score, a retry, or back to
 /// the menu (APP-07).
 ///
-/// A match screen opens it when its match reaches `MatchPhase.gameOver`, so
+/// A match screen opens it when its match reaches `PhaseView.lost`, so
 /// it serves every game.
 final class DefeatScreen extends StatelessWidget {
   /// Creates the screen of a match lost with [score]; "Retry" closes it and

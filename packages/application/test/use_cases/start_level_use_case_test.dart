@@ -1,17 +1,22 @@
-import 'package:application/use_cases/apply_move_request.dart';
+import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/start_game_request.dart';
+import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/fit_level_factory_source.dart';
@@ -21,6 +26,7 @@ import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_active_match.dart';
 import '../support/fake_level_catalog.dart';
 import 'fit_test_level.dart';
 
@@ -37,6 +43,21 @@ final class _FakeWinCatcher implements IDomainEventListener {
   @override
   void onEvent(IDomainEvent event) {
     if (event is MatchWon) results.add(event.result);
+  }
+}
+
+/// A start that keeps the requests it is given and answers with [answer],
+/// so a test sees what `StartLevelUseCase` asked for.
+final class _FakeStart implements IUseCase<StartGameRequest, ActionResult> {
+  _FakeStart(this.answer);
+
+  final ActionResult answer;
+  final List<StartGameRequest> requests = [];
+
+  @override
+  Future<ActionResult> execute(StartGameRequest input) async {
+    requests.add(input);
+    return answer;
   }
 }
 
@@ -64,42 +85,88 @@ void main() {
     testLevel().id: testLevel(),
     _rowLevel().id: _rowLevel(),
   });
-  final startLevel = StartLevelUseCase(
-    catalog,
-    const FitLevelFactorySource(HexGeometry()),
-    _FakeClock(),
-  );
+  const source = FitLevelFactorySource(HexGeometry());
 
   group('StartLevelUseCase', () {
+    test(
+      'should_start_with_the_chosen_level_factory_and_give_its_answer_when_its_id_is_given',
+      () async {
+        // Rule: APP-02.
+        // Arrange: a start function that records the factory it is given.
+        final factories =
+            <
+              IGameVariantFactory<
+                PieceId,
+                FitPlacement,
+                Piece<PieceId>,
+                FitState,
+                UndoableGameSession<PieceId, FitPlacement, FitState>
+              >
+            >[];
+        final start = _FakeStart(const ActionResult.rejected('fake answer'));
+        final startLevel = StartLevelUseCase(catalog, source, (factory) {
+          factories.add(factory);
+          return start;
+        });
+
+        // Act
+        final result = await startLevel.execute(_rowLevel().id);
+
+        // Assert: one start, with the row level's factory, and its answer.
+        expect(factories.single.createBoardBuilder().build().outline.size, 3);
+        expect(start.requests, hasLength(1));
+        expect(result.reason, 'fake answer');
+      },
+    );
+
     test('should_start_the_chosen_level_when_its_id_is_given', () async {
       // Rule: FIT-01, APP-02.
       // Arrange
-      final id = _rowLevel().id;
+      final match =
+          FakeActiveMatch<
+            UndoableGameSession<PieceId, FitPlacement, FitState>
+          >();
+      final startLevel = StartLevelUseCase(
+        catalog,
+        source,
+        (factory) => StartGameUseCase(factory, _FakeClock(), match),
+      );
 
       // Act
-      final session = await startLevel.execute(id);
+      final result = await startLevel.execute(_rowLevel().id);
 
       // Assert: a started match on that level's figure, nothing placed.
-      expect(session.phase, MatchPhase.playing);
-      expect(session.copyState().board.outline.size, 3);
-      expect(session.copyState().board.cellCount, 0);
+      expect(result.accepted, isTrue);
+      expect(match.current.phase, MatchPhase.playing);
+      expect(match.current.copyState().board.outline.size, 3);
+      expect(match.current.copyState().board.cellCount, 0);
     });
 
     test('should_report_the_chosen_level_when_its_match_is_won', () async {
       // Rule: FIT-14.
       // Arrange: the test level, started by its id, won by its solution.
-      final session = await startLevel.execute(testLevel().id);
+      final match =
+          FakeActiveMatch<
+            UndoableGameSession<PieceId, FitPlacement, FitState>
+          >();
+      await StartLevelUseCase(
+        catalog,
+        source,
+        (factory) => StartGameUseCase(factory, _FakeClock(), match),
+      ).execute(testLevel().id);
       final wins = _FakeWinCatcher();
-      session.subscribe(wins);
-      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>();
+      match.current.subscribe(wins);
+      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+        match,
+      );
 
       // Act
       for (final move in testSolution) {
-        await applyMove.execute(ApplyMoveRequest(session, move));
+        await applyMove.execute(move);
       }
 
       // Assert: the result is saved under the level that was chosen.
-      expect(session.phase, MatchPhase.victory);
+      expect(match.current.phase, MatchPhase.victory);
       expect(wins.results.single.levelId, testLevel().id);
     });
 
@@ -107,6 +174,11 @@ void main() {
       // Rule: APP-02.
       // Arrange
       final unknown = LevelId('not-a-level');
+      final startLevel = StartLevelUseCase(
+        catalog,
+        source,
+        (_) => _FakeStart(const ActionResult.accepted()),
+      );
 
       // Act
       Future<Object> start() => startLevel.execute(unknown);
