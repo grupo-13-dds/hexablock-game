@@ -1,5 +1,5 @@
 ---
-title: Hexa Merge - updated 2026-11-23
+title: Hexa Merge - updated 2026-11-27
 ---
 classDiagram
     direction LR
@@ -60,6 +60,8 @@ classDiagram
         +IRandomSource random
         +MergeTurn lastTurn
         +MergeState.initial(board, pieces, random, startingTiles)$
+        +addPoints(int points) void
+        +slid(List~MergeTile~ merged) void
     }
     class MergeTurn {
         +List~MergeTile~ merged
