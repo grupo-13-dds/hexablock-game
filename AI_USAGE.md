@@ -2311,6 +2311,18 @@ _Note (2026-11-26):_ the member then granted the native Gentle AI review of thes
 - **Team changes:** The member chose two stacked branches, "keep the first, log the rest" for a repeated `levelId`, the engine interface change for the score, and the proposed method names.
 - **Lessons or limitations:** (draft) Reading the review comments before answering showed the anemic-state concern was the member's own, not a reviewer's.
 
+### 159. The states own their updates, and the domain says which match is kept (2026-11-27, César Sánchez)
+
+- **Task:** The member's design questions, in a branch stacked on entry 158's: "Do the rules directly change values on the states? like state.streak++, cant the states handle their own logic in that sense?", and move the "a won match is forgotten" decision out of `MatchSavingUseCase` into the domain.
+- **Branch / PR:** `refactor/state-owned-updates-cesar-sanchez`, stacked on `fix/review-followups-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "What is left to do/fix about this, if it belongs on another branch just make it and i'll stack PRs with this one."
+- **Result:**
+  - `MatchPhase.canContinue`, false only for a won match; `MatchSavingUseCase` saves or clears on that answer instead of comparing the phase with `MatchPhase.victory`. MRG-14's code column names it.
+- **Verification:** three `MatchPhase` tests were written first and failed to compile; with the getter they pass, and the existing `MatchSavingUseCase` tests (a won match cleared, a lost one kept) still pass.
+- **Team changes:** The member accepted the names proposed for every new method (`canContinue`, `placed`, `cleared`, `clearedNothing`, `slid`, `withLinesCleared`, `addPoints`) and approved changing the engine interface `IGameState`.
+- **Lessons or limitations:** (draft) The class diagrams still show the states' old public fields' names as attributes; they stay true as getters, and the new methods wait for the member's diagram review.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
