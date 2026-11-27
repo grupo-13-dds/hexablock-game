@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:application/ports/i_level_catalog.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:domain/engine/level_id.dart';
 
 import '../mappers/i_level_json_mapper.dart';
@@ -13,7 +14,12 @@ import '../mappers/i_level_json_mapper.dart';
 /// ignores) around a game's `content`, which the [ILevelJsonMapper] `main`
 /// gives it turns into the game's level. It plays the levels by `order`,
 /// hides an unpublished one, and leaves out one whose record or content is
-/// refused, so a broken level never reaches a match. It is given the file's
+/// refused, so a broken level never reaches a match. A level is never left
+/// out in silence (FIT-17): a malformed record, a refused content and a
+/// repeated `levelId` (the first record keeps it) are each logged through
+/// the [ILogger] `main` gives it, so whoever designs the levels learns which
+/// one went missing and why. An unpublished level is hidden on purpose and
+/// logs nothing. It is given the file's
 /// text, not a path: reading the bundled asset belongs to the framework
 /// (`main`), and the same catalog can read the backend's list later (4.4).
 ///
@@ -24,10 +30,15 @@ import '../mappers/i_level_json_mapper.dart';
 /// `StartLevelUseCase`'s, because a level is never null.
 final class JsonLevelCatalog<TLevel extends Object>
     implements ILevelCatalog<TLevel> {
-  /// Reads the levels in [json], a list of level records, with [mapper].
+  /// Reads the levels in [json], a list of level records, with [mapper],
+  /// logging each level it leaves out through [logger].
   ///
   /// Throws [FormatException] when [json] is not a JSON list.
-  factory JsonLevelCatalog(String json, ILevelJsonMapper<TLevel> mapper) {
+  factory JsonLevelCatalog(
+    String json,
+    ILevelJsonMapper<TLevel> mapper,
+    ILogger logger,
+  ) {
     final records = switch (jsonDecode(json)) {
       final List<Object?> list => list,
       _ => throw FormatException('the level file must be a JSON list', json),
@@ -36,22 +47,36 @@ final class JsonLevelCatalog<TLevel extends Object>
     final ids = <LevelId>[];
     final orders = <int>[];
     final levels = <TLevel>[];
-    for (final record in records) {
-      if (record case {
-        'levelId': final String id,
-        'order': final int order,
-        'published': true,
-        'content': final Map<String, Object?> content,
-      } when id.trim().isNotEmpty) {
-        final levelId = LevelId(id);
-        try {
-          levels.add(mapper.fromJson(levelId, content));
-          ids.add(levelId);
-          orders.add(order);
-        } on FormatException {
-          // A refused level is left out; the others stay playable.
+    // Every well-formed record's id, kept or refused: the first one owns it.
+    final seen = <LevelId>{};
+    for (var position = 1; position <= records.length; position++) {
+      switch (records[position - 1]) {
+        case {'published': false}:
           continue;
-        }
+        case {
+              'levelId': final String id,
+              'order': final int order,
+              'published': true,
+              'content': final Map<String, Object?> content,
+            }
+            when id.trim().isNotEmpty:
+          final levelId = LevelId(id);
+          if (!seen.add(levelId)) {
+            logger.log('level $id left out: its levelId is repeated');
+            continue;
+          }
+          try {
+            levels.add(mapper.fromJson(levelId, content));
+            ids.add(levelId);
+            orders.add(order);
+          } on FormatException catch (error) {
+            // A refused level is left out; the others stay playable.
+            logger.log('level $id left out: ${error.message}');
+          }
+        default:
+          logger.log(
+            'level record $position left out: it is not a level record',
+          );
       }
     }
     final byOrder = [for (var i = 0; i < ids.length; i++) i]
