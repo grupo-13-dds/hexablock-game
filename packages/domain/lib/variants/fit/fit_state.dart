@@ -22,8 +22,8 @@ final class FitState implements IGameState<PieceId, FitState> {
     required this.tray,
     required this.pieces,
     required this.random,
-    this.score = 0,
-  });
+    int score = 0,
+  }) : _score = score;
 
   /// Creates the starting state on [board], offering up to [traySize] pieces
   /// from [pieces], drawn with [random]; a level with fewer pieces gets a
@@ -54,7 +54,11 @@ final class FitState implements IGameState<PieceId, FitState> {
   final IRandomSource random;
 
   @override
-  int score;
+  int get score => _score;
+  int _score;
+
+  @override
+  void addPoints(int points) => _score += points;
 
   /// Whether every piece has been placed (FIT-07).
   bool get isComplete => pieces.isExhausted && tray.isSpent;

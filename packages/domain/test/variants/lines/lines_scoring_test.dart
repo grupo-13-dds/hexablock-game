@@ -1,14 +1,16 @@
 import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/lines_state.dart';
-import 'package:domain/variants/lines/lines_turn.dart';
 import 'package:test/test.dart';
 
 import 'lines_helpers.dart';
 
 /// A state after a turn that placed [cells] cells and cleared [lines] lines
 /// together.
-LinesState _after({int cells = 0, int lines = 0}) =>
-    stateWith()..lastTurn = LinesTurn(cellsPlaced: cells, linesCleared: lines);
+LinesState _after({int cells = 0, int lines = 0}) {
+  final state = stateWith()..placed(cells);
+  if (lines > 0) state.cleared(lines);
+  return state;
+}
 
 void main() {
   final before = stateWith();
@@ -77,8 +79,10 @@ void main() {
     test('should_apply_the_streak_when_it_reaches_the_threshold', () {
       // Rule: LIN-08.
       // Arrange: the first clearing turn has a streak of 1, the second of 2.
-      final first = stateWith()..streak = 1;
-      final second = stateWith()..streak = 2;
+      final first = stateWith()..cleared(1);
+      final second = stateWith()
+        ..cleared(1)
+        ..cleared(1);
 
       // Act
       final applies = [

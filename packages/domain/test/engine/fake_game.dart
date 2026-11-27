@@ -50,10 +50,11 @@ final class FakeCell implements IClonable<FakeCell> {
 final class FakeState implements IGameState<FakeCell, FakeState> {
   FakeState({
     this.counter = 0,
-    this.score = 0,
+    int score = 0,
     Board<FakeCell>? board,
     this.random = const NoRandom(),
-  }) : board =
+  }) : _score = score,
+       board =
            board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
 
   int counter;
@@ -61,7 +62,11 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   final IRandomSource random;
 
   @override
-  int score;
+  int get score => _score;
+  int _score;
+
+  @override
+  void addPoints(int points) => _score += points;
 
   @override
   final Board<FakeCell> board;

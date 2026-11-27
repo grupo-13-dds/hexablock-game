@@ -10,7 +10,6 @@ import '../../geometry/i_coord.dart';
 import '../../geometry/i_direction.dart';
 import 'merge_tile.dart';
 import 'merge_state.dart';
-import 'merge_turn.dart';
 import 'slide_move.dart';
 import 'tile_spawned.dart';
 import 'tiles_merged.dart';
@@ -53,7 +52,7 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
   void apply(MergeState state, SlideMove move, List<IDomainEvent> events) {
     final merged = <ICoord, MergeTile>{};
     _slideOn(state.board, move.direction, merged);
-    state.lastTurn = MergeTurn(List.unmodifiable(merged.values));
+    state.slid(merged.values.toList());
     if (merged.isNotEmpty) events.add(TilesMerged(merged));
   }
 

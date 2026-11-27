@@ -173,7 +173,7 @@ void main() {
       () async {
         // Rule: FIT-14.
         // Arrange
-        final state = (await _start()).copyState()..score = 3;
+        final state = (await _start()).copyState()..addPoints(3);
 
         // Act
         final view = _mapper.toViewModel(

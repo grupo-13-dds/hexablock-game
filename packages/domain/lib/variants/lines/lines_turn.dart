@@ -1,7 +1,7 @@
 /// What one Hexa Lines turn did, as its scoring reads it: the cells placed
 /// and the lines cleared together.
 ///
-/// The rules write it into the state every turn (`LinesState.lastTurn`) and
+/// The state records it every turn (`LinesState.placed`, `cleared`) and
 /// the scoring policy reads it, so the policy reads typed numbers instead of
 /// telling events apart by type. Immutable.
 final class LinesTurn {
@@ -13,4 +13,8 @@ final class LinesTurn {
 
   /// The lines the turn cleared together.
   final int linesCleared;
+
+  /// This turn with [linesCleared] lines cleared, keeping its cells placed.
+  LinesTurn withLinesCleared(int linesCleared) =>
+      LinesTurn(cellsPlaced: cellsPlaced, linesCleared: linesCleared);
 }

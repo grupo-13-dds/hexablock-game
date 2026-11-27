@@ -82,13 +82,19 @@ final class LinesMatchRecordJsonMapper
         'linesCleared': final int linesCleared,
       },
     } =>
-      _state(cells: cells, tray: tray, used: used, seed: seed, step: step)
-        ..score = score
-        ..streak = streak
-        ..lastTurn = LinesTurn(
+      _state(
+        cells: cells,
+        tray: tray,
+        used: used,
+        seed: seed,
+        step: step,
+        score: score,
+        streak: streak,
+        lastTurn: LinesTurn(
           cellsPlaced: cellsPlaced,
           linesCleared: linesCleared,
         ),
+      ),
     _ => throw FormatException('not a Lines state', json),
   };
 
@@ -112,6 +118,9 @@ final class LinesMatchRecordJsonMapper
     required List<Object?> used,
     required int seed,
     required int step,
+    required int score,
+    required int streak,
+    required LinesTurn lastTurn,
   }) {
     final fresh = _factory.createInitialState(
       _factory.createBoardBuilder().build(),
@@ -126,6 +135,9 @@ final class LinesMatchRecordJsonMapper
       ),
       pieces: fresh.pieces,
       random: fresh.random.at(seed: seed, step: step),
+      score: score,
+      streak: streak,
+      lastTurn: lastTurn,
     );
   }
 
