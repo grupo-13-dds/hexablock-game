@@ -181,7 +181,7 @@ void main() {
     });
 
     test(
-      'should_leave_out_a_later_record_when_the_first_with_its_id_is_refused',
+      'should_keep_a_later_record_when_the_first_with_its_id_is_refused',
       () async {
         // Rule: FIT-17.
         // Arrange
@@ -191,12 +191,45 @@ void main() {
         ]);
 
         // Act
-        final ids = await catalog.levelIds();
+        final level = await catalog.level(LevelId('a'));
 
         // Assert
-        expect(ids, isEmpty);
+        expect(level, 'a:second');
       },
     );
+
+    test(
+      'should_keep_a_later_record_when_the_first_with_its_id_is_malformed',
+      () async {
+        // Rule: FIT-17.
+        // Arrange
+        final catalog = _catalog([
+          {'levelId': 'a', 'published': true},
+          _record('a', 2, name: 'second'),
+        ]);
+
+        // Act
+        final level = await catalog.level(LevelId('a'));
+
+        // Assert
+        expect(level, 'a:second');
+      },
+    );
+
+    test('should_log_only_the_refusal_when_a_later_record_is_kept', () {
+      // Rule: FIT-17.
+      // Arrange
+      final logger = _FakeLogger();
+
+      // Act
+      _catalogLogging([
+        _record('a', 1, named: false),
+        _record('a', 2, name: 'second'),
+      ], logger);
+
+      // Assert
+      expect(logger.messages, ['level a left out: a level needs a name']);
+    });
 
     test(
       'should_keep_the_first_level_when_two_records_share_a_level_id',
