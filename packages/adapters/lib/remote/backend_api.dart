@@ -33,6 +33,10 @@ final class BackendApi {
     this.timeout = const Duration(seconds: 10),
   });
 
+  /// Creates the API at [baseUrl] over a new HTTP client of the platform,
+  /// for `main`; the tests give their own client instead.
+  BackendApi.connectedTo(Uri baseUrl) : this(http.Client(), baseUrl);
+
   final http.Client _client;
 
   /// Where the backend is served; the routes are under its `/api/v1`.

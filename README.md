@@ -1015,6 +1015,16 @@ On Windows, Flutter's plugins (such as `path_provider`) need Developer Mode turn
 
 To run it on an Android phone, install [Android Studio](https://developer.android.com/studio) (it brings the Android SDK; the first build also downloads the NDK), turn on USB debugging on the phone (Settings → About phone → tap Build number 7 times, then Developer options → USB debugging), connect it by USB and run `flutter run --release`. A Windows build also needs Visual Studio (not VS Code) with the "Desktop development with C++" workload.
 
+The games play offline. To sync progress with the [backend](https://github.com/grupo-13-dds/hexablock-backend), give the build its address; the default is `http://localhost:3000`, a backend running on the same computer:
+
+```bash
+flutter run -d windows --dart-define=HEXA_API_BASE_URL=http://localhost:3000
+flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000   # Android emulator: 10.0.2.2 is the computer
+flutter run --release --dart-define=HEXA_API_BASE_URL=https://<deployed backend>
+```
+
+Only debug Android builds may use plain `http://`; a release build needs `https://`. A sync needs a signed-in player, and the sign-in screen is not built yet, so until it is the app never calls the backend.
+
 ## Running Tests
 
 Inside each package folder, for example `packages/domain`:
