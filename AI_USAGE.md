@@ -2193,6 +2193,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 151. The backend connection's adapters: HTTP gateways, mark mappers, token file and contract tests (2026-11-27, César Sánchez)
+
+- **Task:** Implement the network ports of entry 150 over HTTP against the backend's documented contract, with the base URL from configuration, the per-game marks in mappers chosen in `main`, and contract tests that replay the backend's own examples; then wire Lines end to end in `main`, and Merge and Fit after it.
+- **Branch / PR:** `feat/http-gateways-cesar-sanchez`, stacked on `feat/backend-ports-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a subagent with names and the `http` dependency delegated by the member.
+- **Prompt:** (paraphrase) As entry 150, second part: HTTP adapters in `packages/adapters` using a base URL passed from configuration, never hardcoded; unit tests with a stubbed HTTP client and contract tests that parse the backend's `docs/api-examples` instead of Pact; one game end to end first, then the others.
+- **Result:** `BackendApi` (wraps `package:http`: `/api/v1` routes, the bearer header, `{code, message}` errors to `RemoteFailure`, timeouts and socket errors to `offline`); `HttpAuthGateway`, `HttpProgressSyncGateway` (at most 100 marks per call, `GET /progress` when there is nothing to send, unreadable bests left out) and `HttpLeaderboardReader`; `IMarkMapper` with `HighScoreMarkMapper` and `LevelStarsMarkMapper`; `JsonFileTokenStore`; nine example files copied from the backend into `packages/adapters/test/fixtures/api_examples/` and replayed by `backend_contract_test.dart`.
+- **Verification:** In `packages/adapters`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 114 tests pass. No test reaches the network, and the gateways were not run against a live backend.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
