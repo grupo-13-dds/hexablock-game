@@ -49,7 +49,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect([retries, find.text('Score: 141').evaluate().length], [1, 0]);
+      expect(retries, 1);
+      expect(find.text('Score: 141'), findsNothing);
     });
 
     testWidgets('should_return_to_the_first_screen_when_menu_is_pressed', (
