@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-11-26
+title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-11-27
 config:
   elk:
     nodePlacementStrategy: NETWORK_SIMPLEX
@@ -156,6 +156,7 @@ namespace engine {
     <<interface>>
     +board Board~TCell~
     +score int
+    +addPoints(int points) void
   }
   class IGameRules~TCell, TMove, TState~ {
     <<interface · Strategy>>
@@ -304,6 +305,7 @@ namespace engine_states {
     resolving
     victory
     gameOver
+    +canContinue bool
   }
 }
 
@@ -470,10 +472,14 @@ namespace variants_lines {
     +random IRandomSource
     +streak int
     +lastTurn LinesTurn
+    +placed(int cellsPlaced) void
+    +cleared(int lineCount) void
+    +clearedNothing() void
   }
   class LinesTurn {
     +cellsPlaced int
     +linesCleared int
+    +withLinesCleared(int linesCleared) LinesTurn
   }
   class PlacePiece {
     +slot int
@@ -499,6 +505,7 @@ namespace variants_merge {
     +pieces IPieceSource
     +random IRandomSource
     +lastTurn MergeTurn
+    +slid(List~MergeTile~ merged) void
   }
   class MergeTurn {
     +merged List~MergeTile~
