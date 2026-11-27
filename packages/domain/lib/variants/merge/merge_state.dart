@@ -17,9 +17,10 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
     required this.board,
     required this.pieces,
     required this.random,
-    this.score = 0,
-    this.lastTurn = const MergeTurn(),
-  });
+    int score = 0,
+    MergeTurn lastTurn = const MergeTurn(),
+  }) : _score = score,
+       _lastTurn = lastTurn;
 
   /// Creates the starting state on [board]: [startingTiles] tiles, each drawn
   /// from [pieces] and placed on an empty cell chosen with [random] (the tile
@@ -59,10 +60,20 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
   final IRandomSource random;
 
   @override
-  int score;
+  int get score => _score;
+  int _score;
 
   /// What the last turn did, for the scoring policy.
-  MergeTurn lastTurn;
+  MergeTurn get lastTurn => _lastTurn;
+  MergeTurn _lastTurn;
+
+  @override
+  void addPoints(int points) => _score += points;
+
+  /// Records that the turn's slide produced the [merged] tiles, in the
+  /// order they merged (MRG-07). The rules call it once per slide.
+  void slid(List<MergeTile> merged) =>
+      _lastTurn = MergeTurn(List.unmodifiable(merged));
 
   @override
   MergeState clone() => MergeState(

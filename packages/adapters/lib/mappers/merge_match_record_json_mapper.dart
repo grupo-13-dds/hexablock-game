@@ -58,9 +58,13 @@ final class MergeMatchRecordJsonMapper
       'score': final int score,
       'merged': final List<Object?> merged,
     } =>
-      _state(tiles, seed: seed, step: step)
-        ..score = score
-        ..lastTurn = MergeTurn([for (final value in merged) _tile(value)]),
+      _state(
+        tiles,
+        seed: seed,
+        step: step,
+        score: score,
+        lastTurn: MergeTurn([for (final value in merged) _tile(value)]),
+      ),
     _ => throw FormatException('not a Merge state', json),
   };
 
@@ -82,6 +86,8 @@ final class MergeMatchRecordJsonMapper
     List<Object?> tiles, {
     required int seed,
     required int step,
+    required int score,
+    required MergeTurn lastTurn,
   }) {
     final fresh = _factory.createInitialState(
       _factory.createBoardBuilder().build(),
@@ -92,6 +98,8 @@ final class MergeMatchRecordJsonMapper
       board: _board(tiles),
       pieces: fresh.pieces,
       random: fresh.random.at(seed: seed, step: step),
+      score: score,
+      lastTurn: lastTurn,
     );
   }
 

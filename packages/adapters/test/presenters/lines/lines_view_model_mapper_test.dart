@@ -118,7 +118,7 @@ void main() {
     test('should_give_the_score_and_phase_when_mapped', () async {
       // Arrange
       final state = await _startedState()
-        ..score = 42;
+        ..addPoints(42);
       const mapper = LinesViewModelMapper(HexBoardLayout());
 
       // Act
