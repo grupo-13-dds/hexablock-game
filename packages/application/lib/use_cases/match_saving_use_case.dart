@@ -22,8 +22,9 @@ import '../use_case_decorator.dart';
 /// game-over screen until a new game replaces it; a won one is forgotten,
 /// so the next opening starts a new game, while the victory screen still
 /// shows. Which phases can still be come back to is the domain's answer
-/// (`MatchPhase.canContinue`); this class only saves or clears on it. The high score is not its business: `ProgressSavingUseCase` saves
-/// it when a match ends (LIN-12, MRG-12). A failing save reaches the caller
+/// (`MatchPhase.canContinue`); this class only saves or clears on it. The
+/// high score is not its business: `ProgressSavingUseCase` saves it when a
+/// match ends (LIN-12, MRG-12). A failing save reaches the caller
 /// unchanged.
 final class MatchSavingUseCase<
   TInput,
