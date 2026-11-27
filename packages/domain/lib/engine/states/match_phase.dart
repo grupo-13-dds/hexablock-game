@@ -26,5 +26,14 @@ enum MatchPhase {
   victory,
 
   /// The match was lost; this is final.
-  gameOver,
+  gameOver;
+
+  /// Whether a match in this phase can still be come back to: every phase
+  /// but [victory]. A lost match comes back on its game-over screen until a
+  /// new game replaces it (LIN-14, MRG-14); a won one is over for good, so
+  /// the application forgets it (MRG-14).
+  bool get canContinue => switch (this) {
+    victory => false,
+    menu || playing || paused || resolving || gameOver => true,
+  };
 }
