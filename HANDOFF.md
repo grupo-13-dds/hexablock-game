@@ -204,7 +204,7 @@ This is built: `ListLevelsUseCase` gives one `LevelEntry` per level (id, number,
 
 ## 6. How scores reach the backend's leaderboards
 
-Nothing here is built yet; it is how the parts above are meant to meet the backend (section 3). The domain decides every score; the backend only keeps the best marks it is sent and ranks them.
+Built since 2026-11-27 (`SyncProgressUseCase`, `HttpProgressSyncGateway`, one mark mapper per game), but not yet run against a live backend; this is how the parts above meet the backend (section 3). The domain decides every score; the backend only keeps the best marks it is sent and ranks them.
 
 **What the client keeps.** `Progress` holds the best `GameResult` of each stage of a game: `LevelId.none` for Lines and Merge (the high score, LIN-12, MRG-12), one entry per level for Fit (stars and time, FIT-14). The ranking that picks the best is the game's `IProgressModel`, and it is the same ranking the backend uses (Lines and Merge: a higher score; Fit: more stars, then less time), so the client's best and the server's best agree.
 

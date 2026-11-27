@@ -6,6 +6,7 @@ import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/mappers/high_score_mark_mapper.dart';
+import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -180,19 +181,49 @@ Future<void> main() async {
     ),
     syncLines,
   );
-  final saveMerge = LoggedUseCase(
-    SaveProgressUseCase(
+  // Merge's marks carry the high score, like Lines'.
+  final syncMerge = LoggedUseCase(
+    SyncProgressUseCase(
       progress,
+      tokens,
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
       mergeGame.gameId,
       mergeGame.createProgressModel(),
     ),
     logger,
-    name: 'SaveProgress',
+    name: 'SyncProgress',
   );
-  final saveFit = LoggedUseCase(
-    SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
+  final saveMerge = ProgressSyncingUseCase(
+    LoggedUseCase(
+      SaveProgressUseCase(
+        progress,
+        mergeGame.gameId,
+        mergeGame.createProgressModel(),
+      ),
+      logger,
+      name: 'SaveProgress',
+    ),
+    syncMerge,
+  );
+  // Fit's marks carry each level's stars and time.
+  final syncFit = LoggedUseCase(
+    SyncProgressUseCase(
+      progress,
+      tokens,
+      HttpProgressSyncGateway(api, const LevelStarsMarkMapper()),
+      fitGame,
+      const LevelStarsProgress(),
+    ),
     logger,
-    name: 'SaveProgress',
+    name: 'SyncProgress',
+  );
+  final saveFit = ProgressSyncingUseCase(
+    LoggedUseCase(
+      SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
+      logger,
+      name: 'SaveProgress',
+    ),
+    syncFit,
   );
 
   // Each game's actions over its own match. A move, an undo or a redo can
@@ -294,7 +325,9 @@ Future<void> main() async {
 
   // A full re-send at launch, so bests saved offline reach the backend. It
   // is not awaited: the menu never waits for the network.
-  unawaited(syncLines.execute(const CurrentProgress()));
+  for (final sync in [syncLines, syncMerge, syncFit]) {
+    unawaited(sync.execute(const CurrentProgress()));
+  }
 
   runApp(
     HexaBlockApp(
