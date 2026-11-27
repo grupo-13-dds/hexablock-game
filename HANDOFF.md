@@ -148,7 +148,7 @@ What both sides agreed:
 
 ## 4. Work ahead in the application layer
 
-The use case ARC-03 names that is not built yet is **SyncLeaderboard** (SaveProgress exists). Each new use case is generic (one class for every variant), implements `IUseCase`, and depends only on ports declared in `packages/application` (ARC-03, ARC-04).
+Every use case ARC-03 names is built: **SyncLeaderboard** is `SyncProgressUseCase` (since 2026-11-26, with `LoginUseCase`, `RegisterPlayerUseCase`, `ReadLeaderboardUseCase` and `ProgressSyncingUseCase`, the decorator that follows every save with a sync). Each new use case is generic (one class for every variant), implements `IUseCase`, and depends only on ports declared in `packages/application` (ARC-03, ARC-04).
 
 **Ports** (application interfaces; adapters implement them). The names are *working names*. Every port can be declared now, since the backend's contract is known (section 3). The last column says whether its adapter needs the backend.
 
@@ -158,10 +158,10 @@ The use case ARC-03 names that is not built yet is **SyncLeaderboard** (SaveProg
 | Level catalog: **`ILevelCatalog<TLevel>` exists** | Fit (and later Sort) levels by id, in order | Bundled JSON assets now; `/levels` delta sync later | Only for the remote sync |
 | Clock | `StartGameUseCase` already takes the domain's `IClock` | A `Stopwatch`-based adapter | No |
 | Logger: **`ILogger` exists** | The logging aspect (AOP-01) writes through it | Console or file | No |
-| Token store | Keep the 7-day token between launches | Secure local storage | No |
-| Auth gateway | Login, register | HTTP client for `/auth` | Yes |
-| Progress sync gateway | Sends marks and reads the saved bests | HTTP client for `/progress` and `/progress/sync` | Yes |
-| Leaderboard reader | Leaderboard screens | HTTP client for `/leaderboard` | Yes |
+| Token store: **`ITokenStore` exists** | Keep the 7-day token between launches | Local storage | No |
+| Auth gateway: **`IAuthGateway` exists** | Login, register | HTTP client for `/auth` | Yes |
+| Progress sync gateway: **`IProgressSyncGateway` exists** | Sends the bests and reads the server's | HTTP client for `/progress/sync` | Yes |
+| Leaderboard reader: **`ILeaderboardReader` exists** | Leaderboard screens | HTTP client for `/leaderboard` | Yes |
 
 No seed port is needed: the seed is data in `StartGameRequest`, and the screen's adapter draws it with `Random.secure()`; the domain never draws one (rule 4).
 
@@ -170,16 +170,16 @@ The HTTP adapters can be written against the documented API and tested with a fa
 **Use cases** (*working names*):
 
 - **Save progress: built** (`SaveProgressUseCase`). A screen hears `MatchWon` or `MatchLost` on the session and passes its `GameResult`.
-- **Sync progress and leaderboard** (the integration point). Turns the local bests into marks (table above) and posts them. A retry is harmless. It runs after Save progress, never inside it, so a match still saves offline.
-- **Read the leaderboard**, overall and per level.
-- **Log in and register.**
+- **Sync progress and leaderboard: built** (`SyncProgressUseCase`, the integration point). Sends the local bests (an adapter turns them into marks, table above) and keeps the server's better ones. A retry is harmless. `ProgressSyncingUseCase` runs it after Save progress, never inside it, so a match still saves offline.
+- **Read the leaderboard: built** (`ReadLeaderboardUseCase`), overall and per level.
+- **Log in and register: built** (`LoginUseCase`, `RegisterPlayerUseCase`; both keep the token through `ITokenStore`).
 - **List levels and start a level: built** (`ListLevelsUseCase`, `StartLevelUseCase`).
 
 **Also pending in this layer:**
 
 - **AOP-01.** The logging aspect exists (`LoggedUseCase`); `main` must wrap the use cases with it.
-  - **"Logged in" check:** a second aspect over the use cases that need a player (sync progress). It asks the token store and refuses without calling the inner use case. A decorator over `IUseCase<TInput, TOutput>` can't build an arbitrary `TOutput` to refuse with, so it needs the agreed failure result below (or a typed exception). Attaching the token to each request is the HTTP adapter's job, not an aspect.
-- **Failures of I/O ports.** The domain answers match requests with `ActionResult`. The network and storage ports need their own way to report failure. Agree on one result type with the team. Don't return null for "failed" (AGENTS rule 7).
+  - **"Logged in" check:** not an aspect for now. `SyncProgressUseCase`, the only use case that needs a player, reads the token store itself and fails with `NOT_SIGNED_IN` without calling the gateway. It passes the token to the gateway, and the HTTP adapter puts it in the request's header.
+- **Failures of I/O ports.** The domain answers match requests with `ActionResult`. Since 2026-11-26 the network ports answer `RemoteResult<TValue>`: the value, or a `RemoteFailure` whose kind is offline, unauthenticated, rejected or server error. No null stands for "failed" (AGENTS rule 7). The storage ports still throw on a broken file.
 - **Rule 9.** Screens and view models call only use cases. They never build a `GameEngine` or call one.
 
 ## 5. Choosing a level

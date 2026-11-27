@@ -1,0 +1,130 @@
+import 'package:application/ports/access_token.dart';
+import 'package:application/ports/remote_failure.dart';
+import 'package:application/ports/remote_failure_kind.dart';
+import 'package:application/ports/remote_result.dart';
+import 'package:application/ports/signed_in_player.dart';
+import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/login_use_case.dart';
+import 'package:application/use_cases/register_player_request.dart';
+import 'package:application/use_cases/register_player_use_case.dart';
+import 'package:test/test.dart';
+
+import '../support/fake_auth_gateway.dart';
+import '../support/fake_token_store.dart';
+
+final _token = AccessToken('token-for-player-1', DateTime.utc(2026, 11, 21));
+final _ana = SignedInPlayer(
+  playerId: 'player-1',
+  username: 'ana',
+  token: _token,
+);
+const _wrongPassword = RemoteFailure(
+  RemoteFailureKind.unauthenticated,
+  code: 'INVALID_CREDENTIALS',
+  message: 'The email or the password is wrong.',
+);
+const _login = LoginRequest(email: 'ana@example.com', password: 'secret-123');
+const _register = RegisterPlayerRequest(
+  email: 'ana@example.com',
+  username: 'ana',
+  password: 'secret-123',
+);
+
+void main() {
+  group('LoginUseCase', () {
+    test('should_keep_the_token_when_the_login_succeeds', () async {
+      // Arrange
+      final tokens = FakeTokenStore();
+      final login = LoginUseCase(
+        FakeAuthGateway(RemoteResult.success(_ana)),
+        tokens,
+      );
+
+      // Act
+      await login.execute(_login);
+
+      // Assert
+      expect(await tokens.read(), _token);
+    });
+
+    test('should_keep_the_old_token_when_the_login_fails', () async {
+      // Arrange
+      final old = AccessToken('old-token', DateTime.utc(2026, 11, 30));
+      final tokens = FakeTokenStore.keeping(old);
+      final login = LoginUseCase(
+        FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
+        tokens,
+      );
+
+      // Act
+      final result = await login.execute(_login);
+
+      // Assert
+      expect(result.succeeded, isFalse);
+      expect(await tokens.read(), old);
+    });
+
+    test('should_give_back_the_failure_when_the_password_is_wrong', () async {
+      // Arrange
+      final login = LoginUseCase(
+        FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
+        FakeTokenStore(),
+      );
+
+      // Act
+      final result = await login.execute(_login);
+
+      // Assert
+      expect(
+        result.fold(onSuccess: (_) => '', onFailure: (failure) => failure.code),
+        'INVALID_CREDENTIALS',
+      );
+    });
+  });
+
+  group('RegisterPlayerUseCase', () {
+    test('should_keep_the_token_when_the_registration_succeeds', () async {
+      // Arrange
+      final tokens = FakeTokenStore();
+      final gateway = FakeAuthGateway(RemoteResult.success(_ana));
+      final register = RegisterPlayerUseCase(gateway, tokens);
+
+      // Act
+      final result = await register.execute(_register);
+
+      // Assert
+      expect(
+        result.fold(
+          onSuccess: (player) => player.username,
+          onFailure: (_) => '',
+        ),
+        'ana',
+      );
+      expect(await tokens.read(), _token);
+      expect(gateway.emails, ['ana@example.com']);
+    });
+
+    test('should_keep_no_token_when_the_email_is_taken', () async {
+      // Arrange
+      final tokens = FakeTokenStore();
+      final register = RegisterPlayerUseCase(
+        FakeAuthGateway(
+          RemoteResult.failure(
+            const RemoteFailure(
+              RemoteFailureKind.rejected,
+              code: 'EMAIL_ALREADY_REGISTERED',
+              message: 'This email is already registered.',
+            ),
+          ),
+        ),
+        tokens,
+      );
+
+      // Act
+      await register.execute(_register);
+
+      // Assert
+      expect((await tokens.read()).isPresent, isFalse);
+    });
+  });
+}

@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-25
+**Last updated:** 2026-11-26
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2181,6 +2181,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED seen first: the new use case's test failed to load, and the presenter tests failed to compile on the missing `elapsed` parameter. After the change: domain 545, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 200 Dart files. The three PNGs were opened after rendering.
 - **Team changes:** The member chose option A for N1 over not logging the reads, and chose the names `ReadElapsedUseCase` and `IMatchPresenter`. The member rejected keeping the history in the README's `NoHistory` paragraph: "i dont see why you need to mention the mistakes there? Just what it is i believe is good."
 - **Lessons or limitations:** (draft) Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
+
+### 150. The backend connection's application layer: network ports, a result type and the sync use case (2026-11-26, César Sánchez)
+
+- **Task:** Declare the ports and use cases the game needs to talk to the REST backend (sign in, sync progress, read leaderboards), with an explicit success or failure result instead of null or exceptions for offline and 401, one generic sync use case for every game, and the "sync after every local save" policy, without screens.
+- **Branch / PR:** `feat/backend-ports-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a subagent overnight with names delegated by the member.
+- **Prompt:** (paraphrase) Build the connection from the game to the backend as decided in the review: game-owned ports in `packages/application`, a success or failure result type, generic login, register, sync and leaderboard use cases implementing `IUseCase`, sync after each local save and on app start, offline must keep working; choose the names and list them; draft PRs only.
+- **Result:** Ports `IAuthGateway`, `ITokenStore`, `IProgressSyncGateway` and `ILeaderboardReader`; the values `RemoteResult<TValue>` (two private cases behind one interface, read with `fold`, no type check), `RemoteFailure`, `RemoteFailureKind`, `AccessToken` (Special Case `AccessToken.none`), `SignedInPlayer`, `Leaderboard` and `LeaderboardEntry`; use cases `LoginUseCase`, `RegisterPlayerUseCase`, `SyncProgressUseCase` (the assignment's SyncLeaderboard) and `ReadLeaderboardUseCase`, with the inputs `LoginRequest`, `RegisterPlayerRequest`, `CurrentProgress` and `LeaderboardRequest`; and `ProgressSyncingUseCase`, a decorator that follows every save with a sync. The gateways speak `GameResult`, so the backend's metric names stay in the adapters.
+- **Verification:** In `packages/application`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 66 tests pass.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
 
 ## Critical evaluation
 
