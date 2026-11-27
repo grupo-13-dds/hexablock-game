@@ -17,7 +17,7 @@ import '../mappers/i_level_json_mapper.dart';
 /// refused, so a broken level never reaches a match. A level is never left
 /// out in silence (FIT-17): a malformed record (by its `levelId`, or by its
 /// position when it has none), a refused content and a repeated `levelId`
-/// (the first record owns it, even when it is refused) are each logged through
+/// (the first level that loads owns it) are each logged through
 /// the [ILogger] `main` gives it, so whoever designs the levels learns which
 /// one went missing and why. An unpublished level is hidden on purpose and
 /// logs nothing. It is given the file's
@@ -48,8 +48,6 @@ final class JsonLevelCatalog<TLevel extends Object>
     final ids = <LevelId>[];
     final orders = <int>[];
     final levels = <TLevel>[];
-    // Every well-formed record's id, kept or refused: the first one owns it.
-    final seen = <LevelId>{};
     for (var position = 1; position <= records.length; position++) {
       switch (records[position - 1]) {
         case {'published': false}:
@@ -62,7 +60,9 @@ final class JsonLevelCatalog<TLevel extends Object>
             }
             when id.trim().isNotEmpty:
           final levelId = LevelId(id);
-          if (!seen.add(levelId)) {
+          // The first level that loads owns its id; a refused or malformed
+          // record before it claims nothing, so a later copy stays playable.
+          if (ids.contains(levelId)) {
             logger.log('level $id left out: its levelId is repeated');
             continue;
           }
