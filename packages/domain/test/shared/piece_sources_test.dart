@@ -13,6 +13,12 @@ final class _FakeScriptedRandom implements IRandomSource {
   @override
   int get seed => 0;
 
+  @override
+  int get step => 0;
+
+  @override
+  IRandomSource at({required int seed, required int step}) => this;
+
   final List<int> asked = [];
   int _at = 0;
 

@@ -247,6 +247,59 @@ void main() {
       },
     );
 
+    test('should_open_the_match_with_the_open_action_when_started', () async {
+      // Rule: LIN-13.
+      // Arrange
+      final match = _linesMatch();
+      final runs = <String>[];
+
+      // Act
+      await _presenterOver(match, runs, _FakeSnapshotView());
+
+      // Assert
+      expect(runs, ['open']);
+    });
+
+    test('should_deal_and_show_a_new_match_when_restarted', () async {
+      // Rule: LIN-14.
+      // Arrange
+      final match = _linesMatch();
+      final runs = <String>[];
+      final view = _FakeSnapshotView();
+      final presenter = await _presenterOver(match, runs, view);
+      final first = match.current;
+
+      // Act
+      await presenter.restart();
+
+      // Assert
+      expect(runs, ['open', 'restart']);
+      expect(match.current, isNot(same(first)));
+      expect(view.shown, hasLength(2));
+    });
+
+    test(
+      'should_fail_with_the_reason_when_the_match_refuses_the_restart',
+      () async {
+        // Arrange
+        final match = _linesMatch();
+        final view = _FakeSnapshotView();
+        final presenter = await _presenterOver(
+          match,
+          [],
+          view,
+          restart: () async => const ActionResult.rejected('not now'),
+        );
+
+        // Act
+        final restarting = presenter.restart();
+
+        // Assert
+        await expectLater(restarting, throwsStateError);
+        expect(view.shown, hasLength(1));
+      },
+    );
+
     test('should_not_read_the_whole_match_when_the_time_is_read', () async {
       // Rule: FIT-11.
       // Arrange: the whole-match read counts its calls.
@@ -255,7 +308,12 @@ void main() {
         ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
       );
       final presenter = await MatchPresenter.start(
-        startGame: () => StartGameUseCase(
+        open: () => StartGameUseCase(
+          _factory,
+          _FakeClock(),
+          match,
+        ).execute(const StartGameRequest(seed: 3)),
+        restart: () => StartGameUseCase(
           _factory,
           _FakeClock(),
           match,
@@ -287,7 +345,8 @@ void main() {
 
         // Act
         final starting = MatchPresenter.start(
-          startGame: () async => const ActionResult.rejected('no level'),
+          open: () async => const ActionResult.rejected('no level'),
+          restart: () async => const ActionResult.rejected('no level'),
           play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
           pause: PauseGameUseCase(match),
           resume: ResumeGameUseCase(match),
@@ -379,7 +438,12 @@ Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
   final match = _linesMatch();
   return MatchPresenter.start(
-    startGame: () => StartGameUseCase(
+    open: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    restart: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
@@ -424,7 +488,12 @@ _startMerge(
   InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
   match,
 ) => MatchPresenter.start(
-  startGame: () => StartGameUseCase(
+  open: () => StartGameUseCase(
+    _mergeFactory,
+    _FakeClock(),
+    match,
+  ).execute(const StartGameRequest(seed: 3)),
+  restart: () => StartGameUseCase(
     _mergeFactory,
     _FakeClock(),
     match,
@@ -459,11 +528,51 @@ Future<
 _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
   final match = _linesMatch();
   return MatchPresenter.start(
-    startGame: () => StartGameUseCase(
+    open: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
     ).execute(const StartGameRequest(seed: 3)),
+    restart: () => StartGameUseCase(
+      _factory,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    elapsed: ReadElapsedUseCase(match),
+    inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+    mapper: _FakeSnapshotMapper(),
+    view: view,
+  );
+}
+
+/// A snapshot presenter over [match] whose open and restart each deal a
+/// Lines match and record their name in [runs]; [restart] replaces the
+/// restart.
+Future<
+  MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
+>
+_presenterOver(
+  InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>> match,
+  List<String> runs,
+  _FakeSnapshotView view, {
+  Future<ActionResult> Function()? restart,
+}) {
+  final start = StartGameUseCase(_factory, _FakeClock(), match);
+  return MatchPresenter.start(
+    open: () {
+      runs.add('open');
+      return start.execute(const StartGameRequest(seed: 3));
+    },
+    restart:
+        restart ??
+        () {
+          runs.add('restart');
+          return start.execute(const StartGameRequest(seed: 4));
+        },
     play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),

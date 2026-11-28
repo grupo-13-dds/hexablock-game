@@ -1,15 +1,13 @@
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
-import 'package:domain/variants/merge/merge_turn.dart';
 import 'package:test/test.dart';
 
 import 'merge_test_support.dart';
 
 /// An empty board after a turn whose merges produced [merged], so the
 /// points can only come from the turn's record.
-MergeState _after(List<MergeTile> merged) =>
-    stateOf({})..lastTurn = MergeTurn(merged);
+MergeState _after(List<MergeTile> merged) => stateOf({})..slid(merged);
 
 void main() {
   group('MergeScoring', () {

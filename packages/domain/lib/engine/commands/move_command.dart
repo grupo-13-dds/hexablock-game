@@ -1,4 +1,5 @@
 import '../../contracts/i_clonable.dart';
+import '../../shared/optional.dart';
 import '../game_engine.dart';
 import '../i_game_engine.dart';
 import '../i_game_state.dart';
@@ -20,12 +21,41 @@ final class MoveCommand<
 >
     implements ICommand<TurnResult<TState>> {
   /// Creates the command that plays [_move] on the board of [_engine].
-  MoveCommand(this._engine, this._move);
+  MoveCommand(this._engine, this._move)
+    : _before = const Optional.none(),
+      _after = const Optional.none();
+
+  /// Creates the command of [_move] as already played on [_engine], from
+  /// the saved points [before] and [after] it had then; it can be undone and
+  /// redone at once, and the rules never run. `MatchRecorder` makes these
+  /// when it puts a saved match's history back.
+  MoveCommand.done(
+    this._engine,
+    this._move, {
+    required StateMemento<TState> before,
+    required StateMemento<TState> after,
+  }) : _before = Optional.of(before),
+       _after = Optional.of(after);
 
   final IGameEngine<TCell, TMove, TState> _engine;
   final TMove _move;
-  StateMemento<TState>? _before;
-  StateMemento<TState>? _after;
+  Optional<StateMemento<TState>> _before;
+  Optional<StateMemento<TState>> _after;
+
+  /// The move this command plays.
+  TMove get move => _move;
+
+  /// The saved point from before the move; it stays sealed (only an engine
+  /// opens it).
+  ///
+  /// Throws [StateError] before the move was played.
+  StateMemento<TState> get before => _played(_before);
+
+  /// The saved point from after the move; it stays sealed (only an engine
+  /// opens it).
+  ///
+  /// Throws [StateError] before the move was played, or when it was refused.
+  StateMemento<TState> get after => _played(_after);
 
   /// Saves the board, asks the rules for the turn and commits it when it was
   /// accepted; gives back the turn's result. A rejected move restores the
@@ -34,7 +64,7 @@ final class MoveCommand<
   @override
   TurnResult<TState> execute() {
     final before = _engine.capture();
-    _before = before;
+    _before = Optional.of(before);
     final TurnResult<TState> result;
     try {
       result = _engine.rules.takeTurn(_engine.state, _move);
@@ -47,20 +77,24 @@ final class MoveCommand<
       return result;
     }
     _engine.commit(result);
-    _after = _engine.capture();
+    _after = Optional.of(_engine.capture());
     return result;
   }
 
   /// Puts the board back to how it was before the move.
   @override
-  void undo() => _engine.restore(
-    _before ?? (throw StateError('The move has not been played.')),
-  );
+  void undo() => _engine.restore(_played(_before));
 
   /// Puts the board back to how it was after the move. The rules never run
   /// again.
   @override
-  void redo() => _engine.restore(
-    _after ?? (throw StateError('The move has not been played.')),
-  );
+  void redo() => _engine.restore(_played(_after));
+
+  /// The saved point [copy] holds; throws [StateError] before the move was
+  /// played, when it holds nothing.
+  StateMemento<TState> _played(Optional<StateMemento<TState>> copy) =>
+      copy.fold(
+        some: (memento) => memento,
+        none: () => throw StateError('The move has not been played.'),
+      );
 }

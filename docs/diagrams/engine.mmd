@@ -1,5 +1,5 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match - updated 2026-11-25
+title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-11-27
 ---
 classDiagram
 direction TB
@@ -37,6 +37,7 @@ class GameSession~TCell, TMove, TState~ {
 class UndoableGameSession~TCell, TMove, TState~ {
   <<State context · Observer subject · Command invoker>>
   +UndoableGameSession(engine, initial, moveCounter, timer, history)
+  +history IHistoryRecord~MoveCommand~
   +playTurn(TMove move) TurnResult~TState~
   +undo() ActionResult
   +redo() ActionResult
@@ -58,6 +59,50 @@ class GameEngine~TCell, TMove, TState~ {
 }
 class ICommandHistory {
   <<interface · Command history>>
+}
+class IHistoryRecord~TCommand~ {
+  <<interface · Command history>>
+  +record(TCommand command) void
+  +done List~TCommand~
+  +undone List~TCommand~
+  +refill(done, undone) void
+}
+class MatchRecord~TMove, TState~ {
+  +states List~TState~
+  +moves List~TMove~
+  +done int
+  +phase MatchPhase
+  +movesPlayed int
+  +elapsed Duration
+  +current TState
+}
+class MatchRecorder~TCell, TMove, TPiece, TState, TSession~ {
+  +MatchRecorder(factory, clock, historyOf)
+  +capture(TSession session) MatchRecord~TMove, TState~
+  +restore(MatchRecord record) TSession
+}
+class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+  <<interface · Abstract Factory>>
+}
+class IClock {
+  <<interface>>
+}
+class IRandomSource {
+  <<interface · Strategy · Prototype>>
+  +seed int
+  +step int
+  +at(int seed, int step) IRandomSource
+  +nextInt(int max) int
+}
+class Optional~T~ {
+  <<interface>>
+  +Optional.of(T value)
+  +Optional.none()
+  +fold(some, none) TResult
+}
+class _Some~T~
+class _None~T~ {
+  <<Null Object>>
 }
 class MoveCommand~TCell, TMove, TState~
 class StateMemento~TState~
@@ -101,6 +146,7 @@ class IGameState~TCell, TState~ {
   <<interface>>
   +board Board
   +score int
+  +addPoints(int points) void
 }
 class ActionResult {
   +accepted bool
@@ -137,7 +183,8 @@ UndoableGameSession --> IMatchState : current phase
 UndoableGameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMatchTimer : timer
 UndoableGameSession o-- "0..*" IDomainEventListener : listeners
-UndoableGameSession o-- ICommandHistory : history
+UndoableGameSession o-- IHistoryRecord : history, of MoveCommand
+UndoableGameSession ..> ICommandHistory : hands its states the narrow view
 UndoableGameSession ..> MoveCommand : playTurn creates, executes and records
 
 IGameEngine <|.. GameEngine
@@ -151,3 +198,19 @@ ActionResult ..> IMatchEndListener : reports the ending to
 
 IMoveCounted <|-- IMoveCounter
 ITimed <|-- IMatchTimer
+IGameState o-- IRandomSource : random
+ICommandHistory <|-- IHistoryRecord
+ActionResult *-- Optional : the ending, of GameResult
+Optional <|.. _Some
+Optional <|.. _None
+
+MatchRecorder --> IGameVariantFactory : factory
+MatchRecorder --> IClock : clock
+MatchRecorder ..> IGameSession : capture reads, restore creates, TSession
+MatchRecorder ..> IMoveCounter : creates a MoveCounter at movesPlayed
+MatchRecorder ..> IMatchTimer : creates a MatchTimer at elapsed
+MatchRecorder ..> IHistoryRecord : historyOf(session), refill
+MatchRecorder ..> MatchRecord : capture, restore
+MatchRecorder ..> GameEngine : short-lived, opens and makes StateMemento
+MatchRecorder ..> MoveCommand : MoveCommand.done
+MatchRecord --> MatchPhase : phase

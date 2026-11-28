@@ -13,5 +13,8 @@ abstract interface class IGameState<TCell extends IClonable<TCell>, TState>
   /// The points earned so far.
   int get score;
 
-  set score(int value);
+  /// Adds [points] to [score]. The turn template calls it once per turn
+  /// with the points the scoring policy gave, so the score only grows
+  /// through the state itself and nothing outside it sets the number.
+  void addPoints(int points);
 }

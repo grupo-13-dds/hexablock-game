@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-11-26
+**Last updated:** 2026-11-27
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2182,7 +2182,150 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Team changes:** The member chose option A for N1 over not logging the reads, and chose the names `ReadElapsedUseCase` and `IMatchPresenter`. The member rejected keeping the history in the README's `NoHistory` paragraph: "i dont see why you need to mention the mistakes there? Just what it is i believe is good."
 - **Lessons or limitations:** (draft) Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
 
-### 150. The backend connection's application layer: network ports, a result type and the sync use case (2026-11-26, César Sánchez)
+### 150. Saved matches designed, checklist reordered, Sort dropped from the plan (2026-11-25, César Sánchez)
+
+- **Task:** Design how Lines and Merge keep a match across closing the app, random sequence and whole undo history included, without breaking SOLID or Clean Architecture; keep the remote draft pages current; reorder the checklist; check whether Sort's foundation is in place.
+- **Branch / PR:** None (design only; the task document `odd/tasks/saved-matches.md` is gitignored, and the design lives in artifact pages). This entry is logged in the first commit of the feature, on `feat/saved-matches-cesar-sanchez`.
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Accidentally got out of a merge game and lost all my progress, so yeah i think all games should keep the state they were left at even when closing […] would it be hard to implement btw?"; "I do want the random to be saved and be the same, i do want the undo to be kept […] teach said it MUST work in airplane mode"; "In order to reduce the number i propose: 1. May the IRandomSource interface get a step attribute […]"; "Re-order the confusing list based on priority and scope"; "Sort is likely not being implemented, but all the foundation for adding such a game must be there, so check if it's possible and if yes delete that step from the checklist".
+- **Result:** An approved design of 10 new types (domain: the wide history view, the match record, the recorder; application: the saved-match port, the open-the-game use case, the saving decorator; adapters: the record-mapper interface, the Lines and Merge mappers, the JSON file repository), 18 design rules and 8 known risks, each with what to build, test and document. The checklist was reordered by priority, and Sort was removed after checking that the generic engine, the level machinery and the EXTENSIBILITY guide already cover a fifth game.
+- **Verification:** The design was checked against the code at e956095 by reading the cited files (`IRandomSource`/`SeededRandom`/`NoRandom`, `CommandHistory`/`MoveCommand`/`StateMemento`, the sessions, the factories, the states' history calls, `StartGameUseCase`, `MatchPresenter`, the screens' `_newGame`, `LinesState`/`MergeState`/`PieceTray`/`Board`). No code changed.
+- **Team changes:** The member cut the first design from 14 types to 10: a step on `IRandomSource` instead of a position type, the commands themselves instead of a recorded-move interface, and the saved-move DTO and the memento-reading engine role questioned and removed. The member chose the narrow/wide history split, chose "Kept" (back from a lost game-over keeps the save), chose that automatic changes must run as commands (nothing built now), and decided Sort is likely not implemented.
+- **Lessons or limitations:** (draft) A member's "can this be smaller?" removed four types and the only Memento trade-off. Mapping the outer layers found a real bug the domain-only design missed: retry would have reloaded a lost save.
+
+### 151. Names for the saved matches, and one `Optional<T>` for every "maybe nothing" (2026-11-26, César Sánchez)
+
+- **Task:** Start checklist item 3 (saved matches) on a local branch: ask the name of every new type with why it must exist, who else could fill the role and what it does; settle how the saved-match port says "nothing saved" without a nullable.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez` (local until the open PR stack merges).
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Ask for names, and in that same question give a small explanation of why that class has to exist, if no one else can properly fill instead and what they are meant to do."; then, on the port: "Maybe wrapped in something like an optional? I feel like i dont get why a visitor would be needed" and "I don't recall banning optionals, but i probably did, either way evaluate: can some things be reduced/improved if the project adopts a generic optional? I think optionals are a good way to prevent nullables since it is their exact use case".
+- **Result:** The names `IHistoryRecord`, `MatchRecord`, `MatchRecorder`, `ISavedMatchRepository`, `OpenGameUseCase`, `MatchSavingUseCase`, `IMatchRecordJsonMapper`, `LinesMatchRecordJsonMapper`, `MergeMatchRecordJsonMapper`, `JsonFileSavedMatchRepository` and `PauseOnLeave`, all chosen by the member. A new [`Optional<T>`](packages/domain/lib/shared/optional.dart) with only `fold(some:, none:)` and a private Null Object for its empty case. It replaces the private "no ending" types of `ActionResult` (three) and the private "no match" types of `InMemoryActiveMatch` (three), and the nullable fields of `MoveCommand`, `MatchTimer` and `CommandHistory`; no public or engine interface changed. AGENTS.md rule 7, the code-conventions skill, the README's Null Object entry and row, and PAT-15 now name it. The saved-match port will return an `Optional`, so no `SavedMatch` type is needed.
+- **Verification:** RED seen first: the new `optional_test.dart` failed to load. Two tests now pin that a `MoveCommand` undone or redone before it was played throws a `StateError`. After the change: domain 550, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
+- **Team changes:** The member asked whether `MatchRecorder`'s throwaway engine breaks SOLID or Clean Architecture ("Does it break SOLID or Clean in any way?") and kept it after the answer. The member rejected the proposed visitor as unclear and proposed optionals instead; then asked "Explain how much is saved" and "I meant if it deletes classes, not just fields or parameters", and chose "Optional, private swaps" once told that no public class or file is deleted.
+- **Lessons or limitations:** (draft) Asking for the plain count of deleted classes separated what a change removes from what it only tidies; the visitor and the optional were the same idea, and the familiar name made it clear.
+
+### 152. The engine ready to save a match: a resumable generator, a two-view history, already-played commands (2026-11-26, César Sánchez)
+
+- **Task:** Make the engine changes the approved saved-matches design needs (rules 3, 5–8 and 10 of `odd/tasks/saved-matches.md`) before any saving code exists.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - `IRandomSource` gains `step` (draws so far) and `at(seed:, step:)`. `SeededRandom` counts its draws and rebuilds its state as the seed plus `step` times mulberry32's increment, so no draw is replayed; `NoRandom` stays at step 0 and answers `at` with itself.
+  - `ICommandHistory` becomes the narrow view the match states use (`canUndo`, `canRedo`, `undo`, `redo`). The new [`IHistoryRecord<TCommand>`](packages/domain/lib/engine/commands/i_history_record.dart) adds `record`, `done`, `undone` and `refill`; `CommandHistory<TCommand>` implements it with typed lists, and a refill keeps the limit.
+  - `UndoableGameSession` holds the wide view, passes the narrow one to its states, and has a `history` getter that only `main` will read.
+  - `MoveCommand` gains `move`, `before` and `after` (the snapshots stay sealed) and `MoveCommand.done(...)` for a command already played.
+  - `MatchTimer(clock, elapsed:)` and `MoveCounter(moves:)` start from saved values, with no setters.
+  - The README (ownership table, Prototype, Command and Memento, the ISP trade-off row) and `docs/EXTENSIBILITY.md` describe the two views.
+- **Verification:** RED seen first: the new tests failed to compile on the missing members. After the change: domain 572 (22 new), application 44 and adapters 90 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
+- **Team changes:** None in this step; the member approved these engine-interface changes in the design (entry 150) and chose the names (entry 151).
+- **Lessons or limitations:** (draft) Typing the history by its commands moved one line of each session test from `CommandHistory()` to `CommandHistory<MoveCommand<…>>()`; the states' tests did not change, as the narrow view promised.
+
+### 153. A match recorded as a timeline and put back paused (2026-11-26, César Sánchez)
+
+- **Task:** Build the domain side of the saved matches (rule 9 of `odd/tasks/saved-matches.md`): the saved value and the class that captures a live match and restores one; write the saved-match rules into the Lines and Merge specs first (AGENTS.md rule 5).
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - LIN-13, LIN-14, MRG-13 and MRG-14 in `docs/specs/`, from the member's own words: an unfinished game is kept and reopens paused; a new game replaces it; a won Merge game is no longer kept; a lost game stays on its game-over screen until a new game.
+  - [`MatchRecord<TMove, TState>`](packages/domain/lib/engine/match_record.dart): the timeline of states (`s0 … sN`), the moves between them, `done`, and the phase, move count and time.
+  - [`MatchRecorder`](packages/domain/lib/engine/match_recorder.dart): `capture(session)` and `restore(record)`. It opens and makes snapshots only through short-lived engines, assembles a restored match like `StartGameUseCase`, starts it on `PausedState` (or `GameOverState` when lost) and refills the history with `MoveCommand.done`.
+  - Two changes from the written design: `capture` takes only the session, since the recorder already holds the function that finds a match's history (one collaborator fewer for the saving decorator); and the recorder has a `TPiece` type parameter, because the variant factory it receives carries one.
+  - The README's Command and Memento section explains the throwaway engines and the timeline rule.
+- **Verification:** The recorder was written before its tests, so no RED was observed first. Instead, three deliberate breaks in a copy of `restore` (move count reset, no redo list) made three of the new tests fail; the file was then restored. After the change: domain 583 tests pass (11 new, run with a fake factory over the fake cell, no variant imported); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) The recorder came before its tests; breaking it on purpose showed the tests can fail, but a test-first RED would have shown it at no extra cost.
+
+### 154. Opening a game continues the kept match, and every accepted action keeps it (2026-11-26, César Sánchez)
+
+- **Task:** Build the application side of the saved matches (rules 11, 14 and 15 of `odd/tasks/saved-matches.md`): the port, the use case that opens a game, and the decorator that keeps the match after each action.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:** [`ISavedMatchRepository<TMove, TState>`](packages/application/lib/ports/i_saved_match_repository.dart), whose `load` returns an `Optional` of the record (nothing kept, or unreadable, is nothing). [`OpenGameUseCase`](packages/application/lib/use_cases/open_game_use_case.dart) restores the kept match into the slot, or runs the start it is given. [`MatchSavingUseCase`](packages/application/lib/use_cases/match_saving_use_case.dart), a decorator, saves the match after an accepted action and clears it when the action won the match; a refused action saves nothing. Restart stays the start itself, so it replaces the kept match. The README's Decorator entry and row name the third decorator.
+- **Verification:** The use cases were written before their tests, so no RED was observed first. Breaking them on purpose (opening always starts; saving after refusals and never clearing) made 4 of the 8 new tests fail; the files were then restored. After the change: application 52 tests pass; `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) A first draft of a test helper returned a record with `dynamic` fields, which AGENTS.md rule 7 forbids; it was rewritten to take the repository as a parameter before the commit.
+
+### 155. Saved matches on the device: one JSON file per game, written in turn (2026-11-26, César Sánchez)
+
+- **Task:** Build the adapter side of the saved matches (rule 12 and risks R1, R2, R5 and R8 of `odd/tasks/saved-matches.md`): a per-game JSON format and a file repository that never leaves a half-written save.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Begin the next in the checklist (3 - Saved matches) on a new local branch […] Follow the recorded instructions, discussion and proper updates to the artifacts and documentation".
+- **Result:**
+  - [`IMatchRecordJsonMapper<TMove, TState>`](packages/adapters/lib/mappers/i_match_record_json_mapper.dart), a Strategy with a format `version`. [`LinesMatchRecordJsonMapper`](packages/adapters/lib/mappers/lines_match_record_json_mapper.dart) writes the placed cells, the tray, the generator's seed and step, the score, streak and last turn; [`MergeMatchRecordJsonMapper`](packages/adapters/lib/mappers/merge_match_record_json_mapper.dart) the tiles, generator, score and last merges, and a move as its direction's index. Both rebuild the generator from the factory's own with `at`, never naming `SeededRandom`.
+  - [`JsonFileSavedMatchRepository`](packages/adapters/lib/repositories/json_file_saved_match_repository.dart) writes the shared envelope, runs its saves, clears and loads in turn, and writes through a temporary file. A missing, empty, unreadable or other-version file reads as nothing saved.
+  - The README's Adapter row and section, ARC-04, and a new step 15 in `docs/EXTENSIBILITY.md` (a new game without levels adds one mapper) describe them.
+  - One change from the written design: the mapper converts a state and a move rather than a whole record, so the record's envelope lives once, in the repository.
+- **Verification:** The adapters were written before their tests, so no RED was observed first. Removing the write queue on purpose made the overlapping-saves test fail three runs out of three; the file was then restored. Two guard tests over the real Lines and Merge rules compare each command's after snapshot with the next one's before snapshot through the mappers' JSON (R5). End-to-end tests save a match to a file, read it with a new store, restore it, and play both on to the same JSON (R8). After the change: adapters 112 tests pass (22 new); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
+- **Team changes:** None in this step.
+- **Lessons or limitations:** (draft) A test of overlapping writes is only worth keeping if removing the lock makes it fail; checking that took one run.
+
+_Note (2026-11-26):_ an independent verifier (a separate Claude Code subagent that ran the suite and its own probes in a scratch clone) found every spec item met and raised four advisories. Two were fixed in the next commit: a save file with no `version` key loaded instead of reading as nothing saved (a test now pins it; it failed on the earlier code), and a mapper error in `save` was thrown before the returned future existed (`save` is now `async`). The other two need no change: a leftover `.tmp` file is overwritten by the next save, and writes are serialized per repository instance, so `main` builds one per game file.
+
+_Note (2026-11-26):_ the member then granted the native Gentle AI review of these two commits (lenses resilience and reliability). It approved them with three non-blocking warnings, two of them about the same gap: a file the system cannot read (an I/O error, bytes that are not UTF-8) escaped `load` as an error instead of reading as nothing saved, and a load did not wait in the same queue as later writes. Both were fixed in the next commit; a test with non-UTF-8 bytes failed on the earlier code.
+
+### 156. Lines and Merge reopen where the player left them (2026-11-26, César Sánchez)
+
+- **Task:** Wire the saved matches into the presenters, the screens and `main` (rule 13 of `odd/tasks/saved-matches.md`), so a phone build keeps an unfinished Lines or Merge match across leaving and closing the app.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I want this as i want to test this on my phone and not have to wait for the PR merge."
+- **Result:**
+  - `IMatchControls.restart()`; `MatchPresenter.start(open:, restart:)` opens with one action and deals new matches with the other, so a retry after a loss never reopens the lost match; `UndoControls` forwards `restart`.
+  - `PauseOnLeave` (`app/lib/widgets`) pauses a match when its screen is left or the app is hidden. The Lines and Merge screens use it, and their "new game" and "retry" call `restart()`.
+  - `main` builds one saved-match file, mapper and recorder per game, wraps Lines' and Merge's start, moves, undos, redos and pauses with `MatchSavingUseCase`, and opens both games through `OpenGameUseCase`; Fit passes its level start as both actions.
+  - The README (`main`'s row, the AOP strategy and snippet), APP-09 and the `main` step of `docs/EXTENSIBILITY.md` describe the wiring.
+- **Verification:** RED seen first for `restart`: the new presenter and `UndoControls` tests failed to compile. After the change: domain 583, application 52, adapters 118 and app 49 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 212 Dart files.
+- **Team changes:** None in this step; the member will test the build on a phone.
+- **Lessons or limitations:** (draft) A Merge loss takes too many moves for a widget test, so the Merge screen's restart is covered one layer down, by the `UndoControls` test.
+
+### 157. The saved match in the diagrams, after the member's review (2026-11-26, César Sánchez)
+
+- **Task:** Draw the saved-matches changes in the diagrams, only in the feature's last commit and only after the member had reviewed a visual draft of every change and tested the build on the phone.
+- **Branch / PR:** `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram. The diagrams were written by a bounded Claude Code subagent; the parent session reviewed its report, opened the full class diagram and made the commit.
+- **Prompt:** "update the diagrams only in the last commit after kinks and bruises have been confirmed as non-existant or ironed-out by me, for that create a draft or artifact for me to read, and visualize, the changes"; then "Update the draft to show what deviated, what was the original, why your implementation should be better. Does your implementation tackle the same issues as before and does it solve the same problemas and keeps the correct usage of SOLID and Clean Architecture? Answer clearly"; then "Approved all, i got it".
+- **Result:**
+  - A review page (an artifact, not in the repository) with the change map by layer, Mermaid previews of the new diagrams, the four flows, a table of the eleven places the build departs from the approved design (the original, what was built, why, whether the same problem is solved) and a verdict. The member approved all eleven.
+  - In `docs/diagrams/`: `moves` (the narrow and wide history, `MoveCommand`'s getters and `.done`, the session's `history`), `engine` (`MatchRecord`, `MatchRecorder`, `Optional`, `IRandomSource.step`/`at`), `class-diagram` (all of these plus the saved match's application and adapter classes), `layers-diagram` and `extensibility-diagram` (the record mapper as a per-variant extension point), all re-rendered.
+  - The full class diagram has its own layout setting, because with the shared config it rendered blank below two thirds. The README's caption and DIA-01 now say it draws the saved match's application and adapter classes.
+- **Verification:** `bash tools/render-diagrams` rendered all 12 diagrams without errors; only the five edited PNGs changed, and the other seven came out byte-identical. The subagent opened the five PNGs; the parent opened the full class diagram (9965×12993) and saw it complete to its last row. The member's phone test of the build: "the saves on the matches seems to be working, going back and closing the app works the same, also the losing screen being there until a new match is manually selected, i could not test the victory one, if a test says it worked then I'd trust it."
+- **Team changes:** The member approved every departure, including `late final` in `MatchRecorder` ("Approved all, i got it"), and declined a review of the whole branch against main ("Skip this time"). The member found that the high score is saved but never shown; it was added to the checklist as item 4.4 (APP-04).
+- **Lessons or limitations:** (draft) Showing the original design beside the built one, with a reason per row, let the member approve eleven departures in one pass. The `engine` diagram now has about 30 boxes, above the 12–15 the diagram skill suggests; splitting the saved match into its own diagram would need a new file and a name from the member.
+
+### 158. Follow-ups from the PR reviews and the design questions (2026-11-26, César Sánchez)
+
+- **Task:** Rebase the saved-matches branch on main and push it, read every pull request's review comments, answer the member's design questions (are business rules applied as AOP; do the rules write state fields directly; is saving domain or application; should the save policies be decorators or a repository injected into the use case; is the domain anemic), then fix what is a real issue on stacked branches and mark the rest "not an issue".
+- **Branch / PR:** `fix/review-followups-cesar-sanchez`, stacked on `feat/saved-matches-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the GitHub CLI (`gh`), reading the pull requests with the member's existing GitHub token.
+- **Prompt:** "Check on the use of bussines rules as AOP or decorators on application layer, is that true? Do the rules directly change values on the states? like state.streak++, cant the states handle their own logic in that sense? Make a draft"; then "is saving domain or appliaction? [...] is the progress saving use case meant to be a decorator, does it only decorate one use case?"; then "What is left to do/fix about this, if it belongs on another branch just make it and i'll stack PRs with this one [...] for those issues that aren't actually an issue just add - 'not an issue'".
+- **Result:**
+  - A draft page (not in the repository) answering each question with evidence: only `LoggedUseCase` is an aspect; `ProgressSavingUseCase` and `MatchSavingUseCase` wrap 3 and 5 use case classes (15 instances in `main.dart`), so injecting a repository would copy the policy into each; saving is split between the domain (what is kept), the application (when) and the adapters (how); only the game states are anemic.
+  - The four review comments still true in the code, all from the backend member: bundled assertions (#19), the backend's level envelope and silently dropped or replaced levels (#22), and the single active-match slot (#25). Two were judged not issues for now, with reasons: the envelope waits for the backend sync, and no path reaches the slot problem today.
+  - The tests from #19 split into one `expect` per check in `defeat_screen_test.dart`, `victory_screen_test.dart`, `home_screen_test.dart` and `lines_screen_test.dart`.
+  - Rule FIT-17 in `docs/specs/fit.md`, then `JsonLevelCatalog` (#22): it takes the `ILogger` port and logs each level it leaves out (a malformed record by its position, a refused content and a repeated `levelId` with the reason); the first record with a `levelId` keeps it; an unpublished level still logs nothing. `ILogger`'s comment and the README's AOP section now say an adapter may log what it refuses, which is not an aspect.
+- **Verification:** the four screen test files pass (21 tests). Five FIT-17 tests were added first and failed to compile against the old constructor; two deliberate breaks (dropping the repeated-id check, dropping the log calls) each failed two of them. Format, analyze and tests clean in `application` (52), `adapters` (123) and `app` (49). An independent verifier then found FIT-17 promised a malformed record's `levelId` while the code logged only its position, and that a refused first record also keeps its id from a later one; the code now logs the id when the record has one, FIT-17 states both cases, and the malformed-record test was split in two (`adapters` 126). The native Gentle AI review (risk, readability and reliability lenses) then approved both branches but noted that a malformed record carrying a `levelId` did not claim it, while a refused one did. Asked to choose, the member decided: "I think the 'first well-formed claims the id' is better, the priority is to keep levels". Now only the first level that loads owns its id, so a later valid copy of a malformed or refused record stays playable; FIT-17 says so and three tests pin it (`adapters` 128).
+- **Team changes:** The member chose two stacked branches, "keep the first, log the rest" for a repeated `levelId`, the engine interface change for the score, and the proposed method names.
+- **Lessons or limitations:** (draft) Reading the review comments before answering showed the anemic-state concern was the member's own, not a reviewer's.
+
+### 159. The states own their updates, and the domain says which match is kept (2026-11-27, César Sánchez)
+
+- **Task:** The member's design questions, in a branch stacked on entry 158's: "Do the rules directly change values on the states? like state.streak++, cant the states handle their own logic in that sense?", and move the "a won match is forgotten" decision out of `MatchSavingUseCase` into the domain.
+- **Branch / PR:** `refactor/state-owned-updates-cesar-sanchez`, stacked on `fix/review-followups-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "What is left to do/fix about this, if it belongs on another branch just make it and i'll stack PRs with this one."
+- **Result:**
+  - `MatchPhase.canContinue`, false only for a won match; `MatchSavingUseCase` saves or clears on that answer instead of comparing the phase with `MatchPhase.victory`. MRG-14's code column names it.
+  - The states own their updates. `IGameState` drops `set score` for `addPoints(points)`, which `TurnTemplate` calls once per turn; `LinesState` gets `placed`, `cleared` and `clearedNothing`, `MergeState` gets `slid`, and `LinesTurn` gets `withLinesCleared`. `score`, `streak` and `lastTurn` are read-only getters, so `LinesRules` and `MergeRules` only say what the turn did. The saved-match record mappers restore those values through the states' constructors, as `clone()` already did. README (Template Method, Strategy, the generic bounds) and `docs/EXTENSIBILITY.md` (step 5) now say the score grows only through `addPoints`.
+- **Verification:** three `MatchPhase` tests were written first and failed to compile; with the getter they pass, and the existing `MatchSavingUseCase` tests (a won match cleared, a lost one kept) still pass. Ten state tests (`lines_state_test.dart`, three in `merge_state_test.dart`) were written first and failed to compile. Format, analyze and tests clean in `domain` (596), `application` (52), `adapters` (123) and `app` (49); the existing rule, scoring, record-mapper and template tests passed unchanged apart from the tests that had set the fields themselves. An independent verifier ran seeded Lines and Merge matches (seeds 7, 11 and 42, 60 moves each) on the base and on this branch and found the output identical, 360 of 360 saved-match round trips equal, and no direct write to `score`, `streak` or `lastTurn` left outside the states; its one note on this branch, a doc comment past 80 columns in `MatchSavingUseCase`, was rewrapped.
+- **Team changes:** The member accepted the names proposed for every new method (`canContinue`, `placed`, `cleared`, `clearedNothing`, `slid`, `withLinesCleared`, `addPoints`) and approved changing the engine interface `IGameState`.
+- **Diagrams:** at the member's request ("Update the diagrams and commit"), `addPoints` was added to `IGameState` in `class-diagram`, `engine` and `variants`; `placed`, `cleared`, `clearedNothing` and `addPoints` to `LinesState` and `withLinesCleared` to `LinesTurn` (`class-diagram`, `lines`); `slid` and `addPoints` to `MergeState` (`class-diagram`, `merge`); `canContinue` to `MatchPhase` (`class-diagram`, `states`); and the adapters-to-ports edge of `layers-diagram` now says `JsonLevelCatalog` logs through `ILogger`. `bash tools/render-diagrams` re-rendered the seven; `lines`, `states` and the full class diagram were opened and are complete.
+- **Lessons or limitations:** (draft) `score`, `streak` and `lastTurn` stay drawn as attributes, which is true of read-only getters.
+
+### 160. The backend connection's application layer: network ports, a result type and the sync use case (2026-11-26, César Sánchez)
 
 - **Task:** Declare the ports and use cases the game needs to talk to the REST backend (sign in, sync progress, read leaderboards), with an explicit success or failure result instead of null or exceptions for offline and 401, one generic sync use case for every game, and the "sync after every local save" policy, without screens.
 - **Branch / PR:** `feat/backend-ports-cesar-sanchez`
@@ -2192,22 +2335,23 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** In `packages/application`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 66 tests pass.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
+- *Note (2026-11-27):* entries 160 to 162 were numbered 150 to 152 on `feat/backend-ports-cesar-sanchez` and `feat/http-gateways-cesar-sanchez`; they were renumbered when `merge/join-stacks-cesar-sanchez` joined them after the saved-match entries 150 to 159, which had taken those numbers on the other branch first.
 
-### 151. The backend connection's adapters: HTTP gateways, mark mappers, token file and contract tests (2026-11-27, César Sánchez)
+### 161. The backend connection's adapters: HTTP gateways, mark mappers, token file and contract tests (2026-11-27, César Sánchez)
 
-- **Task:** Implement the network ports of entry 150 over HTTP against the backend's documented contract, with the base URL from configuration, the per-game marks in mappers chosen in `main`, and contract tests that replay the backend's own examples; then wire Lines end to end in `main`, and Merge and Fit after it.
+- **Task:** Implement the network ports of entry 160 over HTTP against the backend's documented contract, with the base URL from configuration, the per-game marks in mappers chosen in `main`, and contract tests that replay the backend's own examples; then wire Lines end to end in `main`, and Merge and Fit after it.
 - **Branch / PR:** `feat/http-gateways-cesar-sanchez`, stacked on `feat/backend-ports-cesar-sanchez`
 - **Tool:** Claude Code, `claude-opus-5-5`, run as a subagent with names and the `http` dependency delegated by the member.
-- **Prompt:** (paraphrase) As entry 150, second part: HTTP adapters in `packages/adapters` using a base URL passed from configuration, never hardcoded; unit tests with a stubbed HTTP client and contract tests that parse the backend's `docs/api-examples` instead of Pact; one game end to end first, then the others.
+- **Prompt:** (paraphrase) As entry 160, second part: HTTP adapters in `packages/adapters` using a base URL passed from configuration, never hardcoded; unit tests with a stubbed HTTP client and contract tests that parse the backend's `docs/api-examples` instead of Pact; one game end to end first, then the others.
 - **Result:** `BackendApi` (wraps `package:http`: `/api/v1` routes, the bearer header, `{code, message}` errors to `RemoteFailure`, timeouts and socket errors to `offline`); `HttpAuthGateway`, `HttpProgressSyncGateway` (at most 100 marks per call, `GET /progress` when there is nothing to send, unreadable bests left out) and `HttpLeaderboardReader`; `IMarkMapper` with `HighScoreMarkMapper` and `LevelStarsMarkMapper`; `JsonFileTokenStore`; nine example files copied from the backend into `packages/adapters/test/fixtures/api_examples/` and replayed by `backend_contract_test.dart`. In `main`: `BackendApi.connectedTo` the URL of `--dart-define=HEXA_API_BASE_URL` (default `http://localhost:3000`), a `JsonFileTokenStore`, and per game a `SyncProgressUseCase` with its mark mapper, run by `ProgressSyncingUseCase` after every save and once at launch, Lines first and then Merge and Fit. Android asks for `INTERNET`, and debug builds allow plain HTTP. The layers diagram draws the gateways and the backend use cases as built.
 - **Verification:** In `packages/adapters`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 114 tests pass. In `app/`: `flutter analyze` no issues, `flutter test` 45 tests pass. `check_imports.dart` reports no violations. The layers diagram was re-rendered and opened. No test reaches the network, and the gateways were not run against a live backend.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
-- *Note (2026-11-27):* the gateways were later run against a local backend; see entry 152.
+- *Note (2026-11-27):* the gateways were later run against a local backend; see entry 162.
 
-### 152. A live test of the HTTP gateways against a local backend (2026-11-27, César Sánchez)
+### 162. A live test of the HTTP gateways against a local backend (2026-11-27, César Sánchez)
 
-- **Task:** Check the HTTP gateways of entry 151 against the real backend running on the member's computer, and keep that check in the repository as an opt-in test.
+- **Task:** Check the HTTP gateways of entry 161 against the real backend running on the member's computer, and keep that check in the repository as an opt-in test.
 - **Branch / PR:** `feat/http-gateways-cesar-sanchez` (#31)
 - **Tool:** Claude Code, `claude-opus-5-5`.
 - **Prompt:** "Primero sube a la rama del #31 el test live_backend_test.dart que está en el worktree hexablock-game-pr31, cambiando su comentario \"LOCAL ONLY, never committed\" y con su entrada en AI_USAGE" (First push to #31's branch the `live_backend_test.dart` test from the `hexablock-game-pr31` worktree, changing its "LOCAL ONLY, never committed" comment, with its AI_USAGE entry.)
@@ -2215,6 +2359,17 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** Earlier on 2026-11-27, with the backend of hexablock-backend PR #15 running locally, `HEXA_LIVE_API=1 dart test test/remote/live_backend_test.dart` passed its 5 tests. Before the commit, in `packages/adapters`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 114 tests pass and the 5 live tests are skipped. The backend was not running at commit time, so the live group was not rerun.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
+
+### 163. The member's two stacks joined: saved matches under the backend connection (2026-11-27, César Sánchez)
+
+- **Task:** Join the saved-match stack (#26, #27, #29) with the backend-connection stack (#30, #31) in one branch, so the screens for signing in and the leaderboard can be built on both while the teammate who reviews them is away.
+- **Branch / PR:** `merge/join-stacks-cesar-sanchez`, stacked on `feat/http-gateways-cesar-sanchez` (#31)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Después arma la rama A (unir #29 con #31)" (Then build branch A, joining #29 with #31.) The member chose to renumber the backend entries after the saved-match ones and named the branch.
+- **Result:** A merge of `refactor/state-owned-updates-cesar-sanchez` into `feat/http-gateways-cesar-sanchez` with five conflicts resolved: `AI_USAGE.md` keeps entries 150 to 159 and renumbers the backend ones to 160 to 162, with a note; `main.dart` keeps both sets of imports, and its wiring, which merged on its own, wraps each game's saving and syncing inside `MatchSavingUseCase`; `docs/requirements.md` takes ARC-03 from the backend side and joins both sides of ARC-04; `layers-diagram.mmd` keeps the saved-match decorators and ports and the backend use cases, and its PNG was re-rendered.
+- **Verification:** Format, analyze and tests clean in `domain` (596), `application` (74), `adapters` (152, 5 live tests skipped) and `app` (49); `check_imports.dart` reports no violations in 241 files; the re-rendered `layers-diagram.png` was opened and is complete.
+- **Team changes:** The member chose the renumbering and the branch name; nothing else was changed by hand.
+- **Lessons or limitations:** Two stacks that each append to `AI_USAGE.md` collide on entry numbers; reserving a number range per stack, or numbering at merge time, would avoid renumbering.
 
 ## Critical evaluation
 
@@ -2359,6 +2514,20 @@ Each result was found by one of these:
 | 123 | A redrawn full class diagram whose PNG was mostly blank, reported as "full size" and committed in 023c064 | The next diagram writer compared it with a scale-1 render; the parent looked at both | The render script draws diagrams over about 16,000 px at scale 1; the image was re-rendered (entry 124) |
 | 146 | Early edits cited "checklist item 0.3" and similar inside `README.md` and `docs/requirements.md`, though that checklist lives in Engram and an artifact page, not in the repository | Claude noticed it while reusing the wording | The references were replaced by plain descriptions of the pending change before the commit |
 | 148 | Moving every read of the match behind `ReadMatchUseCase` made Fit's once-a-second clock copy the whole game state and write two log lines per tick, undoing commit cb1d5cc | The second layer audit (finding N1) | `ReadElapsedUseCase` reads only the time, unlogged (entry 149) |
+| 150 | Proposed «IHistoryRecord» implemented by both sessions, though `UndoableGameSession.undo()` returns `ActionResult` and the history's `undo()` returns `bool`, so a session cannot be the history | Claude, reading the states' and the session's history calls after the member asked why both sessions implement it | The session holds the wide view and passes the narrow one to its states |
+| 150 | A first design of 14 types, including a position value type, a recorded-move interface, a saved-move DTO and an engine role that weakened the Memento | The member's challenges: "May the IRandomSource interface get a step attribute", "Why does IHistoryRecord have IRecordedMove instead of just the Commands", "What is SavedMove" | Cut to 10 types; the Memento stays whole through a throwaway engine |
+| 150 | The domain design missed that the screens' "new game" and "retry" reuse `startMatch`, which would reload a lost save | Claude, while mapping the application and adapters at the member's request | `IMatchControls.restart()` added to the design |
+| 150 | Asked to "update" the pre-polish audit page, Claude added a status banner and a link instead of rewriting it | The member: "I meant updating it as chaning the things to be resolved and mark only what is still wrong not just give the link again. It is my error's checklist" | The page was rewritten as an error checklist |
+| 150 | The first reordered checklist kept confusing numbering | The member: "doing 3.5 second and 2.3 third is very confusing" | Renumbered in execution order, with "was" labels |
+| 151 | Proposed a visitor interface for "nothing saved", explained by its pattern name | The member: "I feel like i dont get why a visitor would be needed" | A generic `Optional<T>` with `fold`, which also replaced six private helper types and four nullable fields |
+| 151 | Counted six removed private helper types as "classes deleted", which read as if public classes went away | The member: "I meant if it deletes classes, not just fields or parameters" | Restated plainly: no public class or file is deleted; the change standardizes absence |
+| 153 | The first recorder tests cited the gitignored task document (`// Rule: S3 of the saved matches.`) instead of a rule in the repository | Claude, recalling entry 146's lesson before the commit | The saved-match rules were written into the specs as LIN-13, LIN-14, MRG-13 and MRG-14, and the tests cite those |
+| 153 | `MatchRecorder` was written before its tests, against the project's test-first policy | Claude, when the tests passed on their first run | Deliberate breaks showed three tests fail; logged here instead of claiming a RED |
+| 154 | A test helper returned a named record with `dynamic` type arguments, a language shortcut AGENTS.md rule 7 forbids | Claude, rereading the test before running it | The helper takes the fake repository as a parameter and returns the typed decorator |
+| 155 | The file repository read a save with no `version` key as a match instead of as nothing saved | The independent verifier's probe of hand-edited files | The version is part of the pattern a save must match; a test pins it |
+| 155 | `load` let an I/O or text-decoding error escape instead of reading an unreadable file as nothing saved (LIN-13, MRG-13) | The native Gentle AI review's resilience and reliability lenses, after the member granted it | `load` runs in the write queue and reads any such file as nothing saved; a test with non-UTF-8 bytes pins it |
+| 158 | The first rebase cut the branch at the fork point (`509c9cf`) instead of after the last commit already merged (`e956095`), replaying 23 merged commits | The rebase stopped on a conflict in an already-merged commit | Aborted; rebased with `--onto origin/main e956095`, after checking the two trees were identical |
+| 158 | The draft said a new match starts on a new screen, to argue the single active-match slot is safe | Claude, checking the claim against `lines_screen.dart` before moving on | Corrected: a new game restarts inside the same screen (`controls.restart()`) |
 
 Lessons the member drew from this log:
 

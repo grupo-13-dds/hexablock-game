@@ -2,6 +2,7 @@ import '../capabilities/i_undoable.dart';
 import '../contracts/i_clonable.dart';
 import 'action_result.dart';
 import 'commands/i_command_history.dart';
+import 'commands/i_history_record.dart';
 import 'commands/move_command.dart';
 import 'events/i_domain_event.dart';
 import 'events/i_domain_event_listener.dart';
@@ -30,8 +31,10 @@ import 'turn_result.dart';
 /// others.
 ///
 /// Ownership: the session owns the match (the current phase, the
-/// listeners, the clock, the move count and the [ICommandHistory]); the
-/// [IGameEngine] it holds owns the board.
+/// listeners, the clock, the move count and the history); the
+/// [IGameEngine] it holds owns the board. It holds the history's wide view,
+/// [IHistoryRecord], to record moves, and hands its states only the narrow
+/// [ICommandHistory].
 ///
 /// State pattern: the context. Each request ([start], [pause], [resume],
 /// [play], [undo], [redo]) goes to the method of the same name of the
@@ -91,7 +94,7 @@ final class UndoableGameSession<
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required ICommandHistory history,
+    required IHistoryRecord<MoveCommand<TCell, TMove, TState>> history,
   }) : _current = initial,
        _moveCounter = moveCounter,
        _timer = timer,
@@ -100,7 +103,7 @@ final class UndoableGameSession<
   final IGameEngine<TCell, TMove, TState> _engine;
   final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
-  final ICommandHistory _history;
+  final IHistoryRecord<MoveCommand<TCell, TMove, TState>> _history;
   IMatchState<TCell, TMove, TState> _current;
   final List<IDomainEventListener> _listeners = [];
   int _publishing = 0;
@@ -126,6 +129,15 @@ final class UndoableGameSession<
   /// The playing time so far, from the session's timer.
   @override
   Duration get elapsed => _timer.elapsed;
+
+  /// The history this session records its moves in, for the saved match.
+  ///
+  /// Only `main` reads it, to hand it to the code that saves and reopens a
+  /// match (`MatchRecorder`); no use case, adapter or match state does, so
+  /// the session's other faces stay as narrow as they were (the README's
+  /// Interface Segregation trade-off). The match states still get only the
+  /// narrow [ICommandHistory].
+  IHistoryRecord<MoveCommand<TCell, TMove, TState>> get history => _history;
 
   /// Whether the history has a move to take back.
   @override

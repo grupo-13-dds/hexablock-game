@@ -1,5 +1,5 @@
 ---
-title: Variants - the abstractions every variant implements - updated 2026-11-23
+title: Variants - the abstractions every variant implements - updated 2026-11-27
 ---
 classDiagram
 direction TB
@@ -32,6 +32,7 @@ class IGameState~TCell, TState~ {
   <<interface>>
   +board Board~TCell~
   +score int
+  +addPoints(int points) void
 }
 class IClonable~T~ {
   <<interface · Prototype>>

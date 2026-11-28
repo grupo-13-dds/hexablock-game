@@ -61,7 +61,12 @@ Future<IUndoControls<MergeInput>> _start(
   match,
 ) async => UndoControls(
   await MatchPresenter.start(
-    startGame: () => StartGameUseCase(
+    open: () => StartGameUseCase(
+      _game,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,

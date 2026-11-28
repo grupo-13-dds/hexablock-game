@@ -140,7 +140,7 @@ void main() {
       () async {
         // Arrange
         final state = await _startedState()
-          ..score = 128;
+          ..addPoints(128);
 
         // Act
         final view = _mapper.toViewModel(

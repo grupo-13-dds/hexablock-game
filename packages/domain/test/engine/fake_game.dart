@@ -8,7 +8,8 @@ import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/i_history_record.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/game_session.dart';
@@ -49,10 +50,11 @@ final class FakeCell implements IClonable<FakeCell> {
 final class FakeState implements IGameState<FakeCell, FakeState> {
   FakeState({
     this.counter = 0,
-    this.score = 0,
+    int score = 0,
     Board<FakeCell>? board,
     this.random = const NoRandom(),
-  }) : board =
+  }) : _score = score,
+       board =
            board ?? Board<FakeCell>(TestShapes.hexagon(1), const HexGeometry());
 
   int counter;
@@ -60,7 +62,11 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   final IRandomSource random;
 
   @override
-  int score;
+  int get score => _score;
+  int _score;
+
+  @override
+  void addPoints(int points) => _score += points;
 
   @override
   final Board<FakeCell> board;
@@ -203,7 +209,7 @@ UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-  ICommandHistory? history,
+  IHistoryRecord<MoveCommand<FakeCell, int, FakeState>>? history,
 }) => UndoableGameSession<FakeCell, int, FakeState>(
   GameEngine<FakeCell, int, FakeState>(
     rules ?? FakeRules(),

@@ -140,5 +140,67 @@ void main() {
       // Assert
       expect(copy.seed, 7);
     });
+
+    test('should_count_each_draw_when_numbers_are_drawn', () {
+      // Arrange
+      final random = SeededRandom(42);
+
+      // Act
+      random
+        ..nextInt(6)
+        ..nextInt(6)
+        ..nextUint32();
+
+      // Assert
+      expect(random.step, 3);
+    });
+
+    test('should_continue_the_same_sequence_when_rebuilt_at_its_step', () {
+      // Rule: LIN-11, MRG-11.
+      // Arrange
+      final original = SeededRandom(42)
+        ..nextInt(9)
+        ..nextInt(9);
+      final rebuilt = SeededRandom(1).at(seed: 42, step: original.step);
+
+      // Act
+      final next = [for (var i = 0; i < 5; i++) rebuilt.nextInt(1000)];
+
+      // Assert
+      expect(next, [for (var i = 0; i < 5; i++) original.nextInt(1000)]);
+    });
+
+    test('should_keep_the_seed_and_step_when_rebuilt', () {
+      // Arrange
+      final random = SeededRandom(1);
+
+      // Act
+      final rebuilt = random.at(seed: 42, step: 7);
+
+      // Assert
+      expect([rebuilt.seed, rebuilt.step], [42, 7]);
+    });
+
+    test('should_keep_the_step_when_cloned', () {
+      // Arrange
+      final random = SeededRandom(42)..nextInt(4);
+
+      // Act
+      final copy = random.clone();
+
+      // Assert
+      expect(copy.step, 1);
+    });
+
+    test('should_throw_an_argument_error_when_rebuilt_at_a_negative_step', () {
+      // Arrange
+      final random = SeededRandom(42);
+
+      // Act
+      void rebuild() => random.at(seed: 42, step: -1);
+
+      // Assert
+      expect(rebuild, throwsArgumentError);
+    });
   });
 }

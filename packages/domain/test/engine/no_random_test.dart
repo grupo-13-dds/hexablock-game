@@ -46,5 +46,27 @@ void main() {
       // Assert
       expect(seed, 0);
     });
+
+    test('should_stay_at_step_zero_when_drawn_from', () {
+      // Arrange
+      const random = NoRandom();
+
+      // Act
+      random.nextInt(5);
+
+      // Assert
+      expect(random.step, 0);
+    });
+
+    test('should_give_itself_when_rebuilt_at_a_step', () {
+      // Arrange
+      const random = NoRandom();
+
+      // Act
+      final rebuilt = random.at(seed: 9, step: 4);
+
+      // Assert
+      expect(rebuilt, same(random));
+    });
   });
 }

@@ -99,7 +99,12 @@ Future<IUndoControls<FitInput>> _openLevel(
         title: 'Level 1',
         startMatch: (view) async => controls = UndoControls(
           await MatchPresenter.start(
-            startGame: () => StartGameUseCase(
+            open: () => StartGameUseCase(
+              factory,
+              clock,
+              match,
+            ).execute(const StartGameRequest(seed: 0)),
+            restart: () => StartGameUseCase(
               factory,
               clock,
               match,

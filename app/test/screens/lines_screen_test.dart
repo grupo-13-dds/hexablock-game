@@ -57,7 +57,12 @@ _start(IMatchView<LinesViewModel> view) {
   final match =
       InMemoryActiveMatch<GameSession<lines.Color, PlacePiece, LinesState>>();
   return MatchPresenter.start(
-    startGame: () => StartGameUseCase(
+    open: () => StartGameUseCase(
+      _game,
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
@@ -103,16 +108,11 @@ void main() {
         await _openScreen(tester);
 
         // Assert
-        expect(
-          [
-            find.byKey(const Key('board')),
-            find.byKey(const Key('tray-slot-0')),
-            find.byKey(const Key('tray-slot-1')),
-            find.byKey(const Key('tray-slot-2')),
-            find.text('Score: 0'),
-          ].every((finder) => finder.evaluate().length == 1),
-          isTrue,
-        );
+        expect(find.byKey(const Key('board')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-1')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-2')), findsOneWidget);
+        expect(find.text('Score: 0'), findsOneWidget);
       },
     );
 
@@ -183,12 +183,49 @@ void main() {
           for (var slot = 0; slot < 3; slot++)
             tester.getSize(find.byKey(Key('tray-slot-$slot'))),
         ];
-        expect(
-          areas.every((area) => area == areas.first && area.shortestSide >= 64),
-          isTrue,
-        );
+        expect(areas, everyElement(areas.first));
+        expect(areas.first.shortestSide, greaterThanOrEqualTo(64));
       },
     );
+
+    testWidgets('should_deal_a_playing_match_when_retry_is_pressed', (
+      tester,
+    ) async {
+      // Rule: LIN-14.
+      // Arrange: a lost match on its defeat screen.
+      late _FakeRecordingView recorder;
+      late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+      presenter;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LinesScreen(
+            startMatch: (view) async {
+              recorder = _FakeRecordingView(view);
+              return presenter = await _start(recorder);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      for (
+        var played = 0;
+        recorder.last.phase == PhaseView.playing && played < _moveLimit;
+        played++
+      ) {
+        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+      }
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      // Assert: the same screen shows a new match, playing.
+      expect(recorder.last.phase, PhaseView.playing);
+      expect(recorder.last.score, 0);
+      expect(find.byKey(const Key('pause')), findsOneWidget);
+    });
 
     testWidgets('should_show_the_match_paused_when_pause_is_pressed', (
       tester,

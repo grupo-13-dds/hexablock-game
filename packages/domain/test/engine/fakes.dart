@@ -1,5 +1,5 @@
-import 'package:domain/engine/commands/i_command.dart';
-import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/i_history_record.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -67,8 +67,11 @@ final class FakeMatchContext
 }
 
 /// A history whose answers a test sets by hand; it records every call.
-/// [undo] and [redo] change nothing and answer [canUndo] and [canRedo].
-final class FakeCommandHistory implements ICommandHistory {
+/// [undo] and [redo] change nothing and answer [canUndo] and [canRedo]; it
+/// keeps no command, so [done] and [undone] are empty. The states see it as
+/// the narrow `ICommandHistory`, a session as the wide view.
+final class FakeCommandHistory
+    implements IHistoryRecord<MoveCommand<FakeCell, int, FakeState>> {
   FakeCommandHistory({this.canUndo = false, this.canRedo = false});
 
   final List<String> calls = [];
@@ -80,7 +83,20 @@ final class FakeCommandHistory implements ICommandHistory {
   bool canRedo;
 
   @override
-  void record(ICommand<Object> command) => calls.add('record');
+  void record(MoveCommand<FakeCell, int, FakeState> command) =>
+      calls.add('record');
+
+  @override
+  List<MoveCommand<FakeCell, int, FakeState>> get done => const [];
+
+  @override
+  List<MoveCommand<FakeCell, int, FakeState>> get undone => const [];
+
+  @override
+  void refill({
+    required List<MoveCommand<FakeCell, int, FakeState>> done,
+    required List<MoveCommand<FakeCell, int, FakeState>> undone,
+  }) => calls.add('refill');
 
   @override
   bool undo() {
