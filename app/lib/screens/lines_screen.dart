@@ -248,11 +248,29 @@ final class _LinesScreenState extends State<LinesScreen>
   }
 
   /// Deals a new match in place of this one, which also replaces the kept
-  /// match (new game, retry).
-  void _newGame() => _match.then((controls) => controls.restart());
+  /// match (new game, retry). If it fails, the player is told why and the
+  /// screen keeps its "new game" button, so they can try again.
+  void _newGame() => _match
+      .then((controls) => controls.restart())
+      .catchError(
+        (Object error) => _showFailure('A new game could not start', error),
+      );
 
   /// Pauses the match when the player leaves or the app is hidden, so the
-  /// kept match reopens paused (LIN-13, MRG-13).
-  void _pause() =>
-      _match.then((controls) => controls.pause(), onError: (Object _) {});
+  /// kept match reopens paused (LIN-13, MRG-13). A match that never started
+  /// has nothing to pause; a pause that fails is told to the player.
+  void _pause() => _match.then(
+    (controls) => controls.pause().catchError(
+      (Object error) => _showFailure('The match could not pause', error),
+    ),
+    onError: (Object _) {},
+  );
+
+  /// Tells the player that [what] failed, and why, while the screen shows.
+  void _showFailure(String what, Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$what: $error')));
+  }
 }

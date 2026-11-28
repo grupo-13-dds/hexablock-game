@@ -18,7 +18,9 @@ import 'i_match_record_json_mapper.dart';
 /// the generator. The generator comes back as the one the factory makes,
 /// moved to the saved step with `at`, so the mapper never names a concrete
 /// generator and a reopened match spawns the same tiles. A move is the
-/// index of its direction among the grid's directions.
+/// index of its direction among the grid's directions; writing a move
+/// whose direction is not one of them throws, so a save that could never
+/// be read back fails when it is made, where it is logged.
 final class MergeMatchRecordJsonMapper
     implements IMatchRecordJsonMapper<SlideMove, MergeState> {
   /// Creates the mapper that rebuilds states from [_factory]'s products on
@@ -69,9 +71,17 @@ final class MergeMatchRecordJsonMapper
   };
 
   @override
-  Map<String, Object?> moveToJson(SlideMove move) => {
-    'direction': _geometry.directions.indexOf(move.direction),
-  };
+  Map<String, Object?> moveToJson(SlideMove move) {
+    final index = _geometry.directions.indexOf(move.direction);
+    if (index < 0) {
+      throw ArgumentError.value(
+        move.direction,
+        'move',
+        'is not a direction of the grid',
+      );
+    }
+    return {'direction': index};
+  }
 
   @override
   SlideMove moveFromJson(Map<String, Object?> json) => switch (json) {

@@ -68,7 +68,12 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
   MergeTurn _lastTurn;
 
   @override
-  void addPoints(int points) => _score += points;
+  void addPoints(int points) {
+    if (points < 0) {
+      throw ArgumentError.value(points, 'points', 'must not be negative');
+    }
+    _score += points;
+  }
 
   /// Records that the turn's slide produced the [merged] tiles, in the
   /// order they merged (MRG-07). The rules call it once per slide.

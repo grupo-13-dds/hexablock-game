@@ -9,6 +9,7 @@ import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/shared/i_piece_source.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
+import 'package:domain/variants/lines/lines_turn.dart';
 import '../../support/fake_repeating_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
@@ -33,6 +34,8 @@ LinesState stateWith({
   Set<int> usedSlots = const {},
   IPieceSource<Piece<Color>>? pieces,
   IRandomSource? random,
+  int streak = 0,
+  LinesTurn lastTurn = const LinesTurn(),
 }) {
   final board = Board<Color>(TestShapes.hexagon(radius), const HexGeometry());
   for (final coord in filled) {
@@ -43,5 +46,7 @@ LinesState stateWith({
     tray: PieceTray(tray ?? [single, single, single], used: usedSlots),
     pieces: pieces ?? FakeRepeatingPieceSource(single),
     random: random ?? SeededRandom(1),
+    streak: streak,
+    lastTurn: lastTurn,
   );
 }
