@@ -1,10 +1,25 @@
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_direction.dart';
+import 'package:domain/geometry/i_axis.dart';
+import 'package:domain/geometry/i_coord.dart';
+import 'package:domain/geometry/i_direction.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../support/saved_match_support.dart';
+
+/// A direction that belongs to no grid, so the mapper cannot name it.
+final class _FakeForeignDirection implements IDirection {
+  @override
+  ICoord get step => HexDirection.east.step;
+
+  @override
+  IAxis get axis => HexDirection.east.axis;
+
+  @override
+  bool get alongStep => true;
+}
 
 void main() {
   group('LinesMatchRecordJsonMapper', () {
@@ -96,6 +111,17 @@ void main() {
 
       // Assert
       expect(read.direction, HexDirection.southWest);
+    });
+
+    test('should_throw_when_the_move_has_a_direction_off_the_grid', () {
+      // Arrange
+      final move = SlideMove(_FakeForeignDirection());
+
+      // Act
+      void write() => mergeMapper.moveToJson(move);
+
+      // Assert
+      expect(write, throwsArgumentError);
     });
 
     test('should_throw_a_format_exception_when_a_tile_is_off_the_board', () {

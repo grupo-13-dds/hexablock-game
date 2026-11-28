@@ -1,16 +1,20 @@
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
 import 'package:domain/engine/action_result.dart';
+import 'package:domain/engine/match_record.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_active_match.dart';
+import '../support/fake_logger.dart';
 import '../support/fake_saved_match_repository.dart';
 import '../support/merge_match.dart';
 
@@ -28,8 +32,24 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
   }
 }
 
+/// A saved-match port whose every save and clear fails, as a full disk or
+/// a refused permission would.
+final class _FakeFailingSaves
+    implements ISavedMatchRepository<SlideMove, MergeState> {
+  @override
+  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+      const Optional.none();
+
+  @override
+  Future<void> save(MatchRecord<SlideMove, MergeState> record) async =>
+      throw StateError('disk full');
+
+  @override
+  Future<void> clear() async => throw StateError('disk full');
+}
+
 /// The decorator around [action], over a slot holding [session], saving
-/// into [saves].
+/// into [saves] and logging into [logger].
 MatchSavingUseCase<
   int,
   MergeTile,
@@ -41,12 +61,14 @@ MatchSavingUseCase<
 _saving(
   _FakeAction action,
   MergeSession session,
-  FakeSavedMatchRepository<SlideMove, MergeState> saves,
+  ISavedMatchRepository<SlideMove, MergeState> saves,
+  FakeLogger logger,
 ) => MatchSavingUseCase(
   action,
   FakeActiveMatch<MergeSession>()..hold(session),
   mergeRecorder(FakeClock()),
   saves,
+  logger,
 );
 
 void main() {
@@ -59,6 +81,7 @@ void main() {
         _FakeAction(const ActionResult.accepted()),
         mergeMatchIn(const PlayingState()),
         saves,
+        FakeLogger(),
       );
 
       // Act
@@ -76,6 +99,7 @@ void main() {
         _FakeAction(const ActionResult.rejected('not now')),
         mergeMatchIn(const PlayingState()),
         saves,
+        FakeLogger(),
       );
 
       // Act
@@ -93,6 +117,7 @@ void main() {
         _FakeAction(const ActionResult.accepted()),
         mergeMatchIn(const VictoryState()),
         saves,
+        FakeLogger(),
       );
 
       // Act
@@ -110,6 +135,7 @@ void main() {
         _FakeAction(const ActionResult.accepted()),
         mergeMatchIn(const GameOverState()),
         saves,
+        FakeLogger(),
       );
 
       // Act
@@ -127,6 +153,7 @@ void main() {
         action,
         mergeMatchIn(const PlayingState()),
         FakeSavedMatchRepository<SlideMove, MergeState>(),
+        FakeLogger(),
       );
 
       // Act
@@ -136,5 +163,62 @@ void main() {
       expect(result, same(refused));
       expect(action.runs, 1);
     });
+
+    test('should_give_back_the_accepted_result_when_the_save_fails', () async {
+      // Rule: LIN-13, MRG-13.
+      // Arrange
+      const accepted = ActionResult.accepted();
+      final saving = _saving(
+        _FakeAction(accepted),
+        mergeMatchIn(const PlayingState()),
+        _FakeFailingSaves(),
+        FakeLogger(),
+      );
+
+      // Act
+      final result = await saving.execute(1);
+
+      // Assert
+      expect(result, same(accepted));
+    });
+
+    test('should_log_the_failure_when_the_save_fails', () async {
+      // Rule: LIN-13, MRG-13.
+      // Arrange
+      final logger = FakeLogger();
+      final saving = _saving(
+        _FakeAction(const ActionResult.accepted()),
+        mergeMatchIn(const PlayingState()),
+        _FakeFailingSaves(),
+        logger,
+      );
+
+      // Act
+      await saving.execute(1);
+
+      // Assert
+      expect(logger.messages.single, contains('disk full'));
+    });
+
+    test(
+      'should_give_back_the_accepted_result_when_forgetting_a_won_match_fails',
+      () async {
+        // Rule: MRG-13, MRG-14.
+        // Arrange
+        const accepted = ActionResult.accepted();
+        final saving = _saving(
+          _FakeAction(accepted),
+          mergeMatchIn(const VictoryState()),
+          _FakeFailingSaves(),
+          FakeLogger(),
+        );
+
+        // Act
+        final result = await saving.execute(1);
+
+        // Assert
+        expect(result, same(accepted));
+      },
+    );
   });
 }

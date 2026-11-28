@@ -1,7 +1,9 @@
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:domain/engine/action_result.dart';
+import 'package:domain/engine/match_record.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/geometry/hex_direction.dart';
@@ -26,10 +28,27 @@ final class _FakeStart implements IUseCase<StartGameRequest, ActionResult> {
   }
 }
 
+/// A saved-match port whose load fails the way a save that parses but
+/// cannot be rebuilt does, and that records every clear.
+final class _FakeBrokenSaves
+    implements ISavedMatchRepository<SlideMove, MergeState> {
+  int clears = 0;
+
+  @override
+  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+      throw StateError('not a Merge board');
+
+  @override
+  Future<void> save(MatchRecord<SlideMove, MergeState> record) async {}
+
+  @override
+  Future<void> clear() async => clears++;
+}
+
 /// The use case opening Merge from [saves] into [match], or running [start].
 OpenGameUseCase<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
 _open(
-  FakeSavedMatchRepository<SlideMove, MergeState> saves,
+  ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeActiveMatch<MergeSession> match,
   _FakeStart start,
 ) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start);
@@ -98,6 +117,40 @@ void main() {
 
       // Assert
       expect(start.seeds, isEmpty);
+    });
+
+    test(
+      'should_start_a_new_match_when_the_kept_match_cannot_be_rebuilt',
+      () async {
+        // Rule: LIN-13, MRG-13.
+        // Arrange
+        final start = _FakeStart();
+        final open = _open(
+          _FakeBrokenSaves(),
+          FakeActiveMatch<MergeSession>(),
+          start,
+        );
+
+        // Act
+        final result = await open.execute(const StartGameRequest(seed: 8));
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(start.seeds, [8]);
+      },
+    );
+
+    test('should_forget_the_kept_match_when_it_cannot_be_rebuilt', () async {
+      // Rule: LIN-13, MRG-13.
+      // Arrange
+      final saves = _FakeBrokenSaves();
+      final open = _open(saves, FakeActiveMatch<MergeSession>(), _FakeStart());
+
+      // Act
+      await open.execute(const StartGameRequest(seed: 8));
+
+      // Assert
+      expect(saves.clears, 1);
     });
   });
 }

@@ -2,8 +2,8 @@ import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
-import 'package:domain/engine/match_record.dart';
 import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/shared/optional.dart';
 
 import '../i_use_case.dart';
 import '../ports/i_active_match_holder.dart';
@@ -18,7 +18,10 @@ import 'start_game_request.dart';
 /// start, and nothing here names a game. When a match is kept, the
 /// recorder rebuilds it (paused, or on its game-over screen when it was
 /// lost) and the slot holds it; otherwise it runs [_start] with the
-/// request, which `main` wraps so the new match is saved at once.
+/// request, which `main` wraps so the new match is saved at once. A kept
+/// match that cannot be read or rebuilt (a save from a broken write, or
+/// one the game's rules no longer accept) is forgotten and a new match
+/// starts, so a bad save never locks the game (LIN-13, MRG-13).
 ///
 /// A restart is not this use case: "new game" and "retry" run the start
 /// itself, so they deal a new match and replace the kept one instead of
@@ -42,12 +45,27 @@ final class OpenGameUseCase<
 
   @override
   Future<ActionResult> execute(StartGameRequest input) async {
-    final saved = await _saves.load();
-    return saved.fold(some: _reopen, none: () => _start.execute(input));
+    final kept = await _restoreKept();
+    return kept.fold(some: _reopen, none: () => _start.execute(input));
   }
 
-  Future<ActionResult> _reopen(MatchRecord<TMove, TState> record) async {
-    _match.hold(_recorder.restore(record));
+  /// The kept match rebuilt, or nothing when none is kept. One that cannot
+  /// be read or rebuilt is cleared and reads as nothing.
+  Future<Optional<TSession>> _restoreKept() async {
+    try {
+      final saved = await _saves.load();
+      return saved.fold<Optional<TSession>>(
+        some: (record) => Optional.of(_recorder.restore(record)),
+        none: () => const Optional.none(),
+      );
+    } catch (_) {
+      await _saves.clear();
+      return const Optional.none();
+    }
+  }
+
+  Future<ActionResult> _reopen(TSession session) async {
+    _match.hold(session);
     return const ActionResult.accepted();
   }
 }

@@ -69,6 +69,20 @@ void main() {
       expect(state.streak, 0);
     });
 
+    test('should_record_no_lines_cleared_when_a_turn_clears_nothing', () {
+      // Rule: LIN-07.
+      // Arrange: a state whose last turn cleared two lines.
+      final state = stateWith(
+        lastTurn: const LinesTurn(cellsPlaced: 4, linesCleared: 2),
+      );
+
+      // Act
+      state.clearedNothing();
+
+      // Assert
+      expect(state.lastTurn.linesCleared, 0);
+    });
+
     test('should_add_the_points_to_the_score_when_points_are_added', () {
       // Rule: LIN-06.
       // Arrange
@@ -79,6 +93,18 @@ void main() {
 
       // Assert
       expect(state.score, 42);
+    });
+
+    test('should_refuse_the_points_when_they_are_negative', () {
+      // Rule: LIN-06.
+      // Arrange
+      final state = stateWith();
+
+      // Act
+      void add() => state.addPoints(-1);
+
+      // Assert
+      expect(add, throwsArgumentError);
     });
   });
 

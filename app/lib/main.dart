@@ -178,6 +178,7 @@ Future<void> main() async {
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final openLines = LoggedUseCase(
     OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
@@ -193,6 +194,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final openMerge = LoggedUseCase(
     OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
@@ -313,12 +315,14 @@ Future<void> main() async {
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final pauseLines = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final resumeLines = LoggedUseCase(
     ResumeGameUseCase(linesMatch),
@@ -346,6 +350,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final undoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
@@ -355,6 +360,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final redoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
@@ -364,12 +370,14 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final pauseMerge = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final resumeMerge = LoggedUseCase(
     ResumeGameUseCase(mergeMatch),
