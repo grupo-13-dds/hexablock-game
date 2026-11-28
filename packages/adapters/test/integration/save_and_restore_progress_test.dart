@@ -39,7 +39,6 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
-/// A clock that never moves, so a test's match has no playing time.
 /// Drops every message: these tests read the bundled levels, which log
 /// nothing.
 final class _FakeLogger implements ILogger {
@@ -47,6 +46,7 @@ final class _FakeLogger implements ILogger {
   void log(String message) {}
 }
 
+/// A clock that never moves, so a test's match has no playing time.
 final class _FakeClock implements IClock {
   @override
   Duration now() => Duration.zero;
