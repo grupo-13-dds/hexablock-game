@@ -4,7 +4,7 @@ title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves);<br/>they import only the adapters"]
+        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves),<br/>AccountScreen, AccountButton; they import only the adapters"]
         Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with ProgressSavingUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and MatchSavingUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
@@ -12,13 +12,13 @@ flowchart TB
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel"]
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
             Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>IMatchRecordJsonMapper, LinesMatchRecordJsonMapper,<br/>MergeMatchRecordJsonMapper: a saved match's states and moves"]
             Services["StopwatchClock, ConsoleLogger"]
-            Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore"]
+            Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore, JsonFilePlayerNameStore"]
 
             subgraph AP["Application - packages/application"]
                 direction TB
@@ -26,7 +26,7 @@ flowchart TB
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end;<br/>MatchSavingUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
-                Sync["For the backend: Login, RegisterPlayer, SyncProgress (SyncLeaderboard),<br/>ReadLeaderboard; ProgressSyncingUseCase follows each save with a sync;<br/>ports IAuthGateway, ITokenStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
+                Sync["For the backend: Login, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard; ProgressSyncingUseCase follows<br/>each save with a sync, SignInSyncingUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
@@ -58,6 +58,7 @@ flowchart TB
     Presenters -->|every action through| UseCases
     Presenters --> StartGame
     Presenters -->|ActionResult, MatchPhase| Engine
+    Presenters -->|signs in, registers and out through| Sync
     Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
     Repos -->|implements; JsonLevelCatalog logs through ILogger| Ports

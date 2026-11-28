@@ -11,13 +11,16 @@ import '../widgets/game_entry.dart';
 /// from one card to the next, with the next card peeking in, and opens
 /// none by itself, so a new game needs a new entry in `main` and no change
 /// here. The games still being built follow as grey [comingSoon] cards,
-/// and settings stays disabled until there is a setting to change.
+/// and settings stays disabled until there is a setting to change. The
+/// [actions] `main` gives it (the account button) come before settings.
 final class HomeScreen extends StatelessWidget {
-  /// Creates the menu of [games], with [comingSoon] listed but disabled.
+  /// Creates the menu of [games], with [comingSoon] listed but disabled and
+  /// [actions] in the app bar.
   const HomeScreen({
     super.key,
     required this.games,
     this.comingSoon = const [],
+    this.actions = const [],
   });
 
   /// The games that can be played, in menu order.
@@ -26,12 +29,16 @@ final class HomeScreen extends StatelessWidget {
   /// The titles of the games not playable yet.
   final List<String> comingSoon;
 
+  /// The app bar's buttons before settings, already wired by `main`.
+  final List<Widget> actions;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('HexaBlock Suite'),
-      actions: const [
-        IconButton(
+      actions: [
+        ...actions,
+        const IconButton(
           key: Key('settings'),
           icon: Icon(Icons.settings),
           tooltip: 'Settings',
