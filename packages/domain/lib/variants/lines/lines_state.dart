@@ -68,7 +68,12 @@ final class LinesState implements IGameState<Color, LinesState> {
   LinesTurn _lastTurn;
 
   @override
-  void addPoints(int points) => _score += points;
+  void addPoints(int points) {
+    if (points < 0) {
+      throw ArgumentError.value(points, 'points', 'must not be negative');
+    }
+    _score += points;
+  }
 
   /// Records that this turn's piece covered [cellsPlaced] cells (LIN-06).
   /// It starts the turn's record, so it is called before [cleared].
@@ -82,9 +87,13 @@ final class LinesState implements IGameState<Color, LinesState> {
     _lastTurn = _lastTurn.withLinesCleared(lineCount);
   }
 
-  /// Records that this turn cleared no line, which resets the streak
-  /// (LIN-08).
-  void clearedNothing() => _streak = 0;
+  /// Records that this turn cleared no line (LIN-07), which resets the
+  /// streak (LIN-08). Like [cleared], it sets the turn's line count itself,
+  /// so the turn never keeps the count of an earlier one.
+  void clearedNothing() {
+    _streak = 0;
+    _lastTurn = _lastTurn.withLinesCleared(0);
+  }
 
   @override
   LinesState clone() => LinesState(
