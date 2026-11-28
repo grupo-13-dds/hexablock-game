@@ -103,7 +103,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | ID | Requirement | Status |
 |---|---|---|
 | API-01 | User registration and login with JWT | Partial (the backend side is tracked in the backend repository; client side since 2026-11-27: `LoginUseCase` and `RegisterPlayerUseCase` over `HttpAuthGateway`, the token kept by `JsonFileTokenStore`; not wired to a screen yet) |
-| API-02 | Progress sync with `gameId` as a mandatory dimension: one progress entry per user and per variant | Partial (the backend side is tracked in the backend repository; client side since 2026-11-27: `SyncProgressUseCase` over `HttpProgressSyncGateway` runs after every save and at launch for Lines, Merge and Fit; not run against a live backend yet) |
+| API-02 | Progress sync with `gameId` as a mandatory dimension: one progress entry per user and per variant | Partial (the backend side is tracked in the backend repository; client side since 2026-11-27: `SyncProgressUseCase` over `HttpProgressSyncGateway` runs after every save and at launch for Lines, Merge and Fit; the gateways pass `live_backend_test.dart` against a local backend, run by hand with `HEXA_LIVE_API=1`) |
 | API-03 | Global leaderboard per `gameId`, and per level in the level-based variants | Partial (the backend side is tracked in the backend repository; client side since 2026-11-27: `ReadLeaderboardUseCase` over `HttpLeaderboardReader`, overall and per level; no screen yet) |
 | API-04 | Get and update level definitions for Fit and Sort; one generic schema with a section per `gameId` | Not started |
 | API-05 | API documentation with Swagger / OpenAPI | Not started |

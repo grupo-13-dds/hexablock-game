@@ -2203,6 +2203,18 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** In `packages/adapters`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 114 tests pass. In `app/`: `flutter analyze` no issues, `flutter test` 45 tests pass. `check_imports.dart` reports no violations. The layers diagram was re-rendered and opened. No test reaches the network, and the gateways were not run against a live backend.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
+- *Note (2026-11-27):* the gateways were later run against a local backend; see entry 152.
+
+### 152. A live test of the HTTP gateways against a local backend (2026-11-27, César Sánchez)
+
+- **Task:** Check the HTTP gateways of entry 151 against the real backend running on the member's computer, and keep that check in the repository as an opt-in test.
+- **Branch / PR:** `feat/http-gateways-cesar-sanchez` (#31)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Primero sube a la rama del #31 el test live_backend_test.dart que está en el worktree hexablock-game-pr31, cambiando su comentario \"LOCAL ONLY, never committed\" y con su entrada en AI_USAGE" (First push to #31's branch the `live_backend_test.dart` test from the `hexablock-game-pr31` worktree, changing its "LOCAL ONLY, never committed" comment, with its AI_USAGE entry.)
+- **Result:** `packages/adapters/test/remote/live_backend_test.dart`: one group, skipped unless `HEXA_LIVE_API` is set, that registers a new player, logs in, refuses a wrong password, syncs two Lines marks and keeps the best, and finds the player in Lines' leaderboard. The base URL comes from `HEXA_API_BASE_URL` (default `http://localhost:3000`). Requirement API-02 now records the live run.
+- **Verification:** Earlier on 2026-11-27, with the backend of hexablock-backend PR #15 running locally, `HEXA_LIVE_API=1 dart test test/remote/live_backend_test.dart` passed its 5 tests. Before the commit, in `packages/adapters`: `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` 114 tests pass and the 5 live tests are skipped. The backend was not running at commit time, so the live group was not rerun.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
 
 ## Critical evaluation
 
