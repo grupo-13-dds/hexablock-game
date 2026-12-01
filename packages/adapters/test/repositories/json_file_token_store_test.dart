@@ -112,7 +112,7 @@ void main() {
       await store.keep(token);
 
       // Act
-      await store.forget(token);
+      await store.forgetIfKept(token);
 
       // Assert
       expect(_valueOf(await store.read()), 'none');
@@ -125,7 +125,7 @@ void main() {
       await store.keep(AccessToken('newer', DateTime.utc(2026, 12)));
 
       // Act
-      await store.forget(AccessToken('older', DateTime.utc(2026, 12)));
+      await store.forgetIfKept(AccessToken('older', DateTime.utc(2026, 12)));
 
       // Assert
       expect(_valueOf(await store.read()), 'newer');
@@ -141,7 +141,7 @@ void main() {
         await store.keep(older);
 
         // Act
-        final forgetting = store.forget(older);
+        final forgetting = store.forgetIfKept(older);
         final keeping = store.keep(
           AccessToken('newer', DateTime.utc(2026, 12)),
         );

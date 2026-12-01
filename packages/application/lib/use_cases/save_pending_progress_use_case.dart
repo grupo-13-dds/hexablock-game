@@ -3,7 +3,7 @@ import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
 import 'current_progress.dart';
-import 'retrying_save_use_case.dart';
+import 'retrying_progress_save_use_case.dart';
 
 /// Saves the results a game could not save before, giving back the progress
 /// after the save, or nothing yet (APP-09).
@@ -16,7 +16,7 @@ final class SavePendingProgressUseCase
   /// Creates it over the [_saves] of one game.
   SavePendingProgressUseCase(this._saves);
 
-  final RetryingSaveUseCase _saves;
+  final RetryingProgressSaveUseCase _saves;
 
   @override
   Future<Optional<Progress>> execute(CurrentProgress input) =>

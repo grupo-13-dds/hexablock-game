@@ -22,5 +22,5 @@ abstract interface class ITokenStore {
   /// one step: a [keep] issued meanwhile cannot land between the comparison
   /// and the deletion, so a newer token is never forgotten. Nothing happens
   /// when another token, or none, is kept.
-  Future<void> forget(AccessToken token);
+  Future<void> forgetIfKept(AccessToken token);
 }

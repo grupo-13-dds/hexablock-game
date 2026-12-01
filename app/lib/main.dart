@@ -53,7 +53,7 @@ import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_leaderboard_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/read_session_use_case.dart';
-import 'package:application/use_cases/retrying_save_use_case.dart';
+import 'package:application/use_cases/retrying_progress_save_use_case.dart';
 import 'package:application/use_cases/save_pending_progress_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
@@ -323,9 +323,9 @@ Future<void> main() async {
   // match completes normally (APP-09). Each retry that works is followed by
   // the usual sync, since `saveLines`, `saveMerge` and `saveFit` already
   // include it.
-  final retryLines = RetryingSaveUseCase(saveLines, logger);
-  final retryMerge = RetryingSaveUseCase(saveMerge, logger);
-  final retryFit = RetryingSaveUseCase(saveFit, logger);
+  final retryLines = RetryingProgressSaveUseCase(saveLines, logger);
+  final retryMerge = RetryingProgressSaveUseCase(saveMerge, logger);
+  final retryFit = RetryingProgressSaveUseCase(saveFit, logger);
 
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
@@ -477,7 +477,7 @@ Future<void> main() async {
   // last moment a phone surely lets it run) and when it comes back. Nothing is awaited and the player sees nothing.
   // The use cases never throw; the handler is only a last guard. They are
   // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
-  // log, and a failed retry is already logged by `RetryingSaveUseCase`.
+  // log, and a failed retry is already logged by `RetryingProgressSaveUseCase`.
   final savePending = [
     for (final retry in [retryLines, retryMerge, retryFit])
       SavePendingProgressUseCase(retry),

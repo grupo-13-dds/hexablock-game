@@ -2564,6 +2564,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose this option (keep the logger where a failure is absorbed, reword the docs, take it out of the business use case) over moving every log out through result types.
 - **Lessons or limitations:** (draft) A port passed into a class keeps the layers clean but not the design: whether a class may log depends on its job, and a business use case that logs has two reasons to change.
 
+### 181. Two names made clearer: `RetryingProgressSaveUseCase` and `ITokenStore.forgetIfKept` (2026-12-01, César Sánchez)
+
+- **Task:** The member's review of the names chosen under the delegation in entries 171 to 180.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "two suggestions approved" (Claude had proposed the two renames, keeping the other names).
+- **Result:** `RetryingSaveUseCase` is now `RetryingProgressSaveUseCase` (with its file and test file), since the app has two kinds of save and this one is only for progress, and its name now matches `SavePendingProgressUseCase`. `ITokenStore.forget(token)` is now `forgetIfKept(token)`, since the port also has `clear()`, which forgets unconditionally. Code, tests, the README and `docs/requirements.md` follow; entries 176 to 179 keep the names they were written with.
+- **Verification:** no old name left (`git grep`). `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (113) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations in 265 files.
+- **Team changes:** The member approved both renames and kept every other name chosen under the delegation.
+- **Lessons or limitations:** (draft) A name that leaves out the condition (`forget` beside `clear`) or the object (`Save` where two kinds exist) is the first thing a reviewer stops at.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -26,7 +26,7 @@ final class FakeTokenStore implements ITokenStore {
   Future<void> clear() async => _token = const Optional.none();
 
   @override
-  Future<void> forget(AccessToken token) async {
+  Future<void> forgetIfKept(AccessToken token) async {
     _token = _token.fold(
       some: (kept) => kept == token ? const Optional.none() : _token,
       none: () => _token,

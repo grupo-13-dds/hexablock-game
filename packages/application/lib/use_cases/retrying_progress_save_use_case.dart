@@ -26,10 +26,10 @@ import '../ports/i_logger.dart';
 /// followed by its sync, so a retry that works also reaches the
 /// leaderboard. Runs are serialized, so a retry and a new result never
 /// drain the list at the same time.
-final class RetryingSaveUseCase
+final class RetryingProgressSaveUseCase
     implements IUseCase<GameResult, Optional<Progress>> {
   /// Creates it over [_save], logging each failed save into [_logger].
-  RetryingSaveUseCase(this._save, this._logger);
+  RetryingProgressSaveUseCase(this._save, this._logger);
 
   final IUseCase<GameResult, Progress> _save;
   final ILogger _logger;

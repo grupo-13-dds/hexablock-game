@@ -19,7 +19,7 @@ import 'package:domain/shared/optional.dart';
 /// the player only has to sign in again, and nothing else is lost.
 ///
 /// Its operations never overlap: each waits for the ones before it, failed
-/// or not, so [forget] compares and deletes with no [keep] in between.
+/// or not, so [forgetIfKept] compares and deletes with no [keep] in between.
 final class JsonFileTokenStore implements ITokenStore {
   /// Creates a store that keeps the token in the file at [_filePath].
   JsonFileTokenStore(this._filePath);
@@ -46,7 +46,7 @@ final class JsonFileTokenStore implements ITokenStore {
   /// Reads the token and deletes the file only when the token is [token],
   /// in one turn of the queue.
   @override
-  Future<void> forget(AccessToken token) => _afterPending(() async {
+  Future<void> forgetIfKept(AccessToken token) => _afterPending(() async {
     final kept = await _read();
     await kept.fold(
       some: (current) => current == token ? _clear() : Future<void>.value(),

@@ -52,7 +52,7 @@ final class _FakeTokenStoreThatBreaksAfterOneKeep implements ITokenStore {
   Future<void> clear() async => throw StateError('cannot clear');
 
   @override
-  Future<void> forget(AccessToken token) async =>
+  Future<void> forgetIfKept(AccessToken token) async =>
       throw StateError('cannot forget');
 }
 

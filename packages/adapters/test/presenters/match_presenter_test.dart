@@ -26,7 +26,7 @@ import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
-import 'package:application/use_cases/retrying_save_use_case.dart';
+import 'package:application/use_cases/retrying_progress_save_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -454,7 +454,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     // match.
     play: ProgressSavingUseCase(
       ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
-      RetryingSaveUseCase(
+      RetryingProgressSaveUseCase(
         SaveProgressUseCase(
           repository,
           _factory.gameId,

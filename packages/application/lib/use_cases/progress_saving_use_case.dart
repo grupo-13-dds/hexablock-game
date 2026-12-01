@@ -17,7 +17,7 @@ import '../use_case_decorator.dart';
 /// cross-cutting concern like logging. `main` wraps each game's actions with
 /// it and that game's save; since the actions are generic, one class covers
 /// every variant. The save it is given decides what a failing save does: in
-/// `main` it is a `RetryingSaveUseCase`, which never throws.
+/// `main` it is a `RetryingProgressSaveUseCase`, which never throws.
 final class ProgressSavingUseCase<TInput>
     extends UseCaseDecorator<TInput, ActionResult> {
   /// Wraps [inner], saving each ending it reports through [_save].

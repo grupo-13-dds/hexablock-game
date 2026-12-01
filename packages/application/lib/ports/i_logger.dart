@@ -6,7 +6,7 @@
 /// traces every use case's calls (§3.5). Beyond it, only two kinds of class
 /// log, each a failure it deliberately absorbs so the player is not hurt:
 /// failure-policy classes (`ProgressSyncingUseCase`, `SignInSyncingUseCase`,
-/// `MatchSavingUseCase`, `RetryingSaveUseCase`, `SignInKeeper`) and
+/// `MatchSavingUseCase`, `RetryingProgressSaveUseCase`, `SignInKeeper`) and
 /// adapters at the edge (`JsonLevelCatalog`, `HttpProgressSyncGateway`, the
 /// account and leaderboard presenters). Business code, the use cases and
 /// the domain, never calls a logger.

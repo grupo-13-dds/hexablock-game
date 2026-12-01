@@ -34,7 +34,7 @@ import 'current_progress.dart';
 /// 4. When the backend refuses the token (expired, or not its own), it
 ///    forgets it, so the next calls stop sending a token the backend will
 ///    refuse. It forgets it only when the token kept is still the one the
-///    call sent (the store's `forget`, one step): a player who signed in
+///    call sent (the store's `forgetIfKept`, one step): a player who signed in
 ///    again while the call was out keeps the new token.
 ///
 /// Any failure is given back as the [RemoteResult]'s failure, and the
@@ -100,7 +100,7 @@ final class SyncProgressUseCase
     AccessToken sent,
   ) async {
     if (failure.kind == RemoteFailureKind.unauthenticated) {
-      await _tokens.forget(sent);
+      await _tokens.forgetIfKept(sent);
     }
     return RemoteResult.failure(failure);
   }
