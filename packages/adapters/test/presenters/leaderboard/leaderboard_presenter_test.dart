@@ -369,7 +369,8 @@ void main() {
       await presenter.open();
 
       // Assert
-      expect(logger.messages.single, contains('unexpected'));
+      expect(logger.messages.single, contains('StateError'));
+      expect(logger.messages.single, isNot(contains('unexpected')));
     });
 
     test('should_log_the_failure_when_listing_the_levels_throws', () async {
@@ -395,7 +396,8 @@ void main() {
       await presenter.chooseGame(0);
 
       // Assert
-      expect(logger.messages.single, contains('no catalog'));
+      expect(logger.messages.single, contains('StateError'));
+      expect(logger.messages.single, isNot(contains('no catalog')));
     });
   });
 

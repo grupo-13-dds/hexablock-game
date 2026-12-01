@@ -36,7 +36,8 @@ final class RetryingProgressSaveUseCase
   final List<_Unsaved> _pending = [];
 
   /// How many failed saves a result gets before it is given up: five
-  /// minutes of retries every 10 seconds.
+  /// minutes when only the 10-second retry runs, sooner when new results,
+  /// hiding or reopening the app add tries.
   static const maxAttempts = 30;
   Future<void> _lastRun = Future<void>.value();
 
@@ -67,6 +68,11 @@ final class RetryingProgressSaveUseCase
       try {
         saved = Optional.of(await _save.execute(unsaved.result));
         _pending.remove(unsaved);
+      } on Error {
+        // A bug, not a failure that can pass: the result is dropped so it
+        // never holds back the others, and the error goes on to be seen.
+        _pending.remove(unsaved);
+        rethrow;
       } on Exception catch (error) {
         unsaved.failures++;
         if (unsaved.failures >= maxAttempts) {

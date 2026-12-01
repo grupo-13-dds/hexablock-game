@@ -76,7 +76,7 @@ final class LeaderboardPresenter {
       final levels = await _games[index].levels();
       _stages = levels.isEmpty ? const [LevelId.none] : levels;
     } catch (error) {
-      _logger.log('The levels could not be read: $error');
+      _logger.log('The levels could not be read: ${error.runtimeType}');
       _show(busy: false, message: _unreadable);
       return;
     }
@@ -96,7 +96,7 @@ final class LeaderboardPresenter {
         LeaderboardRequest(game.gameId, levelId: _stages[index]),
       );
     } catch (error) {
-      _logger.log('The ranking could not be read: $error');
+      _logger.log('The ranking could not be read: ${error.runtimeType}');
       _rows = const [];
       _show(busy: false, message: _unreadable);
       return;

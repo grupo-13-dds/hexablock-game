@@ -2575,6 +2575,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member approved both renames and kept every other name chosen under the delegation.
 - **Lessons or limitations:** (draft) A name that leaves out the condition (`forget` beside `clear`) or the object (`Save` where two kinds exist) is the first thing a reviewer stops at.
 
+### 182. A bug in a save no longer blocks the retry, and no log carries an error's text (2026-12-01, César Sánchez)
+
+- **Task:** The pre-push checks AGENTS.md asks for: a `/code-review medium` of everything since the last full review (`5a955e5..4314ded`) and the extensibility review of the whole diff. The bug review found that an `Error` (a bug) in one save left its result first in `RetryingProgressSaveUseCase`'s list, so no later best of that game was ever saved; it also found the give-up documented as five minutes although other runs add tries, the leaderboard presenter and two handlers in `main` logging an error's full text, a doc missing the "app hidden" trigger and a comment past 80 columns. The extensibility review found no broken hard rule.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; the extensibility review ran on a `claude-sonnet-5-5` subagent.
+- **Prompt:** "yeah run them, then push if no issues"
+- **Result:** On an `Error`, the retry drops that result and lets the error through, so it never holds back the others; `maxAttempts`' doc and the README say the five minutes hold for the 10-second retry alone and come sooner when other runs add tries. `LeaderboardPresenter` and `main`'s launch-sync and retry handlers log only the error's kind, like `AccountPresenter`. `SavePendingProgressUseCase`'s doc names the hidden trigger; the comment in `main` is rewrapped. Nothing was pushed: the review left one finding for the member (see Team changes).
+- **Verification:** `should_save_the_next_result_when_an_earlier_save_had_a_bug` (new) passes; the two leaderboard logging tests now check that the kind is logged and the text is not. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (114) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
+- **Team changes:** Not pushed, as the member asked ("push if no issues"). Taken to the member: when the progress save throws an `Error`, `MatchSavingUseCase` (outside it since entry 176) does not keep the match, so the saved match stays one move behind; and, as notes, a level-less Fit best logged on every sync, `SignInKeeper`'s read-keep-restore not being one locked step, `OpenGameUseCase`'s silent failed clear, `SavePendingProgressUseCase` depending on the concrete retry class, and the two new port methods for the team to confirm.
+- **Lessons or limitations:** (draft) Catching only exceptions keeps bugs visible, but whatever holds the failed item must still let go of it, or the bug turns into a permanent stall.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

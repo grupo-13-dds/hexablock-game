@@ -467,15 +467,16 @@ Future<void> main() async {
           .then<void>(
             (_) {},
             onError: (Object error) =>
-                logger.log('The launch sync failed: $error'),
+                logger.log('The launch sync failed: ${error.runtimeType}'),
           ),
     );
   }
 
   // The silent retry of the bests that could not be saved (the member chose
   // "10 seconds, and silent"): every 10 seconds, when the app is hidden (the
-  // last moment a phone surely lets it run) and when it comes back. Nothing is awaited and the player sees nothing.
-  // The use cases never throw; the handler is only a last guard. They are
+  // last moment a phone surely lets it run) and when it comes back. Nothing
+  // is awaited and the player sees nothing. The use cases throw only on a
+  // bug, which the handler logs. They are
   // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
   // log, and a failed retry is already logged by `RetryingProgressSaveUseCase`.
   final savePending = [
@@ -489,8 +490,9 @@ Future<void> main() async {
             .execute(const CurrentProgress())
             .then<void>(
               (_) {},
-              onError: (Object error) =>
-                  logger.log('The retry of a save failed: $error'),
+              onError: (Object error) => logger.log(
+                'The retry of a save failed: ${error.runtimeType}',
+              ),
             ),
       );
     }

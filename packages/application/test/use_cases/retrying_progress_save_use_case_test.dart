@@ -39,6 +39,22 @@ final class _FakeBuggySave implements IUseCase<GameResult, Progress> {
   Future<Progress> execute(GameResult input) async => throw StateError('a bug');
 }
 
+/// A save with a bug on its first call only.
+final class _FakeBuggyOnce implements IUseCase<GameResult, Progress> {
+  bool _calledOnce = false;
+  final List<GameResult> saved = [];
+
+  @override
+  Future<Progress> execute(GameResult input) async {
+    if (!_calledOnce) {
+      _calledOnce = true;
+      throw StateError('a bug');
+    }
+    saved.add(input);
+    return Progress();
+  }
+}
+
 const _first = GameResult(100, true, Duration(seconds: 1));
 const _second = GameResult(200, true, Duration(seconds: 2));
 
@@ -231,6 +247,29 @@ void main() {
       // Assert
       await expectLater(saving, throwsStateError);
     });
+
+    test(
+      'should_save_the_next_result_when_an_earlier_save_had_a_bug',
+      () async {
+        // Rule: APP-09.
+        // Arrange
+        final buggy = _FakeBuggyOnce();
+        final saves = RetryingProgressSaveUseCase(buggy, FakeLogger());
+        await expectLater(saves.execute(_first), throwsStateError);
+
+        // Act
+        final answer = await saves.execute(_second);
+
+        // Assert
+        expect(
+          [buggy.saved, _hasProgress(answer)],
+          [
+            [same(_second)],
+            true,
+          ],
+        );
+      },
+    );
 
     test(
       'should_give_back_the_progress_saved_when_a_later_result_fails',
