@@ -20,4 +20,13 @@ abstract interface class IMatchControls<TInput> {
 
   /// The match's playing time now, paused time excluded.
   Future<Duration> elapsed();
+
+  /// Deals a new match in place of this one and shows it: "new game" and
+  /// "retry". For a game that keeps its unfinished match it also replaces
+  /// the kept one (LIN-14, MRG-14), which opening the game again would
+  /// bring back instead.
+  ///
+  /// Throws [StateError], with the match's reason, when the new match
+  /// refuses its start; nothing new is shown then.
+  Future<void> restart();
 }

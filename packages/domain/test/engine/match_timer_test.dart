@@ -103,5 +103,33 @@ void main() {
       // Assert: the second pause neither added nor lost time.
       expect(timer.elapsed, const Duration(seconds: 5));
     });
+
+    test('should_start_from_the_given_time_when_created_with_one', () {
+      // Arrange
+      final clock = FakeClock()..time = const Duration(seconds: 3);
+      final timer = MatchTimer(clock, elapsed: const Duration(seconds: 40))
+        ..resume();
+
+      // Act
+      clock.time = const Duration(seconds: 5);
+
+      // Assert
+      expect(timer.elapsed, const Duration(seconds: 42));
+    });
+
+    test(
+      'should_throw_an_argument_error_when_created_with_a_negative_time',
+      () {
+        // Arrange
+        final clock = FakeClock();
+
+        // Act
+        void create() =>
+            MatchTimer(clock, elapsed: const Duration(seconds: -1));
+
+        // Assert
+        expect(create, throwsArgumentError);
+      },
+    );
   });
 }

@@ -13,6 +13,12 @@ final class _FakeEveryValue implements IRandomSource {
   int get seed => 0;
 
   @override
+  int get step => 0;
+
+  @override
+  IRandomSource at({required int seed, required int step}) => this;
+
+  @override
   int nextInt(int max) {
     asked.add(max);
     return _next++ % max;

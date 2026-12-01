@@ -1,0 +1,120 @@
+import 'package:domain/board/board.dart';
+import 'package:domain/engine/undoable_game_session.dart';
+import 'package:domain/geometry/i_grid_geometry.dart';
+import 'package:domain/shared/i_game_variant_factory.dart';
+import 'package:domain/variants/merge/merge_state.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
+import 'package:domain/variants/merge/merge_turn.dart';
+import 'package:domain/variants/merge/slide_move.dart';
+
+import 'i_match_record_json_mapper.dart';
+
+/// Hexa Merge's saved-match format: its state and its move as JSON.
+///
+/// Strategy pattern: a concrete strategy of [IMatchRecordJsonMapper]. A
+/// state is its tiles (`[q, r, value]`), its generator's seed and step, its
+/// score and the tiles its last turn merged. Its tile source is the
+/// factory's: Merge's holds no position of its own, every spawn comes from
+/// the generator. The generator comes back as the one the factory makes,
+/// moved to the saved step with `at`, so the mapper never names a concrete
+/// generator and a reopened match spawns the same tiles. A move is the
+/// index of its direction among the grid's directions.
+final class MergeMatchRecordJsonMapper
+    implements IMatchRecordJsonMapper<SlideMove, MergeState> {
+  /// Creates the mapper that rebuilds states from [_factory]'s products on
+  /// the grid of [_geometry].
+  MergeMatchRecordJsonMapper(this._factory, this._geometry);
+
+  final IGameVariantFactory<
+    MergeTile,
+    SlideMove,
+    MergeTile,
+    MergeState,
+    UndoableGameSession<MergeTile, SlideMove, MergeState>
+  >
+  _factory;
+  final IGridGeometry _geometry;
+
+  @override
+  int get version => 1;
+
+  @override
+  Map<String, Object?> stateToJson(MergeState state) => {
+    'board': [
+      for (final coord in state.board.outline.cells)
+        if (!state.board.isEmpty(coord))
+          [...coord.components, state.board.at(coord).value],
+    ],
+    'random': {'seed': state.random.seed, 'step': state.random.step},
+    'score': state.score,
+    'merged': [for (final tile in state.lastTurn.merged) tile.value],
+  };
+
+  @override
+  MergeState stateFromJson(Map<String, Object?> json) => switch (json) {
+    {
+      'board': final List<Object?> tiles,
+      'random': {'seed': final int seed, 'step': final int step},
+      'score': final int score,
+      'merged': final List<Object?> merged,
+    } =>
+      _state(tiles, seed: seed, step: step)
+        ..score = score
+        ..lastTurn = MergeTurn([for (final value in merged) _tile(value)]),
+    _ => throw FormatException('not a Merge state', json),
+  };
+
+  @override
+  Map<String, Object?> moveToJson(SlideMove move) => {
+    'direction': _geometry.directions.indexOf(move.direction),
+  };
+
+  @override
+  SlideMove moveFromJson(Map<String, Object?> json) => switch (json) {
+    {'direction': final int index}
+        when index >= 0 && index < _geometry.directions.length =>
+      SlideMove(_geometry.directions[index]),
+    _ => throw FormatException('not a Merge move', json),
+  };
+
+  /// A state with the saved tiles and generator, its numbers at zero.
+  MergeState _state(
+    List<Object?> tiles, {
+    required int seed,
+    required int step,
+  }) {
+    final fresh = _factory.createInitialState(
+      _factory.createBoardBuilder().build(),
+      _factory.createPieceSource(),
+      seed,
+    );
+    return MergeState(
+      board: _board(tiles),
+      pieces: fresh.pieces,
+      random: fresh.random.at(seed: seed, step: step),
+    );
+  }
+
+  /// The factory's empty board with the saved tiles placed on it.
+  Board<MergeTile> _board(List<Object?> tiles) {
+    final board = _factory.createBoardBuilder().build();
+    for (final tile in tiles) {
+      switch (tile) {
+        case [final int q, final int r, final int value]:
+          final coord = _geometry.cellAt(q, r);
+          if (!board.contains(coord)) {
+            throw FormatException('a saved tile is off the board', tile);
+          }
+          board.place(coord, _tile(value));
+        default:
+          throw FormatException('a tile must be [q, r, value]', tile);
+      }
+    }
+    return board;
+  }
+
+  MergeTile _tile(Object? json) => switch (json) {
+    final int value => MergeTile(value),
+    _ => throw FormatException('a tile value must be a whole number', json),
+  };
+}

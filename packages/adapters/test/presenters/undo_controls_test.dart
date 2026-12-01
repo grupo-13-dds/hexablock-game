@@ -59,6 +59,22 @@ void main() {
       expect([accepted, view.shown.last.tiles], [true, before]);
     });
 
+    test('should_deal_a_new_match_when_restarted', () async {
+      // Rule: MRG-14.
+      // Arrange
+      final view = _FakeMergeView();
+      final controls = await _start(view);
+      final dealt = view.shown.first.tiles;
+      await _playFirstLegalSlide(controls);
+
+      // Act
+      await controls.restart();
+
+      // Assert: the restart deals from the same seed, so the new match
+      // starts as the first one did.
+      expect(view.shown.last.tiles, dealt);
+    });
+
     test('should_play_the_slide_again_when_redone', () async {
       // Rule: MRG-10.
       // Arrange
@@ -99,7 +115,12 @@ Future<IUndoControls<MergeInput>> _start(
         UndoableGameSession<MergeTile, SlideMove, MergeState>
       >();
   final presenter = await MatchPresenter.start(
-    startGame: () => StartGameUseCase(
+    open: () => StartGameUseCase(
+      const MergeFactory(_geometry),
+      _FakeClock(),
+      match,
+    ).execute(const StartGameRequest(seed: 3)),
+    restart: () => StartGameUseCase(
       const MergeFactory(_geometry),
       _FakeClock(),
       match,

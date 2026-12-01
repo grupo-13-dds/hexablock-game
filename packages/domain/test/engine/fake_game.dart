@@ -8,7 +8,8 @@ import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/commands/i_command_history.dart';
+import 'package:domain/engine/commands/i_history_record.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/game_session.dart';
@@ -203,7 +204,7 @@ UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-  ICommandHistory? history,
+  IHistoryRecord<MoveCommand<FakeCell, int, FakeState>>? history,
 }) => UndoableGameSession<FakeCell, int, FakeState>(
   GameEngine<FakeCell, int, FakeState>(
     rules ?? FakeRules(),

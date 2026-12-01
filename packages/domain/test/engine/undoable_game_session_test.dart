@@ -1,5 +1,6 @@
 import 'package:domain/capabilities/i_undoable.dart';
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
@@ -24,6 +25,22 @@ void main() {
 
       // Assert
       expect(session, isA<IUndoable>());
+    });
+
+    test('should_give_the_history_it_records_in_when_read', () {
+      // Arrange
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final session = fakeUndoableSession(
+        history: history,
+        matchState: const PlayingState(),
+      );
+
+      // Act
+      session.playTurn(2);
+
+      // Assert
+      expect(session.history, same(history));
+      expect(session.history.done.single.move, 2);
     });
 
     test('should_record_the_move_once_when_the_rules_accept', () {
@@ -167,7 +184,7 @@ void main() {
 
     test('should_not_record_a_rejected_move_when_history_is_present', () {
       // Arrange
-      final history = CommandHistory();
+      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
       final session = fakeUndoableSession(history: history)
         ..start()
         ..play(0);
@@ -405,7 +422,7 @@ void main() {
         // Rule: PAT-11.
         // Arrange
         final clock = FakeClock();
-        final history = CommandHistory();
+        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
         final session = fakeUndoableSession(
           rules: _FakeExpiringRules(
             FakeRules(),

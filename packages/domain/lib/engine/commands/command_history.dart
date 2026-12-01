@@ -1,5 +1,6 @@
+import '../../shared/optional.dart';
 import 'i_command.dart';
-import 'i_command_history.dart';
+import 'i_history_record.dart';
 
 /// Keeps the commands that took effect so they can be undone and redone.
 ///
@@ -9,33 +10,56 @@ import 'i_command_history.dart';
 /// Only the match states take moves back or put them back, with the history
 /// the session hands them, so every undo and redo follows the match's rules
 /// and is announced. It counts nothing: the session's move counter does.
-final class CommandHistory implements ICommandHistory {
+/// [TCommand] is the kind of command it keeps (`MoveCommand` in a match), so
+/// `MatchRecorder` reads and refills the commands without a cast.
+final class CommandHistory<TCommand extends ICommand<Object>>
+    implements IHistoryRecord<TCommand> {
   /// Creates a history that keeps every command (Fit uses it).
-  CommandHistory() : _limit = null;
+  CommandHistory() : _limit = const Optional.none();
 
   /// Creates a history that keeps only the last [depth] commands and forgets
   /// the oldest (Merge uses 1).
   ///
   /// Throws [ArgumentError] when [depth] is below 1.
-  CommandHistory.limited(int depth) : _limit = depth {
+  CommandHistory.limited(int depth) : _limit = Optional.of(depth) {
     if (depth < 1) {
       throw ArgumentError.value(depth, 'depth', 'must be at least 1');
     }
   }
 
-  /// The most commands kept; null when created without a limit. Callers
+  /// The most commands kept; nothing when created without a limit. Callers
   /// never pass or read it: they pick a constructor.
-  final int? _limit;
+  final Optional<int> _limit;
 
-  final List<ICommand<Object>> _done = [];
-  final List<ICommand<Object>> _undone = [];
+  final List<TCommand> _done = [];
+
+  /// The taken-back commands, the next one to redo LAST.
+  final List<TCommand> _undone = [];
 
   /// Keeps [command] and forgets any redo. Only accepted commands are
   /// recorded, so a refused move leaves the redo list as it was.
   @override
-  void record(ICommand<Object> command) {
+  void record(TCommand command) {
     _undone.clear();
     _remember(command);
+  }
+
+  @override
+  List<TCommand> get done => List.unmodifiable(_done);
+
+  @override
+  List<TCommand> get undone => List.unmodifiable(_undone.reversed);
+
+  /// Keeps only the newest of [done] when they are more than the limit, as
+  /// recording them one by one would; a taken-back command can always be
+  /// redone, so every one of [undone] is kept.
+  @override
+  void refill({required List<TCommand> done, required List<TCommand> undone}) {
+    _done.clear();
+    _undone
+      ..clear()
+      ..addAll(undone.reversed);
+    done.forEach(_remember);
   }
 
   @override
@@ -66,9 +90,13 @@ final class CommandHistory implements ICommandHistory {
     return true;
   }
 
-  void _remember(ICommand<Object> command) {
+  void _remember(TCommand command) {
     _done.add(command);
-    final limit = _limit;
-    if (limit != null && _done.length > limit) _done.removeAt(0);
+    _limit.fold(
+      some: (limit) {
+        if (_done.length > limit) _done.removeAt(0);
+      },
+      none: () {},
+    );
   }
 }

@@ -129,5 +129,104 @@ void main() {
       expect(history.undo(), isFalse);
       expect(history.redo(), isFalse);
     });
+
+    test('should_list_the_done_commands_oldest_first_when_read', () {
+      // Arrange
+      final a = _FakeCommand([], 'a');
+      final b = _FakeCommand([], 'b');
+      final history = CommandHistory<_FakeCommand>()
+        ..record(a)
+        ..record(b);
+
+      // Act
+      final done = history.done;
+
+      // Assert
+      expect(done, [a, b]);
+    });
+
+    test('should_list_the_undone_commands_next_redo_first_when_read', () {
+      // Arrange
+      final a = _FakeCommand([], 'a');
+      final b = _FakeCommand([], 'b');
+      final history = CommandHistory<_FakeCommand>()
+        ..record(a)
+        ..record(b)
+        ..undo()
+        ..undo();
+
+      // Act
+      final undone = history.undone;
+
+      // Assert
+      expect(undone, [a, b]);
+    });
+
+    test('should_not_change_the_history_when_a_read_list_is_changed', () {
+      // Arrange
+      final history = CommandHistory<_FakeCommand>()
+        ..record(_FakeCommand([], 'a'));
+
+      // Act
+      void change() => history.done.clear();
+
+      // Assert
+      expect(change, throwsUnsupportedError);
+      expect(history.canUndo, isTrue);
+    });
+
+    test('should_undo_and_redo_the_refilled_commands_when_refilled', () {
+      // Arrange
+      final log = <String>[];
+      final history = CommandHistory<_FakeCommand>()
+        ..refill(
+          done: [_FakeCommand(log, 'a'), _FakeCommand(log, 'b')],
+          undone: [_FakeCommand(log, 'c')],
+        );
+
+      // Act
+      history
+        ..undo()
+        ..redo()
+        ..redo();
+
+      // Assert
+      expect(log, ['undo b', 'redo b', 'redo c']);
+    });
+
+    test('should_replace_what_it_held_when_refilled', () {
+      // Arrange
+      final kept = _FakeCommand([], 'kept');
+      final history = CommandHistory<_FakeCommand>()
+        ..record(_FakeCommand([], 'old'))
+        ..undo();
+
+      // Act
+      history.refill(done: [kept], undone: []);
+
+      // Assert
+      expect(
+        [history.done, history.undone],
+        [
+          [kept],
+          <_FakeCommand>[],
+        ],
+      );
+    });
+
+    test(
+      'should_keep_only_the_newest_done_commands_when_refilled_over_its_limit',
+      () {
+        // Arrange
+        final b = _FakeCommand([], 'b');
+        final history = CommandHistory<_FakeCommand>.limited(1);
+
+        // Act
+        history.refill(done: [_FakeCommand([], 'a'), b], undone: []);
+
+        // Assert
+        expect(history.done, [b]);
+      },
+    );
   });
 }

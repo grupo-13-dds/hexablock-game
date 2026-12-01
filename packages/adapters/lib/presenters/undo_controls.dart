@@ -37,6 +37,9 @@ final class UndoControls<TInput> implements IUndoControls<TInput> {
   Future<Duration> elapsed() => _presenter.elapsed();
 
   @override
+  Future<void> restart() => _presenter.restart();
+
+  @override
   Future<bool> undo() async => (await _presenter.apply(_undo)).accepted;
 
   @override
