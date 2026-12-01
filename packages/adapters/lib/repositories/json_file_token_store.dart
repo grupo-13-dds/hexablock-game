@@ -17,14 +17,51 @@ import 'package:domain/shared/optional.dart';
 ///
 /// Unlike the progress, a file it cannot read counts as nobody signed in:
 /// the player only has to sign in again, and nothing else is lost.
+///
+/// Its operations never overlap: each waits for the ones before it, failed
+/// or not, so [forget] compares and deletes with no [keep] in between.
 final class JsonFileTokenStore implements ITokenStore {
   /// Creates a store that keeps the token in the file at [_filePath].
   JsonFileTokenStore(this._filePath);
 
   final String _filePath;
 
+  /// The last operation asked for; the next one waits for it.
+  Future<void> _pending = Future<void>.value();
+
   @override
-  Future<Optional<AccessToken>> read() async {
+  Future<Optional<AccessToken>> read() => _afterPending(_read);
+
+  /// Writes [token] to a temporary file and then puts it in place of the
+  /// old one, so a crash while writing leaves the old file whole.
+  @override
+  Future<void> keep(AccessToken token) => _afterPending(() => _keep(token));
+
+  /// Deletes the file. A file already gone is what [clear] asks for, so it
+  /// is not a failure: several syncs can get a refusal at once and each
+  /// clears.
+  @override
+  Future<void> clear() => _afterPending(_clear);
+
+  /// Reads the token and deletes the file only when the token is [token],
+  /// in one turn of the queue.
+  @override
+  Future<void> forget(AccessToken token) => _afterPending(() async {
+    final kept = await _read();
+    await kept.fold(
+      some: (current) => current == token ? _clear() : Future<void>.value(),
+      none: () => Future<void>.value(),
+    );
+  });
+
+  /// Runs [action] once every earlier operation has finished, failed or not.
+  Future<TResult> _afterPending<TResult>(Future<TResult> Function() action) {
+    final next = _pending.then((_) => action());
+    _pending = next.then((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<Optional<AccessToken>> _read() async {
     final file = File(_filePath);
     if (!await file.exists()) return const Optional.none();
     try {
@@ -41,10 +78,7 @@ final class JsonFileTokenStore implements ITokenStore {
     }
   }
 
-  /// Writes [token] to a temporary file and then puts it in place of the
-  /// old one, so a crash while writing leaves the old file whole.
-  @override
-  Future<void> keep(AccessToken token) async {
+  Future<void> _keep(AccessToken token) async {
     final file = File(_filePath);
     await file.parent.create(recursive: true);
     final temporary = File('$_filePath.tmp');
@@ -58,11 +92,7 @@ final class JsonFileTokenStore implements ITokenStore {
     await temporary.rename(file.path);
   }
 
-  /// Deletes the file. A file already gone is what [clear] asks for, so it
-  /// is not a failure: several syncs can get a refusal at once and each
-  /// clears.
-  @override
-  Future<void> clear() async {
+  Future<void> _clear() async {
     final file = File(_filePath);
     try {
       await file.delete();

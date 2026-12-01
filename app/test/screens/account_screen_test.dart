@@ -1,6 +1,7 @@
 import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/access_token.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
@@ -14,6 +15,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/account_screen.dart';
 import 'package:hexablock/widgets/account_button.dart';
+
+/// A logger that keeps every message, for a test to read.
+final class _FakeLogger implements ILogger {
+  final List<String> messages = [];
+
+  @override
+  void log(String message) => messages.add(message);
+}
 
 /// A session kept in memory: the sign-ins keep the player they answer, and
 /// the sign-out forgets them.
@@ -47,6 +56,7 @@ final class _FakeAccount {
       (_) async => signedIn = const Optional.none(),
     ),
     view: view,
+    logger: _FakeLogger(),
   );
 
   RemoteResult<SignedInPlayer> _keep(RemoteResult<SignedInPlayer> result) {

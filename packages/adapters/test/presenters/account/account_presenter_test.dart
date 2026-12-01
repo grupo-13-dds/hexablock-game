@@ -4,6 +4,7 @@ import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/access_token.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
@@ -14,6 +15,14 @@ import 'package:application/use_cases/login_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
+
+/// A logger that keeps every message, for a test to read.
+final class _FakeLogger implements ILogger {
+  final List<String> messages = [];
+
+  @override
+  void log(String message) => messages.add(message);
+}
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements IAccountView {
@@ -61,6 +70,7 @@ AccountPresenter _presenter(
   ),
   signOut: signOut,
   view: view,
+  logger: _FakeLogger(),
 );
 
 /// A use case that fails with a storage error, as a full disk would.
@@ -259,6 +269,7 @@ void main() {
         register: register,
         signOut: const _FakeNoSignOut(),
         view: _FakeView(),
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -319,6 +330,7 @@ void main() {
             ),
         signOut: const _FakeNoSignOut(),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -327,6 +339,35 @@ void main() {
       // Assert
       expect(view.shown.last.busy, isFalse);
       expect(view.shown.last.message, 'Something went wrong. Try again.');
+    });
+
+    test('should_log_the_failure_when_the_sign_in_throws', () async {
+      // Rule: API-01.
+      // Arrange
+      final logger = _FakeLogger();
+      final presenter = AccountPresenter(
+        readSession: _FakeUseCase<CurrentSession, Optional<String>>(
+          const Optional.none(),
+        ),
+        login:
+            const _FakeFailingUseCase<
+              LoginRequest,
+              RemoteResult<SignedInPlayer>
+            >(),
+        register:
+            _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
+              RemoteResult.success(_ana),
+            ),
+        signOut: const _FakeNoSignOut(),
+        view: _FakeView(),
+        logger: logger,
+      );
+
+      // Act
+      await presenter.signIn(email: 'ana@example.com', password: 'secret-123');
+
+      // Assert
+      expect(logger.messages.single, contains('disk full'));
     });
 
     test('should_stop_being_busy_when_the_sign_out_throws', () async {
@@ -363,6 +404,7 @@ void main() {
             ),
         signOut: const _FakeNoSignOut(),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act

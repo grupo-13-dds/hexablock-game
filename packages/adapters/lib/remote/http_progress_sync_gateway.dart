@@ -18,6 +18,8 @@ import 'stage_json.dart';
 ///
 /// - at most [maxMarksPerSync] marks per call, so more bests go in several
 ///   calls, in order, and the last answer holds every best;
+/// - a best the mapper cannot write (a Fit best with no level) is left out
+///   the same way, so it never stops the sync;
 /// - with no best to send it reads `GET /games/:gameId/progress` instead,
 ///   so a new device still gets the bests played elsewhere;
 /// - a best the mapper cannot read (one sent by an older client) is left
@@ -39,17 +41,18 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
     AccessToken token,
   ) async {
     final path = ['games', gameId.value, 'progress'];
-    if (bests.isEmpty) return _bestsFrom(await _api.getAs(token, path));
-    var answer = await _syncBatch(token, path, bests.take(maxMarksPerSync));
+    final marks = [for (final best in bests) ..._writable(best)];
+    if (marks.isEmpty) return _bestsFrom(await _api.getAs(token, path));
+    var answer = await _syncBatch(token, path, marks.take(maxMarksPerSync));
     for (
       var start = maxMarksPerSync;
-      start < bests.length && answer.succeeded;
+      start < marks.length && answer.succeeded;
       start += maxMarksPerSync
     ) {
       answer = await _syncBatch(
         token,
         path,
-        bests.skip(start).take(maxMarksPerSync),
+        marks.skip(start).take(maxMarksPerSync),
       );
     }
     return _bestsFrom(answer);
@@ -58,12 +61,18 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
   Future<RemoteResult<Object?>> _syncBatch(
     AccessToken token,
     List<String> path,
-    Iterable<GameResult> batch,
-  ) => _api.postAs(
-    token,
-    [...path, 'sync'],
-    {'marks': batch.map(_mapper.toMark).toList()},
-  );
+    Iterable<Map<String, Object>> batch,
+  ) => _api.postAs(token, [...path, 'sync'], {'marks': batch.toList()});
+
+  /// [best] as a mark, or nothing when this game cannot write it (a level
+  /// game's best with no level).
+  List<Map<String, Object>> _writable(GameResult best) {
+    try {
+      return [_mapper.toMark(best)];
+    } on ArgumentError {
+      return const [];
+    }
+  }
 
   RemoteResult<List<GameResult>> _bestsFrom(RemoteResult<Object?> answer) =>
       answer.fold(

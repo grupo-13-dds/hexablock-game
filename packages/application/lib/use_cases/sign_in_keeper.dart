@@ -1,3 +1,6 @@
+import 'package:domain/shared/optional.dart';
+
+import '../ports/access_token.dart';
 import '../ports/i_player_name_store.dart';
 import '../ports/i_token_store.dart';
 import '../ports/signed_in_player.dart';
@@ -18,15 +21,19 @@ final class SignInKeeper {
   ///
   /// When keeping the username fails after the token was kept, the token kept
   /// before comes back (or none, when there was none) and the failure goes
-  /// on.
+  /// on. When that restoring fails too, its failure is contained and the
+  /// first one is still the one that goes on.
   Future<void> keep(SignedInPlayer player) async {
     final before = await _tokens.read();
     await _tokens.keep(player.token);
     try {
       await _names.keep(player.username);
     } catch (_) {
-      await before.fold<Future<void>>(some: _tokens.keep, none: _tokens.clear);
+      await _restore(before).catchError((Object _) {});
       rethrow;
     }
   }
+
+  Future<void> _restore(Optional<AccessToken> before) =>
+      before.fold<Future<void>>(some: _tokens.keep, none: _tokens.clear);
 }

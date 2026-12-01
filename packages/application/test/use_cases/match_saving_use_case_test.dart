@@ -35,19 +35,11 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
   }
 }
 
-/// A progress save that writes down what the saved-match port held when it
-/// ran, to show what had already been kept by then.
-final class _FakeProgressSave implements IUseCase<GameResult, Progress> {
-  _FakeProgressSave(this._saves);
-
-  final FakeSavedMatchRepository<SlideMove, MergeState> _saves;
-  List<String> keptWhenSaved = const [];
-
+/// A progress save that always fails, as a full disk would.
+final class _FakeFailingProgressSave implements IUseCase<GameResult, Progress> {
   @override
-  Future<Progress> execute(GameResult input) async {
-    keptWhenSaved = List.of(_saves.calls);
-    return Progress();
-  }
+  Future<Progress> execute(GameResult input) async =>
+      throw StateError('progress disk full');
 }
 
 /// A saved-match port whose every save and clear fails, as a full disk or
@@ -77,7 +69,7 @@ MatchSavingUseCase<
   MergeSession
 >
 _saving(
-  _FakeAction action,
+  IUseCase<int, ActionResult> action,
   MergeSession session,
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeLogger logger,
@@ -240,31 +232,31 @@ void main() {
     );
 
     test(
-      'should_keep_the_match_first_when_it_runs_inside_the_progress_save',
+      'should_leave_the_kept_match_in_place_when_the_progress_save_fails',
       () async {
         // Rule: LIN-13, MRG-13.
         // Arrange
         final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
-        final progressSave = _FakeProgressSave(saves);
-        final action = ProgressSavingUseCase(
-          _saving(
+        final action = _saving(
+          ProgressSavingUseCase(
             _FakeAction(
               ActionResult.ended(
                 const GameResult(300, true, Duration(seconds: 42)),
               ),
             ),
-            mergeMatchIn(const PlayingState()),
-            saves,
-            FakeLogger(),
+            _FakeFailingProgressSave(),
           ),
-          progressSave,
+          mergeMatchIn(const VictoryState()),
+          saves,
+          FakeLogger(),
         );
 
         // Act
-        await action.execute(7);
+        final run = action.execute(7);
 
         // Assert
-        expect(progressSave.keptWhenSaved, ['save']);
+        await expectLater(run, throwsA(isA<StateError>()));
+        expect(saves.calls, isEmpty);
       },
     );
   });

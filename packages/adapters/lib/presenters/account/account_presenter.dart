@@ -1,4 +1,5 @@
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
@@ -19,13 +20,15 @@ import 'i_account_view.dart';
 /// rule 9), so no view reaches the application layer, and it turns each
 /// [RemoteFailure] into a plain message, so no view reads a failure, and an
 /// action that throws instead of answering (a disk that cannot be written,
-/// for example) ends as a plain message too, never as a view left busy. The
+/// for example) ends as a plain message too, never as a view left busy, and
+/// is logged. The
 /// sign-ins it is given already sync the progress when they succeed
 /// (`SignInSyncingUseCase`, in `main`).
 final class AccountPresenter {
   /// Creates the presenter that shows on [view], reading the session with
   /// [readSession], signing in with [login], registering with [register]
-  /// and signing out with [signOut].
+  /// and signing out with [signOut]. What an action throws instead of
+  /// answering goes to [logger].
   AccountPresenter({
     required IUseCase<CurrentSession, Optional<String>> readSession,
     required IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> login,
@@ -33,17 +36,20 @@ final class AccountPresenter {
     register,
     required IUseCase<CurrentSession, void> signOut,
     required IAccountView view,
+    required ILogger logger,
   }) : _readSession = readSession,
        _login = login,
        _register = register,
        _signOut = signOut,
-       _view = view;
+       _view = view,
+       _logger = logger;
 
   final IUseCase<CurrentSession, Optional<String>> _readSession;
   final IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> _login;
   final IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>> _register;
   final IUseCase<CurrentSession, void> _signOut;
   final IAccountView _view;
+  final ILogger _logger;
 
   /// What was shown last: nobody signed in until the first [refresh].
   AccountViewModel _shown = _signedOut('');
@@ -112,7 +118,8 @@ final class AccountPresenter {
   Future<void> _guarded(Future<void> Function() action) async {
     try {
       await action();
-    } catch (_) {
+    } catch (error) {
+      _logger.log('The account action failed: $error');
       _showNow(
         AccountViewModel(
           signedIn: _shown.signedIn,

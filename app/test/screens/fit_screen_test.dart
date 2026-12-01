@@ -114,6 +114,35 @@ final class _FakeLateControls implements IUndoControls<FitInput> {
   Future<bool> redo() => _inner.redo();
 }
 
+/// The controls of [_inner], except that a placement fails, as a failing
+/// save would.
+final class _FakeFailingPlayControls implements IUndoControls<FitInput> {
+  _FakeFailingPlayControls(this._inner);
+
+  final IUndoControls<FitInput> _inner;
+
+  @override
+  Future<bool> play(FitInput input) async => throw StateError('disk full');
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<void> resume() => _inner.resume();
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() => _inner.restart();
+
+  @override
+  Future<bool> undo() => _inner.undo();
+
+  @override
+  Future<bool> redo() => _inner.redo();
+}
+
 IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
     controls;
 
@@ -385,6 +414,30 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('should_show_a_message_when_placing_a_piece_fails', (
+      tester,
+    ) async {
+      // Rule: FIT-05.
+      // Arrange
+      await _openLevel(
+        tester,
+        _uprightLevel,
+        _FakeClock(),
+        wrap: _FakeFailingPlayControls.new,
+      );
+
+      // Act
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        find.textContaining('The piece could not be placed'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'should_not_fail_when_a_piece_is_placed_after_the_screen_closed',

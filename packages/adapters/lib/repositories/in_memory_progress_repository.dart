@@ -18,4 +18,15 @@ final class InMemoryProgressRepository implements IProgressRepository {
   Future<void> save(GameId gameId, Progress progress) async {
     _saved[gameId] = progress;
   }
+
+  @override
+  Future<Progress> update(
+    GameId gameId,
+    Progress Function(Progress saved) change,
+  ) async {
+    final saved = _saved[gameId] ?? Progress();
+    final changed = change(saved);
+    if (!identical(changed, saved)) _saved[gameId] = changed;
+    return changed;
+  }
 }

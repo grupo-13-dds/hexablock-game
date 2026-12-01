@@ -319,22 +319,23 @@ Future<void> main() async {
   // end a match, so each one saves the game's progress when it does. Lines
   // has no undo: its match is not undoable, so an undo over it would not
   // compile (§3.2). For Lines and Merge, every action that changes the
-  // match (a move, an undo, a redo, a pause) also keeps it. Keeping the
-  // match is inside the progress save, so it is done before the progress
-  // save and its sync run, and never waits behind them.
-  final playLines = ProgressSavingUseCase(
-    MatchSavingUseCase(
+  // match (a move, an undo, a redo, a pause) also keeps it. The progress is
+  // saved first and the match is kept or forgotten after it, so a progress
+  // save that fails leaves the match kept as it was. The sync that follows a
+  // progress save is not waited for, so neither step waits for the network.
+  final playLines = MatchSavingUseCase(
+    ProgressSavingUseCase(
       LoggedUseCase(
         ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
         logger,
         name: 'ApplyMove',
       ),
-      linesMatch,
-      linesRecorder,
-      linesSaves,
-      logger,
+      saveLines,
     ),
-    saveLines,
+    linesMatch,
+    linesRecorder,
+    linesSaves,
+    logger,
   );
   final pauseLines = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
@@ -357,39 +358,39 @@ Future<void> main() async {
   // aspect: it would only fill the log.
   final readElapsedLines = ReadElapsedUseCase(linesMatch);
 
-  final playMerge = ProgressSavingUseCase(
-    MatchSavingUseCase(
+  final playMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
       LoggedUseCase(
         ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
         logger,
         name: 'ApplyMove',
       ),
-      mergeMatch,
-      mergeRecorder,
-      mergeSaves,
-      logger,
+      saveMerge,
     ),
-    saveMerge,
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
+    logger,
   );
-  final undoMerge = ProgressSavingUseCase(
-    MatchSavingUseCase(
+  final undoMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
       LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
-      mergeMatch,
-      mergeRecorder,
-      mergeSaves,
-      logger,
+      saveMerge,
     ),
-    saveMerge,
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
+    logger,
   );
-  final redoMerge = ProgressSavingUseCase(
-    MatchSavingUseCase(
+  final redoMerge = MatchSavingUseCase(
+    ProgressSavingUseCase(
       LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
-      mergeMatch,
-      mergeRecorder,
-      mergeSaves,
-      logger,
+      saveMerge,
     ),
-    saveMerge,
+    mergeMatch,
+    mergeRecorder,
+    mergeSaves,
+    logger,
   );
   final pauseMerge = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
@@ -499,6 +500,7 @@ Future<void> main() async {
     register: register,
     signOut: signOut,
     view: view,
+    logger: logger,
   );
 
   // The leaderboards: one reader per game with that game's mark mapper,
@@ -544,6 +546,7 @@ Future<void> main() async {
               games: rankedGames,
               readSession: readSession,
               view: view,
+              logger: logger,
             ),
           ),
         ),

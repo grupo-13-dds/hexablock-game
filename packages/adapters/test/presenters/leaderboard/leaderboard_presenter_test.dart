@@ -5,6 +5,7 @@ import 'package:adapters/presenters/leaderboard/leaderboard_view_model.dart';
 import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
 import 'package:adapters/presenters/leaderboard/ranked_game.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/leaderboard.dart';
 import 'package:application/ports/leaderboard_entry.dart';
 import 'package:application/ports/remote_failure.dart';
@@ -17,6 +18,14 @@ import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
+
+/// A logger that keeps every message, for a test to read.
+final class _FakeLogger implements ILogger {
+  final List<String> messages = [];
+
+  @override
+  void log(String message) => messages.add(message);
+}
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements ILeaderboardView {
@@ -131,6 +140,7 @@ void main() {
         games: [_linesGame(_linesRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -155,6 +165,7 @@ void main() {
         games: [_linesGame(read)],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -173,6 +184,7 @@ void main() {
         games: [_linesGame(_linesRead()), _fitGame(_fitRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -191,6 +203,7 @@ void main() {
         games: [_fitGame(read)],
         readSession: const _FakeSession(Optional.none()),
         view: _FakeView(),
+        logger: _FakeLogger(),
       );
       await presenter.open();
 
@@ -209,6 +222,7 @@ void main() {
         games: [_linesGame(_linesRead())],
         readSession: const _FakeSession(Optional.of('ben')),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -241,6 +255,7 @@ void main() {
         ],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -270,6 +285,7 @@ void main() {
         ],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -292,6 +308,7 @@ void main() {
         games: [_linesGame(const _FakeFailingRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -321,6 +338,7 @@ void main() {
         ],
         readSession: const _FakeSession(Optional.none()),
         view: view,
+        logger: _FakeLogger(),
       );
 
       // Act
@@ -332,6 +350,52 @@ void main() {
         view.shown.last.message,
         'The ranking could not be read. Try again later.',
       );
+    });
+  });
+
+  group('LeaderboardPresenter logging', () {
+    test('should_log_the_failure_when_the_read_throws', () async {
+      // Rule: API-03.
+      // Arrange
+      final logger = _FakeLogger();
+      final presenter = LeaderboardPresenter(
+        games: [_linesGame(const _FakeFailingRead())],
+        readSession: const _FakeSession(Optional.none()),
+        view: _FakeView(),
+        logger: logger,
+      );
+
+      // Act
+      await presenter.open();
+
+      // Assert
+      expect(logger.messages.single, contains('unexpected'));
+    });
+
+    test('should_log_the_failure_when_listing_the_levels_throws', () async {
+      // Rule: API-03.
+      // Arrange
+      final logger = _FakeLogger();
+      final presenter = LeaderboardPresenter(
+        games: [
+          RankedGame(
+            title: 'Hexa Fit',
+            gameId: const GameId('fit'),
+            read: _fitRead(),
+            label: const LevelStarsResultLabel(),
+            levels: () async => throw StateError('no catalog'),
+          ),
+        ],
+        readSession: const _FakeSession(Optional.none()),
+        view: _FakeView(),
+        logger: logger,
+      );
+
+      // Act
+      await presenter.chooseGame(0);
+
+      // Assert
+      expect(logger.messages.single, contains('no catalog'));
     });
   });
 

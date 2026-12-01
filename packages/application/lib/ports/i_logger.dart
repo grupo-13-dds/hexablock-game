@@ -9,7 +9,9 @@
 /// syncs that follow a save or a sign-in (`ProgressSyncingUseCase`,
 /// `SignInSyncingUseCase`) and for forgetting a broken saved match
 /// (`OpenGameUseCase`): each logs a failure that must not fail the action
-/// it follows. Business code, the use cases and the domain, calls a logger
+/// it follows. The account and leaderboard presenters log what their
+/// catch-all catches, which the player only sees as a plain message. Business
+/// code, the use cases and the domain, calls a logger
 /// for nothing else (§3.5).
 abstract interface class ILogger {
   /// Writes [message].

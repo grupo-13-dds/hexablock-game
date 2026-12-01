@@ -100,6 +100,38 @@ void main() {
       },
     );
 
+    test(
+      'should_leave_out_a_best_with_no_level_when_the_game_needs_one',
+      () async {
+        // Rule: API-02.
+        // Arrange
+        final sent = <Object?>[];
+        final api = BackendApi(
+          MockClient((request) async {
+            sent.add((jsonDecode(request.body) as Map)['marks']);
+            return http.Response(jsonEncode({'bests': <Object>[]}), 200);
+          }),
+          Uri.parse('http://backend.test'),
+        );
+        final gateway = HttpProgressSyncGateway(
+          api,
+          const LevelStarsMarkMapper(),
+        );
+        const noLevel = GameResult(3, true, Duration(seconds: 30));
+
+        // Act
+        final answer = await gateway.sync(const GameId('fit'), [
+          noLevel,
+          _level(1),
+        ], _token);
+
+        // Assert
+        expect(answer.succeeded, isTrue);
+        expect(sent.single, hasLength(1));
+        expect((sent.single as List).single['levelId'], 'fit-1');
+      },
+    );
+
     test('should_fail_and_stop_when_a_batch_fails_partway', () async {
       // Rule: API-02, API-06.
       // Arrange: 250 bests, so three calls; the second one fails.

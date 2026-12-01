@@ -250,18 +250,23 @@ final class _FitScreenState extends State<FitScreen>
               key: const Key('undo'),
               icon: const Icon(Icons.undo),
               tooltip: 'Undo',
-              onPressed: controls.undo,
+              onPressed: () =>
+                  _guard('The piece could not be taken back', controls.undo()),
             ),
             IconButton(
               key: const Key('redo'),
               icon: const Icon(Icons.redo),
               tooltip: 'Redo',
-              onPressed: controls.redo,
+              onPressed: () => _guard(
+                'The piece could not be placed again',
+                controls.redo(),
+              ),
             ),
             IconButton(
               key: const Key('pause'),
               icon: const Icon(Icons.pause),
-              onPressed: controls.pause,
+              onPressed: () =>
+                  _guard('The level could not pause', controls.pause()),
             ),
           ],
           PhaseView.paused => [
@@ -269,7 +274,8 @@ final class _FitScreenState extends State<FitScreen>
               key: const Key('resume'),
               icon: const Icon(Icons.play_arrow),
               label: const Text('Paused: resume'),
-              onPressed: controls.resume,
+              onPressed: () =>
+                  _guard('The level could not resume', controls.resume()),
             ),
           ],
           _ => [Text('Stars: ${_shown.stars}')],
@@ -397,10 +403,14 @@ final class _FitScreenState extends State<FitScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.contains(point)) {
-        final accepted = await controls.play(
-          FitInput(slot, cell.index, _turnOf(slot)),
-        );
-        if (accepted && mounted) setState(() => _turns.remove(slot));
+        Future<void> place() async {
+          final accepted = await controls.play(
+            FitInput(slot, cell.index, _turnOf(slot)),
+          );
+          if (accepted && mounted) setState(() => _turns.remove(slot));
+        }
+
+        await _guard('The piece could not be placed', place());
         return;
       }
     }
@@ -409,11 +419,16 @@ final class _FitScreenState extends State<FitScreen>
   /// Pauses the level when the player leaves the screen or hides the app,
   /// telling the player if the pause fails; a level that never started has
   /// nothing to pause.
-  void _pause() => _match.then(
-    (controls) => controls.pause().catchError(
-      (Object error) => _showFailure('The level could not pause', error),
-    ),
+  void _pause() => _match.then<void>(
+    (controls) => _guard('The level could not pause', controls.pause()),
     onError: (Object _) {},
+  );
+
+  /// Waits for [action] and tells the player that [what] failed, and why,
+  /// if it fails, so a failing save never ends as an unhandled error.
+  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
+    (_) {},
+    onError: (Object error) => _showFailure(what, error),
   );
 
   void _showFailure(String what, Object error) {

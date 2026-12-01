@@ -15,4 +15,17 @@ abstract interface class IProgressRepository {
 
   /// Saves [progress] as the progress of [gameId], replacing what was there.
   Future<void> save(GameId gameId, Progress progress);
+
+  /// Loads the progress of [gameId], gives it to [change], saves what
+  /// [change] answers and returns it, as one unit: no other load, save or
+  /// update of the same game runs in between, so a change made meanwhile is
+  /// not overwritten.
+  ///
+  /// When [change] answers the very progress it was given, nothing is saved.
+  /// A failure of [change] or of the save reaches the caller, and the saved
+  /// progress stays as it was.
+  Future<Progress> update(
+    GameId gameId,
+    Progress Function(Progress saved) change,
+  );
 }
