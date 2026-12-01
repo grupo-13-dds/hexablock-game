@@ -3,6 +3,7 @@ import 'package:application/ports/i_progress_sync_gateway.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 
 import '../mappers/i_mark_mapper.dart';
 import 'backend_api.dart';
@@ -41,7 +42,10 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
     AccessToken token,
   ) async {
     final path = ['games', gameId.value, 'progress'];
-    final marks = [for (final best in bests) ..._writable(best)];
+    final marks = <Map<String, Object>>[];
+    for (final best in bests) {
+      _writable(best).fold(some: marks.add, none: () {});
+    }
     if (marks.isEmpty) return _bestsFrom(await _api.getAs(token, path));
     var answer = await _syncBatch(token, path, marks.take(maxMarksPerSync));
     for (
@@ -66,11 +70,11 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
 
   /// [best] as a mark, or nothing when this game cannot write it (a level
   /// game's best with no level).
-  List<Map<String, Object>> _writable(GameResult best) {
+  Optional<Map<String, Object>> _writable(GameResult best) {
     try {
-      return [_mapper.toMark(best)];
+      return Optional.of(_mapper.toMark(best));
     } on ArgumentError {
-      return const [];
+      return const Optional.none();
     }
   }
 

@@ -341,34 +341,41 @@ void main() {
       expect(view.shown.last.message, 'Something went wrong. Try again.');
     });
 
-    test('should_log_the_failure_when_the_sign_in_throws', () async {
-      // Rule: API-01.
-      // Arrange
-      final logger = _FakeLogger();
-      final presenter = AccountPresenter(
-        readSession: _FakeUseCase<CurrentSession, Optional<String>>(
-          const Optional.none(),
-        ),
-        login:
-            const _FakeFailingUseCase<
-              LoginRequest,
-              RemoteResult<SignedInPlayer>
-            >(),
-        register:
-            _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
-              RemoteResult.success(_ana),
-            ),
-        signOut: const _FakeNoSignOut(),
-        view: _FakeView(),
-        logger: logger,
-      );
+    test(
+      'should_log_the_failure_kind_without_its_text_when_the_sign_in_throws',
+      () async {
+        // Rule: API-01.
+        // Arrange
+        final logger = _FakeLogger();
+        final presenter = AccountPresenter(
+          readSession: _FakeUseCase<CurrentSession, Optional<String>>(
+            const Optional.none(),
+          ),
+          login:
+              const _FakeFailingUseCase<
+                LoginRequest,
+                RemoteResult<SignedInPlayer>
+              >(),
+          register:
+              _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
+                RemoteResult.success(_ana),
+              ),
+          signOut: const _FakeNoSignOut(),
+          view: _FakeView(),
+          logger: logger,
+        );
 
-      // Act
-      await presenter.signIn(email: 'ana@example.com', password: 'secret-123');
+        // Act
+        await presenter.signIn(
+          email: 'ana@example.com',
+          password: 'secret-123',
+        );
 
-      // Assert
-      expect(logger.messages.single, contains('disk full'));
-    });
+        // Assert
+        expect(logger.messages.single, contains('FileSystemException'));
+        expect(logger.messages.single, isNot(contains('disk full')));
+      },
+    );
 
     test('should_stop_being_busy_when_the_sign_out_throws', () async {
       // Rule: API-01.

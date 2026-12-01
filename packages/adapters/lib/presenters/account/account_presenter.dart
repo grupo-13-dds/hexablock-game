@@ -21,9 +21,9 @@ import 'i_account_view.dart';
 /// [RemoteFailure] into a plain message, so no view reads a failure, and an
 /// action that throws instead of answering (a disk that cannot be written,
 /// for example) ends as a plain message too, never as a view left busy, and
-/// is logged. The
-/// sign-ins it is given already sync the progress when they succeed
-/// (`SignInSyncingUseCase`, in `main`).
+/// its kind is logged (never its text, which could carry an email or a
+/// token). The sign-ins it is given already sync the progress when they
+/// succeed (`SignInSyncingUseCase`, in `main`).
 final class AccountPresenter {
   /// Creates the presenter that shows on [view], reading the session with
   /// [readSession], signing in with [login], registering with [register]
@@ -119,7 +119,7 @@ final class AccountPresenter {
     try {
       await action();
     } catch (error) {
-      _logger.log('The account action failed: $error');
+      _logger.log('The account action failed: ${error.runtimeType}');
       _showNow(
         AccountViewModel(
           signedIn: _shown.signedIn,
