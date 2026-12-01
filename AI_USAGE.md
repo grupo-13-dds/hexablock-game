@@ -2541,6 +2541,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Lessons or limitations:** (draft) A use case that changes the output type of what it wraps is not a decorator; saying so in its comment kept the Decorator entry honest.
 - *Note (2026-12-01):* on review of the subagent's change, the parent session left the 10-second retry out of `LoggedUseCase` (it would have logged three lines every 10 seconds; a failed retry is already logged by `RetryingSaveUseCase`), named it with `ReadElapsedUseCase` as the use cases AOP-01 and the README leave unwrapped, and dropped an unused variable kept only to hold the lifecycle listener, which the app's binding already keeps. `flutter analyze` no issues, `flutter test` 80 pass, `dart test` in `application` 109 pass.
 
+### 179. The silent retry never stalls, gives up after five minutes, and runs when the app is hidden (2026-12-01, César Sánchez)
+
+- **Task:** Fix what a `/code-review medium` of entries 177 and 178 found: one result that always failed (a corrupt progress file) held back every later best and was retried forever; nothing retried when the app went to the background, the last moment a phone surely lets it run; `RetryingSaveUseCase` also caught `Error`s, which are bugs, and gave back nothing after a partial save; the sync gateway logged a refused best's error text; a test double used a nullable field (AGENTS.md rule 7); and two README sentences had become false or broken.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "10 seconds, and silent." (the member's decision this change completes); the fixes follow the review's findings.
+- **Result:** `RetryingSaveUseCase` tries every pending result on each run, so one that keeps failing no longer blocks the others; after `maxAttempts` (30, five minutes at one try every 10 seconds) a result is given up with a log line; only an `Exception` is retried, and an `Error` goes through; it gives back the last progress saved even when a later result fails. `main` also retries when the app is hidden. The gateway logs a fixed sentence with the error's kind only. The test double's hold is a non-null, already completed `Completer`. The README says the progress save never fails the move, so the match is kept or forgotten as LIN-13 and MRG-13/14 say; its AOP sentence about `StartLevelUseCase` reads whole again; README and APP-09 name the hidden trigger and the give-up.
+- **Verification:** four new tests (a later result saved while an earlier one keeps failing, the give-up after the most attempts, an `Error` let through, the progress given back after a partial save); they were written against the old code's behavior but their failing run was not recorded. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (113) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
+- **Team changes:** None yet. Chosen under the member's delegation, to confirm on review: `maxAttempts` and its value 30, the private `_Unsaved`, and the texts "A best was given up after 30 failed saves: …" and "A best was left out of the sync: its mapper refused it (…)".
+- **Lessons or limitations:** (draft) A retry list needs a way out: without a limit, a failure that cannot pass turns a fix for rare full disks into a silent, permanent loss of every later best.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

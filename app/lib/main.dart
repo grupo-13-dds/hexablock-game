@@ -473,8 +473,8 @@ Future<void> main() async {
   }
 
   // The silent retry of the bests that could not be saved (the member chose
-  // "10 seconds, and silent"): every 10 seconds and whenever the app comes
-  // back to the foreground. Nothing is awaited and the player sees nothing.
+  // "10 seconds, and silent"): every 10 seconds, when the app is hidden (the
+  // last moment a phone surely lets it run) and when it comes back. Nothing is awaited and the player sees nothing.
   // The use cases never throw; the handler is only a last guard. They are
   // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
   // log, and a failed retry is already logged by `RetryingSaveUseCase`.
@@ -499,7 +499,10 @@ Future<void> main() async {
   Timer.periodic(const Duration(seconds: 10), (_) => savePendingProgress());
   // The listener registers itself with the app's binding, which keeps it
   // for the whole run.
-  AppLifecycleListener(onResume: savePendingProgress);
+  AppLifecycleListener(
+    onHide: savePendingProgress,
+    onResume: savePendingProgress,
+  );
 
   // The player's account, for the whole suite: signing in or registering
   // keeps the token and the username, and then syncs every game's

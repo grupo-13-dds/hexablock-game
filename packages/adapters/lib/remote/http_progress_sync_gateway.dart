@@ -76,7 +76,10 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
     try {
       return Optional.of(_mapper.toMark(best));
     } on ArgumentError catch (error) {
-      _logger.log('A best was left out of the sync: ${error.message}');
+      _logger.log(
+        'A best was left out of the sync: its mapper refused it '
+        '(${error.runtimeType})',
+      );
       return const Optional.none();
     }
   }

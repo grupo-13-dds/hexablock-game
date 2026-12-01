@@ -11,21 +11,32 @@ import 'package:test/test.dart';
 
 import '../support/fake_logger.dart';
 
-/// A save that keeps what it saved, fails while told to, and can be held
-/// until a test lets it go.
+/// A disk that has no room left: a failure that can pass.
+final class _FakeDiskFull implements Exception {
+  const _FakeDiskFull();
+}
+
+/// A save that keeps what it saved, fails while told to (always, or only
+/// for one result), and can be held until a test lets it go.
 final class _FakeSave implements IUseCase<GameResult, Progress> {
   bool fails = false;
-  Completer<void>? hold;
+  GameResult failsFor = const GameResult(-1, false, Duration.zero);
+  Completer<void> hold = Completer<void>()..complete();
   final List<GameResult> saved = [];
 
   @override
   Future<Progress> execute(GameResult input) async {
-    final held = hold;
-    if (held != null) await held.future;
-    if (fails) throw StateError('No space left on device');
+    await hold.future;
+    if (fails || identical(input, failsFor)) throw const _FakeDiskFull();
     saved.add(input);
     return Progress();
   }
+}
+
+/// A save with a bug: it throws an `Error`, which is not a failure to retry.
+final class _FakeBuggySave implements IUseCase<GameResult, Progress> {
+  @override
+  Future<Progress> execute(GameResult input) async => throw StateError('a bug');
 }
 
 const _first = GameResult(100, true, Duration(seconds: 1));
@@ -52,7 +63,7 @@ void main() {
         [
           false,
           [
-            'The progress could not be saved yet, it will be retried: StateError',
+            'The progress could not be saved yet, it will be retried: _FakeDiskFull',
           ],
         ],
       );
@@ -150,11 +161,100 @@ void main() {
         final running = saves.execute(_first);
         final retry = saves.savePending();
         final next = saves.execute(_second);
-        save.hold!.complete();
+        save.hold.complete();
         await Future.wait([running, retry, next]);
 
         // Assert
         expect(save.saved, [same(_first), same(_second)]);
+      },
+    );
+  });
+
+  group('RetryingSaveUseCase, a failure that lasts', () {
+    test(
+      'should_save_the_next_result_when_an_earlier_one_keeps_failing',
+      () async {
+        // Rule: APP-09.
+        // Arrange
+        final save = _FakeSave()..failsFor = _first;
+        final saves = RetryingSaveUseCase(save, FakeLogger());
+        await saves.execute(_first);
+
+        // Act
+        final answer = await saves.execute(_second);
+
+        // Assert
+        expect(
+          [save.saved, _hasProgress(answer)],
+          [
+            [same(_second)],
+            true,
+          ],
+        );
+      },
+    );
+
+    test('should_give_a_result_up_when_it_failed_the_most_attempts', () async {
+      // Rule: APP-09.
+      // Arrange
+      final save = _FakeSave()..fails = true;
+      final logger = FakeLogger();
+      final saves = RetryingSaveUseCase(save, logger);
+      await saves.execute(_first);
+
+      // Act
+      for (var i = 1; i < RetryingSaveUseCase.maxAttempts; i++) {
+        await saves.savePending();
+      }
+      save.fails = false;
+      await saves.savePending();
+
+      // Assert
+      expect(
+        [save.saved, logger.messages.last],
+        [
+          isEmpty,
+          'A best was given up after ${RetryingSaveUseCase.maxAttempts} '
+              'failed saves: _FakeDiskFull',
+        ],
+      );
+    });
+
+    test('should_let_an_error_through_when_the_save_has_a_bug', () async {
+      // Rule: APP-09.
+      // Arrange
+      final saves = RetryingSaveUseCase(_FakeBuggySave(), FakeLogger());
+
+      // Act
+      final saving = saves.execute(_first);
+
+      // Assert
+      await expectLater(saving, throwsStateError);
+    });
+
+    test(
+      'should_give_back_the_progress_saved_when_a_later_result_fails',
+      () async {
+        // Rule: APP-09.
+        // Arrange
+        final save = _FakeSave()..fails = true;
+        final saves = RetryingSaveUseCase(save, FakeLogger());
+        await saves.execute(_first);
+        save
+          ..fails = false
+          ..failsFor = _second;
+
+        // Act
+        final answer = await saves.execute(_second);
+
+        // Assert
+        expect(
+          [save.saved, _hasProgress(answer)],
+          [
+            [same(_first)],
+            true,
+          ],
+        );
       },
     );
   });
