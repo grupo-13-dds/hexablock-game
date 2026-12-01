@@ -9,6 +9,8 @@ import 'package:adapters/mappers/high_score_mark_mapper.dart';
 import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
 import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
+import 'package:adapters/presenters/account/account_presenter.dart';
+import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -20,8 +22,10 @@ import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/remote/backend_api.dart';
+import 'package:adapters/remote/http_auth_gateway.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
+import 'package:adapters/repositories/json_file_player_name_store.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:adapters/repositories/json_file_token_store.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
@@ -29,6 +33,7 @@ import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
+import 'package:application/use_cases/login_use_case.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
@@ -37,9 +42,13 @@ import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:application/use_cases/progress_syncing_use_case.dart';
 import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
+import 'package:application/use_cases/read_session_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
+import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
+import 'package:application/use_cases/sign_in_syncing_use_case.dart';
+import 'package:application/use_cases/sign_out_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
@@ -70,10 +79,12 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'hexablock_app.dart';
+import 'screens/account_screen.dart';
 import 'screens/fit_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'widgets/account_button.dart';
 import 'widgets/game_entry.dart';
 
 /// The composition root: it chooses which factory, repository, adapter and
@@ -90,7 +101,9 @@ import 'widgets/game_entry.dart';
 /// progress is synced once at launch, without waiting for it. Each game's
 /// gateway gets that game's mark mapper. With nobody signed in, a sync
 /// fails at once without calling the backend; offline, it fails and the
-/// game plays on.
+/// game plays on. The home screen's account button opens the account
+/// screen, where a player registers, signs in (which syncs every game at
+/// once) or signs out.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -417,8 +430,54 @@ Future<void> main() async {
     unawaited(sync.execute(const CurrentProgress()));
   }
 
+  // The player's account, for the whole suite: signing in or registering
+  // keeps the token and the username, and then syncs every game's
+  // progress; signing out forgets both. The account button and the account
+  // screen each get their own presenter over the same use cases.
+  final names = JsonFilePlayerNameStore(
+    '${appFolder.path}${Platform.pathSeparator}auth'
+    '${Platform.pathSeparator}player.json',
+  );
+  final auth = HttpAuthGateway(api);
+  final syncs = [syncLines, syncMerge, syncFit];
+  final readSession = LoggedUseCase(
+    ReadSessionUseCase(tokens, names),
+    logger,
+    name: 'ReadSession',
+  );
+  final login = SignInSyncingUseCase(
+    LoggedUseCase(LoginUseCase(auth, tokens, names), logger, name: 'Login'),
+    syncs,
+  );
+  final register = SignInSyncingUseCase(
+    LoggedUseCase(
+      RegisterPlayerUseCase(auth, tokens, names),
+      logger,
+      name: 'RegisterPlayer',
+    ),
+    syncs,
+  );
+  final signOut = LoggedUseCase(
+    SignOutUseCase(tokens, names),
+    logger,
+    name: 'SignOut',
+  );
+  AccountPresenter accountPresenter(IAccountView view) => AccountPresenter(
+    readSession: readSession,
+    login: login,
+    register: register,
+    signOut: signOut,
+    view: view,
+  );
+
   runApp(
     HexaBlockApp(
+      homeActions: [
+        AccountButton(
+          presenterFor: accountPresenter,
+          open: (_) => AccountScreen(presenterFor: accountPresenter),
+        ),
+      ],
       games: [
         GameEntry(
           title: 'Hexa Lines',

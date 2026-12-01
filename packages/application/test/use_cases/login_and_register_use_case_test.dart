@@ -10,6 +10,7 @@ import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_auth_gateway.dart';
+import '../support/fake_player_name_store.dart';
 import '../support/fake_token_store.dart';
 
 final _token = AccessToken('token-for-player-1', DateTime.utc(2026, 11, 21));
@@ -38,6 +39,7 @@ void main() {
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
         tokens,
+        FakePlayerNameStore(),
       );
 
       // Act
@@ -54,6 +56,7 @@ void main() {
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
         tokens,
+        FakePlayerNameStore(),
       );
 
       // Act
@@ -69,6 +72,7 @@ void main() {
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
         FakeTokenStore(),
+        FakePlayerNameStore(),
       );
 
       // Act
@@ -87,7 +91,11 @@ void main() {
       // Arrange
       final tokens = FakeTokenStore();
       final gateway = FakeAuthGateway(RemoteResult.success(_ana));
-      final register = RegisterPlayerUseCase(gateway, tokens);
+      final register = RegisterPlayerUseCase(
+        gateway,
+        tokens,
+        FakePlayerNameStore(),
+      );
 
       // Act
       final result = await register.execute(_register);
@@ -118,6 +126,7 @@ void main() {
           ),
         ),
         tokens,
+        FakePlayerNameStore(),
       );
 
       // Act
@@ -125,6 +134,59 @@ void main() {
 
       // Assert
       expect((await tokens.read()).isPresent, isFalse);
+    });
+  });
+
+  group('LoginUseCase and RegisterPlayerUseCase', () {
+    test('should_keep_the_username_when_the_login_succeeds', () async {
+      // Rule: API-01.
+      // Arrange
+      final names = FakePlayerNameStore();
+      final login = LoginUseCase(
+        FakeAuthGateway(RemoteResult.success(_ana)),
+        FakeTokenStore(),
+        names,
+      );
+
+      // Act
+      await login.execute(_login);
+
+      // Assert
+      expect(names.kept, 'ana');
+    });
+
+    test('should_keep_the_old_username_when_the_login_fails', () async {
+      // Rule: API-01.
+      // Arrange
+      final names = FakePlayerNameStore.keeping('ben');
+      final login = LoginUseCase(
+        FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
+        FakeTokenStore(),
+        names,
+      );
+
+      // Act
+      await login.execute(_login);
+
+      // Assert
+      expect(names.kept, 'ben');
+    });
+
+    test('should_keep_the_username_when_the_registration_succeeds', () async {
+      // Rule: API-01.
+      // Arrange
+      final names = FakePlayerNameStore();
+      final register = RegisterPlayerUseCase(
+        FakeAuthGateway(RemoteResult.success(_ana)),
+        FakeTokenStore(),
+        names,
+      );
+
+      // Act
+      await register.execute(_register);
+
+      // Assert
+      expect(names.kept, 'ana');
     });
   });
 }
