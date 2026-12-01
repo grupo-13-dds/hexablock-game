@@ -2529,6 +2529,18 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose to fix these two and asked for an explanation of the third finding (a failed progress save after a win leaves the saved match one move behind) before deciding on it. Under the member's delegation, to confirm on review: the `ILogger` parameters on `HttpProgressSyncGateway` and `SignInKeeper`, the `SignInKeeper` parameter replacing the two stores on `LoginUseCase` and `RegisterPlayerUseCase`, and the two log texts.
 - **Lessons or limitations:** (draft) A helper a use case builds for itself cannot be given the app's logger; passing it in from `main` is what made the log possible, and it also removed two parameters the use cases only handed on.
 
+### 178. A best that cannot be saved is retried silently every 10 seconds (2026-12-01, César Sánchez)
+
+- **Task:** The third finding of entry 177's review: a game ends but its best cannot be written (for example "No space left on device"), so the failing save reached the caller and the match stayed one move behind. The member chose an automatic retry over the two options offered.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with a `claude-sonnet-5-5` subagent writing the change.
+- **Prompt:** "I like the auto-retry, but how does it affect the app layer, and does any of this affect the leaderboard?" and "10 seconds, and silent."
+- **Result:** `RetryingSaveUseCase` keeps the results a game could not save, saves them oldest first at each run, logs only the kind of a failure and never throws; runs are serialized so a timer retry and a new result never drain the list together. `SavePendingProgressUseCase` is the request that runs the retry. `ProgressSavingUseCase` now takes a save that answers `Optional<Progress>`. `main` builds one retrying save per game over the save that already includes the sync, so a retry that works also reaches the leaderboard, and runs the three retries every 10 seconds and when the app resumes. Pending bests live in memory only. `MatchSavingUseCase` is unchanged: since the save no longer throws, the match is kept or cleared as the specs say.
+- **Verification:** `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (109) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations. The new tests were written together with the code, so there is no recorded failing run before it.
+- **Team changes:** The member chose silent, every 10 seconds, and the retry over options A and B. The names `RetryingSaveUseCase`, `SavePendingProgressUseCase` and `savePending` are placeholders to confirm.
+- **Lessons or limitations:** (draft) A use case that changes the output type of what it wraps is not a decorator; saying so in its comment kept the Decorator entry honest.
+- *Note (2026-12-01):* on review of the subagent's change, the parent session left the 10-second retry out of `LoggedUseCase` (it would have logged three lines every 10 seconds; a failed retry is already logged by `RetryingSaveUseCase`), named it with `ReadElapsedUseCase` as the use cases AOP-01 and the README leave unwrapped, and dropped an unused variable kept only to hold the lifecycle listener, which the app's binding already keeps. `flutter analyze` no issues, `flutter test` 80 pass, `dart test` in `application` 109 pass.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -53,6 +53,8 @@ import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_leaderboard_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/read_session_use_case.dart';
+import 'package:application/use_cases/retrying_save_use_case.dart';
+import 'package:application/use_cases/save_pending_progress_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
@@ -316,6 +318,15 @@ Future<void> main() async {
     logger,
   );
 
+  // A best that cannot be written (a full disk, say) is kept in memory and
+  // saved again by the retry below, silently, so the move that ended the
+  // match completes normally (APP-09). Each retry that works is followed by
+  // the usual sync, since `saveLines`, `saveMerge` and `saveFit` already
+  // include it.
+  final retryLines = RetryingSaveUseCase(saveLines, logger);
+  final retryMerge = RetryingSaveUseCase(saveMerge, logger);
+  final retryFit = RetryingSaveUseCase(saveFit, logger);
+
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
   // has no undo: its match is not undoable, so an undo over it would not
@@ -331,7 +342,7 @@ Future<void> main() async {
         logger,
         name: 'ApplyMove',
       ),
-      saveLines,
+      retryLines,
     ),
     linesMatch,
     linesRecorder,
@@ -366,7 +377,7 @@ Future<void> main() async {
         logger,
         name: 'ApplyMove',
       ),
-      saveMerge,
+      retryMerge,
     ),
     mergeMatch,
     mergeRecorder,
@@ -376,7 +387,7 @@ Future<void> main() async {
   final undoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
       LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
-      saveMerge,
+      retryMerge,
     ),
     mergeMatch,
     mergeRecorder,
@@ -386,7 +397,7 @@ Future<void> main() async {
   final redoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
       LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
-      saveMerge,
+      retryMerge,
     ),
     mergeMatch,
     mergeRecorder,
@@ -418,15 +429,15 @@ Future<void> main() async {
       logger,
       name: 'ApplyMove',
     ),
-    saveFit,
+    retryFit,
   );
   final undoFit = ProgressSavingUseCase(
     LoggedUseCase(UndoMoveUseCase(fitMatch), logger, name: 'UndoMove'),
-    saveFit,
+    retryFit,
   );
   final redoFit = ProgressSavingUseCase(
     LoggedUseCase(RedoMoveUseCase(fitMatch), logger, name: 'RedoMove'),
-    saveFit,
+    retryFit,
   );
   final pauseFit = LoggedUseCase(
     PauseGameUseCase(fitMatch),
@@ -460,6 +471,35 @@ Future<void> main() async {
           ),
     );
   }
+
+  // The silent retry of the bests that could not be saved (the member chose
+  // "10 seconds, and silent"): every 10 seconds and whenever the app comes
+  // back to the foreground. Nothing is awaited and the player sees nothing.
+  // The use cases never throw; the handler is only a last guard. They are
+  // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
+  // log, and a failed retry is already logged by `RetryingSaveUseCase`.
+  final savePending = [
+    for (final retry in [retryLines, retryMerge, retryFit])
+      SavePendingProgressUseCase(retry),
+  ];
+  void savePendingProgress() {
+    for (final save in savePending) {
+      unawaited(
+        save
+            .execute(const CurrentProgress())
+            .then<void>(
+              (_) {},
+              onError: (Object error) =>
+                  logger.log('The retry of a save failed: $error'),
+            ),
+      );
+    }
+  }
+
+  Timer.periodic(const Duration(seconds: 10), (_) => savePendingProgress());
+  // The listener registers itself with the app's binding, which keeps it
+  // for the whole run.
+  AppLifecycleListener(onResume: savePendingProgress);
 
   // The player's account, for the whole suite: signing in or registering
   // keeps the token and the username, and then syncs every game's

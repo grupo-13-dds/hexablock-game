@@ -36,9 +36,10 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
 }
 
 /// A progress save that always fails, as a full disk would.
-final class _FakeFailingProgressSave implements IUseCase<GameResult, Progress> {
+final class _FakeFailingProgressSave
+    implements IUseCase<GameResult, Optional<Progress>> {
   @override
-  Future<Progress> execute(GameResult input) async =>
+  Future<Optional<Progress>> execute(GameResult input) async =>
       throw StateError('progress disk full');
 }
 

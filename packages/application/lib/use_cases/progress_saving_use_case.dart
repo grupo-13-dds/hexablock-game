@@ -1,6 +1,7 @@
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_match_end_listener.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
@@ -15,13 +16,14 @@ import '../use_case_decorator.dart';
 /// it. It is not an aspect: saving is the application's own rule, not a
 /// cross-cutting concern like logging. `main` wraps each game's actions with
 /// it and that game's save; since the actions are generic, one class covers
-/// every variant. A failing save reaches the caller unchanged.
+/// every variant. The save it is given decides what a failing save does: in
+/// `main` it is a `RetryingSaveUseCase`, which never throws.
 final class ProgressSavingUseCase<TInput>
     extends UseCaseDecorator<TInput, ActionResult> {
   /// Wraps [inner], saving each ending it reports through [_save].
   ProgressSavingUseCase(super.inner, this._save);
 
-  final IUseCase<GameResult, Progress> _save;
+  final IUseCase<GameResult, Optional<Progress>> _save;
 
   @override
   Future<ActionResult> execute(TInput input) async {

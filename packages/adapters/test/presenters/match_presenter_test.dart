@@ -15,6 +15,7 @@ import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
@@ -25,6 +26,7 @@ import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
+import 'package:application/use_cases/retrying_save_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -452,10 +454,13 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     // match.
     play: ProgressSavingUseCase(
       ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
-      SaveProgressUseCase(
-        repository,
-        _factory.gameId,
-        _factory.createProgressModel(),
+      RetryingSaveUseCase(
+        SaveProgressUseCase(
+          repository,
+          _factory.gameId,
+          _factory.createProgressModel(),
+        ),
+        _FakeLogger(),
       ),
     ),
     pause: PauseGameUseCase(match),
@@ -466,6 +471,12 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,
   );
+}
+
+/// A logger that drops every message.
+final class _FakeLogger implements ILogger {
+  @override
+  void log(String message) {}
 }
 
 /// Plays the first placement the shown board accepts; whether one was found.
