@@ -74,5 +74,48 @@ void main() {
       // Assert
       expect(_valueOf(token), 'none');
     });
+
+    test(
+      'should_not_throw_when_clearing_a_file_that_is_already_gone',
+      () async {
+        // Rule: API-01.
+        // Arrange
+        final store = JsonFileTokenStore(path);
+
+        // Act
+        final cleared = store.clear();
+
+        // Assert
+        await expectLater(cleared, completes);
+      },
+    );
+
+    test('should_clear_without_failing_when_cleared_twice_at_once', () async {
+      // Rule: API-01.
+      // Arrange
+      final store = JsonFileTokenStore(path);
+      await store.keep(AccessToken('jwt', DateTime.utc(2026, 12)));
+
+      // Act
+      final cleared = Future.wait([store.clear(), store.clear()]);
+
+      // Assert
+      await expectLater(cleared, completes);
+      expect(_valueOf(await store.read()), 'none');
+    });
+
+    test('should_read_no_token_when_the_file_cannot_be_decoded', () async {
+      // Rule: API-01.
+      // Arrange
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0xff, 0xfe, 0xfd]);
+
+      // Act
+      final token = await JsonFileTokenStore(path).read();
+
+      // Assert
+      expect(_valueOf(token), 'none');
+    });
   });
 }

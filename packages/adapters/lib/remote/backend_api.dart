@@ -22,8 +22,10 @@ import 'package:http/http.dart' as http;
 /// - a route that needs a player gets `Authorization: Bearer <token>`;
 /// - every error answers `{code, message}`; a 401 is `unauthenticated`, a
 ///   5xx is `serverError`, any other refusal is `rejected`;
-/// - no connection, a refused connection or no answer within [timeout] is
-///   `offline`, and an answer that is not JSON is `serverError`.
+/// - no connection, a refused connection or no complete answer within
+///   [timeout] (one deadline for the whole call, the answer's body
+///   included) is `offline`, and an answer that is not JSON is
+///   `serverError`.
 final class BackendApi {
   /// Creates the API at [baseUrl] (for example `http://localhost:3000`),
   /// calling through [client] and giving up on a call after [timeout].
@@ -42,7 +44,8 @@ final class BackendApi {
   /// Where the backend is served; the routes are under its `/api/v1`.
   final Uri baseUrl;
 
-  /// How long a call may wait for its answer.
+  /// How long a whole call may take, from sending the request to reading
+  /// the end of the answer's body.
   final Duration timeout;
 
   static const _version = ['api', 'v1'];
@@ -102,9 +105,7 @@ final class BackendApi {
     request.headers['Accept'] = 'application/json';
     final http.Response response;
     try {
-      response = await http.Response.fromStream(
-        await _client.send(request).timeout(timeout),
-      ).timeout(timeout);
+      response = await _exchange(request).timeout(timeout);
     } on TimeoutException {
       return _offline('The backend did not answer in time.');
     } on http.ClientException catch (error) {
@@ -139,6 +140,10 @@ final class BackendApi {
       ),
     };
   }
+
+  /// Sends [request] and reads the whole answer.
+  Future<http.Response> _exchange(http.Request request) async =>
+      http.Response.fromStream(await _client.send(request));
 
   RemoteFailureKind _kindOf(int status) => status == 401
       ? RemoteFailureKind.unauthenticated

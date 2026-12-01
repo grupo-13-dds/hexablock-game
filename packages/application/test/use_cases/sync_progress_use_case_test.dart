@@ -175,6 +175,7 @@ void main() {
     });
 
     test('should_forget_the_token_when_the_server_refuses_it', () async {
+      // Rule: API-02.
       // Arrange
       gateway.answer = RemoteResult.failure(_expired);
       final tokens = FakeTokenStore.keeping(_token);
@@ -185,6 +186,25 @@ void main() {
 
       // Assert
       expect(await tokens.keptValue(), 'none');
+    });
+
+    test('should_keep_the_newer_token_when_an_older_one_is_refused', () async {
+      // Rule: API-02.
+      // Arrange
+      final tokens = FakeTokenStore.keeping(_token);
+      final newer = AccessToken(
+        'token-after-signing-in-again',
+        _token.expiresAt,
+      );
+      gateway.onSync = () => tokens.keep(newer);
+      gateway.answer = RemoteResult.failure(_expired);
+      final sync = linesSync(tokens);
+
+      // Act
+      await sync.execute(const CurrentProgress());
+
+      // Assert
+      expect(await tokens.keptValue(), newer.value);
     });
   });
 }

@@ -17,7 +17,9 @@ import 'i_account_view.dart';
 ///
 /// It runs every action through the use cases `main` gives it (AGENTS.md,
 /// rule 9), so no view reaches the application layer, and it turns each
-/// [RemoteFailure] into a plain message, so no view reads a failure. The
+/// [RemoteFailure] into a plain message, so no view reads a failure, and an
+/// action that throws instead of answering (a disk that cannot be written,
+/// for example) ends as a plain message too, never as a view left busy. The
 /// sign-ins it is given already sync the progress when they succeed
 /// (`SignInSyncingUseCase`, in `main`).
 final class AccountPresenter {
@@ -48,7 +50,7 @@ final class AccountPresenter {
 
   /// Reads who is signed in and shows it; called when a view opens and when
   /// the player comes back to it.
-  Future<void> refresh() async {
+  Future<void> refresh() => _guarded(() async {
     final session = await _readSession.execute(const CurrentSession());
     _showNow(
       session.fold(
@@ -56,7 +58,7 @@ final class AccountPresenter {
         none: () => _signedOut(''),
       ),
     );
-  }
+  });
 
   /// Signs in the player registered with [email] and [password].
   Future<void> signIn({required String email, required String password}) =>
@@ -81,15 +83,15 @@ final class AccountPresenter {
   );
 
   /// Signs the player out of this device.
-  Future<void> signOut() async {
+  Future<void> signOut() => _guarded(() async {
     _showBusy();
     await _signOut.execute(const CurrentSession());
     _showNow(_signedOut('Signed out.'));
-  }
+  });
 
   Future<void> _signInWith(
     Future<RemoteResult<SignedInPlayer>> Function() signIn,
-  ) async {
+  ) => _guarded(() async {
     _showBusy();
     final result = await signIn();
     _showNow(
@@ -103,6 +105,23 @@ final class AccountPresenter {
         ),
       ),
     );
+  });
+
+  /// Runs [action]; when it throws, shows what was shown before, no longer
+  /// busy, with a plain message.
+  Future<void> _guarded(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      _showNow(
+        AccountViewModel(
+          signedIn: _shown.signedIn,
+          label: _shown.label,
+          busy: false,
+          message: _unexpected,
+        ),
+      );
+    }
   }
 
   void _showBusy() => _showNow(
@@ -133,6 +152,10 @@ final class AccountPresenter {
     busy: false,
     message: message,
   );
+
+  /// What the player is told when an action fails in a way no [RemoteFailure]
+  /// describes.
+  static const _unexpected = 'Something went wrong. Try again.';
 
   /// The plain message of [failure]: by its kind, and for a refusal by the
   /// backend's stable code (its `{code, message}` errors); the backend's own

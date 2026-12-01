@@ -1,13 +1,16 @@
 import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
+import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:domain/engine/action_result.dart';
+import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/match_record.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/engine/states/victory_state.dart';
 import 'package:domain/shared/optional.dart';
+import 'package:domain/shared/progress.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
@@ -29,6 +32,21 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
   Future<ActionResult> execute(int input) async {
     runs++;
     return _result;
+  }
+}
+
+/// A progress save that writes down what the saved-match port held when it
+/// ran, to show what had already been kept by then.
+final class _FakeProgressSave implements IUseCase<GameResult, Progress> {
+  _FakeProgressSave(this._saves);
+
+  final FakeSavedMatchRepository<SlideMove, MergeState> _saves;
+  List<String> keptWhenSaved = const [];
+
+  @override
+  Future<Progress> execute(GameResult input) async {
+    keptWhenSaved = List.of(_saves.calls);
+    return Progress();
   }
 }
 
@@ -218,6 +236,35 @@ void main() {
 
         // Assert
         expect(result, same(accepted));
+      },
+    );
+
+    test(
+      'should_keep_the_match_first_when_it_runs_inside_the_progress_save',
+      () async {
+        // Rule: LIN-13, MRG-13.
+        // Arrange
+        final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
+        final progressSave = _FakeProgressSave(saves);
+        final action = ProgressSavingUseCase(
+          _saving(
+            _FakeAction(
+              ActionResult.ended(
+                const GameResult(300, true, Duration(seconds: 42)),
+              ),
+            ),
+            mergeMatchIn(const PlayingState()),
+            saves,
+            FakeLogger(),
+          ),
+          progressSave,
+        );
+
+        // Act
+        await action.execute(7);
+
+        // Assert
+        expect(progressSave.keptWhenSaved, ['save']);
       },
     );
   });

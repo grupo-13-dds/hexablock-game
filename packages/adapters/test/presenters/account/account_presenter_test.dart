@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
@@ -60,6 +62,16 @@ AccountPresenter _presenter(
   signOut: signOut,
   view: view,
 );
+
+/// A use case that fails with a storage error, as a full disk would.
+final class _FakeFailingUseCase<TInput, TOutput>
+    implements IUseCase<TInput, TOutput> {
+  const _FakeFailingUseCase();
+
+  @override
+  Future<TOutput> execute(TInput input) async =>
+      throw const FileSystemException('disk full');
+}
 
 /// A sign-out that does nothing, for the tests that never sign out.
 final class _FakeNoSignOut implements IUseCase<CurrentSession, void> {
@@ -286,6 +298,79 @@ void main() {
         [view.shown.last.signedIn, view.shown.last.label],
         [false, 'Sign in'],
       );
+    });
+
+    test('should_stop_being_busy_when_the_sign_in_throws', () async {
+      // Rule: API-01.
+      // Arrange
+      final view = _FakeView();
+      final presenter = AccountPresenter(
+        readSession: _FakeUseCase<CurrentSession, Optional<String>>(
+          const Optional.none(),
+        ),
+        login:
+            const _FakeFailingUseCase<
+              LoginRequest,
+              RemoteResult<SignedInPlayer>
+            >(),
+        register:
+            _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
+              RemoteResult.success(_ana),
+            ),
+        signOut: const _FakeNoSignOut(),
+        view: view,
+      );
+
+      // Act
+      await presenter.signIn(email: 'ana@example.com', password: 'secret-123');
+
+      // Assert
+      expect(view.shown.last.busy, isFalse);
+      expect(view.shown.last.message, 'Something went wrong. Try again.');
+    });
+
+    test('should_stop_being_busy_when_the_sign_out_throws', () async {
+      // Rule: API-01.
+      // Arrange
+      final view = _FakeView();
+      final presenter = _presenter(
+        view,
+        RemoteResult.success(_ana),
+        signOut: const _FakeFailingUseCase<CurrentSession, void>(),
+      );
+
+      // Act
+      await presenter.signOut();
+
+      // Assert
+      expect(view.shown.last.busy, isFalse);
+      expect(view.shown.last.message, 'Something went wrong. Try again.');
+    });
+
+    test('should_stop_being_busy_when_reading_the_session_throws', () async {
+      // Rule: API-01.
+      // Arrange
+      final view = _FakeView();
+      final presenter = AccountPresenter(
+        readSession:
+            const _FakeFailingUseCase<CurrentSession, Optional<String>>(),
+        login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(
+          RemoteResult.success(_ana),
+        ),
+        register:
+            _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
+              RemoteResult.success(_ana),
+            ),
+        signOut: const _FakeNoSignOut(),
+        view: view,
+      );
+
+      // Act
+      await presenter.refresh();
+
+      // Assert
+      expect(view.shown.last.busy, isFalse);
+      expect(view.shown.last.message, 'Something went wrong. Try again.');
     });
   });
 }

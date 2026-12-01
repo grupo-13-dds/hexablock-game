@@ -3,6 +3,7 @@ import 'package:application/ports/leaderboard.dart';
 import 'package:application/ports/leaderboard_entry.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
+import 'package:application/ports/remote_result.dart';
 import 'package:application/use_cases/current_session.dart';
 import 'package:application/use_cases/leaderboard_request.dart';
 import 'package:domain/engine/level_id.dart';
@@ -20,7 +21,8 @@ import 'ranked_game.dart';
 /// It reads through the use cases `main` gives it (AGENTS.md, rule 9): each
 /// [RankedGame]'s `ReadLeaderboardUseCase`, and `ReadSessionUseCase` to
 /// know who is signed in. It names no game: each game brings its own label
-/// and levels.
+/// and levels. A read that throws instead of answering ends as a plain
+/// message, never as a screen left busy.
 final class LeaderboardPresenter {
   /// Creates the presenter of [games], which knows the signed-in player
   /// through [readSession] and shows on [view].
@@ -65,8 +67,13 @@ final class LeaderboardPresenter {
     _rows = const [];
     _stages = const [LevelId.none];
     _show(busy: true, message: '');
-    final levels = await _games[index].levels();
-    _stages = levels.isEmpty ? const [LevelId.none] : levels;
+    try {
+      final levels = await _games[index].levels();
+      _stages = levels.isEmpty ? const [LevelId.none] : levels;
+    } catch (_) {
+      _show(busy: false, message: _unreadable);
+      return;
+    }
     await chooseBoard(0);
   }
 
@@ -75,10 +82,18 @@ final class LeaderboardPresenter {
     _board = index;
     _show(busy: true, message: '');
     final game = _games[_game];
-    final player = await _readSession.execute(const CurrentSession());
-    final result = await game.read.execute(
-      LeaderboardRequest(game.gameId, levelId: _stages[index]),
-    );
+    final RemoteResult<Leaderboard> result;
+    final Optional<String> player;
+    try {
+      player = await _readSession.execute(const CurrentSession());
+      result = await game.read.execute(
+        LeaderboardRequest(game.gameId, levelId: _stages[index]),
+      );
+    } catch (_) {
+      _rows = const [];
+      _show(busy: false, message: _unreadable);
+      return;
+    }
     result.fold(
       onSuccess: (leaderboard) {
         _rows = _rowsOf(leaderboard, game, player);
@@ -125,8 +140,10 @@ final class LeaderboardPresenter {
     ),
   );
 
+  static const _unreadable = 'The ranking could not be read. Try again later.';
+
   static String _messageFor(RemoteFailure failure) =>
       failure.kind == RemoteFailureKind.offline
       ? 'Cannot reach the server. Check the connection and try again.'
-      : 'The ranking could not be read. Try again later.';
+      : _unreadable;
 }

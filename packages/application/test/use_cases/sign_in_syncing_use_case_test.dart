@@ -10,6 +10,8 @@ import 'package:application/use_cases/sign_in_syncing_use_case.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_logger.dart';
+
 /// A sign-in that records that it ran and answers [_answer].
 final class _FakeSignIn
     implements IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> {
@@ -22,6 +24,22 @@ final class _FakeSignIn
   Future<RemoteResult<SignedInPlayer>> execute(LoginRequest input) async {
     _calls.add('sign in');
     return _answer;
+  }
+}
+
+/// A sync that records [_name] when it runs and then throws [_error].
+final class _FakeThrowingSync
+    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+  _FakeThrowingSync(this._calls, this._name, this._error);
+
+  final List<String> _calls;
+  final String _name;
+  final Object _error;
+
+  @override
+  Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
+    _calls.add(_name);
+    throw _error;
   }
 }
 
@@ -65,7 +83,7 @@ void main() {
           SignInSyncingUseCase(_FakeSignIn(calls, RemoteResult.success(_ana)), [
             _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
             _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
-          ]);
+          ], FakeLogger());
 
       // Act
       await signIn.execute(_login);
@@ -80,7 +98,7 @@ void main() {
       final calls = <String>[];
       final signIn = SignInSyncingUseCase(_FakeSignIn(calls, _offline()), [
         _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
-      ]);
+      ], FakeLogger());
 
       // Act
       await signIn.execute(_login);
@@ -95,6 +113,7 @@ void main() {
       final signIn = SignInSyncingUseCase(
         _FakeSignIn([], RemoteResult.success(_ana)),
         [_FakeSync([], 'lines', _offline())],
+        FakeLogger(),
       );
 
       // Act
@@ -108,6 +127,32 @@ void main() {
         ),
         'ana',
       );
+    });
+
+    test('should_give_back_the_player_when_a_sync_throws', () async {
+      // Rule: API-01, API-02.
+      // Arrange
+      final calls = <String>[];
+      final logger = FakeLogger();
+      final signIn =
+          SignInSyncingUseCase(_FakeSignIn(calls, RemoteResult.success(_ana)), [
+            _FakeThrowingSync(calls, 'lines', const FormatException('corrupt')),
+            _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
+          ], logger);
+
+      // Act
+      final result = await signIn.execute(_login);
+
+      // Assert
+      expect(
+        result.fold(
+          onSuccess: (player) => player.username,
+          onFailure: (_) => '',
+        ),
+        'ana',
+      );
+      expect(calls, ['sign in', 'lines', 'fit']);
+      expect(logger.messages, hasLength(1));
     });
   });
 }

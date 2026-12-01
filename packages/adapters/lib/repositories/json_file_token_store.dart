@@ -36,6 +36,8 @@ final class JsonFileTokenStore implements ITokenStore {
       };
     } on FormatException {
       return const Optional.none();
+    } on FileSystemException {
+      return const Optional.none();
     }
   }
 
@@ -56,9 +58,16 @@ final class JsonFileTokenStore implements ITokenStore {
     await temporary.rename(file.path);
   }
 
+  /// Deletes the file. A file already gone is what [clear] asks for, so it
+  /// is not a failure: several syncs can get a refusal at once and each
+  /// clears.
   @override
   Future<void> clear() async {
     final file = File(_filePath);
-    if (await file.exists()) await file.delete();
+    try {
+      await file.delete();
+    } on FileSystemException {
+      if (await file.exists()) rethrow;
+    }
   }
 }

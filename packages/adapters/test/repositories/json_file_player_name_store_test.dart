@@ -69,5 +69,48 @@ void main() {
       // Assert
       expect(name, isEmpty);
     });
+
+    test(
+      'should_not_throw_when_clearing_a_file_that_is_already_gone',
+      () async {
+        // Rule: API-01.
+        // Arrange
+        final store = JsonFilePlayerNameStore(path);
+
+        // Act
+        final cleared = store.clear();
+
+        // Assert
+        await expectLater(cleared, completes);
+      },
+    );
+
+    test('should_clear_without_failing_when_cleared_twice_at_once', () async {
+      // Rule: API-01.
+      // Arrange
+      final store = JsonFilePlayerNameStore(path);
+      await store.keep('ana');
+
+      // Act
+      final cleared = Future.wait([store.clear(), store.clear()]);
+
+      // Assert
+      await expectLater(cleared, completes);
+      expect(await _nameIn(store), isEmpty);
+    });
+
+    test('should_read_no_name_when_the_file_cannot_be_decoded', () async {
+      // Rule: API-01.
+      // Arrange
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([0xff, 0xfe, 0xfd]);
+
+      // Act
+      final name = await _nameIn(JsonFilePlayerNameStore(path));
+
+      // Assert
+      expect(name, isEmpty);
+    });
   });
 }

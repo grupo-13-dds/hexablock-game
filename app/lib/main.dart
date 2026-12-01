@@ -195,7 +195,7 @@ Future<void> main() async {
     logger,
   );
   final openLines = LoggedUseCase(
-    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
+    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines, logger),
     logger,
     name: 'OpenGame',
   );
@@ -211,7 +211,7 @@ Future<void> main() async {
     logger,
   );
   final openMerge = LoggedUseCase(
-    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
+    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge, logger),
     logger,
     name: 'OpenGame',
   );
@@ -266,6 +266,7 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncLines,
+    logger,
   );
   // Merge's marks carry the high score, like Lines'.
   final syncMerge = LoggedUseCase(
@@ -290,6 +291,7 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncMerge,
+    logger,
   );
   // Fit's marks carry each level's stars and time.
   final syncFit = LoggedUseCase(
@@ -310,26 +312,29 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncFit,
+    logger,
   );
 
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
   // has no undo: its match is not undoable, so an undo over it would not
   // compile (§3.2). For Lines and Merge, every action that changes the
-  // match (a move, an undo, a redo, a pause) also keeps it.
-  final playLines = MatchSavingUseCase(
-    ProgressSavingUseCase(
+  // match (a move, an undo, a redo, a pause) also keeps it. Keeping the
+  // match is inside the progress save, so it is done before the progress
+  // save and its sync run, and never waits behind them.
+  final playLines = ProgressSavingUseCase(
+    MatchSavingUseCase(
       LoggedUseCase(
         ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
         logger,
         name: 'ApplyMove',
       ),
-      saveLines,
+      linesMatch,
+      linesRecorder,
+      linesSaves,
+      logger,
     ),
-    linesMatch,
-    linesRecorder,
-    linesSaves,
-    logger,
+    saveLines,
   );
   final pauseLines = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
@@ -352,39 +357,39 @@ Future<void> main() async {
   // aspect: it would only fill the log.
   final readElapsedLines = ReadElapsedUseCase(linesMatch);
 
-  final playMerge = MatchSavingUseCase(
-    ProgressSavingUseCase(
+  final playMerge = ProgressSavingUseCase(
+    MatchSavingUseCase(
       LoggedUseCase(
         ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
         logger,
         name: 'ApplyMove',
       ),
-      saveMerge,
+      mergeMatch,
+      mergeRecorder,
+      mergeSaves,
+      logger,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    saveMerge,
   );
-  final undoMerge = MatchSavingUseCase(
-    ProgressSavingUseCase(
+  final undoMerge = ProgressSavingUseCase(
+    MatchSavingUseCase(
       LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
-      saveMerge,
+      mergeMatch,
+      mergeRecorder,
+      mergeSaves,
+      logger,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    saveMerge,
   );
-  final redoMerge = MatchSavingUseCase(
-    ProgressSavingUseCase(
+  final redoMerge = ProgressSavingUseCase(
+    MatchSavingUseCase(
       LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
-      saveMerge,
+      mergeMatch,
+      mergeRecorder,
+      mergeSaves,
+      logger,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    saveMerge,
   );
   final pauseMerge = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
@@ -439,9 +444,19 @@ Future<void> main() async {
   final readElapsedFit = ReadElapsedUseCase(fitMatch);
 
   // A full re-send at launch, so bests saved offline reach the backend. It
-  // is not awaited: the menu never waits for the network.
+  // is not awaited: the menu never waits for the network. A sync that
+  // throws (a corrupt progress file, say) is logged, never an uncaught
+  // error.
   for (final sync in [syncLines, syncMerge, syncFit]) {
-    unawaited(sync.execute(const CurrentProgress()));
+    unawaited(
+      sync
+          .execute(const CurrentProgress())
+          .then<void>(
+            (_) {},
+            onError: (Object error) =>
+                logger.log('The launch sync failed: $error'),
+          ),
+    );
   }
 
   // The player's account, for the whole suite: signing in or registering
@@ -462,6 +477,7 @@ Future<void> main() async {
   final login = SignInSyncingUseCase(
     LoggedUseCase(LoginUseCase(auth, tokens, names), logger, name: 'Login'),
     syncs,
+    logger,
   );
   final register = SignInSyncingUseCase(
     LoggedUseCase(
@@ -470,6 +486,7 @@ Future<void> main() async {
       name: 'RegisterPlayer',
     ),
     syncs,
+    logger,
   );
   final signOut = LoggedUseCase(
     SignOutUseCase(tokens, names),

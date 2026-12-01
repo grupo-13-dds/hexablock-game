@@ -13,6 +13,10 @@ final class FakeProgressSyncGateway implements IProgressSyncGateway {
   /// What every call answers.
   RemoteResult<List<GameResult>> answer;
 
+  /// What runs while a call is out, before it answers: a test uses it to
+  /// change the world the way a second action would meanwhile.
+  Future<void> Function() onSync = () async {};
+
   /// The bests each call sent, in order.
   final List<List<GameResult>> sent = [];
 
@@ -27,6 +31,7 @@ final class FakeProgressSyncGateway implements IProgressSyncGateway {
   ) async {
     sent.add(bests);
     tokens.add(token);
+    await onSync();
     return answer;
   }
 }

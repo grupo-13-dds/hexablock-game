@@ -65,6 +65,38 @@ void main() {
       expect(_kindOf(result), RemoteFailureKind.offline);
     });
 
+    test(
+      'should_be_offline_when_the_whole_call_outlasts_one_deadline',
+      () async {
+        // Rule: API-06.
+        // Arrange
+        // Each half of the call (the answer, then its body) is within the
+        // deadline; together they are not.
+        final api = BackendApi(
+          MockClient.streaming((request, _) async {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+            return http.StreamedResponse(
+              Stream.fromFuture(
+                Future<List<int>>.delayed(
+                  const Duration(milliseconds: 250),
+                  () => utf8.encode('{}'),
+                ),
+              ),
+              200,
+            );
+          }),
+          Uri.parse('http://backend.test'),
+          timeout: const Duration(milliseconds: 400),
+        );
+
+        // Act
+        final result = await api.get(['health']);
+
+        // Assert
+        expect(_kindOf(result), RemoteFailureKind.offline);
+      },
+    );
+
     test('should_be_a_server_error_when_the_answer_is_not_json', () async {
       // Arrange
       final api = BackendApi(
