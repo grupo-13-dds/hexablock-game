@@ -1,5 +1,5 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-11-26
+title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-11-27
 ---
 classDiagram
 direction TB
@@ -146,6 +146,7 @@ class IGameState~TCell, TState~ {
   <<interface>>
   +board Board
   +score int
+  +addPoints(int points) void
 }
 class ActionResult {
   +accepted bool

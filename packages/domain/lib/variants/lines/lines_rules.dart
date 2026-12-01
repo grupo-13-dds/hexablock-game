@@ -10,7 +10,6 @@ import '../../shared/piece.dart';
 import 'color.dart';
 import 'lines_cleared.dart';
 import 'lines_state.dart';
-import 'lines_turn.dart';
 import '../../shared/piece_placed.dart';
 import 'place_piece.dart';
 import 'tray_refilled.dart';
@@ -61,7 +60,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
       state.board.place(coord, piece.fill);
     }
     state.tray.use(move.slot);
-    state.lastTurn = LinesTurn(cellsPlaced: cells.length);
+    state.placed(cells.length);
     events.add(PiecePlaced(move.slot, cells));
   }
 
@@ -88,15 +87,11 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
       }
     }
     if (lineCount == 0) {
-      state.streak = 0;
+      state.clearedNothing();
       return;
     }
     cleared.forEach(state.board.remove);
-    state.streak++;
-    state.lastTurn = LinesTurn(
-      cellsPlaced: state.lastTurn.cellsPlaced,
-      linesCleared: lineCount,
-    );
+    state.cleared(lineCount);
     events.add(LinesCleared(lineCount, cleared.toList()));
   }
 

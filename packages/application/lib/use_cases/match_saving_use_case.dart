@@ -3,7 +3,6 @@ import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/match_recorder.dart';
-import 'package:domain/engine/states/match_phase.dart';
 
 import '../ports/i_active_match.dart';
 import '../ports/i_saved_match_repository.dart';
@@ -22,8 +21,10 @@ import '../use_case_decorator.dart';
 /// nothing, so nothing is saved. A lost match is kept, so it reopens on its
 /// game-over screen until a new game replaces it; a won one is forgotten,
 /// so the next opening starts a new game, while the victory screen still
-/// shows. The high score is not its business: `ProgressSavingUseCase` saves
-/// it when a match ends (LIN-12, MRG-12). A failing save reaches the caller
+/// shows. Which phases can still be come back to is the domain's answer
+/// (`MatchPhase.canContinue`); this class only saves or clears on it. The
+/// high score is not its business: `ProgressSavingUseCase` saves it when a
+/// match ends (LIN-12, MRG-12). A failing save reaches the caller
 /// unchanged.
 final class MatchSavingUseCase<
   TInput,
@@ -47,10 +48,10 @@ final class MatchSavingUseCase<
     final result = await inner.execute(input);
     if (!result.accepted) return result;
     final session = _match.current;
-    if (session.phase == MatchPhase.victory) {
-      await _saves.clear();
-    } else {
+    if (session.phase.canContinue) {
       await _saves.save(_recorder.capture(session));
+    } else {
+      await _saves.clear();
     }
     return result;
   }

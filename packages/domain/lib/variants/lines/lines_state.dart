@@ -21,10 +21,12 @@ final class LinesState implements IGameState<Color, LinesState> {
     required this.tray,
     required this.pieces,
     required this.random,
-    this.score = 0,
-    this.streak = 0,
-    this.lastTurn = const LinesTurn(),
-  });
+    int score = 0,
+    int streak = 0,
+    LinesTurn lastTurn = const LinesTurn(),
+  }) : _score = score,
+       _streak = streak,
+       _lastTurn = lastTurn;
 
   /// Creates the starting state on [board]: [traySize] pieces dealt from
   /// [pieces] with [random], no score and no streak. The state keeps both,
@@ -54,13 +56,35 @@ final class LinesState implements IGameState<Color, LinesState> {
   final IRandomSource random;
 
   @override
-  int score;
+  int get score => _score;
+  int _score;
 
-  /// Consecutive turns that cleared at least one line.
-  int streak;
+  /// Consecutive turns that cleared at least one line (LIN-08).
+  int get streak => _streak;
+  int _streak;
 
   /// What the last turn did, for the scoring policy.
-  LinesTurn lastTurn;
+  LinesTurn get lastTurn => _lastTurn;
+  LinesTurn _lastTurn;
+
+  @override
+  void addPoints(int points) => _score += points;
+
+  /// Records that this turn's piece covered [cellsPlaced] cells (LIN-06).
+  /// It starts the turn's record, so it is called before [cleared].
+  void placed(int cellsPlaced) =>
+      _lastTurn = LinesTurn(cellsPlaced: cellsPlaced);
+
+  /// Records that this turn cleared [lineCount] lines together (LIN-07)
+  /// and raises the streak (LIN-08).
+  void cleared(int lineCount) {
+    _streak++;
+    _lastTurn = _lastTurn.withLinesCleared(lineCount);
+  }
+
+  /// Records that this turn cleared no line, which resets the streak
+  /// (LIN-08).
+  void clearedNothing() => _streak = 0;
 
   @override
   LinesState clone() => LinesState(

@@ -6,6 +6,7 @@ import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/merge_tile_source.dart';
+import 'package:domain/variants/merge/merge_turn.dart';
 import 'package:test/test.dart';
 
 import '../../support/fake_repeating_piece_source.dart';
@@ -123,6 +124,42 @@ void main() {
 
       // Assert
       expect(fromCopy, fromOriginal);
+    });
+  });
+
+  group('MergeState', () {
+    test('should_record_the_merged_tiles_when_the_board_slid', () {
+      // Rule: MRG-07.
+      // Arrange
+      final state = stateOf({});
+
+      // Act
+      state.slid([MergeTile(4), MergeTile(8)]);
+
+      // Assert
+      expect(state.lastTurn.merged, [MergeTile(4), MergeTile(8)]);
+    });
+
+    test('should_add_the_points_to_the_score_when_points_are_added', () {
+      // Rule: MRG-07.
+      // Arrange
+      final state = stateOf({})..addPoints(4);
+
+      // Act
+      state.addPoints(8);
+
+      // Assert
+      expect(state.score, 12);
+    });
+
+    test('should_start_with_no_merges_when_it_is_created', () {
+      // Rule: MRG-07.
+      // Arrange
+      // Act
+      final state = stateOf({});
+
+      // Assert
+      expect(state.lastTurn.merged, const MergeTurn().merged);
     });
   });
 }

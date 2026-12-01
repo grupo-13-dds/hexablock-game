@@ -51,7 +51,7 @@ abstract base class TurnTemplate<
     apply(next, move, events);
     resolve(next, events);
     final points = _scoring.pointsFor(state, next);
-    next.score += points;
+    next.addPoints(points);
     replenish(next, events);
     return TurnResult<TState>.accepted(
       state: next,

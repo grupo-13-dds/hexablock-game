@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-26
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-27
 ---
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
@@ -60,7 +60,7 @@ flowchart TB
     Presenters -->|ActionResult, MatchPhase| Engine
     Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
-    Repos -->|implements| Ports
+    Repos -->|implements; JsonLevelCatalog logs through ILogger| Ports
     Repos --> Mappers
     Repos -->|MatchRecord, MatchPhase| Engine
     Mappers -->|Progress, GameResult| Shared

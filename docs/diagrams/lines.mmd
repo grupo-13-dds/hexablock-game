@@ -1,5 +1,5 @@
 ---
-title: Hexa Lines - updated 2026-11-23
+title: Hexa Lines - updated 2026-11-27
 ---
 classDiagram
     direction LR
@@ -56,10 +56,15 @@ classDiagram
         +int streak
         +LinesTurn lastTurn
         +LinesState.initial(board, pieces, random, traySize)$
+        +addPoints(int points) void
+        +placed(int cellsPlaced) void
+        +cleared(int lineCount) void
+        +clearedNothing() void
     }
     class LinesTurn {
         +int cellsPlaced
         +int linesCleared
+        +withLinesCleared(int linesCleared) LinesTurn
     }
     class PieceTray~TPiece~
     class PlacePiece {
