@@ -6,6 +6,7 @@ import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/mappers/high_score_mark_mapper.dart';
+import 'package:adapters/mappers/i_mark_mapper.dart';
 import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
 import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
@@ -14,6 +15,10 @@ import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/leaderboard/high_score_result_label.dart';
+import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
+import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
+import 'package:adapters/presenters/leaderboard/ranked_game.dart';
 import 'package:adapters/presenters/levels/level_grid_presenter.dart';
 import 'package:adapters/presenters/lines/lines_input_mapper.dart';
 import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
@@ -23,6 +28,7 @@ import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_auth_gateway.dart';
+import 'package:adapters/remote/http_leaderboard_reader.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_player_name_store.dart';
@@ -31,7 +37,10 @@ import 'package:adapters/repositories/json_file_token_store.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
+import 'package:application/ports/leaderboard.dart';
+import 'package:application/ports/remote_result.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
+import 'package:application/use_cases/leaderboard_request.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
 import 'package:application/use_cases/login_use_case.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
@@ -41,6 +50,7 @@ import 'package:application/use_cases/current_progress.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:application/use_cases/progress_syncing_use_case.dart';
 import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_leaderboard_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/read_session_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
@@ -81,11 +91,13 @@ import 'package:path_provider/path_provider.dart';
 import 'hexablock_app.dart';
 import 'screens/account_screen.dart';
 import 'screens/fit_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
 import 'widgets/account_button.dart';
 import 'widgets/game_entry.dart';
+import 'widgets/leaderboard_button.dart';
 
 /// The composition root: it chooses which factory, repository, adapter and
 /// aspect each use case gets. It picks each game's factory, grid and layout,
@@ -103,7 +115,9 @@ import 'widgets/game_entry.dart';
 /// fails at once without calling the backend; offline, it fails and the
 /// game plays on. The home screen's account button opens the account
 /// screen, where a player registers, signs in (which syncs every game at
-/// once) or signs out.
+/// once) or signs out; its leaderboard button opens the leaderboard
+/// screen, with one `RankedGame` per game: its reader, its label and, for
+/// Fit, its levels.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -470,9 +484,52 @@ Future<void> main() async {
     view: view,
   );
 
+  // The leaderboards: one reader per game with that game's mark mapper,
+  // and one label per game for its plays. Fit is ranked per level, in the
+  // order of its level catalog; Lines and Merge overall.
+  LoggedUseCase<LeaderboardRequest, RemoteResult<Leaderboard>> readLeaderboard(
+    IMarkMapper marks,
+  ) => LoggedUseCase(
+    ReadLeaderboardUseCase(HttpLeaderboardReader(api, marks)),
+    logger,
+    name: 'ReadLeaderboard',
+  );
+  final rankedGames = [
+    RankedGame(
+      title: 'Hexa Lines',
+      gameId: linesGame.gameId,
+      read: readLeaderboard(const HighScoreMarkMapper()),
+      label: const HighScoreResultLabel(),
+    ),
+    RankedGame(
+      title: 'Hexa Merge',
+      gameId: mergeGame.gameId,
+      read: readLeaderboard(const HighScoreMarkMapper()),
+      label: const HighScoreResultLabel(),
+    ),
+    RankedGame(
+      title: 'Hexa Fit',
+      gameId: fitGame,
+      read: readLeaderboard(const LevelStarsMarkMapper()),
+      label: const LevelStarsResultLabel(),
+      levels: () async => [
+        for (final level in await listFitLevels.execute(fitGame)) level.levelId,
+      ],
+    ),
+  ];
+
   runApp(
     HexaBlockApp(
       homeActions: [
+        LeaderboardButton(
+          open: (_) => LeaderboardScreen(
+            presenterFor: (view) => LeaderboardPresenter(
+              games: rankedGames,
+              readSession: readSession,
+              view: view,
+            ),
+          ),
+        ),
         AccountButton(
           presenterFor: accountPresenter,
           open: (_) => AccountScreen(presenterFor: accountPresenter),

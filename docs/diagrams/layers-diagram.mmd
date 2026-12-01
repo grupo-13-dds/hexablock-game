@@ -4,7 +4,7 @@ title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves),<br/>AccountScreen, AccountButton; they import only the adapters"]
+        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
         Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with ProgressSavingUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and MatchSavingUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
@@ -12,7 +12,7 @@ flowchart TB
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
@@ -58,7 +58,7 @@ flowchart TB
     Presenters -->|every action through| UseCases
     Presenters --> StartGame
     Presenters -->|ActionResult, MatchPhase| Engine
-    Presenters -->|signs in, registers and out through| Sync
+    Presenters -->|signs in, registers and out,<br/>reads the leaderboards through| Sync
     Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
     Repos -->|implements; JsonLevelCatalog logs through ILogger| Ports
