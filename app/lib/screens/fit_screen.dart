@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
+import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
@@ -155,15 +156,19 @@ final class _FitScreenState extends State<FitScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.title)),
-    body: FutureBuilder(
-      future: _match,
-      builder: (context, snapshot) => switch (snapshot.data) {
-        final controls? => _matchView(controls),
-        null when snapshot.hasError => Center(
-          child: Text('The level could not start: ${snapshot.error}'),
-        ),
-        null => const Center(child: CircularProgressIndicator()),
-      },
+    // Time spent away from the level never counts (FIT-11).
+    body: PauseOnLeave(
+      onLeave: _pause,
+      child: FutureBuilder(
+        future: _match,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final controls? => _matchView(controls),
+          null when snapshot.hasError => Center(
+            child: Text('The level could not start: ${snapshot.error}'),
+          ),
+          null => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     ),
   );
 
@@ -399,5 +404,22 @@ final class _FitScreenState extends State<FitScreen>
         return;
       }
     }
+  }
+
+  /// Pauses the level when the player leaves the screen or hides the app,
+  /// telling the player if the pause fails; a level that never started has
+  /// nothing to pause.
+  void _pause() => _match.then(
+    (controls) => controls.pause().catchError(
+      (Object error) => _showFailure('The level could not pause', error),
+    ),
+    onError: (Object _) {},
+  );
+
+  void _showFailure(String what, Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$what: $error')));
   }
 }

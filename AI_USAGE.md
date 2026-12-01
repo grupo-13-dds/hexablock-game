@@ -2495,6 +2495,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** None yet; to confirm on review.
 - **Lessons or limitations:** (draft) A claim like "three decorators" or "not built yet" outlives the commit that made it false unless the commit that adds the fifth decorator or the screen searches the README for the old count. The share counts commits that carry the Claude trailer, so it stays at 100 % while every member works with Claude Code; it measures assistance, not authorship.
 
+### 175. A Fit level pauses when the player leaves it, and the pre-PR bug review runs at medium (2026-12-01, César Sánchez)
+
+- **Task:** Settle the code review's open question on Fit (time spent with the app hidden counted toward a level's time and its stars) and lower the bug review that `AGENTS.md` asks for before a pull request from high to medium effort, for its cost.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Change to code review medium, high is a bit too expensive on opus high. I saw on the checklist a decision pending, background does not count for time, that's unfair in my opinion."
+- **Result:** FIT-11 in `docs/specs/fit.md` now says that leaving the level's screen or hiding the app pauses the level, so time spent away never counts; `FitScreen` wraps its body in `PauseOnLeave`, as the Lines and Merge screens do, and a pause that fails is shown to the player ("The level could not pause"). `PauseOnLeave`'s doc cites FIT-11. `AGENTS.md`'s "Before opening a pull request" names `/code-review medium` instead of `high`.
+- **Verification:** `should_pause_the_level_when_the_app_is_hidden` was written first and failed (no resume button after hiding the app); with the change it passes. In `app/`: `dart format` unchanged, `flutter analyze` no issues, `flutter test` 79 pass.
+- **Team changes:** The member decided the rule ("background does not count for time") and the review level. The team had agreed the rule's text with `/code-review high` the same day, so the change to medium is for the team to confirm.
+- **Lessons or limitations:** (draft) A rule about time is only as good as what stops the clock: the Lines and Merge screens paused on leaving because they keep a match, and Fit, which keeps none, had been left out.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

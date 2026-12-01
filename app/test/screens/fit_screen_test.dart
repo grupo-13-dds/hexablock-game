@@ -413,6 +413,28 @@ void main() {
       },
     );
 
+    testWidgets('should_pause_the_level_when_the_app_is_hidden', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange
+      await _openLevel(tester, _level, _FakeManualClock());
+
+      // Act: the app is hidden, and the player comes back.
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('resume')), findsOneWidget);
+    });
+
     testWidgets('should_tick_the_time_when_the_level_is_being_played', (
       tester,
     ) async {
