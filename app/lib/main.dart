@@ -169,6 +169,7 @@ Future<void> main() async {
   final fitLevels = JsonLevelCatalog(
     await rootBundle.loadString('assets/levels/fit.json'),
     const FitLevelJsonMapper(geometry),
+    logger,
   );
   final listFitLevels = LoggedUseCase(
     ListLevelsUseCase(fitLevels, progress),

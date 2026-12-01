@@ -3,6 +3,7 @@ import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/ports/i_active_match.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -39,6 +40,13 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 /// A clock that never moves, so a test's match has no playing time.
+/// Drops every message: these tests read the bundled levels, which log
+/// nothing.
+final class _FakeLogger implements ILogger {
+  @override
+  void log(String message) {}
+}
+
 final class _FakeClock implements IClock {
   @override
   Duration now() => Duration.zero;
@@ -164,6 +172,7 @@ void main() {
         final catalog = JsonLevelCatalog(
           _fitFile,
           const FitLevelJsonMapper(HexGeometry()),
+          _FakeLogger(),
         );
         final match =
             InMemoryActiveMatch<

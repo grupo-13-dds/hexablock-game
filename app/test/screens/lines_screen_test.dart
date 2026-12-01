@@ -108,16 +108,11 @@ void main() {
         await _openScreen(tester);
 
         // Assert
-        expect(
-          [
-            find.byKey(const Key('board')),
-            find.byKey(const Key('tray-slot-0')),
-            find.byKey(const Key('tray-slot-1')),
-            find.byKey(const Key('tray-slot-2')),
-            find.text('Score: 0'),
-          ].every((finder) => finder.evaluate().length == 1),
-          isTrue,
-        );
+        expect(find.byKey(const Key('board')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-1')), findsOneWidget);
+        expect(find.byKey(const Key('tray-slot-2')), findsOneWidget);
+        expect(find.text('Score: 0'), findsOneWidget);
       },
     );
 
@@ -188,10 +183,8 @@ void main() {
           for (var slot = 0; slot < 3; slot++)
             tester.getSize(find.byKey(Key('tray-slot-$slot'))),
         ];
-        expect(
-          areas.every((area) => area == areas.first && area.shortestSide >= 64),
-          isTrue,
-        );
+        expect(areas, everyElement(areas.first));
+        expect(areas.first.shortestSide, greaterThanOrEqualTo(64));
       },
     );
 

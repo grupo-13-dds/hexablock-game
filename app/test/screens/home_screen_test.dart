@@ -27,15 +27,10 @@ void main() {
       await _openHome(tester);
 
       // Assert
-      expect(
-        [
-          find.text('HexaBlock Suite'),
-          find.text('Hexa Lines'),
-          find.text('Hexa Fit'),
-          find.text('Coming soon'),
-        ].every((finder) => finder.evaluate().length == 1),
-        isTrue,
-      );
+      expect(find.text('HexaBlock Suite'), findsOneWidget);
+      expect(find.text('Hexa Lines'), findsOneWidget);
+      expect(find.text('Hexa Fit'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
     });
 
     testWidgets('should_show_the_games_in_a_carousel_when_it_opens', (
@@ -48,18 +43,18 @@ void main() {
 
       // Assert
       expect(
-        ['Hexa Lines', 'Hexa Fit'].every(
-          (title) =>
-              find
-                  .descendant(
-                    of: find.byType(CarouselView),
-                    matching: find.text(title),
-                  )
-                  .evaluate()
-                  .length ==
-              1,
+        find.descendant(
+          of: find.byType(CarouselView),
+          matching: find.text('Hexa Lines'),
         ),
-        isTrue,
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(CarouselView),
+          matching: find.text('Hexa Fit'),
+        ),
+        findsOneWidget,
       );
     });
 
