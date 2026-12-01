@@ -7,7 +7,6 @@ import 'package:domain/shared/optional.dart';
 
 import '../i_use_case.dart';
 import '../ports/i_active_match_holder.dart';
-import '../ports/i_logger.dart';
 import '../ports/i_saved_match_repository.dart';
 import 'start_game_request.dart';
 
@@ -23,8 +22,9 @@ import 'start_game_request.dart';
 /// match that cannot be read or rebuilt (a save from a broken write, or
 /// one the game's rules no longer accept) is forgotten and a new match
 /// starts, so a bad save never locks the game (LIN-13, MRG-13). Even when
-/// forgetting the broken save fails too, the new match starts, and the
-/// failure goes to the logger.
+/// forgetting the broken save fails too, the new match starts: its own save
+/// replaces the broken one, and a failure of that save is logged by
+/// `MatchSavingUseCase`, so this use case, business code, logs nothing.
 ///
 /// A restart is not this use case: "new game" and "retry" run the start
 /// itself, so they deal a new match and replace the kept one instead of
@@ -38,21 +38,13 @@ final class OpenGameUseCase<
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case that opens the match kept in [_saves], restored
-  /// by [_recorder] into [_match], or runs [_start] when none is kept, and
-  /// logging into [_logger] a broken save it could not forget.
-  OpenGameUseCase(
-    this._saves,
-    this._recorder,
-    this._match,
-    this._start,
-    this._logger,
-  );
+  /// by [_recorder] into [_match], or runs [_start] when none is kept.
+  OpenGameUseCase(this._saves, this._recorder, this._match, this._start);
 
   final ISavedMatchRepository<TMove, TState> _saves;
   final MatchRecorder<TCell, TMove, TPiece, TState, TSession> _recorder;
   final IActiveMatchHolder<TSession> _match;
   final IUseCase<StartGameRequest, ActionResult> _start;
-  final ILogger _logger;
 
   @override
   Future<ActionResult> execute(StartGameRequest input) async {
@@ -75,13 +67,13 @@ final class OpenGameUseCase<
     }
   }
 
-  /// Forgets the kept match; a failure to do so is logged, never thrown, so
-  /// a broken save still falls back to a new match.
+  /// Forgets the kept match; a failure to do so is never thrown, so a
+  /// broken save still falls back to a new match, whose own save replaces it.
   Future<void> _forgetBrokenSave() async {
     try {
       await _saves.clear();
-    } catch (error) {
-      _logger.log('The broken saved match could not be forgotten: $error');
+    } catch (_) {
+      // The new match's save overwrites the broken file.
     }
   }
 

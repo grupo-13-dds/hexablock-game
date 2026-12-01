@@ -198,7 +198,7 @@ Future<void> main() async {
     logger,
   );
   final openLines = LoggedUseCase(
-    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines, logger),
+    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
     logger,
     name: 'OpenGame',
   );
@@ -214,7 +214,7 @@ Future<void> main() async {
     logger,
   );
   final openMerge = LoggedUseCase(
-    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge, logger),
+    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
     logger,
     name: 'OpenGame',
   );
