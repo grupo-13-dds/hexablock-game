@@ -51,6 +51,35 @@ final class _FakeCountingView implements IMatchView<MergeViewModel> {
   }
 }
 
+/// The controls of [_inner], except that pausing fails, as it does when
+/// the device cannot keep the match.
+final class _FakeFailingControls implements IUndoControls<MergeInput> {
+  _FakeFailingControls(this._inner);
+
+  final IUndoControls<MergeInput> _inner;
+
+  @override
+  Future<bool> play(MergeInput input) => _inner.play(input);
+
+  @override
+  Future<void> pause() async => throw StateError('disk full');
+
+  @override
+  Future<void> resume() => _inner.resume();
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() => _inner.restart();
+
+  @override
+  Future<bool> undo() => _inner.undo();
+
+  @override
+  Future<bool> redo() => _inner.redo();
+}
+
 const _geometry = HexGeometry();
 const _game = MergeFactory(_geometry);
 
@@ -232,6 +261,40 @@ void main() {
       // Assert: the board never touches the screen's sides.
       final board = tester.getRect(find.byKey(const Key('board')));
       expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
+    });
+
+    testWidgets('should_say_why_when_the_match_cannot_pause_on_hiding', (
+      tester,
+    ) async {
+      // Rule: MRG-13.
+      // Arrange
+      final match =
+          InMemoryActiveMatch<
+            UndoableGameSession<MergeTile, SlideMove, MergeState>
+          >();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MergeScreen(
+            startMatch: (view) async =>
+                _FakeFailingControls(await _start(view, match)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Act: the app is hidden, which pauses, and the player comes back.
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
     });
   });
 }

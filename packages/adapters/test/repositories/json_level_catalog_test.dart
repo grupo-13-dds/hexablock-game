@@ -160,7 +160,9 @@ void main() {
       ], logger);
 
       // Assert
-      expect(logger.messages, ['level b left out: it is not a level record']);
+      expect(logger.messages, [
+        'level b left out: its order is missing or not a whole number',
+      ]);
     });
 
     test('should_log_its_position_when_a_malformed_record_has_no_id', () {
@@ -176,8 +178,54 @@ void main() {
 
       // Assert
       expect(logger.messages, [
-        'level record 2 left out: it is not a level record',
+        'level record 2 left out: its levelId is missing or empty',
       ]);
+    });
+
+    test('should_name_the_field_when_a_record_has_one_of_the_wrong_type', () {
+      // Rule: FIT-17.
+      // Arrange
+      final logger = _FakeLogger();
+
+      // Act
+      _catalogLogging([
+        {..._record('a', 1), 'content': 'square'},
+      ], logger);
+
+      // Assert
+      expect(logger.messages, [
+        'level a left out: its content is missing or not an object',
+      ]);
+    });
+
+    test('should_keep_one_level_when_two_ids_differ_only_in_spaces', () async {
+      // Rule: FIT-17.
+      // Arrange
+      final catalog = _catalog([
+        _record('a', 1, name: 'first'),
+        _record('a ', 2, name: 'second'),
+      ]);
+
+      // Act
+      final ids = await catalog.levelIds();
+
+      // Assert
+      expect(ids, [LevelId('a')]);
+    });
+
+    test('should_log_the_repeat_when_two_ids_differ_only_in_spaces', () {
+      // Rule: FIT-17.
+      // Arrange
+      final logger = _FakeLogger();
+
+      // Act
+      _catalogLogging([
+        _record('a', 1, name: 'first'),
+        _record(' a ', 2, name: 'second'),
+      ], logger);
+
+      // Assert
+      expect(logger.messages, ['level a left out: its levelId is repeated']);
     });
 
     test(

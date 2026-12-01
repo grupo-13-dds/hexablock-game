@@ -18,6 +18,9 @@ dependencies:
     path: ../application
   domain:
     path: ../domain
+  # The HTTP client of the backend gateways (lib/remote). Its testing
+  # library (MockClient) stubs the network in the tests.
+  http: ^1.6.0
 
 dev_dependencies:
   lints: ^6.1.0

@@ -18,7 +18,7 @@ flowchart TB
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
             Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>IMatchRecordJsonMapper, LinesMatchRecordJsonMapper,<br/>MergeMatchRecordJsonMapper: a saved match's states and moves"]
             Services["StopwatchClock, ConsoleLogger"]
-            Gateways["HTTP gateways: auth, progress sync, leaderboard<br/>planned"]
+            Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore"]
 
             subgraph AP["Application - packages/application"]
                 direction TB
@@ -26,7 +26,7 @@ flowchart TB
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end;<br/>MatchSavingUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
-                Sync["SyncLeaderboard and its ports<br/>planned"]
+                Sync["For the backend: Login, RegisterPlayer, SyncProgress (SyncLeaderboard),<br/>ReadLeaderboard; ProgressSyncingUseCase follows each save with a sync;<br/>ports IAuthGateway, ITokenStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
@@ -67,7 +67,7 @@ flowchart TB
     Mappers -->|LinesState, PlacePiece, MergeState, SlideMove| Variants
     Services -->|StopwatchClock implements IClock| DomainPorts
     Services -->|ConsoleLogger implements ILogger| Ports
-    Gateways -.->|implements| Sync
+    Gateways -->|implements| Sync
     Aspects -->|decorates IUseCase| UseCases
     Aspects --> Ports
     Aspects -->|reportEndingTo an IMatchEndListener,<br/>MatchRecorder.capture| Engine
@@ -76,7 +76,7 @@ flowchart TB
     StartGame -->|IActiveMatchHolder, ISavedMatchRepository| Ports
     UseCases -->|IActiveMatch| Ports
     UseCases -->|IGameSession, IUndoable, IPausable, ITimed| Engine
-    Sync -.-> Ports
+    Sync --> Ports
     Engine --> Board
     Engine --> DomainPorts
     Shared --> Engine
@@ -91,7 +91,7 @@ flowchart TB
     class StartGame,UseCases,Aspects,Ports,Sync application
     class Controls,Presenters,Inputs,Layouts,Repos,Mappers,Services,Gateways adapters
     class Screens,Main,Plugins,OtherScreens frameworks
-    class OtherScreens,Gateways,Sync planned
+    class OtherScreens planned
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
     style AP fill:#FCE3E3,stroke:#AA3333
     style AD fill:#E6F6E6,stroke:#3A7A3A

@@ -58,7 +58,12 @@ final class FitState implements IGameState<PieceId, FitState> {
   int _score;
 
   @override
-  void addPoints(int points) => _score += points;
+  void addPoints(int points) {
+    if (points < 0) {
+      throw ArgumentError.value(points, 'points', 'must not be negative');
+    }
+    _score += points;
+  }
 
   /// Whether every piece has been placed (FIT-07).
   bool get isComplete => pieces.isExhausted && tray.isSpent;

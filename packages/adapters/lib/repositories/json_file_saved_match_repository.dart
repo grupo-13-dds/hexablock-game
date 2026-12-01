@@ -19,9 +19,10 @@ import '../mappers/i_match_record_json_mapper.dart';
 /// Lines' and Merge's matches. `main` gives each game its own file and
 /// mapper.
 ///
-/// Writes never overlap. The decorator saves after each action without the
-/// screen waiting on the previous save, so two saves of one file could run
-/// at once and leave it half written; each save, clear and load here waits
+/// Writes never overlap. The decorator awaits each save, but two actions
+/// can still run close together (a move, and the pause when the app is
+/// hidden), so two saves of one file could run at once and leave it half
+/// written; each save, clear and load here waits
 /// for the ones before it, and a save writes a temporary file first and
 /// then puts it in place of the old one, so a crash while writing leaves
 /// the last match whole. A failed write reaches its caller and never blocks
@@ -29,7 +30,9 @@ import '../mappers/i_match_record_json_mapper.dart';
 ///
 /// Reading never fails the game: a missing, empty or unreadable file, or
 /// one written in another format version (the mapper's `version`), reads as
-/// nothing saved, so the game starts a new match (LIN-13, MRG-13).
+/// nothing saved, so the game starts a new match (LIN-13, MRG-13). A file
+/// that parses but holds a match the game cannot rebuild throws here, and
+/// `OpenGameUseCase` forgets it and starts a new match.
 final class JsonFileSavedMatchRepository<TMove, TState>
     implements ISavedMatchRepository<TMove, TState> {
   /// Creates the store that keeps its match in the file at [_path], in the

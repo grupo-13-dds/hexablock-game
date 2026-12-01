@@ -305,7 +305,7 @@ namespace engine_states {
     resolving
     victory
     gameOver
-    +canContinue bool
+    +isKept bool
   }
 }
 
@@ -472,6 +472,7 @@ namespace variants_lines {
     +random IRandomSource
     +streak int
     +lastTurn LinesTurn
+    +addPoints(int points) void
     +placed(int cellsPlaced) void
     +cleared(int lineCount) void
     +clearedNothing() void
@@ -505,6 +506,7 @@ namespace variants_merge {
     +pieces IPieceSource
     +random IRandomSource
     +lastTurn MergeTurn
+    +addPoints(int points) void
     +slid(List~MergeTile~ merged) void
   }
   class MergeTurn {
@@ -549,6 +551,7 @@ namespace variants_fit {
     +pieces IPieceSource
     +random IRandomSource
     +isComplete bool
+    +addPoints(int points) void
   }
   class FitRules
   class FitScoring {

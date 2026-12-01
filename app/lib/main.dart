@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
+import 'package:adapters/mappers/high_score_mark_mapper.dart';
+import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
 import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
@@ -16,8 +19,11 @@ import 'package:adapters/presenters/match_presenter.dart';
 import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/undo_controls.dart';
+import 'package:adapters/remote/backend_api.dart';
+import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
+import 'package:adapters/repositories/json_file_token_store.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
@@ -26,7 +32,9 @@ import 'package:application/use_cases/list_levels_use_case.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/current_progress.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/progress_syncing_use_case.dart';
 import 'package:application/use_cases/read_elapsed_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
@@ -35,6 +43,7 @@ import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
+import 'package:application/use_cases/sync_progress_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
@@ -75,6 +84,13 @@ import 'widgets/game_entry.dart';
 /// game's presenter its input and view-model mappers, gives Merge's and
 /// Fit's screens undo controls and Lines' screen plain match controls,
 /// lists the games on the home screen and starts the app.
+///
+/// It also connects the games to the backend: each game's save is followed
+/// by a sync of its progress (`ProgressSyncingUseCase`), and every game's
+/// progress is synced once at launch, without waiting for it. Each game's
+/// gateway gets that game's mark mapper. With nobody signed in, a sync
+/// fails at once without calling the backend; offline, it fails and the
+/// game plays on.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final appFolder = await getApplicationSupportDirectory();
@@ -84,6 +100,15 @@ Future<void> main() async {
   const logger = ConsoleLogger();
   final clock = StopwatchClock();
   final seeds = Random.secure();
+
+  // The backend: its URL comes from the build, never from the adapters
+  // (`flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000` on
+  // the Android emulator, whose 10.0.2.2 is the computer running it).
+  final api = BackendApi.connectedTo(Uri.parse(_apiBaseUrl));
+  final tokens = JsonFileTokenStore(
+    '${appFolder.path}${Platform.pathSeparator}auth'
+    '${Platform.pathSeparator}token.json',
+  );
 
   const geometry = HexGeometry();
   const linesGame = LinesFactory(geometry);
@@ -140,6 +165,7 @@ Future<void> main() async {
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final openLines = LoggedUseCase(
     OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
@@ -155,6 +181,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final openMerge = LoggedUseCase(
     OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
@@ -189,28 +216,73 @@ Future<void> main() async {
     logger,
     name: 'StartLevel',
   );
-  final saveLines = LoggedUseCase(
-    SaveProgressUseCase(
+  // Lines' progress on the backend: its marks carry the high score only.
+  final syncLines = LoggedUseCase(
+    SyncProgressUseCase(
       progress,
+      tokens,
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
       linesGame.gameId,
       linesGame.createProgressModel(),
     ),
     logger,
-    name: 'SaveProgress',
+    name: 'SyncProgress',
   );
-  final saveMerge = LoggedUseCase(
-    SaveProgressUseCase(
+  final saveLines = ProgressSyncingUseCase(
+    LoggedUseCase(
+      SaveProgressUseCase(
+        progress,
+        linesGame.gameId,
+        linesGame.createProgressModel(),
+      ),
+      logger,
+      name: 'SaveProgress',
+    ),
+    syncLines,
+  );
+  // Merge's marks carry the high score, like Lines'.
+  final syncMerge = LoggedUseCase(
+    SyncProgressUseCase(
       progress,
+      tokens,
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
       mergeGame.gameId,
       mergeGame.createProgressModel(),
     ),
     logger,
-    name: 'SaveProgress',
+    name: 'SyncProgress',
   );
-  final saveFit = LoggedUseCase(
-    SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
+  final saveMerge = ProgressSyncingUseCase(
+    LoggedUseCase(
+      SaveProgressUseCase(
+        progress,
+        mergeGame.gameId,
+        mergeGame.createProgressModel(),
+      ),
+      logger,
+      name: 'SaveProgress',
+    ),
+    syncMerge,
+  );
+  // Fit's marks carry each level's stars and time.
+  final syncFit = LoggedUseCase(
+    SyncProgressUseCase(
+      progress,
+      tokens,
+      HttpProgressSyncGateway(api, const LevelStarsMarkMapper()),
+      fitGame,
+      const LevelStarsProgress(),
+    ),
     logger,
-    name: 'SaveProgress',
+    name: 'SyncProgress',
+  );
+  final saveFit = ProgressSyncingUseCase(
+    LoggedUseCase(
+      SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
+      logger,
+      name: 'SaveProgress',
+    ),
+    syncFit,
   );
 
   // Each game's actions over its own match. A move, an undo or a redo can
@@ -230,12 +302,14 @@ Future<void> main() async {
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final pauseLines = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
     linesMatch,
     linesRecorder,
     linesSaves,
+    logger,
   );
   final resumeLines = LoggedUseCase(
     ResumeGameUseCase(linesMatch),
@@ -263,6 +337,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final undoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
@@ -272,6 +347,7 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final redoMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
@@ -281,12 +357,14 @@ Future<void> main() async {
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final pauseMerge = MatchSavingUseCase(
     LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
     mergeMatch,
     mergeRecorder,
     mergeSaves,
+    logger,
   );
   final resumeMerge = LoggedUseCase(
     ResumeGameUseCase(mergeMatch),
@@ -332,6 +410,12 @@ Future<void> main() async {
     name: 'ReadMatch',
   );
   final readElapsedFit = ReadElapsedUseCase(fitMatch);
+
+  // A full re-send at launch, so bests saved offline reach the backend. It
+  // is not awaited: the menu never waits for the network.
+  for (final sync in [syncLines, syncMerge, syncFit]) {
+    unawaited(sync.execute(const CurrentProgress()));
+  }
 
   runApp(
     HexaBlockApp(
@@ -422,3 +506,11 @@ Future<void> main() async {
     ),
   );
 }
+
+/// Where the backend is served, from the build's
+/// `--dart-define=HEXA_API_BASE_URL=<url>`; a backend running on this
+/// computer when the build names none.
+const _apiBaseUrl = String.fromEnvironment(
+  'HEXA_API_BASE_URL',
+  defaultValue: 'http://localhost:3000',
+);

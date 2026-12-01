@@ -1,4 +1,5 @@
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/i_match_controls.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_input.dart';
 import 'package:adapters/presenters/lines/lines_input_mapper.dart';
@@ -45,6 +46,29 @@ final class _FakeRecordingView implements IMatchView<LinesViewModel> {
     last = viewModel;
     _screen.show(viewModel);
   }
+}
+
+/// The controls of [_inner], except that restarting and pausing fail, as
+/// they do when the device cannot keep the match.
+final class _FakeFailingControls implements IMatchControls<LinesInput> {
+  _FakeFailingControls(this._inner);
+
+  final IMatchControls<LinesInput> _inner;
+
+  @override
+  Future<bool> play(LinesInput input) => _inner.play(input);
+
+  @override
+  Future<void> pause() async => throw StateError('disk full');
+
+  @override
+  Future<void> resume() => _inner.resume();
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() async => throw StateError('disk full');
 }
 
 const _game = LinesFactory(HexGeometry());
@@ -291,6 +315,73 @@ void main() {
       // Assert: the board never touches the screen's sides.
       final board = tester.getRect(find.byKey(const Key('board')));
       expect([board.left, 360 - board.right], everyElement(greaterThan(8)));
+    });
+
+    testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
+      // Rule: LIN-14.
+      // Arrange: a lost match on its defeat screen, whose restart fails.
+      late _FakeRecordingView recorder;
+      late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+      presenter;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LinesScreen(
+            startMatch: (view) async {
+              recorder = _FakeRecordingView(view);
+              presenter = await _start(recorder);
+              return _FakeFailingControls(presenter);
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      for (
+        var played = 0;
+        recorder.last.phase == PhaseView.playing && played < _moveLimit;
+        played++
+      ) {
+        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+      }
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      // Assert: the player is told, and can try again from the board.
+      expect(find.textContaining('disk full'), findsOneWidget);
+      expect(find.byKey(const Key('new-game')), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_the_match_cannot_pause_on_hiding', (
+      tester,
+    ) async {
+      // Rule: LIN-13.
+      // Arrange
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LinesScreen(
+            startMatch: (view) async =>
+                _FakeFailingControls(await _start(view)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Act: the app is hidden, which pauses, and the player comes back.
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
     });
   });
 }

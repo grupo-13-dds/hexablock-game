@@ -15,9 +15,9 @@ import 'i_clonable.dart';
 /// so a snapshot of the state is also a snapshot of what comes next, and undo
 /// or redo give the same draws again (MRG-10). [at] makes the source a
 /// saved match left off with, from its [seed] and [step] alone, so a saved
-/// match deals the same pieces after it is reopened (S3 of the saved
-/// matches); the caller asks a source of the right kind for it, and never
-/// names a concrete generator.
+/// match deals the same pieces after it is reopened (LIN-13, MRG-13); the
+/// caller asks a source of the right kind for it, and never names a
+/// concrete generator.
 abstract interface class IRandomSource implements IClonable<IRandomSource> {
   /// The seed the sequence started from.
   int get seed;

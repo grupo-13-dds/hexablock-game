@@ -6,7 +6,6 @@ import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/merge_tile_source.dart';
-import 'package:domain/variants/merge/merge_turn.dart';
 import 'package:test/test.dart';
 
 import '../../support/fake_repeating_piece_source.dart';
@@ -155,11 +154,25 @@ void main() {
     test('should_start_with_no_merges_when_it_is_created', () {
       // Rule: MRG-07.
       // Arrange
-      // Act
       final state = stateOf({});
 
+      // Act
+      final merged = state.lastTurn.merged;
+
       // Assert
-      expect(state.lastTurn.merged, const MergeTurn().merged);
+      expect(merged, isEmpty);
+    });
+
+    test('should_refuse_the_points_when_they_are_negative', () {
+      // Rule: MRG-07.
+      // Arrange
+      final state = stateOf({});
+
+      // Act
+      void add() => state.addPoints(-1);
+
+      // Assert
+      expect(add, throwsArgumentError);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/match_recorder.dart';
 
 import '../ports/i_active_match.dart';
+import '../ports/i_logger.dart';
 import '../ports/i_saved_match_repository.dart';
 import '../use_case_decorator.dart';
 
@@ -22,10 +23,12 @@ import '../use_case_decorator.dart';
 /// game-over screen until a new game replaces it; a won one is forgotten,
 /// so the next opening starts a new game, while the victory screen still
 /// shows. Which phases can still be come back to is the domain's answer
-/// (`MatchPhase.canContinue`); this class only saves or clears on it. The
+/// (`MatchPhase.isKept`); this class only saves or clears on it. The
 /// high score is not its business: `ProgressSavingUseCase` saves it when a
-/// match ends (LIN-12, MRG-12). A failing save reaches the caller
-/// unchanged.
+/// match ends (LIN-12, MRG-12). A failing save or clear never fails the
+/// action: the match already accepted it, so the caller still gets the
+/// action's own result and shows it, and the failure goes to the logger;
+/// the save keeps the last match it could write (LIN-13, MRG-13).
 final class MatchSavingUseCase<
   TInput,
   TCell extends IClonable<TCell>,
@@ -36,23 +39,35 @@ final class MatchSavingUseCase<
 >
     extends UseCaseDecorator<TInput, ActionResult> {
   /// Wraps [inner], keeping the match in [_match] in [_saves] through
-  /// [_recorder] after each action it accepts.
-  MatchSavingUseCase(super.inner, this._match, this._recorder, this._saves);
+  /// [_recorder] after each action it accepts, and logging into [_logger]
+  /// a save that fails.
+  MatchSavingUseCase(
+    super.inner,
+    this._match,
+    this._recorder,
+    this._saves,
+    this._logger,
+  );
 
   final IActiveMatch<TSession> _match;
   final MatchRecorder<TCell, TMove, TPiece, TState, TSession> _recorder;
   final ISavedMatchRepository<TMove, TState> _saves;
+  final ILogger _logger;
 
   @override
   Future<ActionResult> execute(TInput input) async {
     final result = await inner.execute(input);
     if (!result.accepted) return result;
-    final session = _match.current;
-    if (session.phase.canContinue) {
-      await _saves.save(_recorder.capture(session));
-    } else {
-      await _saves.clear();
+    try {
+      await _keep(_match.current);
+    } catch (error) {
+      _logger.log('The match could not be kept: $error');
     }
     return result;
   }
+
+  /// Saves [session], or forgets it when it can no longer be come back to.
+  Future<void> _keep(TSession session) => session.phase.isKept
+      ? _saves.save(_recorder.capture(session))
+      : _saves.clear();
 }
