@@ -2586,6 +2586,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** Not pushed, as the member asked ("push if no issues"). Taken to the member: when the progress save throws an `Error`, `MatchSavingUseCase` (outside it since entry 176) does not keep the match, so the saved match stays one move behind; and, as notes, a level-less Fit best logged on every sync, `SignInKeeper`'s read-keep-restore not being one locked step, `OpenGameUseCase`'s silent failed clear, `SavePendingProgressUseCase` depending on the concrete retry class, and the two new port methods for the team to confirm.
 - **Lessons or limitations:** (draft) Catching only exceptions keeps bugs visible, but whatever holds the failed item must still let go of it, or the bug turns into a permanent stall.
 
+### 183. The match is kept even when the progress save has a bug, and the retry use case depends on an abstraction (2026-12-01, César Sánchez)
+
+- **Task:** The member's decisions on the pre-push review's open findings (entry 182): keep the saved match true to the screen even when the progress save throws, and remove `SavePendingProgressUseCase`'s dependency on the concrete retry class.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "do the MatchSaving change, SavePendingProgessUseCase dependency breaks DIP, Fir will always have an id in productio, same with SignInKeeper, only one sign in at a time, what is opengameusecase for and did i not approve the silent part? thwo port methods are approved"
+- **Result:** `MatchSavingUseCase` keeps or clears the match as it stands when the action inside it throws, then lets the error go on, so a bug in the progress save never leaves the saved match a move behind. `SavePendingProgressUseCase` depends on the new interface `IPendingSaves`, which `RetryingProgressSaveUseCase` implements (DIP). The member closed the other notes: a Fit best always has a level in production, only one sign-in runs at a time, `OpenGameUseCase`'s silent failed clear is the logging rule approved in entry 180, and the port methods `IProgressRepository.update` and `ITokenStore.forgetIfKept` are approved.
+- **Verification:** `should_still_keep_the_match_when_the_progress_save_throws` (replacing the test that pinned the old behavior) failed against the previous `MatchSavingUseCase` and passes now. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (114) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations in 266 files.
+- **Team changes:** The member decided both changes and closed the remaining notes. Under the member's delegation, to confirm: the name `IPendingSaves` and the private `_keepLogging`.
+- **Lessons or limitations:** (draft) A dependency on a concrete class shows up as soon as a use case needs a method outside `IUseCase`; a one-method interface is the cheap way back to DIP.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

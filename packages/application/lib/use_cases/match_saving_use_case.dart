@@ -28,7 +28,10 @@ import '../use_case_decorator.dart';
 /// match ends (LIN-12, MRG-12). A failing save or clear never fails the
 /// action: the match already accepted it, so the caller still gets the
 /// action's own result and shows it, and the failure goes to the logger;
-/// the save keeps the last match it could write (LIN-13, MRG-13).
+/// the save keeps the last match it could write (LIN-13, MRG-13). When the
+/// action itself throws (a bug in the progress save that runs inside it,
+/// after the match changed), the match is still kept as it stands before
+/// the error goes on, so the saved match never falls behind the screen.
 final class MatchSavingUseCase<
   TInput,
   TCell extends IClonable<TCell>,
@@ -56,14 +59,25 @@ final class MatchSavingUseCase<
 
   @override
   Future<ActionResult> execute(TInput input) async {
-    final result = await inner.execute(input);
+    final ActionResult result;
+    try {
+      result = await inner.execute(input);
+    } catch (_) {
+      await _keepLogging();
+      rethrow;
+    }
     if (!result.accepted) return result;
+    await _keepLogging();
+    return result;
+  }
+
+  /// Keeps the current match; a failure to do so is logged, never thrown.
+  Future<void> _keepLogging() async {
     try {
       await _keep(_match.current);
     } catch (error) {
       _logger.log('The match could not be kept: $error');
     }
-    return result;
   }
 
   /// Saves [session], or forgets it when it can no longer be come back to.

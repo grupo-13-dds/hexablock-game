@@ -232,33 +232,30 @@ void main() {
       },
     );
 
-    test(
-      'should_leave_the_kept_match_in_place_when_the_progress_save_fails',
-      () async {
-        // Rule: LIN-13, MRG-13.
-        // Arrange
-        final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
-        final action = _saving(
-          ProgressSavingUseCase(
-            _FakeAction(
-              ActionResult.ended(
-                const GameResult(300, true, Duration(seconds: 42)),
-              ),
+    test('should_still_keep_the_match_when_the_progress_save_throws', () async {
+      // Rule: LIN-13, MRG-13.
+      // Arrange
+      final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
+      final action = _saving(
+        ProgressSavingUseCase(
+          _FakeAction(
+            ActionResult.ended(
+              const GameResult(300, true, Duration(seconds: 42)),
             ),
-            _FakeFailingProgressSave(),
           ),
-          mergeMatchIn(const VictoryState()),
-          saves,
-          FakeLogger(),
-        );
+          _FakeFailingProgressSave(),
+        ),
+        mergeMatchIn(const VictoryState()),
+        saves,
+        FakeLogger(),
+      );
 
-        // Act
-        final run = action.execute(7);
+      // Act
+      final run = action.execute(7);
 
-        // Assert
-        await expectLater(run, throwsA(isA<StateError>()));
-        expect(saves.calls, isEmpty);
-      },
-    );
+      // Assert
+      await expectLater(run, throwsA(isA<StateError>()));
+      expect(saves.calls, ['clear']);
+    });
   });
 }

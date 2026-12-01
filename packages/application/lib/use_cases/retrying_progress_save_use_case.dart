@@ -6,6 +6,7 @@ import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
 import '../ports/i_logger.dart';
+import 'i_pending_saves.dart';
 
 /// Keeps the results of a game whose save failed and saves them later,
 /// silently (APP-09).
@@ -27,7 +28,7 @@ import '../ports/i_logger.dart';
 /// leaderboard. Runs are serialized, so a retry and a new result never
 /// drain the list at the same time.
 final class RetryingProgressSaveUseCase
-    implements IUseCase<GameResult, Optional<Progress>> {
+    implements IUseCase<GameResult, Optional<Progress>>, IPendingSaves {
   /// Creates it over [_save], logging each failed save into [_logger].
   RetryingProgressSaveUseCase(this._save, this._logger);
 
@@ -52,6 +53,7 @@ final class RetryingProgressSaveUseCase
   /// Saves the results still unsaved, oldest first, adding nothing. Gives
   /// back the last progress saved, or nothing when none was pending or no
   /// save worked.
+  @override
   Future<Optional<Progress>> savePending() => _afterLastRun(_drain);
 
   Future<Optional<Progress>> _afterLastRun(
