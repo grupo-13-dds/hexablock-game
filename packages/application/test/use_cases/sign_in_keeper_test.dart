@@ -6,6 +6,8 @@ import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
+import '../support/fake_logger.dart';
+
 import '../support/fake_token_store.dart';
 
 final _older = AccessToken('older-token', DateTime.utc(2026, 11, 21));
@@ -60,7 +62,11 @@ void main() {
       // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore.keeping(_older);
-      final keeper = SignInKeeper(tokens, _FakeNameStoreThatFails());
+      final keeper = SignInKeeper(
+        tokens,
+        _FakeNameStoreThatFails(),
+        FakeLogger(),
+      );
 
       // Act
       final keeping = keeper.keep(_ana);
@@ -75,9 +81,11 @@ void main() {
       () async {
         // Rule: API-01.
         // Arrange
+        final logger = FakeLogger();
         final keeper = SignInKeeper(
           _FakeTokenStoreThatBreaksAfterOneKeep(_older),
           _FakeNameStoreThatFails(),
+          logger,
         );
 
         // Act
@@ -94,6 +102,7 @@ void main() {
             ),
           ),
         );
+        expect(logger.messages.single, contains('could not come back'));
       },
     );
   });

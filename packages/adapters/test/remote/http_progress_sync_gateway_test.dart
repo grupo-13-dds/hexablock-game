@@ -4,6 +4,7 @@ import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:application/ports/access_token.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
@@ -39,6 +40,7 @@ void main() {
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
+          _FakeLogger(),
         );
 
         // Act
@@ -81,6 +83,7 @@ void main() {
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
+          _FakeLogger(),
         );
 
         // Act
@@ -113,9 +116,11 @@ void main() {
           }),
           Uri.parse('http://backend.test'),
         );
+        final logger = _FakeLogger();
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
+          logger,
         );
         const noLevel = GameResult(3, true, Duration(seconds: 30));
 
@@ -129,6 +134,7 @@ void main() {
         expect(answer.succeeded, isTrue);
         expect(sent.single, hasLength(1));
         expect((sent.single as List).single['levelId'], 'fit-1');
+        expect(logger.messages.single, contains('left out of the sync'));
       },
     );
 
@@ -147,6 +153,7 @@ void main() {
       final gateway = HttpProgressSyncGateway(
         api,
         const LevelStarsMarkMapper(),
+        _FakeLogger(),
       );
 
       // Act
@@ -159,4 +166,13 @@ void main() {
       expect(calls, 2);
     });
   });
+}
+
+/// Keeps what is logged, so a test can read it.
+final class _FakeLogger implements ILogger {
+  /// The messages logged so far.
+  final List<String> messages = [];
+
+  @override
+  void log(String message) => messages.add(message);
 }

@@ -1,7 +1,5 @@
 import '../i_use_case.dart';
 import '../ports/i_auth_gateway.dart';
-import '../ports/i_player_name_store.dart';
-import '../ports/i_token_store.dart';
 import '../ports/remote_result.dart';
 import '../ports/signed_in_player.dart';
 import 'register_player_request.dart';
@@ -17,12 +15,11 @@ import 'sign_in_keeper.dart';
 final class RegisterPlayerUseCase
     implements IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>> {
   /// Creates the use case, registering through [_gateway] and keeping the
-  /// token in [_tokens] and the username in [_names].
-  const RegisterPlayerUseCase(this._gateway, this._tokens, this._names);
+  /// player through [_keeper].
+  const RegisterPlayerUseCase(this._gateway, this._keeper);
 
   final IAuthGateway _gateway;
-  final ITokenStore _tokens;
-  final IPlayerNameStore _names;
+  final SignInKeeper _keeper;
 
   @override
   Future<RemoteResult<SignedInPlayer>> execute(
@@ -34,7 +31,7 @@ final class RegisterPlayerUseCase
       password: input.password,
     );
     await result.fold<Future<void>>(
-      onSuccess: SignInKeeper(_tokens, _names).keep,
+      onSuccess: _keeper.keep,
       onFailure: (_) async {},
     );
     return result;

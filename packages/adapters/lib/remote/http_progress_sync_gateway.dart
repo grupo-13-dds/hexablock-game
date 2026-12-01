@@ -1,4 +1,5 @@
 import 'package:application/ports/access_token.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/i_progress_sync_gateway.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:domain/engine/game_result.dart';
@@ -27,10 +28,11 @@ import 'stage_json.dart';
 ///   out, so one odd mark never blocks the rest.
 final class HttpProgressSyncGateway implements IProgressSyncGateway {
   /// Creates the gateway, calling [_api] and writing marks with [_mapper].
-  const HttpProgressSyncGateway(this._api, this._mapper);
+  const HttpProgressSyncGateway(this._api, this._mapper, this._logger);
 
   final BackendApi _api;
   final IMarkMapper _mapper;
+  final ILogger _logger;
 
   /// The most marks the backend accepts in one sync.
   static const maxMarksPerSync = 100;
@@ -73,7 +75,8 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
   Optional<Map<String, Object>> _writable(GameResult best) {
     try {
       return Optional.of(_mapper.toMark(best));
-    } on ArgumentError {
+    } on ArgumentError catch (error) {
+      _logger.log('A best was left out of the sync: ${error.message}');
       return const Optional.none();
     }
   }

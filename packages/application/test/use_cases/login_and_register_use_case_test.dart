@@ -4,6 +4,7 @@ import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:application/use_cases/login_use_case.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
@@ -14,6 +15,7 @@ import 'package:test/test.dart';
 import '../support/fake_auth_gateway.dart';
 import '../support/fake_player_name_store.dart';
 import '../support/fake_token_store.dart';
+import '../support/fake_logger.dart';
 
 final _token = AccessToken('token-for-player-1', DateTime.utc(2026, 11, 21));
 final _ana = SignedInPlayer(
@@ -53,8 +55,7 @@ void main() {
       final tokens = FakeTokenStore();
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        tokens,
-        FakePlayerNameStore(),
+        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
       );
 
       // Act
@@ -71,8 +72,7 @@ void main() {
       final tokens = FakeTokenStore.keeping(old);
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        tokens,
-        FakePlayerNameStore(),
+        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
       );
 
       // Act
@@ -88,8 +88,7 @@ void main() {
       // Arrange
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        FakeTokenStore(),
-        FakePlayerNameStore(),
+        SignInKeeper(FakeTokenStore(), FakePlayerNameStore(), FakeLogger()),
       );
 
       // Act
@@ -111,8 +110,7 @@ void main() {
       final gateway = FakeAuthGateway(RemoteResult.success(_ana));
       final register = RegisterPlayerUseCase(
         gateway,
-        tokens,
-        FakePlayerNameStore(),
+        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
       );
 
       // Act
@@ -144,8 +142,7 @@ void main() {
             ),
           ),
         ),
-        tokens,
-        FakePlayerNameStore(),
+        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
       );
 
       // Act
@@ -163,8 +160,7 @@ void main() {
       final names = FakePlayerNameStore();
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        FakeTokenStore(),
-        names,
+        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
       );
 
       // Act
@@ -180,8 +176,7 @@ void main() {
       final names = FakePlayerNameStore.keeping('ben');
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        FakeTokenStore(),
-        names,
+        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
       );
 
       // Act
@@ -197,8 +192,7 @@ void main() {
       final names = FakePlayerNameStore();
       final register = RegisterPlayerUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        FakeTokenStore(),
-        names,
+        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
       );
 
       // Act
@@ -217,8 +211,7 @@ void main() {
         final tokens = FakeTokenStore.keeping(old);
         final login = LoginUseCase(
           FakeAuthGateway(RemoteResult.success(_ana)),
-          tokens,
-          _FakeNameStoreThatFails(),
+          SignInKeeper(tokens, _FakeNameStoreThatFails(), FakeLogger()),
         );
 
         // Act
@@ -235,8 +228,7 @@ void main() {
       final tokens = FakeTokenStore();
       final register = RegisterPlayerUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        tokens,
-        _FakeNameStoreThatFails(),
+        SignInKeeper(tokens, _FakeNameStoreThatFails(), FakeLogger()),
       );
 
       // Act

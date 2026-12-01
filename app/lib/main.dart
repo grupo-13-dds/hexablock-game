@@ -58,6 +58,7 @@ import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/sign_in_syncing_use_case.dart';
+import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:application/use_cases/sign_out_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -248,7 +249,7 @@ Future<void> main() async {
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper(), logger),
       linesGame.gameId,
       linesGame.createProgressModel(),
     ),
@@ -273,7 +274,7 @@ Future<void> main() async {
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper(), logger),
       mergeGame.gameId,
       mergeGame.createProgressModel(),
     ),
@@ -298,7 +299,7 @@ Future<void> main() async {
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const LevelStarsMarkMapper()),
+      HttpProgressSyncGateway(api, const LevelStarsMarkMapper(), logger),
       fitGame,
       const LevelStarsProgress(),
     ),
@@ -475,14 +476,16 @@ Future<void> main() async {
     logger,
     name: 'ReadSession',
   );
+  // Login and registration keep the token and the name together.
+  final keeper = SignInKeeper(tokens, names, logger);
   final login = SignInSyncingUseCase(
-    LoggedUseCase(LoginUseCase(auth, tokens, names), logger, name: 'Login'),
+    LoggedUseCase(LoginUseCase(auth, keeper), logger, name: 'Login'),
     syncs,
     logger,
   );
   final register = SignInSyncingUseCase(
     LoggedUseCase(
-      RegisterPlayerUseCase(auth, tokens, names),
+      RegisterPlayerUseCase(auth, keeper),
       logger,
       name: 'RegisterPlayer',
     ),

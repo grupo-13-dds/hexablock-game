@@ -1,6 +1,7 @@
 import 'package:domain/shared/optional.dart';
 
 import '../ports/access_token.dart';
+import '../ports/i_logger.dart';
 import '../ports/i_player_name_store.dart';
 import '../ports/i_token_store.dart';
 import '../ports/signed_in_player.dart';
@@ -11,11 +12,13 @@ import '../ports/signed_in_player.dart';
 /// `LoginUseCase` and `RegisterPlayerUseCase` share it, so the two stores
 /// never hold the token of one player and the name of another.
 final class SignInKeeper {
-  /// Creates the keeper, writing to [_tokens] and [_names].
-  const SignInKeeper(this._tokens, this._names);
+  /// Creates the keeper, writing to [_tokens] and [_names], and logging
+  /// into [_logger] a token that could not come back.
+  const SignInKeeper(this._tokens, this._names, this._logger);
 
   final ITokenStore _tokens;
   final IPlayerNameStore _names;
+  final ILogger _logger;
 
   /// Keeps the token and the username of [player].
   ///
@@ -29,7 +32,11 @@ final class SignInKeeper {
     try {
       await _names.keep(player.username);
     } catch (_) {
-      await _restore(before).catchError((Object _) {});
+      await _restore(before).catchError(
+        (Object error) => _logger.log(
+          'The token kept before could not come back: ${error.runtimeType}',
+        ),
+      );
       rethrow;
     }
   }

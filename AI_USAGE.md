@@ -2518,6 +2518,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Lessons or limitations:** (draft) A fix that moved work into the background without making the shared write atomic created a new race: moving the sync out of the move's path was right, but it then needed a single load-change-save step to be safe.
 - *Note (2026-12-01):* a last `/code-review medium` of this entry's commit found that `HttpProgressSyncGateway._writable` modeled "a mark or nothing" as a zero-or-one list (AGENTS.md rule 7) and that `AccountPresenter` logged the full text of an error that could carry an email or a token; the gateway now returns an `Optional` and the presenter logs only the error's kind (`account_presenter_test.dart` checks the text is left out). In `packages/adapters`: `dart format` unchanged, `dart analyze` no issues, `dart test` 212 pass, 5 skipped. Its other findings were taken to the member.
 
+### 177. A best left out of the sync and a token that cannot come back are logged (2026-12-01, César Sánchez)
+
+- **Task:** Two findings of the last `/code-review medium` of entry 176's commit: `HttpProgressSyncGateway` left out a best its mapper refused with no trace, and `SignInKeeper` dropped the failure of putting the previous token back with no trace.
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "do 2 and 3, explain 1"
+- **Result:** `HttpProgressSyncGateway` takes an `ILogger` and logs "A best was left out of the sync: …" with the mapper's reason. `SignInKeeper` takes an `ILogger` and logs "The token kept before could not come back: …" with the error's kind only, never its text. `LoginUseCase` and `RegisterPlayerUseCase` now receive the keeper instead of building it from the two stores, so they ask only for what they use (AGENTS.md rule 8) and `main` builds one keeper with the app's logger. Tests: the gateway's level-less test and the keeper's failed-restore test also check the log; every construction in the tests passes a fake logger or a keeper.
+- **Verification:** `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (101) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations.
+- **Team changes:** The member chose to fix these two and asked for an explanation of the third finding (a failed progress save after a win leaves the saved match one move behind) before deciding on it. Under the member's delegation, to confirm on review: the `ILogger` parameters on `HttpProgressSyncGateway` and `SignInKeeper`, the `SignInKeeper` parameter replacing the two stores on `LoginUseCase` and `RegisterPlayerUseCase`, and the two log texts.
+- **Lessons or limitations:** (draft) A helper a use case builds for itself cannot be given the app's logger; passing it in from `main` is what made the log possible, and it also removed two parameters the use cases only handed on.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
