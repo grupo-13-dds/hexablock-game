@@ -349,5 +349,22 @@ void main() {
       // Assert
       expect(text, '1 star, 1:05');
     });
+
+    test(
+      'should_write_no_time_below_zero_when_the_elapsed_time_is_negative',
+      () {
+        // Rule: FIT-14.
+        // Arrange
+        const label = LevelStarsResultLabel();
+
+        // Act
+        final text = label.labelOf(
+          const GameResult(2, true, Duration(seconds: -5)),
+        );
+
+        // Assert
+        expect(text, '2 stars, 0:00');
+      },
+    );
   });
 }

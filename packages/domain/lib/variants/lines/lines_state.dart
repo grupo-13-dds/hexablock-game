@@ -76,7 +76,8 @@ final class LinesState implements IGameState<Color, LinesState> {
   }
 
   /// Records that this turn's piece covered [cellsPlaced] cells (LIN-06).
-  /// It starts the turn's record, so it is called before [cleared].
+  /// It starts the turn's record, so it is called before [cleared] or
+  /// [clearedNothing], which finish it.
   void placed(int cellsPlaced) =>
       _lastTurn = LinesTurn(cellsPlaced: cellsPlaced);
 

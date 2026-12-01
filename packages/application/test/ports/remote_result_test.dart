@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 void main() {
   group('RemoteResult', () {
     test('should_run_on_success_when_the_call_answered', () {
+      // Rule: API-06.
       // Arrange
       final result = RemoteResult.success(42);
 
@@ -22,6 +23,7 @@ void main() {
     });
 
     test('should_run_on_failure_when_the_call_failed', () {
+      // Rule: API-06.
       // Arrange
       final result = RemoteResult<int>.failure(
         const RemoteFailure.notSignedIn(),
@@ -41,6 +43,7 @@ void main() {
 
   group('RemoteFailure', () {
     test('should_be_unauthenticated_when_nobody_signed_in', () {
+      // Rule: API-06.
       // Act
       const failure = RemoteFailure.notSignedIn();
 
@@ -51,11 +54,13 @@ void main() {
 
   group('AccessToken', () {
     test('should_refuse_an_empty_value_when_created', () {
+      // Rule: API-06.
       // Act and Assert
       expect(() => AccessToken('  ', DateTime.utc(2026)), throwsArgumentError);
     });
 
     test('should_hide_its_value_when_printed', () {
+      // Rule: API-06.
       // Arrange
       final token = AccessToken('secret-jwt', DateTime.utc(2026));
 

@@ -49,6 +49,7 @@ void main() {
     );
 
     test('should_fail_without_calling_when_nobody_signed_in', () async {
+      // Rule: API-02.
       // Arrange
       final sync = linesSync(FakeTokenStore());
 
@@ -64,6 +65,7 @@ void main() {
     });
 
     test('should_send_every_saved_best_when_a_player_signed_in', () async {
+      // Rule: API-02.
       // Arrange: a Fit progress with two levels played.
       final first = GameResult(
         3,
@@ -118,6 +120,36 @@ void main() {
       expect((await repository.load(_lines)).scoreFor(LevelId.none), 900);
     });
 
+    test(
+      'should_keep_a_match_saved_during_the_call_when_the_server_answers',
+      () async {
+        // Rule: LIN-12.
+        // Arrange: 100 saved before the call, 500 saved while it is out.
+        await repository.save(
+          _lines,
+          Progress(
+            bests: {LevelId.none: const GameResult(100, false, Duration.zero)},
+          ),
+        );
+        gateway.onSync = () => repository.save(
+          _lines,
+          Progress(
+            bests: {LevelId.none: const GameResult(500, false, Duration.zero)},
+          ),
+        );
+        gateway.answer = RemoteResult.success([
+          const GameResult(300, false, Duration.zero),
+        ]);
+        final sync = linesSync(FakeTokenStore.keeping(_token));
+
+        // Act
+        await sync.execute(const CurrentProgress());
+
+        // Assert
+        expect((await repository.load(_lines)).scoreFor(LevelId.none), 500);
+      },
+    );
+
     test('should_save_nothing_when_the_server_best_is_not_better', () async {
       // Rule: LIN-12.
       // Arrange
@@ -148,6 +180,7 @@ void main() {
     });
 
     test('should_keep_the_local_progress_when_the_device_is_offline', () async {
+      // Rule: API-02.
       // Arrange
       await repository.save(
         _lines,

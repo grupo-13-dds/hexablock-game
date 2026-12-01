@@ -168,18 +168,25 @@ final class _MergeScreenState extends State<MergeScreen>
                 key: const Key('undo'),
                 icon: const Icon(Icons.undo),
                 tooltip: 'Undo',
-                onPressed: controls.undo,
+                onPressed: () => _guard(
+                  'The slide could not be taken back',
+                  controls.undo(),
+                ),
               ),
               IconButton(
                 key: const Key('redo'),
                 icon: const Icon(Icons.redo),
                 tooltip: 'Redo',
-                onPressed: controls.redo,
+                onPressed: () => _guard(
+                  'The slide could not be played again',
+                  controls.redo(),
+                ),
               ),
               IconButton(
                 key: const Key('pause'),
                 icon: const Icon(Icons.pause),
-                onPressed: controls.pause,
+                onPressed: () =>
+                    _guard('The match could not pause', controls.pause()),
               ),
             ],
           ),
@@ -187,7 +194,8 @@ final class _MergeScreenState extends State<MergeScreen>
             key: const Key('resume'),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Paused: resume'),
-            onPressed: controls.resume,
+            onPressed: () =>
+                _guard('The match could not resume', controls.resume()),
           ),
           _ => FilledButton(
             key: const Key('new-game'),
@@ -235,7 +243,10 @@ final class _MergeScreenState extends State<MergeScreen>
   void _slide(IUndoControls<MergeInput> controls) {
     if (_swipe.distance < _minimumSwipe) return;
     if (_shown.phase != PhaseView.playing) return;
-    controls.play(MergeInput(_shown.nearestTo(Point(_swipe.dx, _swipe.dy))));
+    _guard(
+      'The slide could not be played',
+      controls.play(MergeInput(_shown.nearestTo(Point(_swipe.dx, _swipe.dy)))),
+    );
   }
 
   /// Deals a new match in place of this one, which also replaces the kept
@@ -255,6 +266,13 @@ final class _MergeScreenState extends State<MergeScreen>
       (Object error) => _showFailure('The match could not pause', error),
     ),
     onError: (Object _) {},
+  );
+
+  /// Waits for [action], a call on the match's controls, and tells the player
+  /// if it fails, so a failing save never ends as an unhandled error.
+  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
+    (_) {},
+    onError: (Object error) => _showFailure(what, error),
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.

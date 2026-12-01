@@ -25,6 +25,7 @@ void main() {
     test(
       'should_send_at_most_100_marks_per_call_when_there_are_more',
       () async {
+        // Rule: API-02.
         // Arrange
         final batches = <int>[];
         final api = BackendApi(
@@ -98,5 +99,32 @@ void main() {
         );
       },
     );
+
+    test('should_fail_and_stop_when_a_batch_fails_partway', () async {
+      // Rule: API-02, API-06.
+      // Arrange: 250 bests, so three calls; the second one fails.
+      var calls = 0;
+      final api = BackendApi(
+        MockClient((request) async {
+          calls++;
+          if (calls == 2) return http.Response('{}', 503);
+          return http.Response(jsonEncode({'bests': <Object>[]}), 200);
+        }),
+        Uri.parse('http://backend.test'),
+      );
+      final gateway = HttpProgressSyncGateway(
+        api,
+        const LevelStarsMarkMapper(),
+      );
+
+      // Act
+      final result = await gateway.sync(const GameId('fit'), [
+        for (var level = 1; level <= 250; level++) _level(level),
+      ], _token);
+
+      // Assert: the failure is given back and the third call never goes out.
+      expect(result.succeeded, isFalse);
+      expect(calls, 2);
+    });
   });
 }

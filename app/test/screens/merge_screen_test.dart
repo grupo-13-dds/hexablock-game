@@ -6,6 +6,7 @@ import 'package:adapters/presenters/merge/merge_input.dart';
 import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
+import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -44,9 +45,13 @@ final class _FakeCountingView implements IMatchView<MergeViewModel> {
 
   int shown = 0;
 
+  /// The last view model shown.
+  late MergeViewModel last;
+
   @override
   void show(MergeViewModel viewModel) {
     shown++;
+    last = viewModel;
     _screen.show(viewModel);
   }
 }
@@ -79,6 +84,64 @@ final class _FakeFailingControls implements IUndoControls<MergeInput> {
   @override
   Future<bool> redo() => _inner.redo();
 }
+
+/// The controls of [_inner], except that restarting, resuming, undoing and
+/// redoing fail, and so does playing when [playFails] is set, as they do
+/// when the device cannot keep the match.
+final class _FakeFailingMoveControls implements IUndoControls<MergeInput> {
+  _FakeFailingMoveControls(this._inner, {this.playFails = false});
+
+  final IUndoControls<MergeInput> _inner;
+  final bool playFails;
+
+  @override
+  Future<bool> play(MergeInput input) async =>
+      playFails ? throw StateError('disk full') : _inner.play(input);
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<void> resume() async => throw StateError('disk full');
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() async => throw StateError('disk full');
+
+  @override
+  Future<bool> undo() async => throw StateError('disk full');
+
+  @override
+  Future<bool> redo() async => throw StateError('disk full');
+}
+
+/// Opens the screen on a match whose controls [wrap] makes fail.
+Future<_FakeCountingView> _openFailingScreen(
+  WidgetTester tester,
+  IUndoControls<MergeInput> Function(IUndoControls<MergeInput> inner) wrap,
+) async {
+  late _FakeCountingView counter;
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<MergeTile, SlideMove, MergeState>
+      >();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MergeScreen(
+        startMatch: (view) async =>
+            wrap(await _start(counter = _FakeCountingView(view), match)),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return counter;
+}
+
+/// More slides than any Merge match on this board can last.
+const _moveLimit = 5000;
 
 const _geometry = HexGeometry();
 const _game = MergeFactory(_geometry);
@@ -291,6 +354,94 @@ void main() {
       tester.binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
         ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
+      // Rule: MRG-14.
+      // Arrange: a lost match on its defeat screen, whose restart fails.
+      late IUndoControls<MergeInput> controls;
+      final counter = await _openFailingScreen(
+        tester,
+        (inner) => controls = _FakeFailingMoveControls(inner),
+      );
+      for (
+        var played = 0;
+        counter.last.phase == PhaseView.playing && played < _moveLimit;
+        played++
+      ) {
+        await controls.play(MergeInput(played % 6));
+      }
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      // Assert: the player is told, and can try again from the board.
+      expect(find.textContaining('disk full'), findsOneWidget);
+      expect(find.byKey(const Key('new-game')), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_a_slide_cannot_be_played', (tester) async {
+      // Rule: MRG-03.
+      // Arrange
+      await _openFailingScreen(
+        tester,
+        (inner) => _FakeFailingMoveControls(inner, playFails: true),
+      );
+
+      // Act
+      await tester.drag(find.byKey(const Key('board')), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_a_slide_cannot_be_taken_back', (
+      tester,
+    ) async {
+      // Rule: MRG-10.
+      // Arrange
+      await _openFailingScreen(tester, _FakeFailingMoveControls.new);
+
+      // Act
+      await tester.tap(find.byKey(const Key('undo')));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_a_slide_cannot_be_played_again', (
+      tester,
+    ) async {
+      // Rule: MRG-10.
+      // Arrange
+      await _openFailingScreen(tester, _FakeFailingMoveControls.new);
+
+      // Act
+      await tester.tap(find.byKey(const Key('redo')));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_the_match_cannot_resume', (tester) async {
+      // Rule: MRG-13.
+      // Arrange
+      await _openFailingScreen(tester, _FakeFailingMoveControls.new);
+      await tester.tap(find.byKey(const Key('pause')));
+      await tester.pump();
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(const Key('resume')));
       await tester.pumpAndSettle();
 
       // Assert

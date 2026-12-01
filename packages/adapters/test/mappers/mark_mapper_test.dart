@@ -21,10 +21,23 @@ void main() {
     });
 
     test('should_refuse_a_mark_when_it_has_no_score', () {
+      // Rule: LIN-12, MRG-12.
       // Act and Assert
       expect(
         () =>
             const HighScoreMarkMapper().fromMetrics(LevelId.none, {'stars': 3}),
+        throwsFormatException,
+      );
+    });
+
+    test('should_refuse_a_mark_when_the_score_is_negative', () {
+      // Rule: LIN-12, MRG-12.
+      // Arrange
+      const mapper = HighScoreMarkMapper();
+
+      // Act and Assert
+      expect(
+        () => mapper.fromMetrics(LevelId.none, {'score': -1}),
         throwsFormatException,
       );
     });
@@ -72,6 +85,35 @@ void main() {
       expect(read.score, 3);
       expect(read.elapsed, const Duration(seconds: 20));
       expect(read.levelId, LevelId('fit-02'));
+    });
+
+    test('should_refuse_a_mark_when_stars_or_time_are_negative', () {
+      // Rule: FIT-14.
+      // Arrange
+      const mapper = LevelStarsMarkMapper();
+      final level = LevelId('fit-01');
+
+      // Act and Assert
+      expect(
+        () => mapper.fromMetrics(level, {'stars': -1, 'elapsedMs': 100}),
+        throwsFormatException,
+      );
+      expect(
+        () => mapper.fromMetrics(level, {'stars': 2, 'elapsedMs': -100}),
+        throwsFormatException,
+      );
+    });
+
+    test('should_refuse_to_write_a_mark_when_the_play_has_no_level', () {
+      // Rule: FIT-14.
+      // Arrange
+      const best = GameResult(2, true, Duration(seconds: 5));
+
+      // Act and Assert
+      expect(
+        () => const LevelStarsMarkMapper().toMark(best),
+        throwsArgumentError,
+      );
     });
   });
 }

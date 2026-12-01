@@ -59,6 +59,7 @@ final class _AccountScreenState extends State<AccountScreen>
   @override
   void show(AccountViewModel viewModel) {
     if (!mounted) return;
+    if (viewModel.signedIn) _password.clear();
     setState(() => _shown = viewModel);
   }
 
@@ -118,6 +119,8 @@ final class _AccountScreenState extends State<AccountScreen>
       key: const Key('password'),
       controller: _password,
       obscureText: true,
+      autocorrect: false,
+      enableSuggestions: false,
       decoration: const InputDecoration(labelText: 'Password'),
     ),
     const SizedBox(height: 16),

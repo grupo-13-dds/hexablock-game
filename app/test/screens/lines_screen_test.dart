@@ -71,6 +71,43 @@ final class _FakeFailingControls implements IMatchControls<LinesInput> {
   Future<void> restart() async => throw StateError('disk full');
 }
 
+/// The controls of [_inner], except that playing and resuming fail, as they
+/// do when the device cannot keep the match.
+final class _FakeFailingMoveControls implements IMatchControls<LinesInput> {
+  _FakeFailingMoveControls(this._inner);
+
+  final IMatchControls<LinesInput> _inner;
+
+  @override
+  Future<bool> play(LinesInput input) async => throw StateError('disk full');
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<void> resume() async => throw StateError('disk full');
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() => _inner.restart();
+}
+
+/// Opens the screen on a match whose play and resume fail.
+Future<void> _openFailingScreen(WidgetTester tester) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: LinesScreen(
+        startMatch: (view) async =>
+            _FakeFailingMoveControls(await _start(view)),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
 const _game = LinesFactory(HexGeometry());
 
 /// More moves than any Lines match on this board can last.
@@ -352,6 +389,42 @@ void main() {
       // Assert: the player is told, and can try again from the board.
       expect(find.textContaining('disk full'), findsOneWidget);
       expect(find.byKey(const Key('new-game')), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_a_piece_cannot_be_placed', (tester) async {
+      // Rule: LIN-02, LIN-04.
+      // Arrange
+      await _openFailingScreen(tester);
+      final from = tester.getCenter(find.byKey(const Key('tray-slot-0')));
+      final to = tester.getCenter(find.byKey(const Key('board')));
+
+      // Act
+      final gesture = await tester.startGesture(from);
+      await gesture.moveBy(const Offset(0, -20));
+      await tester.pump();
+      await gesture.moveTo(to);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+
+    testWidgets('should_say_why_when_the_match_cannot_resume', (tester) async {
+      // Rule: LIN-13.
+      // Arrange
+      await _openFailingScreen(tester);
+      await tester.tap(find.byKey(const Key('pause')));
+      await tester.pump();
+      await tester.pump();
+
+      // Act
+      await tester.tap(find.byKey(const Key('resume')));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.textContaining('disk full'), findsOneWidget);
     });
 
     testWidgets('should_say_why_when_the_match_cannot_pause_on_hiding', (

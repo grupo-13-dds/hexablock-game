@@ -53,51 +53,75 @@ void main() {
         : null,
     () {
       test('should_answer_a_session_when_registering_a_new_player', () async {
-        player = _valueOf(
-          await auth.register(
-            email: email,
-            username: username,
-            password: password,
-          ),
+        // Rule: API-01.
+        // Arrange
+        final request = auth.register(
+          email: email,
+          username: username,
+          password: password,
         );
+
+        // Act
+        player = _valueOf(await request);
+
+        // Assert
         expect(player.username, username);
         expect(player.token.value, isNotEmpty);
       });
 
       test('should_sign_in_the_same_player_when_logging_in', () async {
-        final again = _valueOf(
-          await auth.login(email: email, password: password),
-        );
-        expect(again.playerId, player.playerId);
+        // Rule: API-01.
+        // Arrange
+        final registered = player;
+        final request = auth.login(email: email, password: password);
+
+        // Act
+        final again = _valueOf(await request);
         player = again;
+
+        // Assert
+        expect(again.playerId, registered.playerId);
       });
 
       test('should_refuse_when_the_password_is_wrong', () async {
-        final failure = _failureOf(
-          await auth.login(email: email, password: 'wrong-password'),
-        );
+        // Rule: API-01.
+        // Arrange
+        final request = auth.login(email: email, password: 'wrong-password');
+
+        // Act
+        final failure = _failureOf(await request);
+
+        // Assert
         expect(
           failure.kind,
           anyOf(RemoteFailureKind.unauthenticated, RemoteFailureKind.rejected),
         );
-        print('wrong password -> ${failure.kind} ${failure.code}');
       });
 
       test('should_keep_the_best_mark_when_syncing_two', () async {
-        final bests = _valueOf(
-          await sync.sync(lines, const [
-            GameResult(700, false, Duration(seconds: 60)),
-            GameResult(900, false, Duration(seconds: 90)),
-          ], player.token),
-        );
+        // Rule: API-02.
+        // Arrange
+        const marks = [
+          GameResult(700, false, Duration(seconds: 60)),
+          GameResult(900, false, Duration(seconds: 90)),
+        ];
+
+        // Act
+        final bests = _valueOf(await sync.sync(lines, marks, player.token));
+
+        // Assert
         expect(bests.map((best) => best.score), [900]);
       });
 
       test('should_list_the_new_player_when_reading_the_ranking', () async {
-        final board = _valueOf(
-          await leaderboard.read(lines, LevelId.none, 100),
-        );
-        print('lines leaderboard: ${board.entries.length} rows');
+        // Rule: API-03.
+        // Arrange
+        final request = leaderboard.read(lines, LevelId.none, 100);
+
+        // Act
+        final board = _valueOf(await request);
+
+        // Assert
         expect(
           board.entries.where((entry) => entry.username == username),
           hasLength(1),

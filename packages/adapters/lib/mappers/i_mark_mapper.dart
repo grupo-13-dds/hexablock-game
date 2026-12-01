@@ -11,12 +11,14 @@ import 'package:domain/engine/level_id.dart';
 abstract interface class IMarkMapper {
   /// [best] as a mark of `POST /games/:gameId/progress/sync`:
   /// `{levelId?, metrics: {<name>: <number>}}`.
+  ///
+  /// Throws [ArgumentError] when the game needs a level and [best] has none.
   Map<String, Object> toMark(GameResult best);
 
   /// The play the backend keeps as [metrics] for the stage [levelId], as a
   /// `GameResult` the game's progress model can rank.
   ///
   /// Throws [FormatException] when [metrics] lacks one of the game's
-  /// metrics.
+  /// metrics or holds a negative one.
   GameResult fromMetrics(LevelId levelId, Object? metrics);
 }

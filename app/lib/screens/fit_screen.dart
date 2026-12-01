@@ -73,8 +73,9 @@ final class _FitScreenState extends State<FitScreen>
   final GlobalKey _boardKey = GlobalKey();
 
   /// Reads the playing time every second, so the clock ticks between
-  /// moves.
-  late final Timer _clock;
+  /// moves; stopped while no level is running, and started again by
+  /// [_restart].
+  late Timer _clock;
 
   /// The playing time on the clock. Only the clock's text listens to it,
   /// so a tick redraws that text and nothing else.
@@ -95,8 +96,11 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void initState() {
     super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _startClock();
   }
+
+  void _startClock() =>
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
 
   @override
   void dispose() {
@@ -106,9 +110,17 @@ final class _FitScreenState extends State<FitScreen>
   }
 
   /// Puts the match's playing time on the clock while the level is being
-  /// played; a paused or won level's time does not move (FIT-11).
+  /// played; a paused or won level's time does not move (FIT-11). When the
+  /// level failed to start, which the screen already says, the clock stops
+  /// instead of failing every second.
   Future<void> _tick() async {
-    final controls = await _match;
+    final IUndoControls<FitInput> controls;
+    try {
+      controls = await _match;
+    } on Object {
+      _clock.cancel();
+      return;
+    }
     if (!mounted || _shown.phase != PhaseView.playing) return;
     final elapsed = await controls.elapsed();
     // The level may have closed, been paused or been won while the time was
@@ -349,6 +361,8 @@ final class _FitScreenState extends State<FitScreen>
 
   void _restart() => setState(() {
     _turns.clear();
+    _clock.cancel();
+    _startClock();
     _match = widget.startMatch(this);
   });
 
@@ -381,7 +395,7 @@ final class _FitScreenState extends State<FitScreen>
         final accepted = await controls.play(
           FitInput(slot, cell.index, _turnOf(slot)),
         );
-        if (accepted) setState(() => _turns.remove(slot));
+        if (accepted && mounted) setState(() => _turns.remove(slot));
         return;
       }
     }

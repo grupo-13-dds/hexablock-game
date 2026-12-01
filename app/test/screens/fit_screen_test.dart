@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:adapters/presenters/fit/fit_input.dart';
@@ -80,13 +81,52 @@ final _level = FitLevel(
 /// [coord]: the figure's order, which the board keeps.
 int _cellOf(HexCoord coord) => _level.figure.indexOf(coord);
 
+/// The controls of [_inner], except that a placement is accepted only once
+/// [gate] completes, as when the device is slow to keep the match.
+final class _FakeLateControls implements IUndoControls<FitInput> {
+  _FakeLateControls(this._inner, this.gate);
+
+  final IUndoControls<FitInput> _inner;
+  final Completer<void> gate;
+
+  @override
+  Future<bool> play(FitInput input) async {
+    await gate.future;
+    return _inner.play(input);
+  }
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<void> resume() => _inner.resume();
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() => _inner.restart();
+
+  @override
+  Future<bool> undo() => _inner.undo();
+
+  @override
+  Future<bool> redo() => _inner.redo();
+}
+
+IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
+    controls;
+
 /// Opens the screen on [level] and gives back its controls, to play
-/// placements as a drop would.
+/// placements as a drop would; [wrap] gives the screen other controls than
+/// the match's own.
 Future<IUndoControls<FitInput>> _openLevel(
   WidgetTester tester,
   FitLevel level,
-  IClock clock,
-) async {
+  IClock clock, {
+  IUndoControls<FitInput> Function(IUndoControls<FitInput> controls) wrap =
+      _unchanged,
+}) async {
   late IUndoControls<FitInput> controls;
   final factory = FitFactory(level, _geometry);
   final match =
@@ -97,32 +137,34 @@ Future<IUndoControls<FitInput>> _openLevel(
     MaterialApp(
       home: FitScreen(
         title: 'Level 1',
-        startMatch: (view) async => controls = UndoControls(
-          await MatchPresenter.start(
-            open: () => StartGameUseCase(
-              factory,
-              clock,
-              match,
-            ).execute(const StartGameRequest(seed: 0)),
-            restart: () => StartGameUseCase(
-              factory,
-              clock,
-              match,
-            ).execute(const StartGameRequest(seed: 0)),
-            play: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
-            pause: PauseGameUseCase(match),
-            resume: ResumeGameUseCase(match),
-            read: ReadMatchUseCase<PieceId, FitPlacement, FitState>(match),
-            elapsed: ReadElapsedUseCase(match),
-            inputMapper: const FitInputMapper(),
-            mapper: FitViewModelMapper(
-              const HexBoardLayout(),
-              turns: _geometry.directions.length,
+        startMatch: (view) async => controls = wrap(
+          UndoControls(
+            await MatchPresenter.start(
+              open: () => StartGameUseCase(
+                factory,
+                clock,
+                match,
+              ).execute(const StartGameRequest(seed: 0)),
+              restart: () => StartGameUseCase(
+                factory,
+                clock,
+                match,
+              ).execute(const StartGameRequest(seed: 0)),
+              play: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
+              pause: PauseGameUseCase(match),
+              resume: ResumeGameUseCase(match),
+              read: ReadMatchUseCase<PieceId, FitPlacement, FitState>(match),
+              elapsed: ReadElapsedUseCase(match),
+              inputMapper: const FitInputMapper(),
+              mapper: FitViewModelMapper(
+                const HexBoardLayout(),
+                turns: _geometry.directions.length,
+              ),
+              view: view,
             ),
-            view: view,
+            UndoMoveUseCase(match),
+            RedoMoveUseCase(match),
           ),
-          UndoMoveUseCase(match),
-          RedoMoveUseCase(match),
         ),
         nextLabel: 'Next level',
         onNext: () {},
@@ -318,6 +360,58 @@ void main() {
       // Assert
       expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
     });
+
+    testWidgets(
+      'should_stop_the_clock_quietly_when_the_level_failed_to_start',
+      (tester) async {
+        // Rule: FIT-11.
+        // Arrange
+        await tester.pumpWidget(
+          MaterialApp(
+            home: FitScreen(
+              title: 'Level 1',
+              startMatch: (view) async => throw StateError('no level'),
+              nextLabel: 'Next level',
+              onNext: () {},
+            ),
+          ),
+        );
+
+        // Act
+        await tester.pump(const Duration(seconds: 3));
+
+        // Assert: the screen says why, and the ticks raise nothing.
+        expect(find.textContaining('no level'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'should_not_fail_when_a_piece_is_placed_after_the_screen_closed',
+      (tester) async {
+        // Rule: FIT-05.
+        // Arrange
+        final gate = Completer<void>();
+        await _openLevel(
+          tester,
+          _uprightLevel,
+          _FakeClock(),
+          wrap: (controls) => _FakeLateControls(controls, gate),
+        );
+        await tester.tap(find.byKey(const Key('turn-right-0')));
+        await tester.pump();
+        await _dropOnUpperCell(tester);
+        await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+
+        // Act
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+
+        // Assert
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('should_tick_the_time_when_the_level_is_being_played', (
       tester,
