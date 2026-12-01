@@ -16,7 +16,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5`; `claude-opus-5-5` in entries 160, 161, 164 to 168 | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez, César Reyes (entries 160, 161, 164 to 168) |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
-| gentle-ai | 4.3.1 | Configures the Claude Code workflow: the project skill registry, session hooks and the optional review agents. It is a harness around Claude, not a model | César Sánchez |
+| gentle-ai | 4.3.1 | Configured César Sánchez's Claude Code workflow until 2026-12-01: the skill registry, session hooks and per-commit review agents. It is a harness around Claude, not a model. Dropped in entry 170 | César Sánchez |
 
 ## How we work with AI
 
@@ -24,7 +24,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|
 | Orchestrator | The member who runs the session | Decides the design, writes the requests, reviews every result and approves every push and pull request |
 | Writer | The main Claude Code or claude.ai session | Writes code, tests and documentation from the member's request |
-| Reviewers | The `verifier` and `extensibility-reviewer` subagents (`.claude/agents/`), gentle-ai's review agents, or a second session without the writer's context | Review a change against the assignment, `AGENTS.md` and the variant's spec before it is committed |
+| Reviewers | The `verifier` and `extensibility-reviewer` subagents (`.claude/agents/`), the `hexa-clean-architecture-check` skill, Claude Code's `/code-review`, or a second session without the writer's context | Review a change against the assignment, `AGENTS.md` and the variant's spec; before a pull request opens, the four checks in `AGENTS.md` run on its whole diff |
 
 Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 
@@ -32,7 +32,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 2. Every change reaches `main` through a pull request that a member reviews.
 3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
-5. César Sánchez's sessions follow ODD (Organic Driven Development), a personal gentle-ai setup (`.claude/CLAUDE.md`, gitignored) that other members don't need: each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced. Where ODD and `AGENTS.md` disagree, `AGENTS.md` wins (its "Ask before" list).
+5. César Sánchez's sessions follow ODD (Organic Driven Development), a personal Claude Code setup (`.claude/CLAUDE.md`, gitignored) that other members don't need: each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced. Where ODD and `AGENTS.md` disagree, `AGENTS.md` wins (its "Ask before" list).
 
 ## Usage log
 
@@ -2439,6 +2439,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** Documentation only. The diff touches only entries 160 to 171, the two Tools rows and the date; a search finds no "Draft written by Claude" left, no "(draft)" in those entries, and no other document citing entry 170 or 171.
 - **Team changes:** None; the member approved the fix before it was written.
 - **Lessons or limitations:** An entry's heading has to name the member whose session ran, even when another member's session wrote the commit later; the subagent that drafted entries 160 to 168 named the member who had asked for the overnight run.
+
+### 170. gentle-ai dropped; four checks before every pull request (2026-12-01, César Sánchez)
+
+- **Task:** Stop using gentle-ai, whose per-commit reviews had approved commits in which the pull-request reviews of #26, #27 and #29 later found real bugs, keep the ODD way of working without it, and write down which checks run before a pull request opens.
+- **Branch / PR:** `docs/ai-usage-cleanup-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Okay begin from the checklist, drop gentle and stop there, I'll inform when all PRs are merged"; for the rule, the member answered four questions (which checks, when, what to do with findings, what an agent other than Claude Code does) and approved the draft: "Oh, yeah then I approve". The team agreed to it the same day.
+- **Result:** On the member's computer only (gitignored files): `.claude/CLAUDE.md` went from 85 KB to 6 KB (Engram rules, ODD, subagents on Sonnet at medium effort, safety rules); gentle-ai's hooks, its review agents, its skill registry (`.atl/`) and three of its skills were deleted, with a local backup. In the repository: a new `AGENTS.md` section, "Before opening a pull request", with the four checks (`verifier`, `extensibility-reviewer`, the Clean Architecture check, and `/code-review high` or an equivalent bug review) and what to do with their findings; this file's Tools row for gentle-ai now says it was used until 2026-12-01, the Reviewers row names the four checks, and rule 5 calls ODD a personal Claude Code setup; the README's AI Usage section no longer names gentle-ai; `hexa-readme-structure` no longer attributes the generic commit skills to gentle-ai; `.gitignore` drops gentle-ai's comment and the four paths that no longer exist. The mentions of gentle-ai inside earlier entries stay, because they are history.
+- **Verification:** Documentation only. `git check-ignore` still ignores `.claude/CLAUDE.md`, `.claude/settings.json` and the local agents after the `.gitignore` change; `git status` shows no new untracked file; a search finds gentle-ai only in earlier entries and in this entry.
+- **Team changes:** The member chose the four checks, that they run before the pull request opens, that blockers are fixed and other findings listed with their reason, and that other agents read the agent and skill files; the member kept the section out of the skills table after Claude explained it would point back to the same file.
+- **Lessons or limitations:** A per-commit review that sees one commit at a time can approve code whose bug only shows across the pull request; running the reviews on the whole diff before the pull request opens is the replacement. The `docs/odd-in-ai-usage` branch on GitHub, which described ODD as a gentle-ai setup, was left as is: it has no pull request and was never merged.
 
 ## Critical evaluation
 

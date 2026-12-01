@@ -52,6 +52,21 @@ Both lists are the commands CI runs (`.github/workflows/ci.yml`); change them to
 - When a change closes a row of a "Doc updates owed by pending code changes" table, if one exists in `docs/requirements.md`, update every spot marked `doc-owed: <key>` in that commit, remove the markers and delete the row.
 - Before each commit, include in that same commit: the AI use logged in `AI_USAGE.md`, the requirement statuses the change moves in `docs/requirements.md`, and fixes to any claim in `README.md` or `AI_USAGE.md` that the change makes false. These updates belong to the commit and need no follow-up commit of their own.
 
+## Before opening a pull request
+
+Run these four checks on the finished branch, over its whole diff against `main`:
+
+| Check | What it answers | Where it lives |
+|---|---|---|
+| `verifier` | Do format, analyze and the tests pass, as CI runs them? | `.claude/agents/verifier.md` |
+| `extensibility-reviewer` | Was the engine touched, and could the change have been a new class instead? | `.claude/agents/extensibility-reviewer.md` |
+| Clean Architecture check | Does every import respect the layers (ARC-01…06)? | `.claude/skills/hexa-clean-architecture-check/SKILL.md` |
+| Bug review | Does the diff hold correctness bugs? | Claude Code: `/code-review high`. Any other agent: an equivalent review of the whole diff for correctness bugs. |
+
+Fix every blocker before opening the pull request: a failing command, a broken hard rule, or a bug the review confirms. List any other finding you chose to keep in the pull request description, each with its reason.
+
+An agent other than Claude Code reads the agent or skill file and follows it, as with the skills table.
+
 ## Project skills
 
 The skills live in `.claude/skills/hexa-*/SKILL.md`. Claude Code loads them on its own; any other agent must read the matching file before the task.
