@@ -236,40 +236,46 @@ void main() {
       );
     });
 
-    test('should_let_an_error_through_when_the_save_has_a_bug', () async {
+    test('should_retry_and_log_a_bug_like_any_failed_save', () async {
       // Rule: APP-09.
       // Arrange
-      final saves = RetryingProgressSaveUseCase(_FakeBuggySave(), FakeLogger());
+      final logger = FakeLogger();
+      final saves = RetryingProgressSaveUseCase(_FakeBuggySave(), logger);
 
       // Act
-      final saving = saves.execute(_first);
+      final answer = await saves.execute(_first);
 
       // Assert
-      await expectLater(saving, throwsStateError);
+      expect(
+        [_hasProgress(answer), logger.messages],
+        [
+          false,
+          [
+            'The progress could not be saved yet, it will be retried: StateError',
+          ],
+        ],
+      );
     });
 
-    test(
-      'should_save_the_next_result_when_an_earlier_save_had_a_bug',
-      () async {
-        // Rule: APP-09.
-        // Arrange
-        final buggy = _FakeBuggyOnce();
-        final saves = RetryingProgressSaveUseCase(buggy, FakeLogger());
-        await expectLater(saves.execute(_first), throwsStateError);
+    test('should_save_both_results_when_a_save_had_a_bug_once', () async {
+      // Rule: APP-09.
+      // Arrange
+      final buggy = _FakeBuggyOnce();
+      final saves = RetryingProgressSaveUseCase(buggy, FakeLogger());
+      await saves.execute(_first);
 
-        // Act
-        final answer = await saves.execute(_second);
+      // Act
+      final answer = await saves.execute(_second);
 
-        // Assert
-        expect(
-          [buggy.saved, _hasProgress(answer)],
-          [
-            [same(_second)],
-            true,
-          ],
-        );
-      },
-    );
+      // Assert
+      expect(
+        [buggy.saved, _hasProgress(answer)],
+        [
+          [same(_first), same(_second)],
+          true,
+        ],
+      );
+    });
 
     test(
       'should_give_back_the_progress_saved_when_a_later_result_fails',

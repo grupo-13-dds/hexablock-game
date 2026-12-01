@@ -2,6 +2,7 @@ import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/retrying_progress_save_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/match_record.dart';
@@ -36,6 +37,13 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
 }
 
 /// A progress save that always fails, as a full disk would.
+/// A progress save on a full disk: every save fails.
+final class _FakeFullDiskSave implements IUseCase<GameResult, Progress> {
+  @override
+  Future<Progress> execute(GameResult input) async =>
+      throw StateError('no space left');
+}
+
 final class _FakeFailingProgressSave
     implements IUseCase<GameResult, Optional<Progress>> {
   @override
@@ -208,7 +216,8 @@ void main() {
       await saving.execute(1);
 
       // Assert
-      expect(logger.messages.single, contains('disk full'));
+      expect(logger.messages.single, contains('StateError'));
+      expect(logger.messages.single, isNot(contains('disk full')));
     });
 
     test(
@@ -232,7 +241,7 @@ void main() {
       },
     );
 
-    test('should_still_keep_the_match_when_the_progress_save_throws', () async {
+    test('should_write_nothing_when_the_action_inside_throws', () async {
       // Rule: LIN-13, MRG-13.
       // Arrange
       final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
@@ -255,7 +264,41 @@ void main() {
 
       // Assert
       await expectLater(run, throwsA(isA<StateError>()));
-      expect(saves.calls, ['clear']);
+      expect(saves.calls, isEmpty);
     });
+
+    test(
+      'should_keep_a_lost_match_when_its_progress_cannot_be_saved_yet',
+      () async {
+        // Rule: LIN-13, MRG-13.
+        // Arrange
+        final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
+        final action = _saving(
+          ProgressSavingUseCase(
+            _FakeAction(
+              ActionResult.ended(
+                const GameResult(300, false, Duration(seconds: 42)),
+              ),
+            ),
+            RetryingProgressSaveUseCase(_FakeFullDiskSave(), FakeLogger()),
+          ),
+          mergeMatchIn(const GameOverState()),
+          saves,
+          FakeLogger(),
+        );
+
+        // Act
+        final result = await action.execute(7);
+
+        // Assert
+        expect(
+          [result.accepted, saves.calls],
+          [
+            true,
+            ['save'],
+          ],
+        );
+      },
+    );
   });
 }

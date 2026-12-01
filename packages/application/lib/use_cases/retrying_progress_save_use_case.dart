@@ -16,14 +16,14 @@ import 'i_pending_saves.dart';
 /// unsaved results in memory (closing the app forgets them) and saves them,
 /// oldest first, each time it runs: when a new result arrives and when
 /// [savePending] is called, which `main` does every 10 seconds and when the
-/// app is hidden or comes back to the foreground. A save that fails with an
-/// exception (a full disk, a file it cannot read) is logged by kind and left
-/// pending, so the move that ended the match completes normally; one result
-/// that keeps failing never holds back the others, and after [maxAttempts]
-/// failed saves it is given up, with a log line, so a lasting failure (a
-/// corrupt progress file) does not retry forever. An `Error`, a bug rather
-/// than a failure that can pass, is not caught. The save it is given is the
-/// game's own,
+/// app is hidden or comes back to the foreground. A save that fails, for
+/// any reason (a full disk, a file it cannot read, a bug), is logged by its
+/// kind and left pending, so the move that ended the match completes
+/// normally and this use case never throws; one result that keeps failing
+/// never holds back the others, and after [maxAttempts] failed saves it is
+/// given up, with a log line, so a lasting failure (a corrupt progress
+/// file, a bug) does not retry forever. The save it is given is the game's
+/// own,
 /// followed by its sync, so a retry that works also reaches the
 /// leaderboard. Runs are serialized, so a retry and a new result never
 /// drain the list at the same time.
@@ -70,12 +70,7 @@ final class RetryingProgressSaveUseCase
       try {
         saved = Optional.of(await _save.execute(unsaved.result));
         _pending.remove(unsaved);
-      } on Error {
-        // A bug, not a failure that can pass: the result is dropped so it
-        // never holds back the others, and the error goes on to be seen.
-        _pending.remove(unsaved);
-        rethrow;
-      } on Exception catch (error) {
+      } catch (error) {
         unsaved.failures++;
         if (unsaved.failures >= maxAttempts) {
           _pending.remove(unsaved);

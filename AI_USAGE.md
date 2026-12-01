@@ -2597,6 +2597,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member decided both changes and closed the remaining notes. Under the member's delegation, to confirm: the name `IPendingSaves` and the private `_keepLogging`.
 - **Lessons or limitations:** (draft) A dependency on a concrete class shows up as soon as a use case needs a method outside `IUseCase`; a one-method interface is the cheap way back to DIP.
 
+### 184. Every failed progress save is retried the same way, and the match is kept only after the action returns (2026-12-01, César Sánchez)
+
+- **Task:** A `/code-review medium` of entries 182 and 183 found that special-casing bugs made things worse: keeping the match whenever the action throws could save a half-changed board after a bug in a move; an old pending best's bug failed the player's current move; and a won game whose save hit a bug lost its best and its match. Four small findings came with them (two stale comments, one log with the error's text, a missing test).
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "What is the fix?", then "do it, then push if no issues"
+- **Result:** `RetryingProgressSaveUseCase` handles every failed save the same way, bug or not: logged by kind, left pending without blocking the others, given up after `maxAttempts`, and it never throws, so no move fails because of a save. `MatchSavingUseCase` is back to keeping or clearing the match only after the action returns (entry 183's change is undone): the save can no longer throw, so a throw there is a bug in the move itself, and the last good match stays on disk. Its log line names only the error's kind. The comments in `main` and the README say the progress save never throws.
+- **Verification:** new or changed tests: a bug is retried and logged like any failed save; a save with a bug once saves both results on the next run; a lost match is kept when its progress cannot be saved yet; an action that throws writes nothing; the match's log line has the kind, not the text. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (115) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations.
+- **Team changes:** The member approved the fix after asking for it to be explained; it undoes the `MatchSavingUseCase` change the member had asked for in entry 183 and reaches its aim (the saved match follows the screen, a won game is never lost) by treating every failed save alike.
+- **Lessons or limitations:** (draft) Handling bugs differently from expected failures multiplied the edge cases; once the save could not throw at all, the code that reacts to its failures had nothing left to special-case.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

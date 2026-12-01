@@ -332,8 +332,9 @@ Future<void> main() async {
   // has no undo: its match is not undoable, so an undo over it would not
   // compile (§3.2). For Lines and Merge, every action that changes the
   // match (a move, an undo, a redo, a pause) also keeps it. The progress is
-  // saved first and the match is kept or forgotten after it, so a progress
-  // save that fails leaves the match kept as it was. The sync that follows a
+  // saved first and the match is kept or forgotten after it. The progress
+  // save never throws (a failed save is retried silently), so the match is
+  // always kept as the screen shows it. The sync that follows a
   // progress save is not waited for, so neither step waits for the network.
   final playLines = MatchSavingUseCase(
     ProgressSavingUseCase(
@@ -475,8 +476,8 @@ Future<void> main() async {
   // The silent retry of the bests that could not be saved (the member chose
   // "10 seconds, and silent"): every 10 seconds, when the app is hidden (the
   // last moment a phone surely lets it run) and when it comes back. Nothing
-  // is awaited and the player sees nothing. The use cases throw only on a
-  // bug, which the handler logs. They are
+  // is awaited and the player sees nothing. The use cases never throw; the
+  // handler is only a last guard. They are
   // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
   // log, and a failed retry is already logged by `RetryingProgressSaveUseCase`.
   final savePending = [
