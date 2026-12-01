@@ -50,14 +50,6 @@ void main() {
   });
 
   group('AccessToken', () {
-    test('should_be_absent_when_it_is_none', () {
-      // Act
-      final token = AccessToken.none;
-
-      // Assert
-      expect(token.isPresent, isFalse);
-    });
-
     test('should_refuse_an_empty_value_when_created', () {
       // Act and Assert
       expect(() => AccessToken('  ', DateTime.utc(2026)), throwsArgumentError);

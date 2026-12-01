@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:application/ports/access_token.dart';
 import 'package:application/ports/i_token_store.dart';
+import 'package:domain/shared/optional.dart';
 
 /// Keeps the signed-in player's token in one JSON file in the app's private
 /// folder, so the player stays signed in between launches.
@@ -23,18 +24,18 @@ final class JsonFileTokenStore implements ITokenStore {
   final String _filePath;
 
   @override
-  Future<AccessToken> read() async {
+  Future<Optional<AccessToken>> read() async {
     final file = File(_filePath);
-    if (!await file.exists()) return AccessToken.none;
+    if (!await file.exists()) return const Optional.none();
     try {
       return switch (jsonDecode(await file.readAsString())) {
         {'value': final String value, 'expiresAt': final String expiresAt}
             when value.trim().isNotEmpty =>
-          AccessToken(value, DateTime.parse(expiresAt)),
-        _ => AccessToken.none,
+          Optional.of(AccessToken(value, DateTime.parse(expiresAt))),
+        _ => const Optional.none(),
       };
     } on FormatException {
-      return AccessToken.none;
+      return const Optional.none();
     }
   }
 

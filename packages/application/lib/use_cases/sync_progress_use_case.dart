@@ -4,6 +4,7 @@ import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
+import '../ports/access_token.dart';
 import '../ports/i_progress_repository.dart';
 import '../ports/i_progress_sync_gateway.dart';
 import '../ports/i_token_store.dart';
@@ -57,9 +58,13 @@ final class SyncProgressUseCase
   @override
   Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
     final token = await _tokens.read();
-    if (!token.isPresent) {
-      return RemoteResult.failure(const RemoteFailure.notSignedIn());
-    }
+    return token.fold(
+      some: _syncAs,
+      none: () async => RemoteResult.failure(const RemoteFailure.notSignedIn()),
+    );
+  }
+
+  Future<RemoteResult<Progress>> _syncAs(AccessToken token) async {
     final saved = await _repository.load(_gameId);
     final answer = await _gateway.sync(
       _gameId,

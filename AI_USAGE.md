@@ -2451,6 +2451,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose the four checks, that they run before the pull request opens, that blockers are fixed and other findings listed with their reason, and that other agents read the agent and skill files; the member kept the section out of the skills table after Claude explained it would point back to the same file.
 - **Lessons or limitations:** A per-commit review that sees one commit at a time can approve code whose bug only shows across the pull request; running the reviews on the whole diff before the pull request opens is the replacement. The `docs/odd-in-ai-usage` branch on GitHub, which described ODD as a gentle-ai setup, was left as is: it has no pull request and was never merged.
 
+### 171. A missing token is an `Optional`, not `isPresent` (2026-12-01, César Sánchez)
+
+- **Task:** Remove `AccessToken.none` and `isPresent` (AGENTS.md rule 7): the token store's `read` gives back an `Optional<AccessToken>`, and the use cases that read it use `fold` (post-merge checklist step 5.1, the audit's rule-7 finding).
+- **Branch / PR:** `fix/audit-findings-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with a `claude-sonnet-5-5` subagent writing the change.
+- **Prompt:** "use the optional yeah, if it would break dependency rule then just make on in that layer" (the member's answer when asked whether the application layer could use the domain's `Optional`).
+- **Result:** `ITokenStore.read` answers `Optional<AccessToken>`; `AccessToken` lost `none`, its private constructor and `isPresent`, so a token always has a value; `JsonFileTokenStore` answers `Optional.none()` for a missing, broken or empty file and `Optional.of(token)` otherwise; `ReadSessionUseCase` and `SyncProgressUseCase` use `fold` (`SyncProgressUseCase` moved the signed-in steps to a private `_syncAs`). No new type: the application layer already depends on the domain, so it imports the domain's `Optional`. Behavior is unchanged: no token still means nobody signed in and `NOT_SIGNED_IN`. The tests read the kept token through `FakeTokenStore.keptValue`.
+- **Verification:** The changed tests failed to compile before the change (RED). Then, in `packages/application` and `packages/adapters`: `dart format`, `dart analyze --fatal-infos` and `dart test` pass (89 and 179 tests); in `app/`: `dart format`, `flutter analyze` and `flutter test` pass (66 tests); the import checker reports no violations.
+- **Team changes:** None; the member decided the design before it was written.
+- **Lessons or limitations:** A Special Case that stands for "absent" (`AccessToken.none` with `isPresent`) was a nullable under another name; the domain's `Optional` already modeled it, and the layer rule allowed the import. (draft)
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

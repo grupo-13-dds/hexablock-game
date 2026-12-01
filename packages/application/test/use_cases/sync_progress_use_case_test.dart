@@ -171,7 +171,7 @@ void main() {
         RemoteFailureKind.offline.name,
       );
       expect((await repository.load(_lines)).scoreFor(LevelId.none), 100);
-      expect(await tokens.read(), _token);
+      expect(await tokens.keptValue(), _token.value);
     });
 
     test('should_forget_the_token_when_the_server_refuses_it', () async {
@@ -184,7 +184,7 @@ void main() {
       await sync.execute(const CurrentProgress());
 
       // Assert
-      expect((await tokens.read()).isPresent, isFalse);
+      expect(await tokens.keptValue(), 'none');
     });
   });
 }

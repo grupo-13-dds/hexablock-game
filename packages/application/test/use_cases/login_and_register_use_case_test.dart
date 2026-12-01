@@ -46,7 +46,7 @@ void main() {
       await login.execute(_login);
 
       // Assert
-      expect(await tokens.read(), _token);
+      expect(await tokens.keptValue(), _token.value);
     });
 
     test('should_keep_the_old_token_when_the_login_fails', () async {
@@ -64,7 +64,7 @@ void main() {
 
       // Assert
       expect(result.succeeded, isFalse);
-      expect(await tokens.read(), old);
+      expect(await tokens.keptValue(), old.value);
     });
 
     test('should_give_back_the_failure_when_the_password_is_wrong', () async {
@@ -108,7 +108,7 @@ void main() {
         ),
         'ana',
       );
-      expect(await tokens.read(), _token);
+      expect(await tokens.keptValue(), _token.value);
       expect(gateway.emails, ['ana@example.com']);
     });
 
@@ -133,7 +133,7 @@ void main() {
       await register.execute(_register);
 
       // Assert
-      expect((await tokens.read()).isPresent, isFalse);
+      expect(await tokens.keptValue(), 'none');
     });
   });
 
