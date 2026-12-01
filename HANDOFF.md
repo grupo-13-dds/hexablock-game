@@ -1,8 +1,8 @@
-# Integration handoff (temporary)
+# Integration handoff (historical)
 
-> Temporary file. It lays out what the Flutter side needs to talk to the backend and what is left to build in the application and adapter layers. Delete it once the app is wired end to end.
+> The backend integration this file was written for is merged: the application and adapter layers hold the network ports, the HTTP gateways, the sync and the account and leaderboard use cases, and the app has an account screen and a leaderboard screen (README, Architecture; `docs/requirements.md`, API-01 to API-03).
 >
-> State as of 2026-11-24, branch `feat/application-use-cases-cesar-sanchez`. The code and `docs/` win over this file wherever they disagree.
+> Only section 3 is still cited: the code, the tests and `docs/requirements.md` (Q-4) name it for Fit's agreed level format. Every other section describes the project as of 2026-11-24, branch `feat/application-use-cases-cesar-sanchez` (for example, 531 domain tests, a missing sign-in and sync, and the work listed as ahead), and the code and `docs/` win over it. Delete this file once Fit's level format has moved to `docs/specs/fit.md` and the citations point there.
 
 Read [`AGENTS.md`](AGENTS.md) first. Its hard rules bind everything below, and it asks for the team's approval before any new name (class, file, folder, branch, type parameter). Every name marked *working name* here is a proposal to agree on, not a decision.
 
