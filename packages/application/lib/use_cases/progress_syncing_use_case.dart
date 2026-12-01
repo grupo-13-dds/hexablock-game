@@ -44,7 +44,7 @@ final class ProgressSyncingUseCase
     try {
       await _sync.execute(const CurrentProgress());
     } catch (error) {
-      _logger.log('The progress could not be synced: $error');
+      _logger.log('The progress could not be synced: ${error.runtimeType}');
     }
   }
 }

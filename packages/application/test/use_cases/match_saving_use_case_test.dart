@@ -36,7 +36,6 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
   }
 }
 
-/// A progress save that always fails, as a full disk would.
 /// A progress save on a full disk: every save fails.
 final class _FakeFullDiskSave implements IUseCase<GameResult, Progress> {
   @override
@@ -44,11 +43,11 @@ final class _FakeFullDiskSave implements IUseCase<GameResult, Progress> {
       throw StateError('no space left');
 }
 
-final class _FakeFailingProgressSave
-    implements IUseCase<GameResult, Optional<Progress>> {
+/// A move with a bug: it throws after the match changed.
+final class _FakeBuggyAction implements IUseCase<int, ActionResult> {
   @override
-  Future<Optional<Progress>> execute(GameResult input) async =>
-      throw StateError('progress disk full');
+  Future<ActionResult> execute(int input) async =>
+      throw StateError('a bug in the move');
 }
 
 /// A saved-match port whose every save and clear fails, as a full disk or
@@ -241,19 +240,12 @@ void main() {
       },
     );
 
-    test('should_write_nothing_when_the_action_inside_throws', () async {
+    test('should_write_nothing_when_the_move_has_a_bug', () async {
       // Rule: LIN-13, MRG-13.
       // Arrange
       final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
       final action = _saving(
-        ProgressSavingUseCase(
-          _FakeAction(
-            ActionResult.ended(
-              const GameResult(300, true, Duration(seconds: 42)),
-            ),
-          ),
-          _FakeFailingProgressSave(),
-        ),
+        _FakeBuggyAction(),
         mergeMatchIn(const VictoryState()),
         saves,
         FakeLogger(),

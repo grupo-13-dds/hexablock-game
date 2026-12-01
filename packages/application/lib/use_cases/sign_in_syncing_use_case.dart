@@ -51,7 +51,7 @@ final class SignInSyncingUseCase<TRequest>
     try {
       await sync.execute(const CurrentProgress());
     } catch (error) {
-      _logger.log('The progress could not be synced: $error');
+      _logger.log('The progress could not be synced: ${error.runtimeType}');
     }
   }
 }

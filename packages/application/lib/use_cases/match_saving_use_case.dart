@@ -28,7 +28,10 @@ import '../use_case_decorator.dart';
 /// match ends (LIN-12, MRG-12). A failing save or clear never fails the
 /// action: the match already accepted it, so the caller still gets the
 /// action's own result and shows it, and the failure goes to the logger;
-/// the save keeps the last match it could write (LIN-13, MRG-13).
+/// the save keeps the last match it could write (LIN-13, MRG-13). When the
+/// action itself throws, nothing is written and the last good match stays
+/// on disk: the progress save `main` puts inside never throws, so a throw
+/// here is a bug in the move, whose half-changed match must not be kept.
 final class MatchSavingUseCase<
   TInput,
   TCell extends IClonable<TCell>,
