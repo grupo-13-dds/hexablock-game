@@ -40,27 +40,29 @@ final class AudioMixer implements IAudioFacade {
 
   @override
   void playMusic(MusicTrack track) {
-    final same = _track.fold(
-      some: (playing) => playing == track,
-      none: () => false,
-    );
-    if (same) return;
+    if (_plays(track)) return;
     _track = Optional.of(track);
     _paused = false;
     if (!_muted) _output.playMusic(track);
   }
 
   @override
-  void pauseMusic() {
+  void pauseMusic(MusicTrack track) {
+    if (!_plays(track)) return;
     _paused = true;
     _output.pauseMusic();
   }
 
   @override
-  void resumeMusic() {
+  void resumeMusic(MusicTrack track) {
+    if (!_plays(track)) return;
     _paused = false;
     if (!_muted) _output.resumeMusic();
   }
+
+  /// Whether [track] is the screen's track, playing or paused.
+  bool _plays(MusicTrack track) =>
+      _track.fold(some: (current) => current == track, none: () => false);
 
   @override
   void mute() {

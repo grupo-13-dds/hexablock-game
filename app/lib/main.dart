@@ -242,7 +242,18 @@ Future<void> main() async {
   // turns its moves into the steps its screen shows, the sound observer
   // plays the match's own sounds and the failure logger reports an observer
   // that throws.
-  final matchSounds = <IObserver<IMatchEvent>>[MatchSoundObserver(audio)];
+  const linesTrack = MusicTrack('lines');
+  const mergeTrack = MusicTrack('merge');
+  const fitTrack = MusicTrack('fit');
+  final linesSounds = <IObserver<IMatchEvent>>[
+    MatchSoundObserver(audio, linesTrack),
+  ];
+  final mergeSounds = <IObserver<IMatchEvent>>[
+    MatchSoundObserver(audio, mergeTrack),
+  ];
+  final fitSounds = <IObserver<IMatchEvent>>[
+    MatchSoundObserver(audio, fitTrack),
+  ];
   const observerFailures = <IObserver<ListenerFailed>>[
     ObserverFailureLogger(logger),
   ];
@@ -261,7 +272,7 @@ Future<void> main() async {
         linesMatch,
         SessionObservers(
           turns: [linesChoreographer],
-          match: matchSounds,
+          match: linesSounds,
           failures: observerFailures,
         ),
       ),
@@ -281,7 +292,7 @@ Future<void> main() async {
       startLines,
       SessionObservers(
         turns: [linesChoreographer],
-        match: matchSounds,
+        match: linesSounds,
         failures: observerFailures,
       ),
     ),
@@ -296,7 +307,7 @@ Future<void> main() async {
         mergeMatch,
         SessionObservers(
           turns: [mergeChoreographer],
-          match: matchSounds,
+          match: mergeSounds,
           failures: observerFailures,
         ),
       ),
@@ -316,7 +327,7 @@ Future<void> main() async {
       startMerge,
       SessionObservers(
         turns: [mergeChoreographer],
-        match: matchSounds,
+        match: mergeSounds,
         failures: observerFailures,
       ),
     ),
@@ -349,7 +360,7 @@ Future<void> main() async {
           fitMatch,
           SessionObservers(
             turns: [fitChoreographer],
-            match: matchSounds,
+            match: fitSounds,
             failures: observerFailures,
           ),
         ),
@@ -734,7 +745,7 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Lines',
           open: (_) => music.play(
-            const MusicTrack('lines'),
+            linesTrack,
             LinesScreen(
               showBest: (view) => HighScorePresenter(
                 loadProgress,
@@ -758,6 +769,7 @@ Future<void> main() async {
                 view: view,
                 beats: linesChoreographer,
                 audio: audio,
+                music: linesTrack,
               ),
             ),
           ),
@@ -765,7 +777,7 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Merge',
           open: (_) => music.play(
-            const MusicTrack('merge'),
+            mergeTrack,
             MergeScreen(
               showBest: (view) => HighScorePresenter(
                 loadProgress,
@@ -792,6 +804,7 @@ Future<void> main() async {
                   view: view,
                   beats: mergeChoreographer,
                   audio: audio,
+                  music: mergeTrack,
                 ),
                 undoMerge,
                 redoMerge,
@@ -808,7 +821,7 @@ Future<void> main() async {
               presenterFor: (view) =>
                   LevelGridPresenter(listFitLevels, fitGame, view),
               levelScreen: (level, nextLabel, onNext) => music.play(
-                const MusicTrack('fit'),
+                fitTrack,
                 FitScreen(
                   title: 'Level ${level.number}',
                   startMatch: (view) async => UndoControls(
@@ -830,6 +843,7 @@ Future<void> main() async {
                       view: view,
                       beats: fitChoreographer,
                       audio: audio,
+                      music: fitTrack,
                     ),
                     undoFit,
                     redoFit,

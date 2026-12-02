@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/music_track.dart';
 import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/silent_audio.dart';
@@ -160,6 +161,7 @@ Future<IUndoControls<MergeInput>> _start(
     view: view,
     beats: MergeChoreographer(),
     audio: const SilentAudio(),
+    music: const MusicTrack('test'),
   );
   return UndoControls(
     presenter,

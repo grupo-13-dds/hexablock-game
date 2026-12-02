@@ -65,10 +65,10 @@ final class _FakeMusicAudio implements IAudioFacade {
   void beatsOver() {}
 
   @override
-  void pauseMusic() {}
+  void pauseMusic(MusicTrack track) {}
 
   @override
-  void resumeMusic() {}
+  void resumeMusic(MusicTrack track) {}
 
   @override
   void mute() {}

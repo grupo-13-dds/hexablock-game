@@ -25,6 +25,10 @@ final class _SettingsDialogState extends State<SettingsDialog>
   late final SettingsPresenter _presenter = widget.presenterFor(this);
   SettingsViewModel _shown = const SettingsViewModel(muted: false);
 
+  /// Whether the kept settings were read: until then the toggle is off
+  /// limits, so it never shows or sends a guess.
+  bool _read = false;
+
   @override
   void initState() {
     super.initState();
@@ -34,7 +38,10 @@ final class _SettingsDialogState extends State<SettingsDialog>
   @override
   void show(SettingsViewModel viewModel) {
     if (!mounted) return;
-    setState(() => _shown = viewModel);
+    setState(() {
+      _shown = viewModel;
+      _read = true;
+    });
   }
 
   @override
@@ -44,7 +51,9 @@ final class _SettingsDialogState extends State<SettingsDialog>
       key: const Key('sound'),
       title: const Text('Sound and music'),
       value: !_shown.muted,
-      onChanged: (on) => _presenter.setMuted(muted: !on).ignore(),
+      onChanged: _read
+          ? (on) => _presenter.setMuted(muted: !on).ignore()
+          : null,
     ),
     actions: [
       TextButton(

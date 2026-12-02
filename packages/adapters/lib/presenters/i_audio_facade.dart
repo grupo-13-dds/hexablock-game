@@ -22,11 +22,13 @@ abstract interface class IAudioFacade {
   /// music playing; the same track only goes on.
   void playMusic(MusicTrack track);
 
-  /// Pauses the music.
-  void pauseMusic();
+  /// Pauses the music when [track] is the one playing: a match pauses only
+  /// its own game's music, so a pause heard after its screen was left never
+  /// stops the menu's.
+  void pauseMusic(MusicTrack track);
 
-  /// Resumes the paused music.
-  void resumeMusic();
+  /// Resumes the music when [track] is the one paused.
+  void resumeMusic(MusicTrack track);
 
   /// Silences every sound and the music until [unmute].
   void mute();

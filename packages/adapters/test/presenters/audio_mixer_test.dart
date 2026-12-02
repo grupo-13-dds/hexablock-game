@@ -53,7 +53,7 @@ void main() {
         ..play(SoundCue.place)
         ..afterBeats(SoundCue.defeat)
         ..beatsOver()
-        ..resumeMusic();
+        ..resumeMusic(_menu);
 
       // Assert
       expect(output.log, isEmpty);
@@ -78,12 +78,28 @@ void main() {
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)
         ..playMusic(_lines)
-        ..pauseMusic()
+        ..pauseMusic(_lines)
         ..mute();
       output.log.clear();
 
       // Act
       mixer.unmute();
+
+      // Assert
+      expect(output.log, isEmpty);
+    });
+
+    test('should_ignore_a_pause_of_another_track_when_the_menu_plays', () {
+      // Rule: APP-10.
+      // Arrange: a match left for the menu announces its pause late.
+      final output = _FakeSoundOutput();
+      final mixer = AudioMixer(output)
+        ..playMusic(_lines)
+        ..playMusic(_menu);
+      output.log.clear();
+
+      // Act
+      mixer.pauseMusic(_lines);
 
       // Assert
       expect(output.log, isEmpty);

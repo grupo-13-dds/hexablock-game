@@ -12,18 +12,20 @@ import 'package:flutter/widgets.dart';
 /// file and no code. Short sounds use one low-latency player per cue, so a
 /// cue can play over the others and over the music. When the app goes to
 /// the background the music stops, and it plays on when the app comes back
-/// if it was playing. A sound that fails to play is skipped: a missing
-/// sound never stops a match.
+/// if it was playing and nothing paused it meanwhile (leaving a match
+/// pauses it, and the mixer decides when it plays again). A sound that
+/// fails to play is skipped: a missing sound never stops a match. It lives
+/// as long as the app.
 final class AudioPlayersOutput implements ISoundOutput {
   /// Creates the output and starts listening to the app's lifecycle.
   AudioPlayersOutput() {
-    _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
+    AppLifecycleListener(onHide: _hide, onShow: _show);
   }
 
   final AudioPlayer _music = AudioPlayer()..setReleaseMode(ReleaseMode.loop);
   final Map<SoundCue, AudioPlayer> _sounds = {};
-  late final AppLifecycleListener _lifecycle;
   bool _playingWhenHidden = false;
+  bool _pausedSinceHidden = false;
 
   @override
   void playSound(SoundCue cue) => _sounds
@@ -39,26 +41,21 @@ final class AudioPlayersOutput implements ISoundOutput {
       _music.play(AssetSource('audio/music/${track.name}.wav')).ignore();
 
   @override
-  void pauseMusic() => _music.pause().ignore();
+  void pauseMusic() {
+    _pausedSinceHidden = true;
+    _music.pause().ignore();
+  }
 
   @override
   void resumeMusic() => _music.resume().ignore();
 
   void _hide() {
     _playingWhenHidden = _music.state == PlayerState.playing;
-    pauseMusic();
+    _pausedSinceHidden = false;
+    _music.pause().ignore();
   }
 
   void _show() {
-    if (_playingWhenHidden) resumeMusic();
-  }
-
-  /// Stops listening to the app and lets go of every player.
-  void dispose() {
-    _lifecycle.dispose();
-    _music.dispose().ignore();
-    for (final player in _sounds.values) {
-      player.dispose().ignore();
-    }
+    if (_playingWhenHidden && !_pausedSinceHidden) resumeMusic();
   }
 }

@@ -112,8 +112,8 @@ final class _FakeMuteAudio implements IAudioFacade {
   void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic() {}
+  void pauseMusic(MusicTrack track) {}
 
   @override
-  void resumeMusic() {}
+  void resumeMusic(MusicTrack track) {}
 }

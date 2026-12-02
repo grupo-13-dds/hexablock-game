@@ -7,6 +7,7 @@ import 'package:domain/engine/action_result.dart';
 import '../mappers/i_input_mapper.dart';
 import '../mappers/i_view_model_mapper.dart';
 import 'i_audio_facade.dart';
+import 'music_track.dart';
 import 'i_beat_source.dart';
 import 'i_match_controls.dart';
 import 'i_match_presenter.dart';
@@ -59,6 +60,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     this._view,
     this._beats,
     this._audio,
+    this._music,
   );
 
   /// Opens a match with [open], shows it on [view], and gives back the
@@ -103,6 +105,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required IMatchView<TViewModel> view,
     required IBeatSource beats,
     required IAudioFacade audio,
+    required MusicTrack music,
   }) async {
     _refusalOf(await open());
     final presenter = MatchPresenter<TInput, TMove, TState, TViewModel>._(
@@ -117,6 +120,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       view,
       beats,
       audio,
+      music,
     );
     await presenter._show();
     await presenter._quietWhenPaused();
@@ -127,7 +131,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// started is paused here, as a pause would.
   Future<void> _quietWhenPaused() async {
     final match = await _read.execute(const CurrentMatch());
-    if (match.phase == MatchPhase.paused) _audio.pauseMusic();
+    if (match.phase == MatchPhase.paused) _audio.pauseMusic(_music);
   }
 
   final Future<ActionResult> Function() _restart;
@@ -141,6 +145,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   final IMatchView<TViewModel> _view;
   final IBeatSource _beats;
   final IAudioFacade _audio;
+  final MusicTrack _music;
 
   /// Whether a move, an undo, a redo or a restart is being shown.
   bool _busy = false;

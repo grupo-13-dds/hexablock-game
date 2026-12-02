@@ -370,6 +370,7 @@ void main() {
         view: _FakeSnapshotView(),
         beats: LinesChoreographer(),
         audio: const SilentAudio(),
+        music: const MusicTrack('test'),
       );
       final readsBefore = read.calls;
 
@@ -405,6 +406,7 @@ void main() {
           view: view,
           beats: LinesChoreographer(),
           audio: const SilentAudio(),
+          music: const MusicTrack('test'),
         );
 
         // Assert: a clear error with the reason, and nothing shown.
@@ -623,6 +625,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     view: view,
     beats: LinesChoreographer(),
     audio: const SilentAudio(),
+    music: const MusicTrack('test'),
   );
 }
 
@@ -687,6 +690,7 @@ _startMerge(
   view: view,
   beats: MergeChoreographer(),
   audio: const SilentAudio(),
+  music: const MusicTrack('test'),
 );
 
 /// Plays the first slide the board accepts, trying the grid's directions in
@@ -736,6 +740,7 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
     view: view,
     beats: LinesChoreographer(),
     audio: const SilentAudio(),
+    music: const MusicTrack('test'),
   );
 }
 
@@ -783,6 +788,7 @@ _presenterOver(
     view: view,
     beats: LinesChoreographer(),
     audio: const SilentAudio(),
+    music: const MusicTrack('test'),
   );
 }
 
@@ -826,10 +832,10 @@ final class _FakeAudio implements IAudioFacade {
   void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic() => log.add('pause music');
+  void pauseMusic(MusicTrack track) => log.add('pause music');
 
   @override
-  void resumeMusic() {}
+  void resumeMusic(MusicTrack track) {}
 
   @override
   void mute() {}
@@ -877,5 +883,6 @@ _startWithBeats(
     view: view,
     beats: choreographer,
     audio: audio,
+    music: const MusicTrack('test'),
   );
 }

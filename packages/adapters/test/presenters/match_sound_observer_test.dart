@@ -26,10 +26,10 @@ final class _FakeAudio implements IAudioFacade {
   void playMusic(MusicTrack track) => log.add('play ${track.name}');
 
   @override
-  void pauseMusic() => log.add('pause music');
+  void pauseMusic(MusicTrack track) => log.add('pause music');
 
   @override
-  void resumeMusic() => log.add('resume music');
+  void resumeMusic(MusicTrack track) => log.add('resume music');
 
   @override
   void mute() => log.add('mute');
@@ -44,7 +44,7 @@ void main() {
       // Rule: PAT-10.
       // Arrange
       final audio = _FakeAudio();
-      final observer = MatchSoundObserver(audio);
+      final observer = MatchSoundObserver(audio, const MusicTrack('lines'));
 
       // Act
       observer

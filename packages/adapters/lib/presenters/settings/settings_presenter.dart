@@ -24,7 +24,7 @@ final class SettingsPresenter {
 
   /// Reads the settings and shows them.
   Future<void> refresh() async =>
-      _show(await _load.execute(const CurrentSettings()));
+      _show(muted: (await _load.execute(const CurrentSettings())).muted);
 
   /// Keeps the sound [muted] or not, applies it to the audio and shows the
   /// settings kept.
@@ -36,9 +36,9 @@ final class SettingsPresenter {
     } else {
       _audio.unmute();
     }
-    _show(saved);
+    _show(muted: saved.muted);
   }
 
-  void _show(AppSettings settings) =>
-      _view.show(SettingsViewModel(muted: settings.muted));
+  void _show({required bool muted}) =>
+      _view.show(SettingsViewModel(muted: muted));
 }
