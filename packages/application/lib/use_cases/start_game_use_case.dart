@@ -28,8 +28,8 @@ import 'start_game_request.dart';
 /// combines into the start state with the match's generator, the engine on
 /// that state, and the session the factory chooses. It subscribes the
 /// observers `main` gives it to the session's three channels (Observer
-/// pattern: the moves' events for the animations, the match's events for
-/// the sounds, the failures for the log), then holds the session in its
+/// pattern: a move's events, the match's events, the observers' failures),
+/// then holds the session in its
 /// `IActiveMatchHolder` and starts it, so the observers hear `MatchStarted`.
 ///
 /// It never hands the session out: the use cases of the active match find

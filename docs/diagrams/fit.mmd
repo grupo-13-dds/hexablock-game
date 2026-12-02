@@ -1,12 +1,12 @@
 ---
-title: Hexa Fit - updated 2026-11-24
+title: Hexa Fit - updated 2026-12-01
 ---
 classDiagram
     direction LR
-    class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+    class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
         <<interface>>
     }
-    class TurnTemplate~TCell, TMove, TState~ {
+    class TurnTemplate~TCell, TMove, TState, TEvent~ {
         <<abstract>>
     }
     class IGameState~TCell, TState~ {
@@ -24,7 +24,7 @@ classDiagram
     class ICommandHistory {
         <<interface>>
     }
-    class IGameSession~TCell, TMove, TState~ {
+    class IGameSession~TCell, TMove, TState, TEvent~ {
         <<interface>>
     }
     class IUndoable {
@@ -104,7 +104,7 @@ classDiagram
     class CommandHistory {
         <<Command history>>
     }
-    class UndoableGameSession~PieceId, FitPlacement, FitState~
+    class UndoableGameSession~PieceId, FitPlacement, FitState, IFitEvent~
     class LevelStarsProgress {
         <<Strategy>>
     }
@@ -114,10 +114,18 @@ classDiagram
     }
     class LevelId
     class PieceId
-    class PiecePlaced
+    class IFitEvent {
+        <<interface · Visitor element>>
+        +accept(IFitEventVisitor visitor) void
+    }
+    class IFitEventVisitor {
+        <<interface · Visitor>>
+    }
+    class FitPiecePlaced
+    class FitSlotRefilled
 
-    IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState, UndoableGameSession
-    TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState
+    IGameVariantFactory <|.. FitFactory : PieceId, FitPlacement, Piece of PieceId, FitState, IFitEvent, UndoableGameSession
+    TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState, IFitEvent
     IGameState <|.. FitState : PieceId, FitState
     IScoringPolicy <|.. FitScoring : FitState
     ScoringPolicyDecorator <|-- TimedScoring
@@ -125,14 +133,17 @@ classDiagram
     IPieceSource <|.. FixedPieceSource
     IRandomSource <|.. NoRandom
     ICommandHistory <|.. CommandHistory
-    IGameSession <|.. UndoableGameSession : PieceId, FitPlacement, FitState
+    IGameSession <|.. UndoableGameSession : PieceId, FitPlacement, FitState, IFitEvent
     IUndoable <|.. UndoableGameSession
     UndoableGameSession o-- ICommandHistory : history
     IProgressModel <|.. LevelStarsProgress
-    IDomainEvent <|.. PiecePlaced
+    IDomainEvent <|.. IFitEvent
+    IFitEvent <|.. FitPiecePlaced
+    IFitEvent <|.. FitSlotRefilled
+    IFitEvent ..> IFitEventVisitor : accept calls its visit method
 
     FitFactory o-- FitLevel : level
-    ILevelFactorySource <|.. FitLevelFactorySource : FitLevel, PieceId, FitPlacement, Piece of PieceId, FitState, UndoableGameSession
+    ILevelFactorySource <|.. FitLevelFactorySource : FitLevel, PieceId, FitPlacement, Piece of PieceId, FitState, IFitEvent, UndoableGameSession
     FitLevelFactorySource ..> FitFactory : creates one per level
     FitFactory --> IGridGeometry : geometry
     FitFactory ..> FitRules : creates, with the level id
@@ -146,7 +157,8 @@ classDiagram
     FitScoring --> StarBrackets : brackets
     FitLevel *-- StarBrackets : brackets
     FitRules ..> FitPlacement : plays
-    FitRules ..> PiecePlaced : emits
+    FitRules ..> FitPiecePlaced : emits
+    FitRules ..> FitSlotRefilled : emits in replenish
     FitState *-- PieceTray : tray
     FitState o-- IPieceSource : pieces
     FitState o-- IRandomSource : random, NoRandom for Fit

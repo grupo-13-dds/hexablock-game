@@ -1,10 +1,10 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-11-27
+title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-12-01
 ---
 classDiagram
 direction TB
 
-class IGameSession~TCell, TMove, TState~ {
+class IGameSession~TCell, TMove, TState, TEvent~ {
   <<interface · Observer subject>>
   +start() ActionResult
   +play(TMove move) ActionResult
@@ -23,28 +23,24 @@ class IMatchContext~TCell, TMove, TState~ {
   +state TState
   +rules IGameRules
   +elapsed Duration
-  +playTurn(TMove move) TurnResult~TState~
+  +playTurn(TMove move) TurnResult~TState, IDomainEvent~
   +transitionTo(IMatchState next, events) ActionResult
   +reject(String reason) ActionResult
 }
-class GameSession~TCell, TMove, TState~ {
+class GameSession~TCell, TMove, TState, TEvent~ {
   <<State context · Observer subject · Command invoker>>
   +GameSession(engine, initial, moveCounter, timer)
-  +playTurn(TMove move) TurnResult~TState~
-  +subscribe(IDomainEventListener listener) void
-  +unsubscribe(IDomainEventListener listener) void
+  +playTurn(TMove move) TurnResult~TState, TEvent~
 }
-class UndoableGameSession~TCell, TMove, TState~ {
+class UndoableGameSession~TCell, TMove, TState, TEvent~ {
   <<State context · Observer subject · Command invoker>>
   +UndoableGameSession(engine, initial, moveCounter, timer, history)
   +history IHistoryRecord~MoveCommand~
-  +playTurn(TMove move) TurnResult~TState~
+  +playTurn(TMove move) TurnResult~TState, TEvent~
   +undo() ActionResult
   +redo() ActionResult
-  +subscribe(IDomainEventListener listener) void
-  +unsubscribe(IDomainEventListener listener) void
 }
-class IGameEngine~TCell, TMove, TState~ {
+class IGameEngine~TCell, TMove, TState, TEvent~ {
   <<interface>>
   +state TState
   +copyState() TState
@@ -53,7 +49,7 @@ class IGameEngine~TCell, TMove, TState~ {
   +restore(StateMemento memento) void
   +commit(TurnResult result) void
 }
-class GameEngine~TCell, TMove, TState~ {
+class GameEngine~TCell, TMove, TState, TEvent~ {
   <<Memento originator · Command receiver>>
   +GameEngine(IGameRules rules, TState initialState)
 }
@@ -76,12 +72,12 @@ class MatchRecord~TMove, TState~ {
   +elapsed Duration
   +current TState
 }
-class MatchRecorder~TCell, TMove, TPiece, TState, TSession~ {
+class MatchRecorder~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   +MatchRecorder(factory, clock, historyOf)
   +capture(TSession session) MatchRecord~TMove, TState~
   +restore(MatchRecord record) TSession
 }
-class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   <<interface · Abstract Factory>>
 }
 class IClock {
@@ -104,15 +100,17 @@ class _Some~T~
 class _None~T~ {
   <<Null Object>>
 }
-class MoveCommand~TCell, TMove, TState~
+class MoveCommand~TCell, TMove, TState, TEvent~
 class StateMemento~TState~
-class IDomainEventPublisher {
-  <<interface>>
-  +subscribe(IDomainEventListener listener) void
-  +unsubscribe(IDomainEventListener listener) void
+class IObservable~TEvent~ {
+  <<interface · Observer subject>>
+  +subscribeTurns(IObserver~TEvent~ observer) void
+  +subscribeMatch(IObserver~IMatchEvent~ observer) void
+  +subscribeFailures(IObserver~ListenerFailed~ observer) void
 }
-class IDomainEventListener {
-  <<interface>>
+class IObserver~TEvent~ {
+  <<interface · Observer>>
+  +onEvent(TEvent event) void
 }
 class IPausable {
   <<interface>>
@@ -162,7 +160,7 @@ class MatchPhase {
 }
 
 IPausable <|-- IGameSession
-IDomainEventPublisher <|-- IGameSession
+IObservable <|-- IGameSession
 IMoveCounted <|-- IGameSession
 ITimed <|-- IGameSession
 IGameSession <|.. GameSession
@@ -175,14 +173,14 @@ GameSession o-- IGameEngine : engine
 GameSession --> IMatchState : current phase
 GameSession o-- IMoveCounter : moveCounter
 GameSession o-- IMatchTimer : timer
-GameSession o-- "0..*" IDomainEventListener : listeners
+GameSession o-- "0..*" IObserver : observers, one list per channel
 GameSession ..> MoveCommand : playTurn creates and executes
 
 UndoableGameSession o-- IGameEngine : engine
 UndoableGameSession --> IMatchState : current phase
 UndoableGameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMatchTimer : timer
-UndoableGameSession o-- "0..*" IDomainEventListener : listeners
+UndoableGameSession o-- "0..*" IObserver : observers, one list per channel
 UndoableGameSession o-- IHistoryRecord : history, of MoveCommand
 UndoableGameSession ..> ICommandHistory : hands its states the narrow view
 UndoableGameSession ..> MoveCommand : playTurn creates, executes and records

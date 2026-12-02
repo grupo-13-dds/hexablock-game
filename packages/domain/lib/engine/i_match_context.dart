@@ -27,6 +27,10 @@ abstract interface class IMatchContext<
   TState get state;
 
   /// The rules of the variant being played.
+  ///
+  /// The match states are blind to the game's own events on purpose: the
+  /// session announces a move's events itself in [playTurn], so this face
+  /// names them only as `IDomainEvent` and needs no `TEvent`.
   IGameRules<TCell, TMove, TState, IDomainEvent> get rules;
 
   /// The playing time so far, for the result of a match that ends.

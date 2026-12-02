@@ -155,7 +155,7 @@ Six smaller diagrams split the domain by the question each one answers. Each sho
 
 **Engine and sessions.** Who owns what in a match. `GameEngine`, through `IGameEngine`, owns the board: the game state and the rules, the snapshots (Memento originator) and `commit`; it is the receiver of each `MoveCommand`. The two sessions own the match: `GameSession` (Lines) implements `IGameSession` and `IMatchContext`; `UndoableGameSession` (Fit, Merge) also implements `IUndoable` and holds the `ICommandHistory`. Each session holds the engine, the current phase, the observers, the timer and the move counter. Neither the engine nor a session sees the factory.
 
-![Engine and sessions diagram: GameEngine and IGameEngine own the board; GameSession and UndoableGameSession, with IGameSession, IMatchContext and IUndoable, own the phase, listeners, timer, move counter and, for the undoable one, the history](docs/diagrams/engine.png)
+![Engine and sessions diagram: GameEngine and IGameEngine own the board; GameSession and UndoableGameSession, with IGameSession, IMatchContext and IUndoable, own the phase, observers, timer, move counter and, for the undoable one, the history](docs/diagrams/engine.png)
 
 Editable source: [docs/diagrams/engine.mmd](docs/diagrams/engine.mmd).
 

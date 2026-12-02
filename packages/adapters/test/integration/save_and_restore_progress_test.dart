@@ -22,7 +22,6 @@ import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
