@@ -5,7 +5,6 @@ import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 
 import '../../i_use_case.dart';
-import '../../ports/i_logger.dart';
 import '../../ports/i_pending_saves.dart';
 
 /// Keeps the results of a game whose save failed and saves them later,
@@ -13,28 +12,31 @@ import '../../ports/i_pending_saves.dart';
 ///
 /// It wraps a save, so it lives with the decorators, but it is not one: it
 /// changes the output type, from the progress to "the progress after the
-/// save, or nothing yet". It holds the game's
-/// unsaved results in memory (closing the app forgets them) and saves them,
-/// oldest first, each time it runs: when a new result arrives and when
-/// [savePending] is called, which `main` does every 10 seconds and when the
-/// app is hidden or comes back to the foreground. A save that fails, for
-/// any reason (a full disk, a file it cannot read, a bug), is logged by its
-/// kind and left pending, so the move that ended the match completes
-/// normally and this use case never throws; one result that keeps failing
-/// never holds back the others, and after [maxAttempts] failed saves it is
-/// given up, with a log line, so a lasting failure (a corrupt progress
-/// file, a bug) does not retry forever. The save it is given is the game's
-/// own,
-/// followed by its sync, so a retry that works also reaches the
-/// leaderboard. Runs are serialized, so a retry and a new result never
-/// drain the list at the same time.
+/// save, or nothing yet". It holds the game's unsaved results in memory
+/// (closing the app forgets them) and saves them, oldest first, each time it
+/// runs: when a new result arrives and when [savePending] is called, which
+/// `main` does every 10 seconds while a result is pending and when the app
+/// is hidden or comes back to the foreground.
+///
+/// A save that fails, for any reason (a full disk, a file it cannot read, a
+/// bug), is left pending, so the move that ended the match completes
+/// normally and [execute] never throws. It logs nothing itself: the
+/// `LoggedUseCase` `main` puts around the save has logged each failure. One
+/// result that keeps failing never holds back the others. A result that
+/// has failed [maxAttempts] times is given up by the next [savePending],
+/// which throws a [StateError] naming how many it gave up, after it has
+/// tried the others; the `LoggedUseCase` around the pending save logs it.
+/// So a lasting failure (a corrupt progress file, a bug) is not retried
+/// forever. The save it is given is the game's own, followed by its sync,
+/// so a retry that works also reaches the leaderboard. Runs are
+/// serialized, so a retry and a new result never drain the list at the same
+/// time.
 final class RetryProgressSaveUseCase
     implements IUseCase<GameResult, Optional<Progress>>, IPendingSaves {
-  /// Creates it over [_save], logging each failed save into [_logger].
-  RetryProgressSaveUseCase(this._save, this._logger);
+  /// Creates it over [_save].
+  RetryProgressSaveUseCase(this._save);
 
   final IUseCase<GameResult, Progress> _save;
-  final ILogger _logger;
   final List<_Unsaved> _pending = [];
 
   /// How many failed saves a result gets before it is given up: five
@@ -45,17 +47,26 @@ final class RetryProgressSaveUseCase
 
   /// Adds [input] to the unsaved results and saves them all, oldest first.
   /// Gives back the last progress saved, or nothing when no save worked.
+  /// Never throws.
   @override
   Future<Optional<Progress>> execute(GameResult input) => _afterLastRun(() {
     _pending.add(_Unsaved(input));
     return _drain();
   });
 
+  @override
+  bool get hasPending => _pending.isNotEmpty;
+
   /// Saves the results still unsaved, oldest first, adding nothing. Gives
   /// back the last progress saved, or nothing when none was pending or no
-  /// save worked.
+  /// save worked. Throws a [StateError] when it gave up a result that had
+  /// failed [maxAttempts] times.
   @override
-  Future<Optional<Progress>> savePending() => _afterLastRun(_drain);
+  Future<Optional<Progress>> savePending() => _afterLastRun(() async {
+    final saved = await _drain();
+    _giveUpExhausted();
+    return saved;
+  });
 
   Future<Optional<Progress>> _afterLastRun(
     Future<Optional<Progress>> Function() run,
@@ -71,23 +82,24 @@ final class RetryProgressSaveUseCase
       try {
         saved = Optional.of(await _save.execute(unsaved.result));
         _pending.remove(unsaved);
-      } catch (error) {
+      } catch (_) {
+        // Logged by the LoggedUseCase around the save; retried later.
         unsaved.failures++;
-        if (unsaved.failures >= maxAttempts) {
-          _pending.remove(unsaved);
-          _logger.log(
-            'A best was given up after $maxAttempts failed saves: '
-            '${error.runtimeType}',
-          );
-        } else {
-          _logger.log(
-            'The progress could not be saved yet, it will be retried: '
-            '${error.runtimeType}',
-          );
-        }
       }
     }
     return saved;
+  }
+
+  void _giveUpExhausted() {
+    final exhausted = [
+      for (final unsaved in _pending)
+        if (unsaved.failures >= maxAttempts) unsaved,
+    ];
+    if (exhausted.isEmpty) return;
+    _pending.removeWhere(exhausted.contains);
+    throw StateError(
+      '${exhausted.length} bests given up after $maxAttempts failed saves',
+    );
   }
 }
 

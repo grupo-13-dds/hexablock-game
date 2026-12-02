@@ -10,8 +10,6 @@ import 'package:application/use_cases/decorators/sync_progress_after_sign_in_use
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
-import '../../support/fake_logger.dart';
-
 /// A sign-in that records that it ran and answers [_answer].
 final class _FakeSignIn
     implements IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> {
@@ -85,7 +83,6 @@ void main() {
           _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
           _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
         ],
-        FakeLogger(),
       );
 
       // Act
@@ -102,7 +99,6 @@ void main() {
       final signIn = SyncProgressAfterSignInUseCase(
         _FakeSignIn(calls, _offline()),
         [_FakeSync(calls, 'lines', RemoteResult.success(Progress()))],
-        FakeLogger(),
       );
 
       // Act
@@ -118,7 +114,6 @@ void main() {
       final signIn = SyncProgressAfterSignInUseCase(
         _FakeSignIn([], RemoteResult.success(_ana)),
         [_FakeSync([], 'lines', _offline())],
-        FakeLogger(),
       );
 
       // Act
@@ -138,14 +133,12 @@ void main() {
       // Rule: API-01, API-02.
       // Arrange
       final calls = <String>[];
-      final logger = FakeLogger();
       final signIn = SyncProgressAfterSignInUseCase(
         _FakeSignIn(calls, RemoteResult.success(_ana)),
         [
           _FakeThrowingSync(calls, 'lines', const FormatException('corrupt')),
           _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
         ],
-        logger,
       );
 
       // Act
@@ -160,7 +153,6 @@ void main() {
         'ana',
       );
       expect(calls, ['sign in', 'lines', 'fit']);
-      expect(logger.messages, hasLength(1));
     });
   });
 }

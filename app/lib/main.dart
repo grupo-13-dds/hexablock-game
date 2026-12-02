@@ -57,6 +57,7 @@ import 'package:adapters/repositories/json_file_token_store.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
+import 'package:application/ports/i_pending_saves.dart';
 import 'package:application/ports/leaderboard.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -64,6 +65,7 @@ import 'package:application/use_cases/leaderboard_request.dart';
 import 'package:application/use_cases/list_levels_use_case.dart';
 import 'package:application/use_cases/log_in_use_case.dart';
 import 'package:application/use_cases/decorators/keep_match_after_action_use_case.dart';
+import 'package:application/use_cases/keep_match_use_case.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/current_progress.dart';
@@ -217,6 +219,22 @@ Future<void> main() async {
     clock,
     (session) => session.history,
   );
+  // Keeping a game's match after each action it accepts (LIN-13, MRG-13):
+  // saved, or cleared once won. Logged like every use case, so the
+  // KeepMatchAfterActionUseCase around each action catches a failed keep
+  // silently.
+  final keepLines = LoggedUseCase(
+    KeepMatchUseCase(linesMatch, linesRecorder, linesSaves),
+    logger,
+    clock,
+    name: 'KeepMatch',
+  );
+  final keepMerge = LoggedUseCase(
+    KeepMatchUseCase(mergeMatch, mergeRecorder, mergeSaves),
+    logger,
+    clock,
+    name: 'KeepMatch',
+  );
 
   // The settings and the audio (Facade pattern): the mixer starts muted
   // when the player muted the sound last time (APP-10), and plays on the
@@ -283,10 +301,7 @@ Future<void> main() async {
       clock,
       name: 'StartGame',
     ),
-    linesMatch,
-    linesRecorder,
-    linesSaves,
-    logger,
+    keepLines,
   );
   final openLines = LoggedUseCase(
     OpenGameUseCase(
@@ -320,10 +335,7 @@ Future<void> main() async {
       clock,
       name: 'StartGame',
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    keepMerge,
   );
   final openMerge = LoggedUseCase(
     OpenGameUseCase(
@@ -386,7 +398,7 @@ Future<void> main() async {
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const HighScoreMarkMapper(), logger),
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
       linesGame.gameId,
       linesGame.createProgressModel(),
     ),
@@ -406,14 +418,13 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncLines,
-    logger,
   );
   // Merge's marks carry the high score, like Lines'.
   final syncMerge = LoggedUseCase(
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const HighScoreMarkMapper(), logger),
+      HttpProgressSyncGateway(api, const HighScoreMarkMapper()),
       mergeGame.gameId,
       mergeGame.createProgressModel(),
     ),
@@ -433,14 +444,13 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncMerge,
-    logger,
   );
   // Fit's marks carry each level's stars and time.
   final syncFit = LoggedUseCase(
     SyncProgressUseCase(
       progress,
       tokens,
-      HttpProgressSyncGateway(api, const LevelStarsMarkMapper(), logger),
+      HttpProgressSyncGateway(api, const LevelStarsMarkMapper()),
       fitGame,
       const LevelStarsProgress(),
     ),
@@ -456,7 +466,6 @@ Future<void> main() async {
       name: 'SaveProgress',
     ),
     syncFit,
-    logger,
   );
 
   // A best that cannot be written (a full disk, say) is kept in memory and
@@ -464,9 +473,9 @@ Future<void> main() async {
   // match completes normally (APP-09). Each retry that works is followed by
   // the usual sync, since `saveLines`, `saveMerge` and `saveFit` already
   // include it.
-  final retryLines = RetryProgressSaveUseCase(saveLines, logger);
-  final retryMerge = RetryProgressSaveUseCase(saveMerge, logger);
-  final retryFit = RetryProgressSaveUseCase(saveFit, logger);
+  final retryLines = RetryProgressSaveUseCase(saveLines);
+  final retryMerge = RetryProgressSaveUseCase(saveMerge);
+  final retryFit = RetryProgressSaveUseCase(saveFit);
 
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
@@ -489,10 +498,7 @@ Future<void> main() async {
       ),
       retryLines,
     ),
-    linesMatch,
-    linesRecorder,
-    linesSaves,
-    logger,
+    keepLines,
   );
   final pauseLines = KeepMatchAfterActionUseCase(
     LoggedUseCase(
@@ -501,10 +507,7 @@ Future<void> main() async {
       clock,
       name: 'PauseGame',
     ),
-    linesMatch,
-    linesRecorder,
-    linesSaves,
-    logger,
+    keepLines,
   );
   final resumeLines = LoggedUseCase(
     ResumeGameUseCase(linesMatch),
@@ -536,10 +539,7 @@ Future<void> main() async {
       ),
       retryMerge,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    keepMerge,
   );
   final undoMerge = KeepMatchAfterActionUseCase(
     SaveProgressOnMatchEndUseCase(
@@ -551,10 +551,7 @@ Future<void> main() async {
       ),
       retryMerge,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    keepMerge,
   );
   final redoMerge = KeepMatchAfterActionUseCase(
     SaveProgressOnMatchEndUseCase(
@@ -566,10 +563,7 @@ Future<void> main() async {
       ),
       retryMerge,
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    keepMerge,
   );
   final pauseMerge = KeepMatchAfterActionUseCase(
     LoggedUseCase(
@@ -578,10 +572,7 @@ Future<void> main() async {
       clock,
       name: 'PauseGame',
     ),
-    mergeMatch,
-    mergeRecorder,
-    mergeSaves,
-    logger,
+    keepMerge,
   );
   final resumeMerge = LoggedUseCase(
     ResumeGameUseCase(mergeMatch),
@@ -636,43 +627,47 @@ Future<void> main() async {
 
   // A full re-send at launch, so bests saved offline reach the backend. It
   // is not awaited: the menu never waits for the network. A sync that
-  // throws (a corrupt progress file, say) is logged, never an uncaught
-  // error.
+  // throws (a corrupt progress file, say) was logged by its LoggedUseCase,
+  // so the error stops here and is never an uncaught error.
   for (final sync in [syncLines, syncMerge, syncFit]) {
     unawaited(
       sync
           .execute(const CurrentProgress())
-          .then<void>(
-            (_) {},
-            onError: (Object error) =>
-                logger.log('The launch sync failed: ${error.runtimeType}'),
-          ),
+          .then<void>((_) {}, onError: (Object _) {}),
     );
   }
 
   // The silent retry of the bests that could not be saved (the member chose
   // "10 seconds, and silent"): every 10 seconds, when the app is hidden (the
   // last moment a phone surely lets it run) and when it comes back. Nothing
-  // is awaited and the player sees nothing. The use cases never throw; the
-  // handler is only a last guard. They are
-  // not wrapped in `LoggedUseCase`: a run every 10 seconds would flood the
-  // log, and a failed retry is already logged by `RetryProgressSaveUseCase`.
-  final savePending = [
-    for (final retry in [retryLines, retryMerge, retryFit])
-      SavePendingProgressUseCase(retry),
-  ];
-  void savePendingProgress() {
-    for (final save in savePending) {
+  // is awaited and the player sees nothing. A game's retry runs only while
+  // it holds a pending best, so its LoggedUseCase writes nothing every 10
+  // seconds; it logs a run that gives a best up. That failure was logged,
+  // so the handler stops it.
+  void Function() savePendingOf(IPendingSaves pending) {
+    final save = LoggedUseCase(
+      SavePendingProgressUseCase(pending),
+      logger,
+      clock,
+      name: 'SavePendingProgress',
+    );
+    return () {
+      if (!pending.hasPending) return;
       unawaited(
         save
             .execute(const CurrentProgress())
-            .then<void>(
-              (_) {},
-              onError: (Object error) => logger.log(
-                'The retry of a save failed: ${error.runtimeType}',
-              ),
-            ),
+            .then<void>((_) {}, onError: (Object _) {}),
       );
+    };
+  }
+
+  final savePendingRuns = [
+    for (final retry in [retryLines, retryMerge, retryFit])
+      savePendingOf(retry),
+  ];
+  void savePendingProgress() {
+    for (final run in savePendingRuns) {
+      run();
     }
   }
 
@@ -701,11 +696,10 @@ Future<void> main() async {
     name: 'ReadSession',
   );
   // Login and registration keep the token and the name together.
-  final keeper = SignInKeeper(tokens, names, logger);
+  final keeper = SignInKeeper(tokens, names);
   final login = SyncProgressAfterSignInUseCase(
     LoggedUseCase(LogInUseCase(auth, keeper), logger, clock, name: 'Login'),
     syncs,
-    logger,
   );
   final register = SyncProgressAfterSignInUseCase(
     LoggedUseCase(
@@ -715,10 +709,11 @@ Future<void> main() async {
       name: 'RegisterPlayer',
     ),
     syncs,
-    logger,
   );
   final signOut = LoggedUseCase(
-    SignOutUseCase(tokens, names),
+    // It reads the session again once done, unlogged, so the sign-out logs
+    // one line pair with the session it leaves.
+    SignOutUseCase(tokens, names, ReadSessionUseCase(tokens, names)),
     logger,
     clock,
     name: 'SignOut',
@@ -729,7 +724,6 @@ Future<void> main() async {
     register: register,
     signOut: signOut,
     view: view,
-    logger: logger,
   );
 
   // The leaderboards: one reader per game with that game's mark mapper,
@@ -782,7 +776,6 @@ Future<void> main() async {
               games: rankedGames,
               readSession: readSession,
               view: view,
-              logger: logger,
             ),
           ),
         ),

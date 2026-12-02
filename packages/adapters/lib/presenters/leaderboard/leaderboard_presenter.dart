@@ -1,5 +1,4 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/leaderboard.dart';
 import 'package:application/ports/leaderboard_entry.dart';
 import 'package:application/ports/remote_failure.dart';
@@ -23,22 +22,20 @@ import 'ranked_game.dart';
 /// [RankedGame]'s `ReadLeaderboardUseCase`, and `ReadSessionUseCase` to
 /// know who is signed in. It names no game: each game brings its own label
 /// and levels. A read that throws instead of answering ends as a plain
-/// message, never as a screen left busy, and is logged.
+/// message, never as a screen left busy; the `LoggedUseCase` around the
+/// read has logged it.
 final class LeaderboardPresenter {
   /// Creates the presenter of [games], which knows the signed-in player
-  /// through [readSession], shows on [view] and logs what a read throws into
-  /// [logger].
+  /// through [readSession] and shows on [view].
   ///
   /// Throws [ArgumentError] when [games] is empty.
   LeaderboardPresenter({
     required List<RankedGame> games,
     required IUseCase<CurrentSession, Optional<String>> readSession,
     required ILeaderboardView view,
-    required ILogger logger,
   }) : _games = List.unmodifiable(games),
        _readSession = readSession,
-       _view = view,
-       _logger = logger {
+       _view = view {
     if (games.isEmpty) {
       throw ArgumentError.value(games, 'games', 'must name a game');
     }
@@ -47,7 +44,6 @@ final class LeaderboardPresenter {
   final List<RankedGame> _games;
   final IUseCase<CurrentSession, Optional<String>> _readSession;
   final ILeaderboardView _view;
-  final ILogger _logger;
 
   /// The game shown, by its index in the games.
   int _game = 0;
@@ -75,8 +71,7 @@ final class LeaderboardPresenter {
     try {
       final levels = await _games[index].levels();
       _stages = levels.isEmpty ? const [LevelId.none] : levels;
-    } catch (error) {
-      _logger.log('The levels could not be read: ${error.runtimeType}');
+    } catch (_) {
       _show(busy: false, message: _unreadable);
       return;
     }
@@ -95,8 +90,7 @@ final class LeaderboardPresenter {
       result = await game.read.execute(
         LeaderboardRequest(game.gameId, levelId: _stages[index]),
       );
-    } catch (error) {
-      _logger.log('The ranking could not be read: ${error.runtimeType}');
+    } catch (_) {
       _rows = const [];
       _show(busy: false, message: _unreadable);
       return;

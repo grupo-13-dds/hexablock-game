@@ -608,9 +608,12 @@ namespace application {
   class OpenGameUseCase~TCell, TMove, TPiece, TState, TEvent, TSession~ {
     +execute(StartGameRequest input) Future~ActionResult~
   }
-  class KeepMatchAfterActionUseCase~TInput, TCell, TMove, TPiece, TState, TEvent, TSession~ {
+  class KeepMatchAfterActionUseCase~TInput~ {
     <<Decorator>>
     +execute(TInput input) Future~ActionResult~
+  }
+  class KeepMatchUseCase~TCell, TMove, TPiece, TState, TEvent, TSession~ {
+    +execute(CurrentMatch input) Future~MatchPhase~
   }
 }
 
@@ -862,9 +865,11 @@ OpenGameUseCase --> ISavedMatchRepository : load
 OpenGameUseCase --> MatchRecorder : recorder, restore
 OpenGameUseCase --> IActiveMatchHolder : holds the restored match
 OpenGameUseCase --> IUseCase : start, when nothing is saved
-KeepMatchAfterActionUseCase --> IActiveMatch : the match
-KeepMatchAfterActionUseCase --> MatchRecorder : recorder, capture
-KeepMatchAfterActionUseCase --> ISavedMatchRepository : save, or clear on a win
+KeepMatchAfterActionUseCase --> IUseCase : keep, after an accepted action
+IUseCase <|.. KeepMatchUseCase
+KeepMatchUseCase --> IActiveMatch : the match
+KeepMatchUseCase --> MatchRecorder : recorder, capture
+KeepMatchUseCase --> ISavedMatchRepository : save, or clear on a win
 ISavedMatchRepository ..> Optional : load returns
 ISavedMatchRepository ..> MatchRecord : load, save
 
@@ -893,6 +898,7 @@ style IActiveMatchHolder fill:#F8C6C6,stroke:#AA3333
 style ISavedMatchRepository fill:#F8C6C6,stroke:#AA3333
 style OpenGameUseCase fill:#F8C6C6,stroke:#AA3333
 style KeepMatchAfterActionUseCase fill:#F8C6C6,stroke:#AA3333
+style KeepMatchUseCase fill:#F8C6C6,stroke:#AA3333
 style IMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A
 style LinesMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A
 style MergeMatchRecordJsonMapper fill:#C9EBC9,stroke:#3A7A3A

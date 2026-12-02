@@ -11,8 +11,6 @@ import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
-import '../../support/fake_logger.dart';
-
 /// A save that records the order it ran in and gives back a fixed progress.
 final class _FakeSave implements IUseCase<GameResult, Progress> {
   _FakeSave(this._calls, this._answer);
@@ -79,7 +77,6 @@ void main() {
       final syncing = SyncProgressAfterSaveUseCase(
         _FakeSave(calls, Progress()),
         _FakeSync(calls, RemoteResult.success(Progress())),
-        FakeLogger(),
       );
 
       // Act
@@ -96,7 +93,6 @@ void main() {
       final syncing = SyncProgressAfterSaveUseCase(
         _FakeSave([], saved),
         _FakeSync([], _offline),
-        FakeLogger(),
       );
 
       // Act
@@ -116,7 +112,6 @@ void main() {
         final syncing = SyncProgressAfterSaveUseCase(
           _FakeSave([], saved),
           sync,
-          FakeLogger(),
         );
 
         // Act
@@ -128,10 +123,9 @@ void main() {
       },
     );
 
-    test('should_log_and_not_throw_when_the_sync_throws', () async {
+    test('should_not_throw_when_the_sync_throws', () async {
       // Rule: API-02.
       // Arrange
-      final logger = FakeLogger();
       final uncaught = <Object>[];
 
       // Act
@@ -142,7 +136,6 @@ void main() {
         final syncing = SyncProgressAfterSaveUseCase(
           _FakeSave([], Progress()),
           sync,
-          logger,
         );
         await syncing.execute(_play);
         sync.failWith(const FormatException('corrupt progress'));
@@ -151,7 +144,6 @@ void main() {
 
       // Assert
       expect(uncaught, isEmpty);
-      expect(logger.messages, hasLength(1));
     });
   });
 }

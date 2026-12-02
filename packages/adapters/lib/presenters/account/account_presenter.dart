@@ -1,5 +1,4 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
@@ -20,36 +19,31 @@ import 'i_account_view.dart';
 /// rule 9), so no view reaches the application layer, and it turns each
 /// [RemoteFailure] into a plain message, so no view reads a failure, and an
 /// action that throws instead of answering (a disk that cannot be written,
-/// for example) ends as a plain message too, never as a view left busy, and
-/// its kind is logged (never its text, which could carry an email or a
-/// token). The sign-ins it is given already sync the progress when they
+/// for example) ends as a plain message too, never as a view left busy;
+/// the `LoggedUseCase` around that use case has logged it. The sign-ins it is given already sync the progress when they
 /// succeed (`SyncProgressAfterSignInUseCase`, in `main`).
 final class AccountPresenter {
   /// Creates the presenter that shows on [view], reading the session with
   /// [readSession], signing in with [login], registering with [register]
-  /// and signing out with [signOut]. What an action throws instead of
-  /// answering goes to [logger].
+  /// and signing out with [signOut].
   AccountPresenter({
     required IUseCase<CurrentSession, Optional<String>> readSession,
     required IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> login,
     required IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>
     register,
-    required IUseCase<CurrentSession, void> signOut,
+    required IUseCase<CurrentSession, Optional<String>> signOut,
     required IAccountView view,
-    required ILogger logger,
   }) : _readSession = readSession,
        _login = login,
        _register = register,
        _signOut = signOut,
-       _view = view,
-       _logger = logger;
+       _view = view;
 
   final IUseCase<CurrentSession, Optional<String>> _readSession;
   final IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> _login;
   final IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>> _register;
-  final IUseCase<CurrentSession, void> _signOut;
+  final IUseCase<CurrentSession, Optional<String>> _signOut;
   final IAccountView _view;
-  final ILogger _logger;
 
   /// What was shown last: nobody signed in until the first [refresh].
   AccountViewModel _shown = _signedOut('');
@@ -91,8 +85,13 @@ final class AccountPresenter {
   /// Signs the player out of this device.
   Future<void> signOut() => _guarded(() async {
     _showBusy();
-    await _signOut.execute(const CurrentSession());
-    _showNow(_signedOut('Signed out.'));
+    final session = await _signOut.execute(const CurrentSession());
+    _showNow(
+      session.fold(
+        some: (username) => _signedIn(username, ''),
+        none: () => _signedOut('Signed out.'),
+      ),
+    );
   });
 
   Future<void> _signInWith(
@@ -114,12 +113,12 @@ final class AccountPresenter {
   });
 
   /// Runs [action]; when it throws, shows what was shown before, no longer
-  /// busy, with a plain message.
+  /// busy, with a plain message. The failure is not logged here: the
+  /// `LoggedUseCase` around the use case that threw already logged it.
   Future<void> _guarded(Future<void> Function() action) async {
     try {
       await action();
-    } catch (error) {
-      _logger.log('The account action failed: ${error.runtimeType}');
+    } catch (_) {
       _showNow(
         AccountViewModel(
           signedIn: _shown.signedIn,
