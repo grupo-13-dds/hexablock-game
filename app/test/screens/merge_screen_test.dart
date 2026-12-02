@@ -230,7 +230,6 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   return counter;
 }
 
-/// The numbers written on the board's tiles.
 /// The numbers the board paints on its tiles, one per tile, unsorted.
 List<String> _tileNumbers(WidgetTester tester) {
   final board = tester.widget<CustomPaint>(

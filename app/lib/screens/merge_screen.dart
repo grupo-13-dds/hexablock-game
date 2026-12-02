@@ -192,22 +192,26 @@ final class _MergeScreenState extends State<MergeScreen>
             onPanStart: (_) => _swipe = Offset.zero,
             onPanUpdate: (details) => _swipe += details.delta,
             onPanEnd: (_) => _slide(controls),
-            child: CustomPaint(
-              painter: BoardPainter(
-                cells: _shown.cells,
-                fillOf: _fillOf,
-                labelOf: _labelOf,
-                scale: scale,
-                topLeft: bounds.topLeft,
-                overlay: (canvas, board) => _motion.paintOn(
-                  canvas,
-                  board,
-                  _colorOfTile,
-                  labelOf: (value) => '$value',
+            // The numbers are painted, so a screen reader hears them here.
+            child: Semantics(
+              label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+              child: CustomPaint(
+                painter: BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  labelOf: _labelOf,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                  overlay: (canvas, board) => _motion.paintOn(
+                    canvas,
+                    board,
+                    _colorOfTile,
+                    labelOf: (value) => '$value',
+                  ),
+                  repaint: _motion,
                 ),
-                repaint: _motion,
+                size: bounds.size * scale,
               ),
-              size: bounds.size * scale,
             ),
           ),
         ],
