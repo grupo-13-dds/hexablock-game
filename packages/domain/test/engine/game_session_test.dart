@@ -595,7 +595,7 @@ void _matchScenarios(String kind, _BuildSession build) {
       expect(listener.names, ['MatchStarted']);
     });
 
-    test('should_announce_moves_and_match_events_on_separate_channels', () {
+    test('should_hear_only_its_channel_when_an_observer_subscribes_to_one', () {
       // Rule: PAT-10.
       // Arrange
       final session = build();
@@ -614,26 +614,29 @@ void _matchScenarios(String kind, _BuildSession build) {
       expect(match.names, ['MatchStarted']);
     });
 
-    test('should_announce_a_move_after_it_is_committed_and_counted', () {
-      // Rule: PAT-10.
-      // Arrange
-      final session = build()..start();
-      final counters = <int>[];
-      final moves = <int>[];
-      final listener = FakeRecordingListener()
-        ..onEachEvent = (_) {
-          counters.add(session.copyState().counter);
-          moves.add(session.moves);
-        };
-      session.subscribeTurns(listener);
+    test(
+      'should_see_the_move_counted_on_the_board_when_its_events_are_heard',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final session = build()..start();
+        final counters = <int>[];
+        final moves = <int>[];
+        final listener = FakeRecordingListener()
+          ..onEachEvent = (_) {
+            counters.add(session.copyState().counter);
+            moves.add(session.moves);
+          };
+        session.subscribeTurns(listener);
 
-      // Act
-      session.play(3);
+        // Act
+        session.play(3);
 
-      // Assert: the observer already sees the move on the board, counted.
-      expect(counters, [3]);
-      expect(moves, [1]);
-    });
+        // Assert: the observer already sees the move on the board, counted.
+        expect(counters, [3]);
+        expect(moves, [1]);
+      },
+    );
 
     test(
       'should_hand_each_match_event_to_its_own_visit_method_when_observed',
