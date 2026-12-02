@@ -1,4 +1,5 @@
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -36,14 +37,16 @@ final class StartGameUseCase<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case for the variant [_factory] makes, timing every
   /// match with [_clock] and keeping it in [_match].
   StartGameUseCase(this._factory, this._clock, this._match);
 
-  final IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> _factory;
+  final IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>
+  _factory;
   final IClock _clock;
   final IActiveMatchHolder<TSession> _match;
 
@@ -59,7 +62,7 @@ final class StartGameUseCase<
       input.seed,
     );
     final session = _factory.createSession(
-      GameEngine<TCell, TMove, TState>(rules, state),
+      GameEngine<TCell, TMove, TState, TEvent>(rules, state),
       MenuState<TCell, TMove, TState>(),
       moveCounter: counter,
       timer: timer,

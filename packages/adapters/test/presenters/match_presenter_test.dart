@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
@@ -32,6 +33,7 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/level_id.dart';
@@ -307,7 +309,7 @@ void main() {
       // Arrange: the whole-match read counts its calls.
       final match = _linesMatch();
       final read = _FakeCountingRead(
-        ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+        ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
       );
       final presenter = await MatchPresenter.start(
         open: () => StartGameUseCase(
@@ -320,7 +322,9 @@ void main() {
           _FakeClock(),
           match,
         ).execute(const StartGameRequest(seed: 3)),
-        play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+        play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
+          match,
+        ),
         pause: PauseGameUseCase(match),
         resume: ResumeGameUseCase(match),
         read: read,
@@ -349,10 +353,14 @@ void main() {
         final starting = MatchPresenter.start(
           open: () async => const ActionResult.rejected('no level'),
           restart: () async => const ActionResult.rejected('no level'),
-          play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+          play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
+            match,
+          ),
           pause: PauseGameUseCase(match),
           resume: ResumeGameUseCase(match),
-          read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+          read: ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
+            match,
+          ),
           elapsed: ReadElapsedUseCase(match),
           inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
           mapper: _FakeSnapshotMapper(),
@@ -426,14 +434,19 @@ void main() {
 }
 
 /// A new slot for a Lines match.
-InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>> _linesMatch() =>
-    InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState, ILinesEvent>>
+_linesMatch() =>
+    InMemoryActiveMatch<
+      GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+    >();
 
 /// A new slot for a Merge match.
-InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+InMemoryActiveMatch<
+  UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+>
 _mergeMatch() =>
     InMemoryActiveMatch<
-      UndoableGameSession<MergeTile, SlideMove, MergeState>
+      UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
     >();
 
 Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
@@ -453,7 +466,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     // Wired as `main` wires it: the move saves the progress when it ends the
     // match.
     play: ProgressSavingUseCase(
-      ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+      ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
       RetryingProgressSaveUseCase(
         SaveProgressUseCase(
           repository,
@@ -465,7 +478,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
@@ -496,7 +509,9 @@ Future<bool> _playFirstLegalMove(
 Future<MatchPresenter<MergeInput, SlideMove, MergeState, MergeViewModel>>
 _startMerge(
   IMatchView<MergeViewModel> view,
-  InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+  InMemoryActiveMatch<
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+  >
   match,
 ) => MatchPresenter.start(
   open: () => StartGameUseCase(
@@ -509,10 +524,10 @@ _startMerge(
     _FakeClock(),
     match,
   ).execute(const StartGameRequest(seed: 3)),
-  play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+  play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match),
   pause: PauseGameUseCase(match),
   resume: ResumeGameUseCase(match),
-  read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+  read: ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match),
   elapsed: ReadElapsedUseCase(match),
   inputMapper: MergeInputMapper(_mergeGeometry.directions),
   mapper: MergeViewModelMapper(
@@ -549,10 +564,10 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
       _FakeClock(),
       match,
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),
@@ -567,7 +582,8 @@ Future<
   MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
 >
 _presenterOver(
-  InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>> match,
+  InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState, ILinesEvent>>
+  match,
   List<String> runs,
   _FakeSnapshotView view, {
   Future<ActionResult> Function()? restart,
@@ -584,10 +600,10 @@ _presenterOver(
           runs.add('restart');
           return start.execute(const StartGameRequest(seed: 4));
         },
-    play: ApplyMoveUseCase<Color, PlacePiece, LinesState>(match),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<Color, PlacePiece, LinesState>(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),

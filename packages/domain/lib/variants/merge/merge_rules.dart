@@ -1,5 +1,4 @@
 import '../../board/board.dart';
-import '../../engine/events/i_domain_event.dart';
 import '../../engine/i_outcome.dart';
 import '../../engine/lost.dart';
 import '../../engine/won.dart';
@@ -11,8 +10,10 @@ import '../../geometry/i_direction.dart';
 import 'merge_tile.dart';
 import 'merge_state.dart';
 import 'slide_move.dart';
-import 'tile_spawned.dart';
-import 'tiles_merged.dart';
+import 'events/i_merge_event.dart';
+import 'events/tile_spawned.dart';
+import 'events/tiles_merged.dart';
+import 'events/tiles_slid.dart';
 
 /// The rules of Hexa Merge: slide, merge equal tiles once per move, spawn a
 /// tile, win on the target and lose when no slide changes the board.
@@ -22,7 +23,8 @@ import 'tiles_merged.dart';
 /// pattern: a concrete `IGameRules`. Tiles merge through what `MergeTile`
 /// promises as an `IMergeable` (`canMergeWith`, `mergeWith`), and a slide
 /// changes a line when a merge happens or a tile ends at another position.
-final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
+final class MergeRules
+    extends TurnTemplate<MergeTile, SlideMove, MergeState, IMergeEvent> {
   /// How many tiles a game starts with.
   static const int startingTiles = 2;
 
@@ -42,24 +44,26 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
     // The slide is tried on a copy of the board alone: only whether it
     // changes anything matters, so the tile source and the generator are
     // not copied.
-    if (!_slideOn(state.board.clone(), move.direction, {})) {
+    if (!_slideOn(state.board.clone(), move.direction, {}, {})) {
       return const ActionResult.rejected('nothing moves');
     }
     return const ActionResult.accepted();
   }
 
   @override
-  void apply(MergeState state, SlideMove move, List<IDomainEvent> events) {
+  void apply(MergeState state, SlideMove move, List<IMergeEvent> events) {
     final merged = <ICoord, MergeTile>{};
-    _slideOn(state.board, move.direction, merged);
+    final moves = <ICoord, ICoord>{};
+    _slideOn(state.board, move.direction, merged, moves);
     state.slid(merged.values.toList());
+    events.add(TilesSlid(moves));
     if (merged.isNotEmpty) events.add(TilesMerged(merged));
   }
 
   /// Spawns one tile from the state's source on an empty cell the state's
   /// generator picks: the tile first, then its cell (MRG-05, MRG-11).
   @override
-  void replenish(MergeState state, List<IDomainEvent> events) {
+  void replenish(MergeState state, List<IMergeEvent> events) {
     final empty = state.board.emptyCoords;
     if (empty.isEmpty) return;
     final tile = state.pieces.next(state.random);
@@ -77,7 +81,7 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
       }
     }
     for (final direction in _directions) {
-      if (_slideOn(state.board.clone(), direction, {})) {
+      if (_slideOn(state.board.clone(), direction, {}, {})) {
         return const StillPlaying();
       }
     }
@@ -85,14 +89,16 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
   }
 
   /// Slides every tile of [board] toward [direction], adds to [merged] each
-  /// merged tile under its position, and returns whether anything moved or
-  /// merged. To ask only whether a slide would change the board, a caller
+  /// merged tile under its position and to [moves] each tile that moved,
+  /// from the cell it left to the cell it reached, and returns whether
+  /// anything moved or merged. To ask only whether a slide would change the board, a caller
   /// passes a copy of the board (`state.board.clone()`), not of the whole
   /// state.
   bool _slideOn(
     Board<MergeTile> board,
     IDirection direction,
     Map<ICoord, MergeTile> merged,
+    Map<ICoord, ICoord> moves,
   ) {
     var changed = false;
     final lines = board.axisLines([direction.axis]);
@@ -107,6 +113,8 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
       // than the one it was read from; tiles are never compared with ==.
       final kept = <MergeTile>[];
       final mergedAt = <int>{};
+      // The index each kept tile was read from, in the order of kept.
+      final readFrom = <int>[];
       for (var read = 0; read < line.length; read++) {
         if (board.isEmpty(line[read])) continue;
         final tile = board.at(line[read]);
@@ -116,15 +124,19 @@ final class MergeRules extends TurnTemplate<MergeTile, SlideMove, MergeState> {
             kept[last].canMergeWith(tile)) {
           kept[last] = kept[last].mergeWith(tile);
           mergedAt.add(last);
+          moves[line[read]] = line[last];
           changed = true;
         } else {
           kept.add(tile);
+          readFrom.add(read);
           if (kept.length - 1 != read) changed = true;
         }
       }
       for (var i = 0; i < line.length; i++) {
         if (i < kept.length) {
           board.place(line[i], kept[i]);
+          final from = readFrom[i];
+          if (from != i) moves[line[from]] = line[i];
         } else {
           board.remove(line[i]);
         }

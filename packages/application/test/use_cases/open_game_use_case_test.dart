@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
@@ -54,7 +55,14 @@ final class _FakeBrokenSaves
 }
 
 /// The use case opening Merge from [saves] into [match], or running [start].
-OpenGameUseCase<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
+OpenGameUseCase<
+  MergeTile,
+  SlideMove,
+  MergeTile,
+  MergeState,
+  IMergeEvent,
+  MergeSession
+>
 _open(
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeActiveMatch<MergeSession> match,

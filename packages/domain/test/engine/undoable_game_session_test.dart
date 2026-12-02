@@ -1,4 +1,5 @@
 import 'package:domain/capabilities/i_undoable.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/state_restored.dart';
@@ -29,7 +30,8 @@ void main() {
 
     test('should_give_the_history_it_records_in_when_read', () {
       // Arrange
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(
         history: history,
         matchState: const PlayingState(),
@@ -184,7 +186,8 @@ void main() {
 
     test('should_not_record_a_rejected_move_when_history_is_present', () {
       // Arrange
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(history: history)
         ..start()
         ..play(0);
@@ -422,7 +425,10 @@ void main() {
         // Rule: PAT-11.
         // Arrange
         final clock = FakeClock();
-        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+        final history =
+            CommandHistory<
+              MoveCommand<FakeCell, int, FakeState, IDomainEvent>
+            >();
         final session = fakeUndoableSession(
           rules: _FakeExpiringRules(
             FakeRules(),
@@ -522,10 +528,11 @@ void main() {
 /// report the match as lost; until then they play as [_inner]. They drive the
 /// engine through a refused turn that ends the match, a path no current
 /// variant takes.
-final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
+final class _FakeExpiringRules
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeExpiringRules(this._inner, this._clock, this._limit);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
   final FakeClock _clock;
   final Duration _limit;
 
@@ -536,13 +543,13 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) {
     // The turn is taken in full (drawing what it draws), then refused when
     // the time is up, so a test can see that a refused turn's draws are
     // rewound.
     final result = _inner.takeTurn(state, move);
     return _expired
-        ? TurnResult<FakeState>.rejected(
+        ? TurnResult<FakeState, IDomainEvent>.rejected(
             'expired',
             state: state,
             outcome: const Lost(),

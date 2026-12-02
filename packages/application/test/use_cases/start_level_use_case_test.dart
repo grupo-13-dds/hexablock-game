@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -100,7 +101,8 @@ void main() {
                 FitPlacement,
                 Piece<PieceId>,
                 FitState,
-                UndoableGameSession<PieceId, FitPlacement, FitState>
+                IFitEvent,
+                UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
               >
             >[];
         final start = _FakeStart(const ActionResult.rejected('fake answer'));
@@ -124,7 +126,7 @@ void main() {
       // Arrange
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       final startLevel = StartLevelUseCase(
         catalog,
@@ -147,7 +149,7 @@ void main() {
       // Arrange: the test level, started by its id, won by its solution.
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       await StartLevelUseCase(
         catalog,
@@ -156,9 +158,8 @@ void main() {
       ).execute(testLevel().id);
       final wins = _FakeWinCatcher();
       match.current.subscribe(wins);
-      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-        match,
-      );
+      final applyMove =
+          ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
 
       // Act
       for (final move in testSolution) {

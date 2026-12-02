@@ -98,7 +98,8 @@ final class FakeEvent implements IDomainEvent {
 /// logs `score` and earns the distance the counter moved. Apply draws one
 /// number from the state's generator, so a test can see whether a turn's
 /// draws are rewound or kept; validate never draws (it has no side effects).
-final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
+final class FakeRules
+    extends TurnTemplate<FakeCell, int, FakeState, IDomainEvent> {
   FakeRules([List<String>? log, IScoringPolicy<FakeState>? scoring])
     : this._(log ?? [], scoring);
 
@@ -186,16 +187,16 @@ final class FakeClock implements IClock {
 /// announces (by default one that fails the test when it hears any).
 /// [moveCounter] and [timer] replace the session's own counter and timer
 /// when a test injects fakes.
-GameSession<FakeCell, int, FakeState> fakeSession({
-  IGameRules<FakeCell, int, FakeState>? rules,
+GameSession<FakeCell, int, FakeState, IDomainEvent> fakeSession({
+  IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-}) => GameSession<FakeCell, int, FakeState>(
-  GameEngine<FakeCell, int, FakeState>(
+}) => GameSession<FakeCell, int, FakeState, IDomainEvent>(
+  GameEngine<FakeCell, int, FakeState, IDomainEvent>(
     rules ?? FakeRules(),
     state ?? FakeState(),
   ),
@@ -206,17 +207,18 @@ GameSession<FakeCell, int, FakeState> fakeSession({
 
 /// A session with undo for the fake game, built like [fakeSession];
 /// [history] keeps its moves (a [CommandHistory] with no limit by default).
-UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
-  IGameRules<FakeCell, int, FakeState>? rules,
+UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>
+fakeUndoableSession({
+  IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-  IHistoryRecord<MoveCommand<FakeCell, int, FakeState>>? history,
-}) => UndoableGameSession<FakeCell, int, FakeState>(
-  GameEngine<FakeCell, int, FakeState>(
+  IHistoryRecord<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>? history,
+}) => UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>(
+  GameEngine<FakeCell, int, FakeState, IDomainEvent>(
     rules ?? FakeRules(),
     state ?? FakeState(),
   ),

@@ -6,6 +6,7 @@ import 'action_result.dart';
 import 'events/i_domain_event_publisher.dart';
 import 'i_game_state.dart';
 import 'states/match_phase.dart';
+import 'events/i_domain_event.dart';
 
 /// One match as the outer layers see it: make requests, read the match.
 ///
@@ -23,7 +24,8 @@ import 'states/match_phase.dart';
 abstract interface class IGameSession<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
     implements IPausable, IDomainEventPublisher, IMoveCounted, ITimed {
   /// Starts the match. Each request gives back its [ActionResult]: whether

@@ -16,7 +16,12 @@ import 'i_outcome.dart';
 /// One channel per fact: the rules report a refusal only through
 /// [reason]; the session is the one that announces it to listeners as a
 /// `MoveRejected` event, the same way it announces refusals of its own.
-final class TurnResult<TState> {
+///
+/// [TEvent] is the game's event family (Lines' `ILinesEvent`, for example),
+/// so whoever holds a game's result reads its events typed. Code that serves
+/// every game, such as the match states, holds it as
+/// `TurnResult<TState, IDomainEvent>` and only reads it.
+final class TurnResult<TState, TEvent extends IDomainEvent> {
   /// The result of an accepted turn: the new [state], its [events], the
   /// [points] it earned and the [outcome] of the new state.
   const TurnResult.accepted({
@@ -40,7 +45,7 @@ final class TurnResult<TState> {
   final TState state;
 
   /// The events of the turn, in the order they happened.
-  final List<IDomainEvent> events;
+  final List<TEvent> events;
 
   /// The points the turn earned.
   final int points;

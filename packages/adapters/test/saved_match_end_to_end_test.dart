@@ -1,7 +1,9 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:io';
 
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:domain/engine/commands/move_command.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_record.dart';
 import 'package:domain/engine/match_timer.dart';
@@ -159,14 +161,18 @@ void main() {
         final clock = FakeClock();
         final match = startedMerge(clock, seed: 21);
         final random = SeededRandom(9);
-        final opener = GameEngine<MergeTile, SlideMove, MergeState>(
-          mergeFactory.createRules(
-            mergeFactory.createScoringPolicy(MoveCounter(), MatchTimer(clock)),
-            MoveCounter(),
-            MatchTimer(clock),
-          ),
-          match.copyState(),
-        );
+        final opener =
+            GameEngine<MergeTile, SlideMove, MergeState, IMergeEvent>(
+              mergeFactory.createRules(
+                mergeFactory.createScoringPolicy(
+                  MoveCounter(),
+                  MatchTimer(clock),
+                ),
+                MoveCounter(),
+                MatchTimer(clock),
+              ),
+              match.copyState(),
+            );
         final afters = <String>[];
         final befores = <String>[];
 
@@ -210,7 +216,7 @@ void main() {
       // too; each one's after copy must be the next one's before copy.
       // Arrange
       final clock = FakeClock();
-      final engine = GameEngine<Color, PlacePiece, LinesState>(
+      final engine = GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
         linesFactory.createRules(
           linesFactory.createScoringPolicy(MoveCounter(), MatchTimer(clock)),
           MoveCounter(),
@@ -218,7 +224,7 @@ void main() {
         ),
         startedLines(clock, seed: 5).copyState(),
       );
-      final opener = GameEngine<Color, PlacePiece, LinesState>(
+      final opener = GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
         linesFactory.createRules(
           linesFactory.createScoringPolicy(MoveCounter(), MatchTimer(clock)),
           MoveCounter(),
@@ -226,16 +232,18 @@ void main() {
         ),
         engine.copyState(),
       );
-      final played = <MoveCommand<Color, PlacePiece, LinesState>>[];
+      final played =
+          <MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>>[];
 
       // Act
       for (var turn = 0; turn < 30; turn++) {
         final cells = engine.state.board.outline.cells.toList();
         for (var tries = 0; tries < 3 * cells.length; tries++) {
-          final command = MoveCommand<Color, PlacePiece, LinesState>(
-            engine,
-            PlacePiece(tries % 3, cells[tries ~/ 3]),
-          );
+          final command =
+              MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>(
+                engine,
+                PlacePiece(tries % 3, cells[tries ~/ 3]),
+              );
           if (command.execute().accepted) {
             played.add(command);
             break;

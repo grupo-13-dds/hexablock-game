@@ -1,3 +1,4 @@
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/contracts/i_random_source.dart';
@@ -39,7 +40,7 @@ final class _FakeRecorder implements IDomainEventListener {
 }
 
 /// The rules with the factory's scoring; the trays come from the state.
-IGameRules<Color, PlacePiece, LinesState> _rules() => LinesRules(
+IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _rules() => LinesRules(
   const LinesFactory(
     HexGeometry(),
   ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
@@ -62,7 +63,7 @@ LinesState _startOver(
 /// A started session from the start [state] (by default [_startOver] with
 /// [piece], so every tray deals only [piece]), drawing from a generator
 /// seeded with 42.
-GameSession<Color, PlacePiece, LinesState> _engineFor(
+GameSession<Color, PlacePiece, LinesState, ILinesEvent> _engineFor(
   Piece<Color> piece,
   _FakeRecorder recorder, {
   LinesState Function(IRandomSource random)? state,

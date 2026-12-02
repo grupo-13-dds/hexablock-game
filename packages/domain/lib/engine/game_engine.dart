@@ -3,6 +3,7 @@ import 'i_game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'turn_result.dart';
+import 'events/i_domain_event.dart';
 
 part 'commands/state_memento.dart';
 
@@ -22,9 +23,10 @@ part 'commands/state_memento.dart';
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
-    implements IGameEngine<TCell, TMove, TState> {
+    implements IGameEngine<TCell, TMove, TState, TEvent> {
   /// Creates the board of a match played by [_rules] that starts from
   /// [initialState] (copied, so the caller's object is never changed).
   ///
@@ -34,7 +36,7 @@ final class GameEngine<
   /// session the factory creates.
   GameEngine(this._rules, TState initialState) : _state = initialState.clone();
 
-  final IGameRules<TCell, TMove, TState> _rules;
+  final IGameRules<TCell, TMove, TState, TEvent> _rules;
   TState _state;
 
   @override
@@ -44,7 +46,7 @@ final class GameEngine<
   TState copyState() => _state.clone();
 
   @override
-  IGameRules<TCell, TMove, TState> get rules => _rules;
+  IGameRules<TCell, TMove, TState, TEvent> get rules => _rules;
 
   /// Saves a clone of the game state.
   @override
@@ -58,7 +60,7 @@ final class GameEngine<
   }
 
   @override
-  void commit(TurnResult<TState> result) {
+  void commit(TurnResult<TState, TEvent> result) {
     _state = result.state;
   }
 }

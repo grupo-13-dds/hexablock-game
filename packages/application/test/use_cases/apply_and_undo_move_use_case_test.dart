@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -23,10 +24,16 @@ final class _FakeClock implements IClock {
 }
 
 /// The slot of a started Fit match of [testLevel].
-Future<FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>>
+Future<
+  FakeActiveMatch<
+    UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+  >
+>
 _startFit() async {
   final match =
-      FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>();
+      FakeActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+      >();
   await StartGameUseCase(
     FitFactory(testLevel(), const HexGeometry()),
     _FakeClock(),
@@ -41,9 +48,8 @@ void main() {
       // Rule: ARC-03, FIT-10.
       // Arrange
       final match = await _startFit();
-      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-        match,
-      );
+      final applyMove =
+          ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
 
       // Act
       final result = await applyMove.execute(testSolution.first);
@@ -60,9 +66,8 @@ void main() {
         // Rule: ARC-03, FIT-05.
         // Arrange: a cell far outside the figure.
         final match = await _startFit();
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
 
         // Act
         final result = await applyMove.execute(
@@ -83,7 +88,7 @@ void main() {
       // Rule: FIT-09, APP-08.
       // Arrange
       final match = await _startFit();
-      await ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+      await ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
         match,
       ).execute(testSolution.first);
 

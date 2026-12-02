@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/read_elapsed_use_case.dart';
@@ -24,10 +25,16 @@ final class _FakeClock implements IClock {
 }
 
 /// The slot of a started Fit match on [clock].
-Future<FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>>
+Future<
+  FakeActiveMatch<
+    UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+  >
+>
 _startFit(IClock clock) async {
   final match =
-      FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>();
+      FakeActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+      >();
   await StartGameUseCase(
     FitFactory(testLevel(), const HexGeometry()),
     clock,

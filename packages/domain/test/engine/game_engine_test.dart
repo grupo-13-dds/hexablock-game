@@ -1,4 +1,5 @@
 import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event_publisher.dart';
@@ -12,8 +13,12 @@ import 'package:test/test.dart';
 import 'fake_game.dart';
 
 /// An engine for the fake game that starts from [state].
-GameEngine<FakeCell, int, FakeState> _engine({FakeState? state}) =>
-    GameEngine<FakeCell, int, FakeState>(FakeRules(), state ?? FakeState());
+GameEngine<FakeCell, int, FakeState, IDomainEvent> _engine({
+  FakeState? state,
+}) => GameEngine<FakeCell, int, FakeState, IDomainEvent>(
+  FakeRules(),
+  state ?? FakeState(),
+);
 
 void main() {
   group('GameEngine', () {
@@ -36,7 +41,7 @@ void main() {
 
       // Act
       engine.commit(
-        TurnResult<FakeState>.accepted(
+        TurnResult<FakeState, IDomainEvent>.accepted(
           state: FakeState(counter: 5),
           outcome: const StillPlaying(),
         ),
@@ -66,7 +71,10 @@ void main() {
         final engine = _engine(state: initial);
 
         // Act
-        MoveCommand<FakeCell, int, FakeState>(engine, 4).execute();
+        MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+          engine,
+          4,
+        ).execute();
 
         // Assert
         expect(engine.state.counter, 4);
@@ -82,7 +90,10 @@ void main() {
         // Rule: PAT-11.
         // Arrange
         final engine = _engine();
-        final command = MoveCommand<FakeCell, int, FakeState>(engine, 3);
+        final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+          engine,
+          3,
+        );
 
         // Act
         command.execute();
@@ -98,7 +109,10 @@ void main() {
 
     test('should_throw_a_state_error_when_undone_before_it_was_played', () {
       // Arrange
-      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+      final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+        _engine(),
+        3,
+      );
 
       // Act
       void undo() => command.undo();
@@ -109,7 +123,10 @@ void main() {
 
     test('should_throw_a_state_error_when_redone_before_it_was_played', () {
       // Arrange
-      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+      final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+        _engine(),
+        3,
+      );
 
       // Act
       void redo() => command.redo();
@@ -121,7 +138,10 @@ void main() {
     test('should_give_its_move_and_both_saved_points_when_played', () {
       // Arrange
       final engine = _engine();
-      final command = MoveCommand<FakeCell, int, FakeState>(engine, 3);
+      final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+        engine,
+        3,
+      );
 
       // Act
       command.execute();
@@ -135,7 +155,10 @@ void main() {
 
     test('should_throw_a_state_error_when_a_saved_point_is_read_unplayed', () {
       // Arrange
-      final command = MoveCommand<FakeCell, int, FakeState>(_engine(), 3);
+      final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>(
+        _engine(),
+        3,
+      );
 
       // Act
       void read() => command.before;
@@ -150,7 +173,7 @@ void main() {
       final engine = _engine(state: FakeState(counter: 5));
       final before = _engine().capture();
       final after = _engine(state: FakeState(counter: 5)).capture();
-      final command = MoveCommand<FakeCell, int, FakeState>.done(
+      final command = MoveCommand<FakeCell, int, FakeState, IDomainEvent>.done(
         engine,
         5,
         before: before,

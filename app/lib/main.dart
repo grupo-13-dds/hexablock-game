@@ -1,3 +1,5 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -68,6 +70,7 @@ import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:application/use_cases/sync_progress_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/engine/commands/command_history.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/match_recorder.dart';
@@ -148,14 +151,16 @@ Future<void> main() async {
   // Each game's active match: the start use case holds it, and the game's
   // other use cases act on it, so no screen or presenter holds a session.
   final linesMatch =
-      InMemoryActiveMatch<GameSession<lines.Color, PlacePiece, LinesState>>();
+      InMemoryActiveMatch<
+        GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
+      >();
   final mergeMatch =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   final fitMatch =
       InMemoryActiveMatch<
-        UndoableGameSession<PieceId, FitPlacement, FitState>
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
       >();
 
   // Lines and Merge keep the match the player leaves unfinished, one JSON
@@ -175,7 +180,10 @@ Future<void> main() async {
   final linesRecorder = MatchRecorder(
     linesGame,
     clock,
-    (_) => CommandHistory<MoveCommand<lines.Color, PlacePiece, LinesState>>(),
+    (_) =>
+        CommandHistory<
+          MoveCommand<lines.Color, PlacePiece, LinesState, ILinesEvent>
+        >(),
   );
   final mergeRecorder = MatchRecorder(
     mergeGame,
@@ -339,7 +347,9 @@ Future<void> main() async {
   final playLines = MatchSavingUseCase(
     ProgressSavingUseCase(
       LoggedUseCase(
-        ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
+        ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+          linesMatch,
+        ),
         logger,
         name: 'ApplyMove',
       ),
@@ -363,7 +373,9 @@ Future<void> main() async {
     name: 'ResumeGame',
   );
   final readLines = LoggedUseCase(
-    ReadMatchUseCase<lines.Color, PlacePiece, LinesState>(linesMatch),
+    ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+      linesMatch,
+    ),
     logger,
     name: 'ReadMatch',
   );
@@ -374,7 +386,9 @@ Future<void> main() async {
   final playMerge = MatchSavingUseCase(
     ProgressSavingUseCase(
       LoggedUseCase(
-        ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
+        ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+          mergeMatch,
+        ),
         logger,
         name: 'ApplyMove',
       ),
@@ -418,7 +432,7 @@ Future<void> main() async {
     name: 'ResumeGame',
   );
   final readMerge = LoggedUseCase(
-    ReadMatchUseCase<MergeTile, SlideMove, MergeState>(mergeMatch),
+    ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(mergeMatch),
     logger,
     name: 'ReadMatch',
   );
@@ -426,7 +440,7 @@ Future<void> main() async {
 
   final playFit = ProgressSavingUseCase(
     LoggedUseCase(
-      ApplyMoveUseCase<PieceId, FitPlacement, FitState>(fitMatch),
+      ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(fitMatch),
       logger,
       name: 'ApplyMove',
     ),
@@ -451,7 +465,7 @@ Future<void> main() async {
     name: 'ResumeGame',
   );
   final readFit = LoggedUseCase(
-    ReadMatchUseCase<PieceId, FitPlacement, FitState>(fitMatch),
+    ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(fitMatch),
     logger,
     name: 'ReadMatch',
   );

@@ -26,7 +26,7 @@ abstract interface class IMatchContext<
   TState get state;
 
   /// The rules of the variant being played.
-  IGameRules<TCell, TMove, TState> get rules;
+  IGameRules<TCell, TMove, TState, IDomainEvent> get rules;
 
   /// The playing time so far, for the result of a match that ends.
   Duration get elapsed;
@@ -35,7 +35,7 @@ abstract interface class IMatchContext<
   /// accepted turn is committed and counted (and, in a session with undo,
   /// recorded) before this returns, so before any of its events is
   /// announced; a refused turn leaves the board as it was.
-  TurnResult<TState> playTurn(TMove move);
+  TurnResult<TState, IDomainEvent> playTurn(TMove move);
 
   /// Announces [events] while the state being left is still current, then
   /// makes [next] the current state, announces `MatchStateChanged` for its

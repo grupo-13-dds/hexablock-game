@@ -65,10 +65,11 @@ import 'turn_result.dart';
 final class UndoableGameSession<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
     implements
-        IGameSession<TCell, TMove, TState>,
+        IGameSession<TCell, TMove, TState, TEvent>,
         IUndoable,
         IMatchContext<TCell, TMove, TState> {
   /// Creates the session of a match played on [_engine], in the match state
@@ -94,16 +95,16 @@ final class UndoableGameSession<
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-    required IHistoryRecord<MoveCommand<TCell, TMove, TState>> history,
+    required IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> history,
   }) : _current = initial,
        _moveCounter = moveCounter,
        _timer = timer,
        _history = history;
 
-  final IGameEngine<TCell, TMove, TState> _engine;
+  final IGameEngine<TCell, TMove, TState, TEvent> _engine;
   final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
-  final IHistoryRecord<MoveCommand<TCell, TMove, TState>> _history;
+  final IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> _history;
   IMatchState<TCell, TMove, TState> _current;
   final List<IDomainEventListener> _listeners = [];
   int _publishing = 0;
@@ -117,7 +118,7 @@ final class UndoableGameSession<
   TState copyState() => _engine.copyState();
 
   @override
-  IGameRules<TCell, TMove, TState> get rules => _engine.rules;
+  IGameRules<TCell, TMove, TState, TEvent> get rules => _engine.rules;
 
   @override
   MatchPhase get phase => _current.phase;
@@ -137,7 +138,8 @@ final class UndoableGameSession<
   /// the session's other faces stay as narrow as they were (the README's
   /// Interface Segregation trade-off). The match states still get only the
   /// narrow [ICommandHistory].
-  IHistoryRecord<MoveCommand<TCell, TMove, TState>> get history => _history;
+  IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> get history =>
+      _history;
 
   /// Whether the history has a move to take back.
   @override
@@ -152,8 +154,8 @@ final class UndoableGameSession<
   /// before the caller announces any of the turn's events; a refused move is
   /// neither counted nor kept.
   @override
-  TurnResult<TState> playTurn(TMove move) {
-    final command = MoveCommand<TCell, TMove, TState>(_engine, move);
+  TurnResult<TState, TEvent> playTurn(TMove move) {
+    final command = MoveCommand<TCell, TMove, TState, TEvent>(_engine, move);
     final result = command.execute();
     if (result.accepted) {
       _moveCounter.increment();

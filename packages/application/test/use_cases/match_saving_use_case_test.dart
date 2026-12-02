@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
@@ -74,6 +75,7 @@ MatchSavingUseCase<
   SlideMove,
   MergeTile,
   MergeState,
+  IMergeEvent,
   MergeSession
 >
 _saving(

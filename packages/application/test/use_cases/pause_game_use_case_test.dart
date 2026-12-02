@@ -4,6 +4,7 @@ import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -23,9 +24,12 @@ final class _FakeClock implements IClock {
 }
 
 /// The slot of a started Lines match, a match without undo.
-Future<FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>>
+Future<FakeActiveMatch<GameSession<Color, PlacePiece, LinesState, ILinesEvent>>>
 _startLines() async {
-  final match = FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+  final match =
+      FakeActiveMatch<
+        GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+      >();
   await StartGameUseCase(
     const LinesFactory(HexGeometry()),
     _FakeClock(),
@@ -61,9 +65,10 @@ void main() {
       await PauseGameUseCase(match).execute(const CurrentMatch());
 
       // Act
-      final result = await ApplyMoveUseCase<Color, PlacePiece, LinesState>(
-        match,
-      ).execute(const PlacePiece(0, HexCoord(0, 0)));
+      final result =
+          await ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
+            match,
+          ).execute(const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert: nothing was played.
       expect(result.accepted, isFalse);

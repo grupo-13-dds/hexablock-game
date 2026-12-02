@@ -1,4 +1,5 @@
 import 'package:domain/board/board.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/board/fixed_board_builder.dart';
 import 'package:domain/board/i_board_builder.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
@@ -29,13 +30,21 @@ import '../support/match_support.dart';
 import '../support/test_shapes.dart';
 import 'fake_game.dart';
 
-typedef _FakeSession = UndoableGameSession<FakeCell, int, FakeState>;
+typedef _FakeSession =
+    UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>;
 
 /// The fake game as a variant with undo: its state draws one number from a
 /// seeded generator per move, so a restored match must keep the generator.
 final class _FakeUndoableFactory
     implements
-        IGameVariantFactory<FakeCell, int, FakeCell, FakeState, _FakeSession> {
+        IGameVariantFactory<
+          FakeCell,
+          int,
+          FakeCell,
+          FakeState,
+          IDomainEvent,
+          _FakeSession
+        > {
   @override
   GameId get gameId => const GameId('fake');
 
@@ -56,7 +65,7 @@ final class _FakeUndoableFactory
   ) => _FakeCounterScoring();
 
   @override
-  IGameRules<FakeCell, int, FakeState> createRules(
+  IGameRules<FakeCell, int, FakeState, IDomainEvent> createRules(
     IScoringPolicy<FakeState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -71,7 +80,7 @@ final class _FakeUndoableFactory
 
   @override
   _FakeSession createSession(
-    IGameEngine<FakeCell, int, FakeState> engine,
+    IGameEngine<FakeCell, int, FakeState, IDomainEvent> engine,
     IMatchState<FakeCell, int, FakeState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
@@ -104,9 +113,9 @@ _FakeSession _startedMatch(FakeClock clock, {int seed = 11}) => sessionFor(
   clock: clock,
 )..start();
 
-MatchRecorder<FakeCell, int, FakeCell, FakeState, _FakeSession> _recorder(
-  FakeClock clock,
-) => MatchRecorder(_factory, clock, (session) => session.history);
+MatchRecorder<FakeCell, int, FakeCell, FakeState, IDomainEvent, _FakeSession>
+_recorder(FakeClock clock) =>
+    MatchRecorder(_factory, clock, (session) => session.history);
 
 /// What a test compares of a fake state: its counter, score and where its
 /// generator stands.
@@ -265,7 +274,7 @@ void main() {
           }
         }
         final commands = [...match.history.done, ...match.history.undone];
-        final opener = GameEngine<FakeCell, int, FakeState>(
+        final opener = GameEngine<FakeCell, int, FakeState, IDomainEvent>(
           FakeRules(),
           FakeState(),
         );

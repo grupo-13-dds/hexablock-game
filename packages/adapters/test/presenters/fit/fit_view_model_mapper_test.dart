@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -58,10 +59,11 @@ final _level = FitLevel(
   ),
 );
 
-Future<UndoableGameSession<PieceId, FitPlacement, FitState>> _start() async {
+Future<UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>>
+_start() async {
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<PieceId, FitPlacement, FitState>
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
       >();
   await StartGameUseCase(
     FitFactory(_level, _geometry),

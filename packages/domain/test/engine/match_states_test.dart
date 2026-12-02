@@ -33,7 +33,7 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
 
 /// A session without undo whose match starts in [state], heard by
 /// [listener].
-GameSession<FakeCell, int, FakeState> _sessionIn(
+GameSession<FakeCell, int, FakeState, IDomainEvent> _sessionIn(
   _State state,
   FakeRecordingListener listener,
 ) => fakeSession(matchState: state)..subscribe(listener);
@@ -219,7 +219,8 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(
         matchState: const PlayingState(),
         history: history,
@@ -243,7 +244,8 @@ void main() {
       // Rule: APP-08, PAT-11.
       // Arrange
       final listener = FakeRecordingListener();
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(
         matchState: const PlayingState(),
         history: history,
@@ -361,7 +363,9 @@ void main() {
     final requests =
         <
           String,
-          ActionResult Function(UndoableGameSession<FakeCell, int, FakeState>)
+          ActionResult Function(
+            UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>,
+          )
         >{
           'start': (session) => session.start(),
           'play': (session) => session.play(1),
@@ -447,26 +451,31 @@ void main() {
           // Arrange: a real undoable session as the context, with a move
           // to undo and a taken-back move to redo.
           final listener = FakeRecordingListener();
-          final engine = GameEngine<FakeCell, int, FakeState>(
+          final engine = GameEngine<FakeCell, int, FakeState, IDomainEvent>(
             FakeRules(),
             FakeState(),
           );
           final history =
-              CommandHistory<MoveCommand<FakeCell, int, FakeState>>()
+              CommandHistory<
+                  MoveCommand<FakeCell, int, FakeState, IDomainEvent>
+                >()
                 ..record(
-                  MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+                  MoveCommand<FakeCell, int, FakeState, IDomainEvent>(engine, 1)
+                    ..execute(),
                 )
                 ..record(
-                  MoveCommand<FakeCell, int, FakeState>(engine, 1)..execute(),
+                  MoveCommand<FakeCell, int, FakeState, IDomainEvent>(engine, 1)
+                    ..execute(),
                 )
                 ..undo();
-          final session = UndoableGameSession<FakeCell, int, FakeState>(
-            engine,
-            state,
-            moveCounter: MoveCounter(),
-            timer: MatchTimer(FakeClock()),
-            history: history,
-          )..subscribe(listener);
+          final session =
+              UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>(
+                engine,
+                state,
+                moveCounter: MoveCounter(),
+                timer: MatchTimer(FakeClock()),
+                history: history,
+              )..subscribe(listener);
 
           // Act
           final result = request.value(session);
@@ -514,7 +523,8 @@ void main() {
 
 /// Rules that fail on every move and every evaluation, to drive the match
 /// through a crash.
-final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
+final class _FakeThrowingRules
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   const _FakeThrowingRules();
 
   @override
@@ -522,7 +532,7 @@ final class _FakeThrowingRules implements IGameRules<FakeCell, int, FakeState> {
       const ActionResult.accepted();
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) =>
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) =>
       throw StateError('the rules failed');
 
   @override

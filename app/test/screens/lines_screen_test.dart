@@ -15,6 +15,7 @@ import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
@@ -116,7 +117,9 @@ const _moveLimit = 500;
 Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view) {
   final match =
-      InMemoryActiveMatch<GameSession<lines.Color, PlacePiece, LinesState>>();
+      InMemoryActiveMatch<
+        GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
+      >();
   return MatchPresenter.start(
     open: () => StartGameUseCase(
       _game,
@@ -128,10 +131,14 @@ _start(IMatchView<LinesViewModel> view) {
       _FakeClock(),
       match,
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState>(match),
+    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+      match,
+    ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState>(match),
+    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+      match,
+    ),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),

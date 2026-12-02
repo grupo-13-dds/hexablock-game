@@ -1,3 +1,5 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
@@ -11,6 +13,7 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
@@ -98,7 +101,9 @@ void main() {
         const factory = LinesFactory(HexGeometry());
         final repository = InMemoryProgressRepository();
         final match =
-            InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+            InMemoryActiveMatch<
+              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+            >();
         await StartGameUseCase(
           factory,
           _FakeClock(),
@@ -133,7 +138,7 @@ void main() {
         final repository = InMemoryProgressRepository();
         final match =
             InMemoryActiveMatch<
-              UndoableGameSession<MergeTile, SlideMove, MergeState>
+              UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
             >();
         await StartGameUseCase(
           factory,
@@ -176,7 +181,7 @@ void main() {
         );
         final match =
             InMemoryActiveMatch<
-              UndoableGameSession<PieceId, FitPlacement, FitState>
+              UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
             >();
         await StartLevelUseCase(
           catalog,
@@ -185,9 +190,8 @@ void main() {
         ).execute(level);
         final ends = _FakeEndCatcher();
         match.current.subscribe(ends);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
         for (final placement in const [
           FitPlacement(0, HexCoord(0, 0)),
           FitPlacement(1, HexCoord(0, 1)),
@@ -213,10 +217,11 @@ void main() {
 
 /// Plays the first legal placement, again and again, until the match ends.
 Future<void> _playLinesToTheEnd(
-  IActiveMatch<IGameSession<Color, PlacePiece, LinesState>> match,
+  IActiveMatch<IGameSession<Color, PlacePiece, LinesState, ILinesEvent>> match,
 ) async {
   final session = match.current;
-  final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>(match);
+  final applyMove =
+      ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;
@@ -241,10 +246,12 @@ Future<void> _playLinesToTheEnd(
 /// Slides in the first direction that changes the board, again and again,
 /// until the match ends.
 Future<void> _playMergeToTheEnd(
-  IActiveMatch<IGameSession<MergeTile, SlideMove, MergeState>> match,
+  IActiveMatch<IGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>>
+  match,
 ) async {
   final session = match.current;
-  final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match);
+  final applyMove =
+      ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;

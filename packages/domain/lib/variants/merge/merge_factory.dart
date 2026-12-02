@@ -1,3 +1,4 @@
+import 'events/i_merge_event.dart';
 import '../../board/board.dart';
 import '../../board/i_board_builder.dart';
 import '../../board/radial_board_builder.dart';
@@ -38,7 +39,8 @@ final class MergeFactory
           SlideMove,
           MergeTile,
           MergeState,
-          UndoableGameSession<MergeTile, SlideMove, MergeState>
+          IMergeEvent,
+          UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
         > {
   /// Creates the factory of Hexa Merge on the grid [geometry] describes.
   const MergeFactory(this.geometry);
@@ -69,7 +71,7 @@ final class MergeFactory
 
   /// The rules, scoring with [scoring]. Merge ignores [moves] and [time].
   @override
-  IGameRules<MergeTile, SlideMove, MergeState> createRules(
+  IGameRules<MergeTile, SlideMove, MergeState, IMergeEvent> createRules(
     IScoringPolicy<MergeState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -93,12 +95,13 @@ final class MergeFactory
   /// A session with undo, whose new history keeps one move, with its redo
   /// (MRG-10).
   @override
-  UndoableGameSession<MergeTile, SlideMove, MergeState> createSession(
-    IGameEngine<MergeTile, SlideMove, MergeState> engine,
+  UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+  createSession(
+    IGameEngine<MergeTile, SlideMove, MergeState, IMergeEvent> engine,
     IMatchState<MergeTile, SlideMove, MergeState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-  }) => UndoableGameSession<MergeTile, SlideMove, MergeState>(
+  }) => UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>(
     engine,
     initial,
     moveCounter: moveCounter,

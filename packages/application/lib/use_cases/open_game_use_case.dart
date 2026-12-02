@@ -1,4 +1,5 @@
 import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
@@ -34,7 +35,8 @@ final class OpenGameUseCase<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case that opens the match kept in [_saves], restored
@@ -42,7 +44,7 @@ final class OpenGameUseCase<
   OpenGameUseCase(this._saves, this._recorder, this._match, this._start);
 
   final ISavedMatchRepository<TMove, TState> _saves;
-  final MatchRecorder<TCell, TMove, TPiece, TState, TSession> _recorder;
+  final MatchRecorder<TCell, TMove, TPiece, TState, TEvent, TSession> _recorder;
   final IActiveMatchHolder<TSession> _match;
   final IUseCase<StartGameRequest, ActionResult> _start;
 

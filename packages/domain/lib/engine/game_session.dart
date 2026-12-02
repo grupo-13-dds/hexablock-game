@@ -56,10 +56,11 @@ import 'turn_result.dart';
 final class GameSession<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
     implements
-        IGameSession<TCell, TMove, TState>,
+        IGameSession<TCell, TMove, TState, TEvent>,
         IMatchContext<TCell, TMove, TState> {
   /// Creates the session of a match played on [_engine], in the match state
   /// [initial]. A match normally starts in `MenuState`; the caller passes
@@ -85,7 +86,7 @@ final class GameSession<
        _moveCounter = moveCounter,
        _timer = timer;
 
-  final IGameEngine<TCell, TMove, TState> _engine;
+  final IGameEngine<TCell, TMove, TState, TEvent> _engine;
   final IMoveCounter _moveCounter;
   final IMatchTimer _timer;
   IMatchState<TCell, TMove, TState> _current;
@@ -101,7 +102,7 @@ final class GameSession<
   TState copyState() => _engine.copyState();
 
   @override
-  IGameRules<TCell, TMove, TState> get rules => _engine.rules;
+  IGameRules<TCell, TMove, TState, TEvent> get rules => _engine.rules;
 
   @override
   MatchPhase get phase => _current.phase;
@@ -117,8 +118,11 @@ final class GameSession<
   /// Runs [move] as a `MoveCommand` on the engine and counts it when it was
   /// accepted. Nothing keeps the command: this match has no undo.
   @override
-  TurnResult<TState> playTurn(TMove move) {
-    final result = MoveCommand<TCell, TMove, TState>(_engine, move).execute();
+  TurnResult<TState, TEvent> playTurn(TMove move) {
+    final result = MoveCommand<TCell, TMove, TState, TEvent>(
+      _engine,
+      move,
+    ).execute();
     if (result.accepted) _moveCounter.increment();
     return result;
   }

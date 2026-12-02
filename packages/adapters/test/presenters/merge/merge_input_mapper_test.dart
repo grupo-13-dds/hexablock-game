@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -75,7 +76,7 @@ void main() {
 Future<MergeState> _startedState() async {
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   await StartGameUseCase(
     const MergeFactory(_geometry),

@@ -1,4 +1,5 @@
 import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
@@ -38,7 +39,8 @@ final class MatchSavingUseCase<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >
     extends UseCaseDecorator<TInput, ActionResult> {
   /// Wraps [inner], keeping the match in [_match] in [_saves] through
@@ -53,7 +55,7 @@ final class MatchSavingUseCase<
   );
 
   final IActiveMatch<TSession> _match;
-  final MatchRecorder<TCell, TMove, TPiece, TState, TSession> _recorder;
+  final MatchRecorder<TCell, TMove, TPiece, TState, TEvent, TSession> _recorder;
   final ISavedMatchRepository<TMove, TState> _saves;
   final ILogger _logger;
 

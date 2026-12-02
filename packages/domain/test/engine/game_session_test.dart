@@ -30,8 +30,8 @@ import 'fake_game.dart';
 /// Builds a session of one kind for the fake game, in the menu, the way
 /// [fakeSession] and [fakeUndoableSession] do.
 typedef _BuildSession =
-    IGameSession<FakeCell, int, FakeState> Function({
-      IGameRules<FakeCell, int, FakeState>? rules,
+    IGameSession<FakeCell, int, FakeState, IDomainEvent> Function({
+      IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
       FakeState? state,
       FakeClock? clock,
       FakeListenerFailures? failures,
@@ -1006,10 +1006,11 @@ void _matchScenarios(String kind, _BuildSession build) {
 /// report the match as lost; until then they play as [_inner]. They drive the
 /// engine through a refused turn that ends the match, a path no current
 /// variant takes.
-final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
+final class _FakeExpiringRules
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeExpiringRules(this._inner, this._clock, this._limit);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
   final FakeClock _clock;
   final Duration _limit;
 
@@ -1020,13 +1021,13 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) {
     // The turn is taken in full (drawing what it draws), then refused when
     // the time is up, so a test can see that a refused turn's draws are
     // rewound.
     final result = _inner.takeTurn(state, move);
     return _expired
-        ? TurnResult<FakeState>.rejected(
+        ? TurnResult<FakeState, IDomainEvent>.rejected(
             'expired',
             state: state,
             outcome: const Lost(),
@@ -1046,7 +1047,7 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
 /// Test-only rules that add each move to the counter and win once the score
 /// reaches [_target], scoring with the policy they are given.
 final class _FakeScoreTargetRules
-    extends TurnTemplate<FakeCell, int, FakeState> {
+    extends TurnTemplate<FakeCell, int, FakeState, IDomainEvent> {
   _FakeScoreTargetRules(super.scoring, this._target);
 
   final int _target;
@@ -1068,10 +1069,10 @@ final class _FakeScoreTargetRules
 /// Test-only rules that play as [_inner] and record the `won` flag each
 /// conclusion receives, so a test can see who decided it.
 final class _FakeConcludeRecordingRules
-    implements IGameRules<FakeCell, int, FakeState> {
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeConcludeRecordingRules(this._inner);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
 
   /// The `won` flag of every conclusion, in order.
   final List<bool> concluded = [];
@@ -1081,7 +1082,7 @@ final class _FakeConcludeRecordingRules
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) =>
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) =>
       _inner.takeTurn(state, move);
 
   @override

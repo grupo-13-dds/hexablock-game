@@ -1,3 +1,4 @@
+import 'events/i_fit_event.dart';
 import '../../engine/undoable_game_session.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../shared/i_level_factory_source.dart';
@@ -22,7 +23,8 @@ final class FitLevelFactorySource
           FitPlacement,
           Piece<PieceId>,
           FitState,
-          UndoableGameSession<PieceId, FitPlacement, FitState>
+          IFitEvent,
+          UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
         > {
   /// Creates the source of factories on the grid [geometry] describes.
   const FitLevelFactorySource(this.geometry);

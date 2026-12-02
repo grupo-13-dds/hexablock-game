@@ -1,4 +1,5 @@
 import 'package:domain/capabilities/i_move_counted.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/contracts/i_clonable.dart';
@@ -24,10 +25,14 @@ TSession sessionFor<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >(
-  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
-  IGameRules<TCell, TMove, TState> Function(IMoveCounted moves, ITimed time)
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> factory,
+  IGameRules<TCell, TMove, TState, TEvent> Function(
+    IMoveCounted moves,
+    ITimed time,
+  )
   rules,
   TState state, {
   IClock? clock,
@@ -35,7 +40,7 @@ TSession sessionFor<
   final counter = MoveCounter();
   final timer = MatchTimer(clock ?? FakeClock());
   return factory.createSession(
-    GameEngine<TCell, TMove, TState>(rules(counter, timer), state),
+    GameEngine<TCell, TMove, TState, TEvent>(rules(counter, timer), state),
     MenuState<TCell, TMove, TState>(),
     moveCounter: counter,
     timer: timer,
@@ -44,14 +49,15 @@ TSession sessionFor<
 
 /// The rules [factory] makes for a match whose move count is [moves] and
 /// whose playing time is [time]: its scoring policy and its rules read them.
-IGameRules<TCell, TMove, TState> factoryRules<
+IGameRules<TCell, TMove, TState, TEvent> factoryRules<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >(
-  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> factory,
   IMoveCounted moves,
   ITimed time,
 ) => factory.createRules(factory.createScoringPolicy(moves, time), moves, time);
@@ -65,9 +71,10 @@ TState initialStateOf<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >(
-  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> factory,
   int seed,
 ) => factory.createInitialState(
   factory.createBoardBuilder().build(),
@@ -83,9 +90,10 @@ TSession startMatch<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >(
-  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory, {
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> factory, {
   required int seed,
   IClock? clock,
 }) => sessionFor(

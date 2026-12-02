@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -100,7 +101,7 @@ void main() {
         );
         final match =
             FakeActiveMatch<
-              UndoableGameSession<PieceId, FitPlacement, FitState>
+              UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
             >();
         await StartGameUseCase(
           factory,
@@ -109,9 +110,8 @@ void main() {
         ).execute(const StartGameRequest(seed: 1));
         final wins = _FakeWinCatcher();
         match.current.subscribe(wins);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
         for (final move in testSolution) {
           await applyMove.execute(move);
         }

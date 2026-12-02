@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/capabilities/i_undoable.dart';
@@ -27,7 +28,8 @@ import 'merge_test_support.dart';
 // boards are filled so that the spawn after each move has exactly one empty
 // cell to land on, which makes every expected board derivable by hand.
 
-typedef _Engine = UndoableGameSession<MergeTile, SlideMove, MergeState>;
+typedef _Engine =
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>;
 
 final class _FakeRecorder implements IDomainEventListener {
   final List<IDomainEvent> events = [];

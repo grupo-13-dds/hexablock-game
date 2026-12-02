@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/match_recorder.dart';
@@ -12,7 +13,8 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 
 /// A Merge match's session, the type of Merge's active-match slot.
-typedef MergeSession = UndoableGameSession<MergeTile, SlideMove, MergeState>;
+typedef MergeSession =
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>;
 
 /// A clock whose time a test sets by hand.
 final class FakeClock implements IClock {
@@ -35,7 +37,7 @@ MergeSession mergeMatchIn(
   final timer = MatchTimer(clock ?? FakeClock());
   final scoring = _merge.createScoringPolicy(counter, timer);
   return _merge.createSession(
-    GameEngine<MergeTile, SlideMove, MergeState>(
+    GameEngine<MergeTile, SlideMove, MergeState, IMergeEvent>(
       _merge.createRules(scoring, counter, timer),
       _merge.createInitialState(
         _merge.createBoardBuilder().build(),
@@ -50,6 +52,13 @@ MergeSession mergeMatchIn(
 }
 
 /// Merge's recorder, reaching each match's history through the session.
-MatchRecorder<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
+MatchRecorder<
+  MergeTile,
+  SlideMove,
+  MergeTile,
+  MergeState,
+  IMergeEvent,
+  MergeSession
+>
 mergeRecorder(IClock clock) =>
     MatchRecorder(_merge, clock, (session) => session.history);

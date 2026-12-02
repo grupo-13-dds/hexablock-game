@@ -5,6 +5,7 @@ import '../i_game_engine.dart';
 import '../i_game_state.dart';
 import '../turn_result.dart';
 import 'i_command.dart';
+import '../events/i_domain_event.dart';
 
 /// One move wrapped as a command.
 ///
@@ -17,9 +18,10 @@ import 'i_command.dart';
 final class MoveCommand<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
-    implements ICommand<TurnResult<TState>> {
+    implements ICommand<TurnResult<TState, TEvent>> {
   /// Creates the command that plays [_move] on the board of [_engine].
   MoveCommand(this._engine, this._move)
     : _before = const Optional.none(),
@@ -37,7 +39,7 @@ final class MoveCommand<
   }) : _before = Optional.of(before),
        _after = Optional.of(after);
 
-  final IGameEngine<TCell, TMove, TState> _engine;
+  final IGameEngine<TCell, TMove, TState, TEvent> _engine;
   final TMove _move;
   Optional<StateMemento<TState>> _before;
   Optional<StateMemento<TState>> _after;
@@ -62,10 +64,10 @@ final class MoveCommand<
   /// saved point, which also rewinds any number the rules drew; so does a
   /// move whose rules throw.
   @override
-  TurnResult<TState> execute() {
+  TurnResult<TState, TEvent> execute() {
     final before = _engine.capture();
     _before = Optional.of(before);
-    final TurnResult<TState> result;
+    final TurnResult<TState, TEvent> result;
     try {
       result = _engine.rules.takeTurn(_engine.state, _move);
     } catch (_) {

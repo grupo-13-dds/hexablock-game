@@ -1,4 +1,5 @@
 import 'package:domain/board/board.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/i_grid_geometry.dart';
@@ -36,7 +37,8 @@ final class LinesMatchRecordJsonMapper
     PlacePiece,
     Piece<Color>,
     LinesState,
-    GameSession<Color, PlacePiece, LinesState>
+    ILinesEvent,
+    GameSession<Color, PlacePiece, LinesState, ILinesEvent>
   >
   _factory;
   final IGridGeometry _geometry;

@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
@@ -21,7 +22,7 @@ import 'fit_test_support.dart';
 
 /// A started session for [smallLevel], timed by [clock], as the start-game
 /// use case will assemble it from the factory.
-UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
+UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> _engine(
   FakeClock clock, {
   FakeRecordingListener? listener,
 }) {
@@ -36,7 +37,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
 
 /// The factory's rules for [smallLevel], scored with the factory's policy
 /// over [moves] and [time], and the state just before the winning placement.
-(IGameRules<PieceId, FitPlacement, FitState>, FitState) _scoredBy(
+(IGameRules<PieceId, FitPlacement, FitState, IFitEvent>, FitState) _scoredBy(
   IMoveCounted moves,
   ITimed time,
 ) {
@@ -54,7 +55,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
 }
 
 void _playAll(
-  UndoableGameSession<PieceId, FitPlacement, FitState> session,
+  UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> session,
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {

@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
@@ -24,16 +25,22 @@ final class _FakeClock implements IClock {
 
 /// The slot of a started Fit match of [testLevel], with its first
 /// placement played.
-Future<FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>>
+Future<
+  FakeActiveMatch<
+    UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+  >
+>
 _startFitAndPlace() async {
   final match =
-      FakeActiveMatch<UndoableGameSession<PieceId, FitPlacement, FitState>>();
+      FakeActiveMatch<
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+      >();
   await StartGameUseCase(
     FitFactory(testLevel(), const HexGeometry()),
     _FakeClock(),
     match,
   ).execute(const StartGameRequest(seed: 1));
-  await ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+  await ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
     match,
   ).execute(testSolution.first);
   return match;

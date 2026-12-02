@@ -12,14 +12,16 @@ import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:domain/variants/lines/color.dart';
-import 'package:domain/variants/lines/lines_cleared.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
+import 'package:domain/variants/lines/events/i_lines_event_visitor.dart';
+import 'package:domain/variants/lines/events/lines_cleared.dart';
+import 'package:domain/variants/lines/events/lines_piece_placed.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
 import 'package:domain/variants/lines/lines_scoring.dart';
 import 'package:domain/variants/lines/lines_state.dart';
-import 'package:domain/shared/piece_placed.dart';
 import 'package:domain/variants/lines/place_piece.dart';
-import 'package:domain/variants/lines/tray_refilled.dart';
+import 'package:domain/variants/lines/events/tray_refilled.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
@@ -28,7 +30,7 @@ import '../../support/fake_repeating_piece_source.dart';
 import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
-IGameRules<Color, PlacePiece, LinesState> _factoryRules() {
+IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _factoryRules() {
   const factory = LinesFactory(HexGeometry());
   final moves = FakeMoveCounter();
   final time = FakeTimed();
@@ -75,7 +77,7 @@ void main() {
 
         // Assert: the line clears before the new tray is dealt.
         expect(result.events.map((event) => event.runtimeType).toList(), [
-          PiecePlaced,
+          LinesPiecePlaced,
           LinesCleared,
           TrayRefilled,
         ]);
@@ -280,7 +282,7 @@ void main() {
       final result = rules.takeTurn(state, const PlacePiece(2, HexCoord(0, 0)));
 
       // Assert
-      expect(result.events.whereType<PiecePlaced>(), hasLength(1));
+      expect(result.events.whereType<LinesPiecePlaced>(), hasLength(1));
       expect(result.events.whereType<TrayRefilled>(), hasLength(1));
       expect(result.state.tray.pieces, hasLength(3));
       expect(result.state.tray.usedSlots, isEmpty);
@@ -621,7 +623,7 @@ void main() {
 
       // Assert: no line is full, so nothing clears.
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<PiecePlaced>().single;
+      final placed = result.events.whereType<LinesPiecePlaced>().single;
       expect(placed.cells.toSet(), {
         const FakeSquareCoord(1, 1),
         const FakeSquareCoord(2, 1),
@@ -629,6 +631,54 @@ void main() {
       expect(result.state.board.cellCount, 2);
       expect(result.state.streak, 0);
     });
+
+    test('should_report_the_piece_fill_when_a_piece_is_placed', () {
+      // Rule: LIN-04, PAT-10.
+      // Arrange
+      final state = squareState(3, const [], [
+        squareDomino,
+        squareSingle,
+        squareSingle,
+      ]);
+
+      // Act
+      final result = squareRules().takeTurn(
+        state,
+        const PlacePiece(0, FakeSquareCoord(0, 0)),
+      );
+
+      // Assert: the event keeps the color, which the board loses when the
+      // same move clears the placed cells.
+      final placed = result.events.whereType<LinesPiecePlaced>().single;
+      expect(placed.fill, Color.blue);
+    });
+
+    test(
+      'should_hand_each_event_to_its_own_visit_method_when_a_visitor_reads_the_turn',
+      () {
+        // Rule: PAT-10.
+        // Arrange: the domino completes the row y = 0.
+        final state = squareState(
+          3,
+          const [FakeSquareCoord(2, 0)],
+          [squareDomino, squareSingle, squareSingle],
+        );
+        final visitor = FakeLinesEventVisitor();
+
+        // Act: the turn's events come out typed, so each one picks its own
+        // visit method without a type check.
+        final result = squareRules().takeTurn(
+          state,
+          const PlacePiece(0, FakeSquareCoord(0, 0)),
+        );
+        for (final event in result.events) {
+          event.accept(visitor);
+        }
+
+        // Assert
+        expect(visitor.visited, ['placed', 'cleared']);
+      },
+    );
 
     test('should_reject_a_placement_when_a_cell_is_off_the_square_board', () {
       // Rule: LIN-04.
@@ -697,4 +747,18 @@ void main() {
       expect(result.outcome, isA<StillPlaying>());
     });
   });
+}
+
+/// Records which visit method each event picked, in order.
+final class FakeLinesEventVisitor implements ILinesEventVisitor {
+  final visited = <String>[];
+
+  @override
+  void visitPiecePlaced(LinesPiecePlaced event) => visited.add('placed');
+
+  @override
+  void visitCleared(LinesCleared event) => visited.add('cleared');
+
+  @override
+  void visitTrayRefilled(TrayRefilled event) => visited.add('refilled');
 }

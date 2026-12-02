@@ -25,37 +25,41 @@ import 'turn_result.dart';
 /// The match validates a move before handing it over (`PlayingState`), and
 /// [takeTurn] validates it again, so the rules stay safe for any caller.
 /// [validate] has no side effects, so the second call costs only time.
+///
+/// [TEvent] is the variant's event family: the hooks can add only that
+/// family's events, and the turn result carries them typed.
 abstract base class TurnTemplate<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
-    implements IGameRules<TCell, TMove, TState> {
+    implements IGameRules<TCell, TMove, TState, TEvent> {
   /// Creates the template, scoring every accepted turn with [scoring].
   TurnTemplate(IScoringPolicy<TState> scoring) : _scoring = scoring;
 
   final IScoringPolicy<TState> _scoring;
 
   @override
-  TurnResult<TState> takeTurn(TState state, TMove move) {
+  TurnResult<TState, TEvent> takeTurn(TState state, TMove move) {
     final validation = validate(state, move);
     if (!validation.accepted) {
-      return TurnResult<TState>.rejected(
+      return TurnResult<TState, TEvent>.rejected(
         validation.reason,
         state: state,
         outcome: evaluate(state),
       );
     }
     final next = state.clone();
-    final events = <IDomainEvent>[];
+    final events = <TEvent>[];
     apply(next, move, events);
     resolve(next, events);
     final points = _scoring.pointsFor(state, next);
     next.addPoints(points);
     replenish(next, events);
-    return TurnResult<TState>.accepted(
+    return TurnResult<TState, TEvent>.accepted(
       state: next,
-      events: events,
+      events: List<TEvent>.unmodifiable(events),
       points: points,
       outcome: evaluate(next),
     );
@@ -75,14 +79,14 @@ abstract base class TurnTemplate<
 
   /// Applies [move] to [state], which is already a copy, adding what happened
   /// to [events].
-  void apply(TState state, TMove move, List<IDomainEvent> events);
+  void apply(TState state, TMove move, List<TEvent> events);
 
   /// Settles what the move caused on the board (clearing lines, for
   /// example). Does nothing by default.
-  void resolve(TState state, List<IDomainEvent> events) {}
+  void resolve(TState state, List<TEvent> events) {}
 
   /// Deals what comes next from the state's piece source, drawing with the
   /// state's generator: a new tray, a refilled slot or a spawned tile. Does
   /// nothing by default.
-  void replenish(TState state, List<IDomainEvent> events) {}
+  void replenish(TState state, List<TEvent> events) {}
 }

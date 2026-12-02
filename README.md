@@ -159,7 +159,7 @@ Six smaller diagrams split the domain by the question each one answers. Each sho
 
 Editable source: [docs/diagrams/engine.mmd](docs/diagrams/engine.mmd).
 
-**Variants.** The abstractions every variant implements: `IGameVariantFactory` with its fifth type parameter `TSession` and `createSession`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`, and the two sessions a factory can bind as `TSession`.
+**Variants.** The abstractions every variant implements: `IGameVariantFactory` with its type parameters `TEvent` and `TSession` and `createSession`, `IGameRules` through `TurnTemplate`, `IGameState`, `IScoringPolicy` with its decorators, `IPieceSource` and `IProgressModel`, and the two sessions a factory can bind as `TSession`.
 
 ![Variants diagram: the abstract factory, the abstractions it creates and the session it binds as TSession](docs/diagrams/variants.png)
 
@@ -260,7 +260,7 @@ The domain already follows this idea at its own scale: the rules draw randomness
 
 ## Generic Engine
 
-One engine runs every game. The engine, its rules and the two sessions are written once against `TCell`, `TMove` and `TState`; the piece source adds `TPiece` and the factory adds `TSession`. Each game fills them in:
+One engine runs every game. The engine, its rules and the two sessions are written once against `TCell`, `TMove`, `TState` and `TEvent`; the piece source adds `TPiece` and the factory adds `TSession`. Each game fills them in:
 
 | Parameter | Meaning | Lines | Merge | Fit |
 |---|---|---|---|---|
@@ -268,7 +268,8 @@ One engine runs every game. The engine, its rules and the two sessions are writt
 | `TMove` | what the player does | `PlacePiece` | `SlideMove` | `FitPlacement` |
 | `TPiece` | what the piece source deals | `Piece<Color>` | `MergeTile` | `Piece<PieceId>` |
 | `TState` | the whole game state | `LinesState` | `MergeState` | `FitState` |
-| `TSession` | the session a match runs in | `GameSession<Color, PlacePiece, LinesState>` | `UndoableGameSession<MergeTile, SlideMove, MergeState>` | `UndoableGameSession<PieceId, FitPlacement, FitState>` |
+| `TEvent` | the family of events a turn reports | `ILinesEvent` | `IMergeEvent` | `IFitEvent` |
+| `TSession` | the session a match runs in | `GameSession<Color, PlacePiece, LinesState, ILinesEvent>` | `UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>` | `UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>` |
 
 ### Bounds, and why each exists
 
@@ -280,7 +281,8 @@ Every type parameter was checked for a reason it should **not** be bounded; it i
 | `TMove` | `extends Object` | Nothing is called on a move (the rules interpret it), but a nullable move type would let `null` be played. |
 | `TPiece` | `extends Object` | No generic code inspects a piece; a `null` piece would be ambiguous with an exhausted source. |
 | `TState` (engine, sessions, rules, match states, commands, factory) | `extends IGameState<TCell, TState>` | The engine clones states for its copies and snapshots, and the generic turn reads their score and adds to it through `addPoints` (`TurnTemplate`, `ResolvingState`); the second `TState` makes `clone()` return the concrete type without a cast. |
-| `TSession` (factory) | `extends IGameSession<TCell, TMove, TState>` | The session must run a match of this game: the bound ties its moves and its state to the factory's own `TMove` and `TState`, so a factory can't hand out a session of another game. It also lets generic code (`StartGameUseCase` and the domain's tests) start, play and read any variant's session through `IGameSession`, while the concrete type, with `IUndoable` or without it, still reaches the active-match slot `main` types for that game. |
+| `TEvent` (rules, `TurnResult`, engine, sessions, commands, factory) | `extends IDomainEvent` | A turn reports what it did as events of its game's own family (`ILinesEvent`, `IMergeEvent`, `IFitEvent`), each a closed set with a Visitor (`accept`), so an observer reacts per kind without a type check (AGENTS.md rule 7). The bound keeps every family a domain event, with its `name`. Without the parameter the turn would hand out bare `IDomainEvent`s, and only a type check could tell a cleared line from a placed piece. |
+| `TSession` (factory) | `extends IGameSession<TCell, TMove, TState, TEvent>` | The session must run a match of this game: the bound ties its moves, its state and its events to the factory's own `TMove`, `TState` and `TEvent`, so a factory can't hand out a session of another game. It also lets generic code (`StartGameUseCase` and the domain's tests) start, play and read any variant's session through `IGameSession`, while the concrete type, with `IUndoable` or without it, still reaches the active-match slot `main` types for that game. |
 | `TState` in `StateMemento` | `extends IClonable<TState>` | It only calls `clone()`. |
 | `TPiece` in `FixedPieceSource` | `extends IClonable<TPiece>` | Each piece is dealt as a copy, so a piece the game changes never changes the list, and a replay after undo deals the original again. |
 | `TState` in `IScoringPolicy`, `TurnResult` | none | Neither calls anything on the state. |
@@ -293,17 +295,17 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 | Type | What it is |
 |---|---|
 | [`Board<TCell>`](packages/domain/lib/board/board.dart) | The board: cells addressed by [`ICoord`](packages/domain/lib/geometry/i_coord.dart) on any [`IShape`](packages/domain/lib/geometry/i_shape.dart) outline, with axis walks and rings. One class for every variant and every grid shape; see [The grid abstraction](#the-grid-abstraction) |
-| [`IGameRules<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_rules.dart) | The rules of a variant: validate a move, take a turn, evaluate the match |
-| [`TurnTemplate<TCell, TMove, TState>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
+| [`IGameRules<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/i_game_rules.dart) | The rules of a variant: validate a move, take a turn, evaluate the match |
+| [`TurnTemplate<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/turn_template.dart) | An `IGameRules` that fixes the order of a turn; each variant fills in the steps |
 | [`IGameState<TCell, TState>`](packages/domain/lib/engine/i_game_state.dart) | What every state has: a board, a score that grows only through `addPoints`, which refuses a negative number, and a typed `clone()` |
-| [`GameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/game_engine.dart) | The board of one match of any variant, created from its rules and its start state: it keeps the state, saves and restores snapshots, and commits each accepted turn. It answers no request and never sees the factory; see [Who owns what in a match](#who-owns-what-in-a-match) |
-| [`IGameEngine<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the sessions and the move commands see it: `state`, `copyState()`, `rules`, `capture()`, `restore()` and `commit()`. The outer layers never hold it |
-| [`IGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/i_game_session.dart) | One match as the outer layers see it: the requests `start` and `play`, plus `pause` and `resume` from [`IPausable`](packages/domain/lib/capabilities/i_pausable.dart), then read `phase`, `copyState()`, the moves and the time, and listen to events |
-| [`GameSession<TCell, TMove, TState>`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession<TCell, TMove, TState>`](packages/domain/lib/engine/undoable_game_session.dart) | The two sessions. Each owns its match's phase, listeners, clock and move counter, and plays turns on an engine. `UndoableGameSession` also holds an `ICommandHistory` and implements [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart) (`undo`, `redo`, `canUndo`, `canRedo`) |
+| [`GameEngine<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/game_engine.dart) | The board of one match of any variant, created from its rules and its start state: it keeps the state, saves and restores snapshots, and commits each accepted turn. It answers no request and never sees the factory; see [Who owns what in a match](#who-owns-what-in-a-match) |
+| [`IGameEngine<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/i_game_engine.dart) | The engine as the sessions and the move commands see it: `state`, `copyState()`, `rules`, `capture()`, `restore()` and `commit()`. The outer layers never hold it |
+| [`IGameSession<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/i_game_session.dart) | One match as the outer layers see it: the requests `start` and `play`, plus `pause` and `resume` from [`IPausable`](packages/domain/lib/capabilities/i_pausable.dart), then read `phase`, `copyState()`, the moves and the time, and listen to events |
+| [`GameSession<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/game_session.dart), [`UndoableGameSession<TCell, TMove, TState, TEvent>`](packages/domain/lib/engine/undoable_game_session.dart) | The two sessions. Each owns its match's phase, listeners, clock and move counter, and plays turns on an engine. `UndoableGameSession` also holds an `ICommandHistory` and implements [`IUndoable`](packages/domain/lib/capabilities/i_undoable.dart) (`undo`, `redo`, `canUndo`, `canRedo`) |
 | [`IPieceSource<TPiece>`](packages/domain/lib/shared/i_piece_source.dart) | Decides which piece comes next: weighted random or a fixed list |
 | [`IScoringPolicy<TState>`](packages/domain/lib/shared/i_scoring_policy.dart) | Decides how many points a turn earns |
 | [`IProgressModel`](packages/domain/lib/shared/i_progress_model.dart) | Decides whether a finished play beats the best kept for its stage: the game's ranking rule |
-| [`IGameVariantFactory<TCell, TMove, TPiece, TState, TSession>`](packages/domain/lib/shared/i_game_variant_factory.dart) | Makes everything one variant is made of, its session included |
+| [`IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>`](packages/domain/lib/shared/i_game_variant_factory.dart) | Makes everything one variant is made of, its session included |
 
 ### How each variant instantiates the engine
 
@@ -446,11 +448,12 @@ abstract interface class IGameVariantFactory<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 > {
   // ...
   TSession createSession(
-    IGameEngine<TCell, TMove, TState> engine,
+    IGameEngine<TCell, TMove, TState, TEvent> engine,
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
@@ -463,12 +466,13 @@ The session is a product of the family, and `TSession` is its type. Each factory
 
 ```dart
   @override
-  UndoableGameSession<MergeTile, SlideMove, MergeState> createSession(
-    IGameEngine<MergeTile, SlideMove, MergeState> engine,
+  UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+  createSession(
+    IGameEngine<MergeTile, SlideMove, MergeState, IMergeEvent> engine,
     IMatchState<MergeTile, SlideMove, MergeState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-  }) => UndoableGameSession<MergeTile, SlideMove, MergeState>(
+  }) => UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>(
     engine,
     initial,
     moveCounter: moveCounter,
@@ -664,7 +668,7 @@ abstract interface class ICommand<TResult> {
 
 ```dart
   @override
-  TurnResult<TState> execute() {
+  TurnResult<TState, TEvent> execute() {
     final before = _engine.capture();
     _before = before;
     // ...
@@ -803,13 +807,13 @@ The order of a turn is written once and variants cannot change it.
 
 ```dart
     final next = state.clone();
-    final events = <IDomainEvent>[];
+    final events = <TEvent>[];
     apply(next, move, events);
     resolve(next, events);
     final points = _scoring.pointsFor(state, next);
     next.addPoints(points);
     replenish(next, events);
-    return TurnResult<TState>.accepted(
+    return TurnResult<TState, TEvent>.accepted(
       state: next,
       events: events,
       points: points,
@@ -872,9 +876,10 @@ A new variant is new classes; `GameEngine`, the two sessions and `Board` do not 
 final class GameEngine<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
-    implements IGameEngine<TCell, TMove, TState> {
+    implements IGameEngine<TCell, TMove, TState, TEvent> {
   GameEngine(this._rules, TState initialState) : _state = initialState.clone();
 ```
 
@@ -911,10 +916,11 @@ A session has a face per client. The outer layers hold [`IGameSession`](packages
 final class UndoableGameSession<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 >
     implements
-        IGameSession<TCell, TMove, TState>,
+        IGameSession<TCell, TMove, TState, TEvent>,
         IUndoable,
         IMatchContext<TCell, TMove, TState> {
 ```

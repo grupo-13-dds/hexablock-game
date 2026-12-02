@@ -13,7 +13,9 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
-import 'package:domain/shared/piece_placed.dart';
+import 'package:domain/variants/fit/events/fit_piece_placed.dart';
+import 'package:domain/variants/fit/events/fit_slot_refilled.dart';
+import 'package:domain/variants/fit/events/i_fit_event_visitor.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_rules.dart';
 import 'package:domain/variants/fit/fit_scoring.dart';
@@ -74,7 +76,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<PiecePlaced>().single;
+      final placed = result.events.whereType<FitPiecePlaced>().single;
       expect(placed.cells, const [
         HexCoord(0, 1),
         HexCoord(1, 1),
@@ -168,6 +170,38 @@ void main() {
       expect(state.tray[2].fill, const PieceId(3));
       expect(state.tray[0].fill, const PieceId(0));
     });
+
+    test('should_report_the_refilled_slot_when_its_piece_is_placed', () {
+      // Rule: FIT-04, PAT-10.
+      // Arrange
+      final state = _start();
+
+      // Act
+      final result = _rules().takeTurn(state, solution[2]);
+
+      // Assert
+      final refilled = result.events.whereType<FitSlotRefilled>().single;
+      expect(refilled.slot, 2);
+    });
+
+    test(
+      'should_hand_each_event_to_its_own_visit_method_when_a_visitor_reads_the_turn',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final state = _start();
+        final visitor = FakeFitEventVisitor();
+
+        // Act
+        final result = _rules().takeTurn(state, solution[2]);
+        for (final event in result.events) {
+          event.accept(visitor);
+        }
+
+        // Assert
+        expect(visitor.visited, ['placed', 'refilled']);
+      },
+    );
 
     test('should_leave_the_slot_empty_when_no_piece_is_left', () {
       // Rule: FIT-04.
@@ -381,7 +415,7 @@ void main() {
 
       // Assert
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<PiecePlaced>().single;
+      final placed = result.events.whereType<FitPiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),
@@ -402,7 +436,7 @@ void main() {
 
       // Assert: the horizontal domino stands on the right column.
       expect(result.accepted, isTrue);
-      final placed = result.events.whereType<PiecePlaced>().single;
+      final placed = result.events.whereType<FitPiecePlaced>().single;
       expect(placed.cells.toSet(), {
         const FakeSquareCoord(2, 0),
         const FakeSquareCoord(2, 1),
@@ -421,7 +455,7 @@ void main() {
       );
 
       // Assert
-      final placed = result.events.whereType<PiecePlaced>().single;
+      final placed = result.events.whereType<FitPiecePlaced>().single;
       expect(placed.cells, const [
         FakeSquareCoord(0, 0),
         FakeSquareCoord(1, 0),
@@ -489,4 +523,15 @@ void main() {
       expect(state.score, 3);
     });
   });
+}
+
+/// Records which visit method each event called, in order.
+final class FakeFitEventVisitor implements IFitEventVisitor {
+  final visited = <String>[];
+
+  @override
+  void visitPiecePlaced(FitPiecePlaced event) => visited.add('placed');
+
+  @override
+  void visitSlotRefilled(FitSlotRefilled event) => visited.add('refilled');
 }

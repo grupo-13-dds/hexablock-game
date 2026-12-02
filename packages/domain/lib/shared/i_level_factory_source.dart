@@ -2,6 +2,7 @@ import '../contracts/i_clonable.dart';
 import '../engine/i_game_session.dart';
 import '../engine/i_game_state.dart';
 import 'i_game_variant_factory.dart';
+import '../engine/events/i_domain_event.dart';
 
 /// Makes the factory of one level of a level-based game, once the level is
 /// known.
@@ -24,10 +25,11 @@ abstract interface class ILevelFactorySource<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 > {
   /// A new factory for [level].
-  IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> forLevel(
+  IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> forLevel(
     TLevel level,
   );
 }

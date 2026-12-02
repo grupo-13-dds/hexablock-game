@@ -14,6 +14,7 @@ import 'game_id.dart';
 import 'i_piece_source.dart';
 import 'i_progress_model.dart';
 import 'i_scoring_policy.dart';
+import '../engine/events/i_domain_event.dart';
 
 /// Makes the family of objects that one game variant is made of.
 ///
@@ -34,7 +35,8 @@ abstract interface class IGameVariantFactory<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 > {
   /// The identifier of the variant.
   GameId get gameId;
@@ -68,7 +70,7 @@ abstract interface class IGameVariantFactory<
   /// today; they stay so that rules with a move limit or a time limit can be
   /// written without changing this interface. Rules receive no generator:
   /// they draw from the one in the state they are handed each turn.
-  IGameRules<TCell, TMove, TState> createRules(
+  IGameRules<TCell, TMove, TState, TEvent> createRules(
     IScoringPolicy<TState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -100,7 +102,7 @@ abstract interface class IGameVariantFactory<
   /// [createScoringPolicy] and [createRules]. A variant with undo also gives its session a
   /// new history of its own depth; one without undo gives it none.
   TSession createSession(
-    IGameEngine<TCell, TMove, TState> engine,
+    IGameEngine<TCell, TMove, TState, TEvent> engine,
     IMatchState<TCell, TMove, TState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,

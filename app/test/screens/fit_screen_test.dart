@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -160,7 +161,7 @@ Future<IUndoControls<FitInput>> _openLevel(
   final factory = FitFactory(level, _geometry);
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<PieceId, FitPlacement, FitState>
+        UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
       >();
   await tester.pumpWidget(
     MaterialApp(
@@ -179,10 +180,16 @@ Future<IUndoControls<FitInput>> _openLevel(
                 clock,
                 match,
               ).execute(const StartGameRequest(seed: 0)),
-              play: ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
+              play:
+                  ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
+                    match,
+                  ),
               pause: PauseGameUseCase(match),
               resume: ResumeGameUseCase(match),
-              read: ReadMatchUseCase<PieceId, FitPlacement, FitState>(match),
+              read:
+                  ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
+                    match,
+                  ),
               elapsed: ReadElapsedUseCase(match),
               inputMapper: const FitInputMapper(),
               mapper: FitViewModelMapper(
