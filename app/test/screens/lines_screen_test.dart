@@ -1,4 +1,5 @@
 import 'package:application/use_cases/session_observers.dart';
+import 'package:adapters/presenters/high_score/i_high_score_view.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -109,6 +110,7 @@ Future<void> _openFailingScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: LinesScreen(
+        showBest: _noBest,
         startMatch: (view) async =>
             _FakeFailingMoveControls(await _start(view)),
       ),
@@ -184,7 +186,11 @@ Future<bool> _playFirstLegalMove(
 }
 
 Future<void> _openScreen(WidgetTester tester) async {
-  await tester.pumpWidget(MaterialApp(home: LinesScreen(startMatch: _start)));
+  await tester.pumpWidget(
+    MaterialApp(
+      home: LinesScreen(showBest: _noBest, startMatch: _start),
+    ),
+  );
   await tester.pump();
   await tester.pump();
 }
@@ -290,6 +296,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            showBest: _noBest,
             startMatch: (view) async {
               recorder = _FakeRecordingView(view);
               return presenter = await _start(recorder);
@@ -354,6 +361,25 @@ void main() {
       },
     );
 
+    testWidgets('should_show_the_kept_best_score_when_the_screen_opens', (
+      tester,
+    ) async {
+      // Rule: APP-04.
+      // Arrange
+      Future<void> best(IHighScoreView view) async => view.showBest(1200);
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LinesScreen(showBest: best, startMatch: _start),
+        ),
+      );
+      await tester.pump();
+
+      // Assert
+      expect(find.text('Best: 1200'), findsOneWidget);
+    });
+
     testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (
       tester,
     ) async {
@@ -365,6 +391,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            showBest: _noBest,
             startMatch: (view) async {
               recorder = _FakeRecordingView(view);
               return presenter = await _start(recorder);
@@ -414,6 +441,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            showBest: _noBest,
             startMatch: (view) async {
               recorder = _FakeRecordingView(view);
               presenter = await _start(recorder);
@@ -486,6 +514,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            showBest: _noBest,
             startMatch: (view) async =>
                 _FakeFailingControls(await _start(view)),
           ),
@@ -509,3 +538,6 @@ void main() {
     });
   });
 }
+
+/// Shows no best score: these tests are about the match.
+Future<void> _noBest(IHighScoreView view) async {}

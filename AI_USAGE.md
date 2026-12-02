@@ -2666,6 +2666,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose layout B and delegated the names (`PauseOverlay`, the branch), to confirm in the step 6 report.
 - **Lessons or limitations:** (draft) Checked only in widget tests, not on a phone.
 
+### 190. The best score on the Lines and Merge screens (2026-12-02, César Sánchez)
+
+- **Task:** Checklist 6.5 (APP-04): show the high score kept on the device on the Lines and Merge screens.
+- **Branch / PR:** `feat/high-score-label-cesar-sanchez`, stacked on `feat/pause-overlay-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Finish all of step 6 stop at 7, don't start 7. Make the branches, push them and then give a report back as an artifact"
+- **Result:** `HighScorePresenter` (adapters) reads a game's progress through `LoadProgressUseCase`, which `main` now wires with the logging aspect, and shows the best of the stage without a level on an `IHighScoreView`. `LinesScreen` and `MergeScreen` implement it and show "Best: N" under the score, read when the screen opens and each time the match's phase changes, so a new best shows once its match ends. A best that cannot be read leaves the label as it was.
+- **Verification:** New tests: the presenter shows the kept best, and zero when nothing was kept; the Lines screen shows the best it is given. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (224, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (87).
+- **Team changes:** Names delegated by the member (`HighScorePresenter`, `IHighScoreView`, the branch), to confirm in the step 6 report.
+- **Lessons or limitations:** (draft) The label shows the kept best, not a live best that grows with the current score, which would be a new rule for the team to decide.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

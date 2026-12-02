@@ -1,4 +1,5 @@
 import 'package:application/use_cases/session_observers.dart';
+import 'package:adapters/presenters/high_score/i_high_score_view.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
@@ -141,6 +142,7 @@ Future<_FakeCountingView> _openFailingScreen(
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        showBest: _noBest,
         startMatch: (view) async =>
             wrap(await _start(counter = _FakeCountingView(view), match)),
       ),
@@ -215,6 +217,7 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        showBest: _noBest,
         startMatch: (view) => _start(counter = _FakeCountingView(view), match),
       ),
     ),
@@ -368,6 +371,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MergeScreen(
+            showBest: _noBest,
             startMatch: (view) async =>
                 _FakeFailingControls(await _start(view, match)),
           ),
@@ -487,3 +491,6 @@ List<String> _numbersShown(WidgetTester tester) =>
         .map((text) => text.data ?? '')
         .toList()
       ..sort();
+
+/// Shows no best score: these tests are about the match.
+Future<void> _noBest(IHighScoreView view) async {}

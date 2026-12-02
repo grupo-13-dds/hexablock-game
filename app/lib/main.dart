@@ -8,6 +8,8 @@ import 'dart:math';
 
 import 'package:domain/engine/events/i_match_event.dart';
 import 'package:domain/engine/events/listener_failed.dart';
+import 'package:application/use_cases/load_progress_use_case.dart';
+import 'package:adapters/presenters/high_score/high_score_presenter.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
@@ -141,6 +143,11 @@ Future<void> main() async {
     '${appFolder.path}${Platform.pathSeparator}progress',
   );
   const logger = ConsoleLogger();
+  final loadProgress = LoggedUseCase(
+    LoadProgressUseCase(progress),
+    logger,
+    name: 'LoadProgress',
+  );
   final clock = StopwatchClock();
   final seeds = Random.secure();
 
@@ -692,6 +699,11 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Lines',
           open: (_) => LinesScreen(
+            showBest: (view) => HighScorePresenter(
+              loadProgress,
+              linesGame.gameId,
+              view,
+            ).refresh(),
             startMatch: (view) => MatchPresenter.start(
               open: () => openLines.execute(
                 StartGameRequest(seed: seeds.nextInt(1 << 32)),
@@ -715,6 +727,11 @@ Future<void> main() async {
         GameEntry(
           title: 'Hexa Merge',
           open: (_) => MergeScreen(
+            showBest: (view) => HighScorePresenter(
+              loadProgress,
+              mergeGame.gameId,
+              view,
+            ).refresh(),
             startMatch: (view) async => UndoControls(
               await MatchPresenter.start(
                 open: () => openMerge.execute(
