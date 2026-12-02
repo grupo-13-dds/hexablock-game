@@ -5,9 +5,9 @@ import 'commands/i_command_history.dart';
 import 'commands/i_history_record.dart';
 import 'commands/move_command.dart';
 import 'events/i_domain_event.dart';
-import 'events/i_domain_event_listener.dart';
+import 'events/i_match_event.dart';
+import 'events/i_observer.dart';
 import 'events/listener_failed.dart';
-import 'events/match_state_changed.dart';
 import 'events/move_rejected.dart';
 import 'i_game_engine.dart';
 import 'i_game_rules.dart';
@@ -31,7 +31,7 @@ import 'turn_result.dart';
 /// others.
 ///
 /// Ownership: the session owns the match (the current phase, the
-/// listeners, the clock, the move count and the history); the
+/// observers, the clock, the move count and the history); the
 /// [IGameEngine] it holds owns the board. It holds the history's wide view,
 /// [IHistoryRecord], to record moves, and hands its states only the narrow
 /// [ICommandHistory].
@@ -46,20 +46,23 @@ import 'turn_result.dart';
 /// comes next; it only resumes or pauses the clock as the entered state's
 /// `clockRuns` says.
 ///
-/// Observer pattern: the concrete subject, with its own listener list; it
-/// announces `MatchStateChanged` for each new phase, after that
-/// transition's own events, and `MoveRejected` for each refusal. Command
+/// Observer pattern: the concrete subject, with its own observer lists, one
+/// per channel of `IObservable`. [playTurn] announces an accepted move's own
+/// events on the turn channel as soon as the move is committed; the match
+/// states' transitions announce theirs on the match channel, and [reject]
+/// announces `MoveRejected` there. Command
 /// pattern: the invoker; [playTurn] runs each move as a `MoveCommand` on the
 /// engine, and the history keeps the ones that took effect.
 ///
-/// While the session announces events, any request a listener makes is
-/// refused with a rejected [ActionResult], without a new announcement: a
-/// listener that reacts to a rejection by acting again cannot start an
-/// endless chain. Every listener hears every event of a request. An error a
-/// listener throws doesn't stop the request or the other listeners: the
-/// session keeps it and, once the request's own events are announced,
-/// announces a `ListenerFailed` with the error and the event it was thrown
-/// on, so a listener in the outer layers (a logger) can report it. The
+/// While the session announces events, any request an observer makes is
+/// refused with a rejected [ActionResult], without a new announcement: an
+/// observer that reacts to a rejection by acting again cannot start an
+/// endless chain. Every observer of a channel hears every event of a request
+/// on it. An error an observer throws doesn't stop the request or the other
+/// observers: the session keeps it and, once the request's own events are
+/// announced, announces a `ListenerFailed` with the error and the event it
+/// was thrown on, on the failure channel, so an observer in the outer layers
+/// (a logger) can report it. The
 /// request returns what the state decided, and the match stays in the phase
 /// it reached.
 final class UndoableGameSession<
@@ -106,7 +109,9 @@ final class UndoableGameSession<
   final IMatchTimer _timer;
   final IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> _history;
   IMatchState<TCell, TMove, TState> _current;
-  final List<IDomainEventListener> _listeners = [];
+  final List<IObserver<TEvent>> _turnObservers = [];
+  final List<IObserver<IMatchEvent>> _matchObservers = [];
+  final List<IObserver<ListenerFailed>> _failureObservers = [];
   int _publishing = 0;
   final List<ListenerFailed> _failures = [];
 
@@ -150,9 +155,9 @@ final class UndoableGameSession<
   bool get canRedo => _history.canRedo;
 
   /// Runs [move] as a `MoveCommand` on the engine. When it was accepted, the
-  /// move is counted and the command is recorded in the history, both
-  /// before the caller announces any of the turn's events; a refused move is
-  /// neither counted nor kept.
+  /// move is counted and the command is recorded in the history, and then
+  /// its own events are announced on the turn channel; a refused move is
+  /// neither counted nor kept, and announces nothing.
   @override
   TurnResult<TState, TEvent> playTurn(TMove move) {
     final command = MoveCommand<TCell, TMove, TState, TEvent>(_engine, move);
@@ -160,6 +165,7 @@ final class UndoableGameSession<
     if (result.accepted) {
       _moveCounter.increment();
       _history.record(command);
+      _notifyTurn(result.events);
     }
     return result;
   }
@@ -183,40 +189,59 @@ final class UndoableGameSession<
   ActionResult redo() => _request(() => _current.redo(this, _history));
 
   @override
-  void subscribe(IDomainEventListener listener) {
-    if (!_listeners.contains(listener)) _listeners.add(listener);
+  void subscribeTurns(IObserver<TEvent> observer) {
+    if (!_turnObservers.contains(observer)) _turnObservers.add(observer);
   }
 
   @override
-  void unsubscribe(IDomainEventListener listener) {
-    _listeners.remove(listener);
+  void unsubscribeTurns(IObserver<TEvent> observer) {
+    _turnObservers.remove(observer);
   }
 
-  /// Announces [events] while the state being left is still current, then
-  /// resumes the clock if it runs in [next] and pauses it otherwise, makes
-  /// [next] the current state and announces it last.
+  @override
+  void subscribeMatch(IObserver<IMatchEvent> observer) {
+    if (!_matchObservers.contains(observer)) _matchObservers.add(observer);
+  }
+
+  @override
+  void unsubscribeMatch(IObserver<IMatchEvent> observer) {
+    _matchObservers.remove(observer);
+  }
+
+  @override
+  void subscribeFailures(IObserver<ListenerFailed> observer) {
+    if (!_failureObservers.contains(observer)) _failureObservers.add(observer);
+  }
+
+  @override
+  void unsubscribeFailures(IObserver<ListenerFailed> observer) {
+    _failureObservers.remove(observer);
+  }
+
+  /// Announces [events] on the match channel while the state being left is
+  /// still current, then resumes the clock if it runs in [next] and pauses
+  /// it otherwise, and makes [next] the current state.
   @override
   ActionResult transitionTo(
     IMatchState<TCell, TMove, TState> next, {
-    List<IDomainEvent> events = const [],
+    List<IMatchEvent> events = const [],
   }) {
-    _notify(events);
+    _notifyMatch(events);
     next.clockRuns ? _timer.resume() : _timer.pause();
     _current = next;
-    _notify([MatchStateChanged(next.phase)]);
     return const ActionResult.accepted();
   }
 
   @override
   ActionResult reject(String reason) {
-    _notify([MoveRejected(reason)]);
+    _notifyMatch([MoveRejected(reason)]);
     return ActionResult.rejected(reason);
   }
 
   /// Runs one request the current state [handles], unless the session is
   /// announcing events, and gives back what the state decided. Then it
-  /// announces a [ListenerFailed] for each error a listener threw during the
-  /// request, even when the state threw.
+  /// announces a [ListenerFailed] for each error an observer threw during
+  /// the request, even when the state threw.
   ActionResult _request(ActionResult Function() handles) {
     if (_publishing > 0) {
       return const ActionResult.rejected('the match is announcing events');
@@ -228,17 +253,38 @@ final class UndoableGameSession<
     }
   }
 
-  /// Announces [events] in order to every listener, iterating over a copy
-  /// of the listener list so a listener may subscribe or unsubscribe. An
-  /// error a listener throws is kept as a [ListenerFailed], and the
+  /// Announces a move's [events] in order to every turn observer, iterating
+  /// over a copy of the list so an observer may subscribe or unsubscribe.
+  /// An error an observer throws is kept as a [ListenerFailed], and the
   /// announcement goes on.
-  void _notify(List<IDomainEvent> events) {
+  void _notifyTurn(List<TEvent> events) {
     _publishing++;
     try {
       for (final event in events) {
-        for (final listener in List<IDomainEventListener>.of(_listeners)) {
+        for (final observer in List<IObserver<TEvent>>.of(_turnObservers)) {
           try {
-            listener.onEvent(event);
+            observer.onEvent(event);
+          } catch (error, trace) {
+            _failures.add(ListenerFailed(error, trace, event));
+          }
+        }
+      }
+    } finally {
+      _publishing--;
+    }
+  }
+
+  /// Announces the match's [events] in order to every match observer, as
+  /// [_notifyTurn] does for a move's.
+  void _notifyMatch(List<IMatchEvent> events) {
+    _publishing++;
+    try {
+      for (final event in events) {
+        for (final observer in List<IObserver<IMatchEvent>>.of(
+          _matchObservers,
+        )) {
+          try {
+            observer.onEvent(event);
           } catch (error, trace) {
             _failures.add(ListenerFailed(error, trace, event));
           }
@@ -250,9 +296,9 @@ final class UndoableGameSession<
   }
 
   /// Announces the failures kept during the request, after its own events,
-  /// to every listener. An error a listener throws while hearing a failure
-  /// is dropped, not announced again, so a failing listener cannot start an
-  /// endless chain.
+  /// to every failure observer. An error an observer throws while hearing a
+  /// failure is dropped, not announced again, so a failing observer cannot
+  /// start an endless chain.
   void _announceFailures() {
     if (_failures.isEmpty) return;
     final failures = List<ListenerFailed>.of(_failures);
@@ -260,9 +306,11 @@ final class UndoableGameSession<
     _publishing++;
     try {
       for (final failure in failures) {
-        for (final listener in List<IDomainEventListener>.of(_listeners)) {
+        for (final observer in List<IObserver<ListenerFailed>>.of(
+          _failureObservers,
+        )) {
           try {
-            listener.onEvent(failure);
+            observer.onEvent(failure);
           } catch (_) {
             // Dropped: a failure while hearing a failure is not announced.
           }

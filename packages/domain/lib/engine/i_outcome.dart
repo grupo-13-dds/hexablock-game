@@ -1,6 +1,6 @@
 import '../contracts/i_clonable.dart';
 import 'action_result.dart';
-import 'events/i_domain_event.dart';
+import 'events/i_match_event.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 
@@ -21,11 +21,12 @@ import 'i_match_context.dart';
 /// which every match state then answers.
 abstract interface class IOutcome {
   /// Leaves the resolving phase for the one this outcome leads to, through
-  /// [ctx]: announces [events] first, then the new phase, and gives back
-  /// the accepted result.
+  /// [ctx]: announces [events] (an undo's or a redo's `StateRestored`, or
+  /// none after a move, whose own events the session has announced already)
+  /// and its own ending event, if any, and gives back the accepted result.
   ActionResult leave<
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>
-  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events);
+  >(IMatchContext<TCell, TMove, TState> ctx, List<IMatchEvent> events);
 }

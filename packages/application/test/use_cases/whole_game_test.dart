@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -49,6 +50,9 @@ void main() {
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
       final applyMove =
           ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
@@ -77,6 +81,9 @@ void main() {
           const LinesFactory(HexGeometry()),
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<ILinesEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
         final session = match.current;
         final applyMove =
@@ -125,6 +132,9 @@ void main() {
           const MergeFactory(HexGeometry()),
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<IMergeEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
         final session = match.current;
         final applyMove =

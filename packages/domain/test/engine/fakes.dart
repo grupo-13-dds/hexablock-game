@@ -1,11 +1,12 @@
 import 'package:domain/engine/commands/i_history_record.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/match_state_changed.dart';
+import 'package:domain/engine/events/i_match_event.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/states/i_match_state.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/turn_result.dart';
@@ -42,6 +43,9 @@ final class FakeMatchContext
   /// Every event announced, in order.
   final List<IDomainEvent> events = [];
 
+  /// The phase of each state [transitionTo] made current, in order.
+  final List<MatchPhase> entered = [];
+
   @override
   TurnResult<FakeState, IDomainEvent> playTurn(int move) {
     final result = rules.takeTurn(state, move);
@@ -52,10 +56,11 @@ final class FakeMatchContext
   @override
   ActionResult transitionTo(
     IMatchState<FakeCell, int, FakeState> next, {
-    List<IDomainEvent> events = const [],
+    List<IMatchEvent> events = const [],
   }) {
     current = next;
-    this.events.addAll([...events, MatchStateChanged(next.phase)]);
+    this.events.addAll(events);
+    entered.add(next.phase);
     return const ActionResult.accepted();
   }
 

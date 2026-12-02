@@ -24,14 +24,18 @@ import 'fit_test_support.dart';
 /// use case will assemble it from the factory.
 UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> _engine(
   FakeClock clock, {
-  FakeRecordingListener? listener,
+  FakeRecordingListener<IFitEvent>? listener,
 }) {
   final session = startMatch(
     FitFactory(smallLevel(), const HexGeometry()),
     seed: 1,
     clock: clock,
   );
-  if (listener != null) session.subscribe(listener);
+  if (listener != null) {
+    session
+      ..subscribeTurns(listener)
+      ..subscribeMatch(listener.match);
+  }
   return session..start();
 }
 
@@ -80,7 +84,7 @@ void main() {
     test('should_win_with_three_stars_when_solved_fast_in_minimum_moves', () {
       // Rule: FIT-07, FIT-12, FIT-14.
       // Arrange
-      final listener = FakeRecordingListener();
+      final listener = FakeRecordingListener<IFitEvent>();
       final session = _engine(FakeClock(), listener: listener);
 
       // Act
@@ -99,7 +103,7 @@ void main() {
       // Rule: FIT-14.
       // Arrange: 20 s pass before the moves, within the first time limit.
       final clock = FakeClock();
-      final listener = FakeRecordingListener();
+      final listener = FakeRecordingListener<IFitEvent>();
       final session = _engine(clock, listener: listener);
       clock.time = const Duration(seconds: 20);
 

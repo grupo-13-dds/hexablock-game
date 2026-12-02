@@ -1,5 +1,8 @@
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
@@ -18,7 +21,9 @@ import 'start_game_request.dart';
 /// game with that game's saved-match port, recorder, active-match slot and
 /// start, and nothing here names a game. When a match is kept, the
 /// recorder rebuilds it (paused, or on its game-over screen when it was
-/// lost) and the slot holds it; otherwise it runs [_start] with the
+/// lost), the observers `main` gives it are subscribed to its three
+/// channels, as `StartGameUseCase` does for a new match, and the slot holds
+/// it; otherwise it runs [_start] with the
 /// request, which `main` wraps so the new match is saved at once. A kept
 /// match that cannot be read or rebuilt (a save from a broken write, or
 /// one the game's rules no longer accept) is forgotten and a new match
@@ -40,13 +45,29 @@ final class OpenGameUseCase<
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case that opens the match kept in [_saves], restored
-  /// by [_recorder] into [_match], or runs [_start] when none is kept.
-  OpenGameUseCase(this._saves, this._recorder, this._match, this._start);
+  /// by [_recorder] into [_match], or runs [_start] when none is kept. A
+  /// reopened match tells [turnObservers] what each move did,
+  /// [matchObservers] the match's events and [failureObservers] each error
+  /// an observer threw; [_start] connects its own.
+  OpenGameUseCase(
+    this._saves,
+    this._recorder,
+    this._match,
+    this._start, {
+    required List<IObserver<TEvent>> turnObservers,
+    required List<IObserver<IMatchEvent>> matchObservers,
+    required List<IObserver<ListenerFailed>> failureObservers,
+  }) : _turnObservers = turnObservers,
+       _matchObservers = matchObservers,
+       _failureObservers = failureObservers;
 
   final ISavedMatchRepository<TMove, TState> _saves;
   final MatchRecorder<TCell, TMove, TPiece, TState, TEvent, TSession> _recorder;
   final IActiveMatchHolder<TSession> _match;
   final IUseCase<StartGameRequest, ActionResult> _start;
+  final List<IObserver<TEvent>> _turnObservers;
+  final List<IObserver<IMatchEvent>> _matchObservers;
+  final List<IObserver<ListenerFailed>> _failureObservers;
 
   @override
   Future<ActionResult> execute(StartGameRequest input) async {
@@ -80,7 +101,22 @@ final class OpenGameUseCase<
   }
 
   Future<ActionResult> _reopen(TSession session) async {
+    _connect(session);
     _match.hold(session);
     return const ActionResult.accepted();
+  }
+
+  /// Subscribes the observers to every channel of [session], before it is
+  /// held or started, so none misses an event.
+  void _connect(TSession session) {
+    for (final observer in _turnObservers) {
+      session.subscribeTurns(observer);
+    }
+    for (final observer in _matchObservers) {
+      session.subscribeMatch(observer);
+    }
+    for (final observer in _failureObservers) {
+      session.subscribeFailures(observer);
+    }
   }
 }

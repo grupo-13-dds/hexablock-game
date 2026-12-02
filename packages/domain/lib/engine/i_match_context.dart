@@ -1,5 +1,6 @@
 import '../contracts/i_clonable.dart';
 import 'events/i_domain_event.dart';
+import 'events/i_match_event.dart';
 import 'i_game_rules.dart';
 import 'i_game_state.dart';
 import 'action_result.dart';
@@ -33,19 +34,18 @@ abstract interface class IMatchContext<
 
   /// Plays the turn [move] on the board and gives back its result. An
   /// accepted turn is committed and counted (and, in a session with undo,
-  /// recorded) before this returns, so before any of its events is
-  /// announced; a refused turn leaves the board as it was.
+  /// recorded), and then its own events are announced on the turn channel,
+  /// all before this returns; a refused turn leaves the board as it was and
+  /// announces nothing.
   TurnResult<TState, IDomainEvent> playTurn(TMove move);
 
-  /// Announces [events] while the state being left is still current, then
-  /// makes [next] the current state, announces `MatchStateChanged` for its
-  /// phase last, and gives back an accepted result. A listener therefore
-  /// hears what happened before it hears the phase that follows. At the
-  /// switch, the clock is resumed if it runs in [next] (`clockRuns`) and
-  /// paused otherwise.
+  /// Announces [events] on the match channel while the state being left is
+  /// still current, then makes [next] the current state and gives back an
+  /// accepted result. At the switch, the clock is resumed if it runs in
+  /// [next] (`clockRuns`) and paused otherwise.
   ActionResult transitionTo(
     IMatchState<TCell, TMove, TState> next, {
-    List<IDomainEvent> events = const [],
+    List<IMatchEvent> events = const [],
   });
 
   /// Refuses the request being handled: announces `MoveRejected` with

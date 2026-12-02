@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_controls.dart';
 import 'package:adapters/presenters/i_match_view.dart';
@@ -125,11 +126,17 @@ _start(IMatchView<LinesViewModel> view) {
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
       match,

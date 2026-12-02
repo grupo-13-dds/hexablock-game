@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -192,6 +193,9 @@ Future<LinesState> _startedState() async {
     const LinesFactory(HexGeometry()),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<ILinesEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

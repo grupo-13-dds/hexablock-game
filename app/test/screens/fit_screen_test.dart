@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'dart:async';
 import 'dart:math';
@@ -174,11 +175,17 @@ Future<IUndoControls<FitInput>> _openLevel(
                 factory,
                 clock,
                 match,
+                turnObservers: const <IObserver<IFitEvent>>[],
+                matchObservers: const [],
+                failureObservers: const [],
               ).execute(const StartGameRequest(seed: 0)),
               restart: () => StartGameUseCase(
                 factory,
                 clock,
                 match,
+                turnObservers: const <IObserver<IFitEvent>>[],
+                matchObservers: const [],
+                failureObservers: const [],
               ).execute(const StartGameRequest(seed: 0)),
               play:
                   ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(

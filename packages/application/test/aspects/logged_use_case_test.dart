@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/i_use_case.dart';
@@ -94,6 +95,9 @@ void main() {
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
       final logger = FakeLogger();
       final applyMove = LoggedUseCase(

@@ -1,7 +1,6 @@
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/match_started.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -36,16 +35,13 @@ typedef _State = IMatchState<FakeCell, int, FakeState>;
 GameSession<FakeCell, int, FakeState, IDomainEvent> _sessionIn(
   _State state,
   FakeRecordingListener listener,
-) => fakeSession(matchState: state)..subscribe(listener);
+) => fakeSession(matchState: state)
+  ..subscribeTurns(listener)
+  ..subscribeMatch(listener.match);
 
 /// The reasons of the `MoveRejected` events in [events].
 List<String> _reasons(List<IDomainEvent> events) => [
   for (final event in events.whereType<MoveRejected>()) event.reason,
-];
-
-/// The phases announced by the `MatchStateChanged` events in [events].
-List<MatchPhase> _phases(List<IDomainEvent> events) => [
-  for (final event in events.whereType<MatchStateChanged>()) event.phase,
 ];
 
 /// [name] in snake case, for a test name.
@@ -67,7 +63,7 @@ void main() {
       expect(result.accepted, isTrue);
       expect(result.reason, 'accepted');
       expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-      expect(_phases(ctx.events), [MatchPhase.playing]);
+      expect(ctx.entered, [MatchPhase.playing]);
       expect(ctx.events, anyElement(isA<MatchStarted>()));
     });
   });
@@ -105,7 +101,7 @@ void main() {
       // Assert: each one passes through resolving and lands in playing.
       expect([for (final r in results) r.accepted], [true, true]);
       expect(history.calls, ['undo', 'redo']);
-      expect(_phases(ctx.events), [
+      expect(ctx.entered, [
         MatchPhase.resolving,
         MatchPhase.playing,
         MatchPhase.resolving,
@@ -124,7 +120,7 @@ void main() {
       // Assert
       expect(result.accepted, isTrue);
       expect(ctx.current, isA<PausedState<FakeCell, int, FakeState>>());
-      expect(_phases(ctx.events), [MatchPhase.paused]);
+      expect(ctx.entered, [MatchPhase.paused]);
     });
   });
 
@@ -140,7 +136,7 @@ void main() {
       // Assert
       expect(result.accepted, isTrue);
       expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-      expect(_phases(ctx.events), [MatchPhase.playing]);
+      expect(ctx.entered, [MatchPhase.playing]);
     });
   });
 
@@ -150,6 +146,8 @@ void main() {
       // Arrange: a real session is the context, so the move can be saved.
       final listener = FakeRecordingListener();
       final session = _sessionIn(const PlayingState(), listener);
+      final heardIn = <MatchPhase>[];
+      listener.onEachEvent = (_) => heardIn.add(session.phase);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
@@ -159,10 +157,7 @@ void main() {
       expect(result.accepted, isTrue);
       expect(session.phase, MatchPhase.playing);
       expect(session.state.counter, 1);
-      expect(_phases(listener.events), [
-        MatchPhase.resolving,
-        MatchPhase.playing,
-      ]);
+      expect(heardIn, [MatchPhase.resolving]);
     });
 
     test('should_run_the_move_and_end_in_victory_when_the_move_wins', () {
@@ -170,6 +165,8 @@ void main() {
       // Arrange
       final listener = FakeRecordingListener();
       final session = _sessionIn(const PlayingState(), listener);
+      final heardIn = <MatchPhase>[];
+      listener.onEachEvent = (_) => heardIn.add(session.phase);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
@@ -186,6 +183,8 @@ void main() {
       // Arrange
       final listener = FakeRecordingListener();
       final session = _sessionIn(const PlayingState(), listener);
+      final heardIn = <MatchPhase>[];
+      listener.onEachEvent = (_) => heardIn.add(session.phase);
 
       // Act
       final result = const ResolvingState<FakeCell, int, FakeState>()
@@ -202,6 +201,8 @@ void main() {
       // Arrange: Playing validates the move before handing it over.
       final listener = FakeRecordingListener();
       final session = _sessionIn(const PlayingState(), listener);
+      final heardIn = <MatchPhase>[];
+      listener.onEachEvent = (_) => heardIn.add(session.phase);
 
       // Act
       final result = session.play(0);
@@ -221,10 +222,13 @@ void main() {
       final listener = FakeRecordingListener();
       final history =
           CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
-      final session = fakeUndoableSession(
-        matchState: const PlayingState(),
-        history: history,
-      )..subscribe(listener);
+      final session =
+          fakeUndoableSession(
+              matchState: const PlayingState(),
+              history: history,
+            )
+            ..subscribeTurns(listener)
+            ..subscribeMatch(listener.match);
       session.play(3);
       listener.events.clear();
 
@@ -246,10 +250,13 @@ void main() {
       final listener = FakeRecordingListener();
       final history =
           CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
-      final session = fakeUndoableSession(
-        matchState: const PlayingState(),
-        history: history,
-      )..subscribe(listener);
+      final session =
+          fakeUndoableSession(
+              matchState: const PlayingState(),
+              history: history,
+            )
+            ..subscribeTurns(listener)
+            ..subscribeMatch(listener.match);
       session
         ..play(3)
         ..undo();
@@ -300,7 +307,7 @@ void main() {
         // Assert
         expect(undo, throwsStateError);
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
+        expect(ctx.entered, [MatchPhase.resolving, MatchPhase.playing]);
       },
     );
 
@@ -318,7 +325,7 @@ void main() {
         // Assert
         expect(redo, throwsStateError);
         expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
-        expect(_phases(ctx.events), [MatchPhase.resolving, MatchPhase.playing]);
+        expect(ctx.entered, [MatchPhase.resolving, MatchPhase.playing]);
       },
     );
 
@@ -326,10 +333,13 @@ void main() {
       // Rule: PAT-12.
       // Arrange
       final listener = FakeRecordingListener();
-      final session = fakeSession(
-        rules: const _FakeThrowingRules(),
-        matchState: const PlayingState(),
-      )..subscribe(listener);
+      final session =
+          fakeSession(
+              rules: const _FakeThrowingRules(),
+              matchState: const PlayingState(),
+            )
+            ..subscribeTurns(listener)
+            ..subscribeMatch(listener.match);
 
       // Act
       void play() => session.play(1);
@@ -337,18 +347,16 @@ void main() {
       // Assert
       expect(play, throwsStateError);
       expect(session.phase, MatchPhase.playing);
-      expect(_phases(listener.events), [
-        MatchPhase.resolving,
-        MatchPhase.playing,
-      ]);
+      expect(listener.events, isEmpty);
     });
   });
 
-  // The state × action table (docs: README, "State"). An entered phase means
-  // the action is accepted and the match enters that phase first; "refused"
-  // means a rejected result, one `MoveRejected` and no phase change. Playing
-  // takes an undo or a redo to resolving only when the history can do it
-  // (it can here; the PlayingState group covers the refusals).
+  // The state × action table (docs: README, "State"). A phase means the
+  // action is accepted and leaves the match in that phase (a play, an undo
+  // or a redo passes through resolving and, with the fake rules, goes back
+  // to playing); "refused" means a rejected result, one `MoveRejected` and
+  // no phase change. Playing takes an undo or a redo only when the history
+  // can do it (it can here; the PlayingState group covers the refusals).
   group('State × action table', () {
     const refused = 'refused';
     final states = <_State>[
@@ -385,9 +393,9 @@ void main() {
       },
       MatchPhase.playing: {
         'start': refused,
-        'play': 'resolving',
-        'undo': 'resolving',
-        'redo': 'resolving',
+        'play': 'playing',
+        'undo': 'playing',
+        'redo': 'playing',
         'pause': 'paused',
         'resume': refused,
       },
@@ -470,26 +478,26 @@ void main() {
                 ..undo();
           final session =
               UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>(
-                engine,
-                state,
-                moveCounter: MoveCounter(),
-                timer: MatchTimer(FakeClock()),
-                history: history,
-              )..subscribe(listener);
+                  engine,
+                  state,
+                  moveCounter: MoveCounter(),
+                  timer: MatchTimer(FakeClock()),
+                  history: history,
+                )
+                ..subscribeTurns(listener)
+                ..subscribeMatch(listener.match);
 
           // Act
           final result = request.value(session);
 
           // Assert
-          final entered = _phases(listener.events);
           if (expected == refused) {
             expect(result.accepted, isFalse);
-            expect(entered, isEmpty);
             expect(_reasons(listener.events), hasLength(1));
             expect(session.phase, state.phase);
           } else {
             expect(result.accepted, isTrue);
-            expect(entered.first.name, expected);
+            expect(session.phase.name, expected);
           }
         });
       }

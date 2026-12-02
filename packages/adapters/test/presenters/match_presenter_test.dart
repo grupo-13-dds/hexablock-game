@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
@@ -316,11 +317,17 @@ void main() {
           _factory,
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<ILinesEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3)),
         restart: () => StartGameUseCase(
           _factory,
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<ILinesEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3)),
         play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
           match,
@@ -457,11 +464,17 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
       _factory,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     // Wired as `main` wires it: the move saves the progress when it ends the
     // match.
@@ -518,11 +531,17 @@ _startMerge(
     _mergeFactory,
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<IMergeEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3)),
   restart: () => StartGameUseCase(
     _mergeFactory,
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<IMergeEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3)),
   play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match),
   pause: PauseGameUseCase(match),
@@ -558,11 +577,17 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
       _factory,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     pause: PauseGameUseCase(match),
@@ -588,7 +613,14 @@ _presenterOver(
   _FakeSnapshotView view, {
   Future<ActionResult> Function()? restart,
 }) {
-  final start = StartGameUseCase(_factory, _FakeClock(), match);
+  final start = StartGameUseCase(
+    _factory,
+    _FakeClock(),
+    match,
+    turnObservers: const <IObserver<ILinesEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
+  );
   return MatchPresenter.start(
     open: () {
       runs.add('open');

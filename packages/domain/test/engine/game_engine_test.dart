@@ -2,7 +2,7 @@ import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/engine/commands/move_command.dart';
-import 'package:domain/engine/events/i_domain_event_publisher.dart';
+import 'package:domain/capabilities/i_observable.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/i_match_context.dart';
 import 'package:domain/engine/seeded_random.dart';
@@ -27,9 +27,9 @@ void main() {
       // Arrange / Act
       final engine = _engine();
 
-      // Assert: the match (phase, listeners, clock, count) is the session's.
+      // Assert: the match (phase, observers, clock, count) is the session's.
       expect(engine, isNot(isA<IMatchContext<FakeCell, int, FakeState>>()));
-      expect(engine, isNot(isA<IDomainEventPublisher>()));
+      expect(engine, isNot(isA<IObservable<IDomainEvent>>()));
       expect(engine, isNot(isA<IMoveCounted>()));
       expect(engine, isNot(isA<ITimed>()));
     });

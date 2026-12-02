@@ -12,9 +12,12 @@ import 'package:domain/shared/optional.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_active_match.dart';
+import '../support/fake_observer.dart';
 import '../support/fake_saved_match_repository.dart';
 import '../support/merge_match.dart';
 
@@ -67,7 +70,15 @@ _open(
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeActiveMatch<MergeSession> match,
   _FakeStart start,
-) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start);
+) => OpenGameUseCase(
+  saves,
+  mergeRecorder(FakeClock()),
+  match,
+  start,
+  turnObservers: const [],
+  matchObservers: const [],
+  failureObservers: const [],
+);
 
 void main() {
   group('OpenGameUseCase', () {
@@ -111,6 +122,34 @@ void main() {
       expect(match.current.phase, MatchPhase.paused);
       expect(match.current.moves, left.moves);
       expect(match.current.copyState().score, left.copyState().score);
+    });
+
+    test('should_tell_the_observers_when_the_kept_match_goes_on', () async {
+      // Rule: PAT-10, MRG-13.
+      // Arrange
+      final left = mergeMatchIn(const PlayingState())
+        ..play(const SlideMove(HexDirection.east));
+      final kept = mergeRecorder(FakeClock()).capture(left);
+      final match = FakeActiveMatch<MergeSession>();
+      final matchEvents = FakeObserver<IMatchEvent>();
+      final open = OpenGameUseCase(
+        FakeSavedMatchRepository<SlideMove, MergeState>(
+          kept: Optional.of(kept),
+        ),
+        mergeRecorder(FakeClock()),
+        match,
+        _FakeStart(),
+        turnObservers: const <IObserver<IMergeEvent>>[],
+        matchObservers: [matchEvents],
+        failureObservers: const [],
+      );
+
+      // Act
+      await open.execute(const StartGameRequest(seed: 8));
+      match.current.resume();
+
+      // Assert
+      expect(matchEvents.names, ['MatchResumed']);
     });
 
     test('should_not_start_a_new_match_when_one_is_kept', () async {

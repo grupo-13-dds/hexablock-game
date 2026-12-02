@@ -1,5 +1,8 @@
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -23,8 +26,11 @@ import 'start_game_request.dart';
 /// new move counter and a new timer for the match, the scoring policy and
 /// the rules reading them, the board and the pieces, which the factory
 /// combines into the start state with the match's generator, the engine on
-/// that state, and the session the factory chooses, which it then holds in
-/// its `IActiveMatchHolder` and starts.
+/// that state, and the session the factory chooses. It subscribes the
+/// observers `main` gives it to the session's three channels (Observer
+/// pattern: the moves' events for the animations, the match's events for
+/// the sounds, the failures for the log), then holds the session in its
+/// `IActiveMatchHolder` and starts it, so the observers hear `MatchStarted`.
 ///
 /// It never hands the session out: the use cases of the active match find
 /// it through their `IActiveMatch` port, so no driving adapter holds a
@@ -42,13 +48,27 @@ final class StartGameUseCase<
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case for the variant [_factory] makes, timing every
-  /// match with [_clock] and keeping it in [_match].
-  StartGameUseCase(this._factory, this._clock, this._match);
+  /// match with [_clock] and keeping it in [_match]. Every match it starts
+  /// tells [turnObservers] what each move did, [matchObservers] the match's
+  /// events and [failureObservers] each error an observer threw.
+  StartGameUseCase(
+    this._factory,
+    this._clock,
+    this._match, {
+    required List<IObserver<TEvent>> turnObservers,
+    required List<IObserver<IMatchEvent>> matchObservers,
+    required List<IObserver<ListenerFailed>> failureObservers,
+  }) : _turnObservers = turnObservers,
+       _matchObservers = matchObservers,
+       _failureObservers = failureObservers;
 
   final IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>
   _factory;
   final IClock _clock;
   final IActiveMatchHolder<TSession> _match;
+  final List<IObserver<TEvent>> _turnObservers;
+  final List<IObserver<IMatchEvent>> _matchObservers;
+  final List<IObserver<ListenerFailed>> _failureObservers;
 
   @override
   Future<ActionResult> execute(StartGameRequest input) async {
@@ -67,7 +87,22 @@ final class StartGameUseCase<
       moveCounter: counter,
       timer: timer,
     );
+    _connect(session);
     _match.hold(session);
     return session.start();
+  }
+
+  /// Subscribes the observers to every channel of [session], before it is
+  /// held or started, so none misses an event.
+  void _connect(TSession session) {
+    for (final observer in _turnObservers) {
+      session.subscribeTurns(observer);
+    }
+    for (final observer in _matchObservers) {
+      session.subscribeMatch(observer);
+    }
+    for (final observer in _failureObservers) {
+      session.subscribeFailures(observer);
+    }
   }
 }

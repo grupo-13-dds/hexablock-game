@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:async';
@@ -196,7 +197,14 @@ Future<void> main() async {
   // back, or runs that start when none is kept.
   final startLines = MatchSavingUseCase(
     LoggedUseCase(
-      StartGameUseCase(linesGame, clock, linesMatch),
+      StartGameUseCase(
+        linesGame,
+        clock,
+        linesMatch,
+        turnObservers: const <IObserver<ILinesEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
+      ),
       logger,
       name: 'StartGame',
     ),
@@ -206,13 +214,28 @@ Future<void> main() async {
     logger,
   );
   final openLines = LoggedUseCase(
-    OpenGameUseCase(linesSaves, linesRecorder, linesMatch, startLines),
+    OpenGameUseCase(
+      linesSaves,
+      linesRecorder,
+      linesMatch,
+      startLines,
+      turnObservers: const <IObserver<ILinesEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
+    ),
     logger,
     name: 'OpenGame',
   );
   final startMerge = MatchSavingUseCase(
     LoggedUseCase(
-      StartGameUseCase(mergeGame, clock, mergeMatch),
+      StartGameUseCase(
+        mergeGame,
+        clock,
+        mergeMatch,
+        turnObservers: const <IObserver<IMergeEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
+      ),
       logger,
       name: 'StartGame',
     ),
@@ -222,7 +245,15 @@ Future<void> main() async {
     logger,
   );
   final openMerge = LoggedUseCase(
-    OpenGameUseCase(mergeSaves, mergeRecorder, mergeMatch, startMerge),
+    OpenGameUseCase(
+      mergeSaves,
+      mergeRecorder,
+      mergeMatch,
+      startMerge,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
+    ),
     logger,
     name: 'OpenGame',
   );
@@ -246,7 +277,14 @@ Future<void> main() async {
       fitLevels,
       const FitLevelFactorySource(geometry),
       (factory) => LoggedUseCase(
-        StartGameUseCase(factory, clock, fitMatch),
+        StartGameUseCase(
+          factory,
+          clock,
+          fitMatch,
+          turnObservers: const <IObserver<IFitEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
+        ),
         logger,
         name: 'StartGame',
       ),

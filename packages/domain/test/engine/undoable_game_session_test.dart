@@ -92,7 +92,9 @@ void main() {
           heard.add('canUndo ${session.canUndo}, moves ${session.moves}');
         }
       };
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.play(3);
@@ -110,7 +112,9 @@ void main() {
         ..play(3)
         ..play(2);
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final undone = session.undo().accepted;
@@ -119,11 +123,7 @@ void main() {
       expect(undone, isTrue);
       expect(session.state.counter, 3);
       expect(session.state.score, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
       expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
 
@@ -135,7 +135,9 @@ void main() {
         ..play(3)
         ..undo();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final redone = session.redo().accepted;
@@ -144,11 +146,7 @@ void main() {
       expect(redone, isTrue);
       expect(session.state.counter, 3);
       expect(session.state.score, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
     });
 
     test('should_forget_the_redo_when_a_new_move_is_played', () {
@@ -264,7 +262,9 @@ void main() {
         ..start()
         ..play(3);
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final undone = session.undo().accepted;
@@ -272,11 +272,7 @@ void main() {
       // Assert
       expect(undone, isTrue);
       expect(session.state.counter, 0);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
     });
 
     test('should_not_run_the_rules_when_a_move_is_redone', () {
@@ -368,7 +364,9 @@ void main() {
           nested = session.play(5).accepted;
         }
       };
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final redone = session.redo().accepted;
@@ -377,11 +375,7 @@ void main() {
       expect(redone, isTrue);
       expect(nested, isFalse);
       expect(session.state.counter, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
       expect(session.canRedo, isFalse);
       expect(session.undo().accepted, isTrue);
       expect(session.state.counter, 0);
@@ -402,19 +396,16 @@ void main() {
             ..add(session.undo().accepted)
             ..add(session.redo().accepted);
         };
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
 
         // Act
         session.play(1);
 
         // Assert
-        expect(nested, List.filled(8, false));
-        expect(listener.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchStateChanged',
-        ]);
+        expect(nested, List.filled(2, false));
+        expect(listener.names, ['FakeEvent']);
         expect(session.state.counter, 6);
       },
     );
@@ -442,7 +433,9 @@ void main() {
           ..play(3)
           ..undo();
         final listener = FakeRecordingListener();
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
         clock.time = const Duration(seconds: 11);
 
         // Act
@@ -450,12 +443,7 @@ void main() {
 
         // Assert: the rules evaluate the restored state; they play no turn.
         expect(redone, isTrue);
-        expect(listener.names, [
-          'MatchStateChanged',
-          'StateRestored',
-          'MatchLost',
-          'MatchStateChanged',
-        ]);
+        expect(listener.names, ['StateRestored', 'MatchLost']);
         expect(session.phase, MatchPhase.gameOver);
         expect(history.canRedo, isFalse);
         expect(session.state.counter, 3);

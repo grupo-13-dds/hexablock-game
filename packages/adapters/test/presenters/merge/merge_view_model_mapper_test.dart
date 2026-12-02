@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:math';
 
@@ -207,6 +208,9 @@ Future<MergeState> _startedState() async {
     const MergeFactory(_geometry),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<IMergeEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

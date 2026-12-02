@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/phase_view.dart';
@@ -69,6 +70,9 @@ _start() async {
     FitFactory(_level, _geometry),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<IFitEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 0));
   return match.current;
 }

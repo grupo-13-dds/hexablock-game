@@ -1,6 +1,6 @@
 import '../contracts/i_clonable.dart';
 import 'action_result.dart';
-import 'events/i_domain_event.dart';
+import 'events/i_match_event.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
 import 'i_outcome.dart';
@@ -16,6 +16,6 @@ final class StillPlaying implements IOutcome {
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>
-  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) =>
+  >(IMatchContext<TCell, TMove, TState> ctx, List<IMatchEvent> events) =>
       ctx.transitionTo(PlayingState<TCell, TMove, TState>(), events: events);
 }

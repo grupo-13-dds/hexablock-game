@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
@@ -160,11 +161,17 @@ Future<IUndoControls<MergeInput>> _start(
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
       match,

@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
@@ -34,6 +35,9 @@ _startLines() async {
     const LinesFactory(HexGeometry()),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<ILinesEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3));
   return match;
 }
