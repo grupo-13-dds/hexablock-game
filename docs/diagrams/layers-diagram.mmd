@@ -4,25 +4,25 @@ title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
-        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
+        Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu), SettingsDialog,<br/>AudioPlayersOutput, ScreenMusic (each screen's music),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
         Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with ProgressSavingUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and MatchSavingUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
-        Plugins["Flutter plugins: path_provider, the app's folder"]
+        Plugins["Flutter plugins: path_provider, the app's folder;<br/>audioplayers, the sounds and music"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
 
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView, HighScorePresenter, IHighScoreView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView, HighScorePresenter, IHighScoreView,<br/>IAudioFacade, AudioMixer, ISoundOutput, SilentAudio, MusicTrack,<br/>SettingsPresenter, ISettingsView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
-            Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
+            Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonFileSettingsRepository: the settings file,<br/>JsonLevelCatalog"]
             Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>IMatchRecordJsonMapper, LinesMatchRecordJsonMapper,<br/>MergeMatchRecordJsonMapper: a saved match's states and moves"]
             Services["StopwatchClock, ConsoleLogger"]
             Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore, JsonFilePlayerNameStore"]
 
             subgraph AP["Application - packages/application"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match"]
+                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match;<br/>LoadSettings, SaveSettings over ISettingsRepository"]
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end;<br/>MatchSavingUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]

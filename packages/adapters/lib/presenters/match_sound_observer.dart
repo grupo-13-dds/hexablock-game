@@ -17,7 +17,8 @@ import 'sound_cue.dart';
 /// Observer pattern: an observer of the session's match channel, which
 /// `main` gives the use cases that create a match. Visitor pattern: it
 /// reacts to each kind of match event through [IMatchEventVisitor], so it
-/// asks no event its class. A move's own sounds come with its beats, from
+/// asks no event its class. The screen picks the music; a match's start
+/// and resume play it, and its pause pauses it. A move's own sounds come with its beats, from
 /// the game's choreographer; an undo or a redo only clicks.
 final class MatchSoundObserver
     implements IObserver<IMatchEvent>, IMatchEventVisitor {
@@ -30,7 +31,7 @@ final class MatchSoundObserver
   void onEvent(IMatchEvent event) => event.accept(this);
 
   @override
-  void visitStarted(MatchStarted event) => _audio.startMusic();
+  void visitStarted(MatchStarted event) => _audio.resumeMusic();
 
   @override
   void visitPaused(MatchPaused event) => _audio.pauseMusic();

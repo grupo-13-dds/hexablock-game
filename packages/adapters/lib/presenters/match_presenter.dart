@@ -1,6 +1,7 @@
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/match_snapshot.dart';
+import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/action_result.dart';
 
 import '../mappers/i_input_mapper.dart';
@@ -118,7 +119,15 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       audio,
     );
     await presenter._show();
+    await presenter._quietWhenPaused();
     return presenter;
+  }
+
+  /// A match reopened paused announces nothing, so the music its screen
+  /// started is paused here, as a pause would.
+  Future<void> _quietWhenPaused() async {
+    final match = await _read.execute(const CurrentMatch());
+    if (match.phase == MatchPhase.paused) _audio.pauseMusic();
   }
 
   final Future<ActionResult> Function() _restart;

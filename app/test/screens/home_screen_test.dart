@@ -13,6 +13,7 @@ Future<void> _openHome(WidgetTester tester) => tester.pumpWidget(
         ),
       ],
       comingSoon: const ['Hexa Fit'],
+      settings: (_) => const Text('Settings opened'),
     ),
   ),
 );
@@ -141,19 +142,20 @@ void main() {
       expect(find.text('HexaBlock Suite'), findsOneWidget);
     });
 
-    testWidgets('should_disable_settings_when_there_are_none_yet', (
-      tester,
-    ) async {
-      // Arrange
-      await _openHome(tester);
+    testWidgets(
+      'should_open_the_settings_pop_up_when_the_cogwheel_is_pressed',
+      (tester) async {
+        // Rule: APP-10.
+        // Arrange
+        await _openHome(tester);
 
-      // Act
-      final settings = tester.widget<IconButton>(
-        find.byKey(const Key('settings')),
-      );
+        // Act
+        await tester.tap(find.byKey(const Key('settings')));
+        await tester.pumpAndSettle();
 
-      // Assert
-      expect(settings.onPressed, isNull);
-    });
+        // Assert
+        expect(find.text('Settings opened'), findsOneWidget);
+      },
+    );
   });
 }

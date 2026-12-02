@@ -1,22 +1,39 @@
+import 'package:adapters/presenters/music_track.dart';
 import 'package:flutter/material.dart';
 
+import 'audio/screen_music.dart';
 import 'screens/home_screen.dart';
 import 'widgets/game_entry.dart';
 
-/// The HexaBlock Suite app. It opens on the home screen, whose games and
-/// app-bar buttons `main` wired.
+/// The HexaBlock Suite app. It opens on the home screen, whose games,
+/// app-bar buttons and settings pop-up `main` wired, playing the menus'
+/// music.
 final class HexaBlockApp extends StatelessWidget {
   /// Creates the app with the [games] it can play, the [comingSoon] titles
-  /// of those still being built and the home screen's [homeActions].
+  /// of those still being built, the home screen's [homeActions] and
+  /// [settings] pop-up, and the [music] of its screens, the home screen's
+  /// being [menuTrack].
   const HexaBlockApp({
     super.key,
     required this.games,
+    required this.settings,
+    required this.music,
+    required this.menuTrack,
     this.comingSoon = const [],
     this.homeActions = const [],
   });
 
   /// The games that can be played, in menu order.
   final List<GameEntry> games;
+
+  /// Builds the settings pop-up the home screen's cogwheel opens.
+  final WidgetBuilder settings;
+
+  /// Plays each screen's music while it is shown.
+  final ScreenMusic music;
+
+  /// The music of the menus.
+  final MusicTrack menuTrack;
 
   /// The titles of the games not playable yet.
   final List<String> comingSoon;
@@ -29,10 +46,15 @@ final class HexaBlockApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'HexaBlock Suite',
     theme: ThemeData(colorSchemeSeed: Colors.teal),
-    home: HomeScreen(
-      games: games,
-      comingSoon: comingSoon,
-      actions: homeActions,
+    navigatorObservers: [music.routes],
+    home: music.play(
+      menuTrack,
+      HomeScreen(
+        games: games,
+        settings: settings,
+        comingSoon: comingSoon,
+        actions: homeActions,
+      ),
     ),
   );
 }

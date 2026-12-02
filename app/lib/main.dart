@@ -9,8 +9,14 @@ import 'dart:math';
 import 'package:domain/engine/events/i_match_event.dart';
 import 'package:domain/engine/events/listener_failed.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
+import 'package:adapters/presenters/audio_mixer.dart';
+import 'package:adapters/presenters/music_track.dart';
+import 'package:adapters/presenters/settings/settings_presenter.dart';
+import 'package:adapters/repositories/json_file_settings_repository.dart';
+import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/load_settings_use_case.dart';
+import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
-import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -113,9 +119,12 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'audio/audio_players_output.dart';
+import 'audio/screen_music.dart';
 import 'widgets/account_button.dart';
 import 'widgets/game_entry.dart';
 import 'widgets/leaderboard_button.dart';
+import 'widgets/settings_dialog.dart';
 
 /// The composition root: it chooses which factory, repository, adapter and
 /// aspect each use case gets. It picks each game's factory, grid and layout,
@@ -208,12 +217,32 @@ Future<void> main() async {
     (session) => session.history,
   );
 
+  // The settings and the audio (Facade pattern): the mixer starts muted
+  // when the player muted the sound last time (APP-10), and plays on the
+  // device through audioplayers. Each screen plays the music of its context.
+  final settingsStore = JsonFileSettingsRepository(
+    '${appFolder.path}${Platform.pathSeparator}settings.json',
+  );
+  final loadSettings = LoggedUseCase(
+    LoadSettingsUseCase(settingsStore),
+    logger,
+    name: 'LoadSettings',
+  );
+  final saveSettings = LoggedUseCase(
+    SaveSettingsUseCase(settingsStore),
+    logger,
+    name: 'SaveSettings',
+  );
+  final settings = await loadSettings.execute(const CurrentSettings());
+  final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
+  final music = ScreenMusic(audio);
+  const menuTrack = MusicTrack('menu');
+
   // The match's observers (Observer pattern): each game's choreographer
   // turns its moves into the steps its screen shows, the sound observer
   // plays the match's own sounds and the failure logger reports an observer
-  // that throws. The audio stays silent until the app has its sounds.
-  const audio = SilentAudio();
-  const matchSounds = <IObserver<IMatchEvent>>[MatchSoundObserver(audio)];
+  // that throws.
+  final matchSounds = <IObserver<IMatchEvent>>[MatchSoundObserver(audio)];
   const observerFailures = <IObserver<ListenerFailed>>[
     ObserverFailureLogger(logger),
   ];
@@ -679,6 +708,12 @@ Future<void> main() async {
 
   runApp(
     HexaBlockApp(
+      settings: (_) => SettingsDialog(
+        presenterFor: (view) =>
+            SettingsPresenter(loadSettings, saveSettings, audio, view),
+      ),
+      music: music,
+      menuTrack: menuTrack,
       homeActions: [
         LeaderboardButton(
           open: (_) => LeaderboardScreen(
@@ -698,99 +733,111 @@ Future<void> main() async {
       games: [
         GameEntry(
           title: 'Hexa Lines',
-          open: (_) => LinesScreen(
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              linesGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) => MatchPresenter.start(
-              open: () => openLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+          open: (_) => music.play(
+            const MusicTrack('lines'),
+            LinesScreen(
+              showBest: (view) => HighScorePresenter(
+                loadProgress,
+                linesGame.gameId,
+                view,
+              ).refresh(),
+              startMatch: (view) => MatchPresenter.start(
+                open: () => openLines.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                restart: () => startLines.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                play: playLines,
+                pause: pauseLines,
+                resume: resumeLines,
+                read: readLines,
+                elapsed: readElapsedLines,
+                inputMapper: const LinesInputMapper(),
+                mapper: const LinesViewModelMapper(layout),
+                view: view,
+                beats: linesChoreographer,
+                audio: audio,
               ),
-              restart: () => startLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
-              ),
-              play: playLines,
-              pause: pauseLines,
-              resume: resumeLines,
-              read: readLines,
-              elapsed: readElapsedLines,
-              inputMapper: const LinesInputMapper(),
-              mapper: const LinesViewModelMapper(layout),
-              view: view,
-              beats: linesChoreographer,
-              audio: audio,
             ),
           ),
         ),
         GameEntry(
           title: 'Hexa Merge',
-          open: (_) => MergeScreen(
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              mergeGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) async => UndoControls(
-              await MatchPresenter.start(
-                open: () => openMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+          open: (_) => music.play(
+            const MusicTrack('merge'),
+            MergeScreen(
+              showBest: (view) => HighScorePresenter(
+                loadProgress,
+                mergeGame.gameId,
+                view,
+              ).refresh(),
+              startMatch: (view) async => UndoControls(
+                await MatchPresenter.start(
+                  open: () => openMerge.execute(
+                    StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                  ),
+                  restart: () => startMerge.execute(
+                    StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                  ),
+                  play: playMerge,
+                  pause: pauseMerge,
+                  resume: resumeMerge,
+                  read: readMerge,
+                  elapsed: readElapsedMerge,
+                  // Both mappers get the same directions, so a direction's
+                  // index names the same one in the view model and the move.
+                  inputMapper: MergeInputMapper(geometry.directions),
+                  mapper: MergeViewModelMapper(layout, geometry.directions),
+                  view: view,
+                  beats: mergeChoreographer,
+                  audio: audio,
                 ),
-                restart: () => startMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                play: playMerge,
-                pause: pauseMerge,
-                resume: resumeMerge,
-                read: readMerge,
-                elapsed: readElapsedMerge,
-                // Both mappers get the same directions, so a direction's
-                // index names the same one in the view model and the move.
-                inputMapper: MergeInputMapper(geometry.directions),
-                mapper: MergeViewModelMapper(layout, geometry.directions),
-                view: view,
-                beats: mergeChoreographer,
-                audio: audio,
+                undoMerge,
+                redoMerge,
               ),
-              undoMerge,
-              redoMerge,
             ),
           ),
         ),
         GameEntry(
           title: 'Hexa Fit',
-          open: (_) => LevelGridScreen(
-            title: 'Hexa Fit',
-            presenterFor: (view) =>
-                LevelGridPresenter(listFitLevels, fitGame, view),
-            levelScreen: (level, nextLabel, onNext) => FitScreen(
-              title: 'Level ${level.number}',
-              startMatch: (view) async => UndoControls(
-                await MatchPresenter.start(
-                  // A Fit level keeps no unfinished match: opening and
-                  // retrying both start the level.
-                  open: () => startFitLevel.execute(level.levelId),
-                  restart: () => startFitLevel.execute(level.levelId),
-                  play: playFit,
-                  pause: pauseFit,
-                  resume: resumeFit,
-                  read: readFit,
-                  elapsed: readElapsedFit,
-                  inputMapper: const FitInputMapper(),
-                  mapper: FitViewModelMapper(
-                    layout,
-                    turns: geometry.directions.length,
+          open: (_) => music.play(
+            menuTrack,
+            LevelGridScreen(
+              title: 'Hexa Fit',
+              presenterFor: (view) =>
+                  LevelGridPresenter(listFitLevels, fitGame, view),
+              levelScreen: (level, nextLabel, onNext) => music.play(
+                const MusicTrack('fit'),
+                FitScreen(
+                  title: 'Level ${level.number}',
+                  startMatch: (view) async => UndoControls(
+                    await MatchPresenter.start(
+                      // A Fit level keeps no unfinished match: opening and
+                      // retrying both start the level.
+                      open: () => startFitLevel.execute(level.levelId),
+                      restart: () => startFitLevel.execute(level.levelId),
+                      play: playFit,
+                      pause: pauseFit,
+                      resume: resumeFit,
+                      read: readFit,
+                      elapsed: readElapsedFit,
+                      inputMapper: const FitInputMapper(),
+                      mapper: FitViewModelMapper(
+                        layout,
+                        turns: geometry.directions.length,
+                      ),
+                      view: view,
+                      beats: fitChoreographer,
+                      audio: audio,
+                    ),
+                    undoFit,
+                    redoFit,
                   ),
-                  view: view,
-                  beats: fitChoreographer,
-                  audio: audio,
+                  nextLabel: nextLabel,
+                  onNext: onNext,
                 ),
-                undoFit,
-                redoFit,
               ),
-              nextLabel: nextLabel,
-              onNext: onNext,
             ),
           ),
         ),

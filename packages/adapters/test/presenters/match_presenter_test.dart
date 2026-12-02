@@ -1,5 +1,6 @@
 import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/states/match_phase.dart';
+import 'package:adapters/presenters/music_track.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:adapters/presenters/i_audio_facade.dart';
 import 'dart:async';
@@ -515,6 +516,30 @@ void main() {
       },
     );
 
+    test('should_pause_the_music_when_the_match_opens_paused', () async {
+      // Rule: APP-10.
+      // Arrange
+      final audio = _FakeAudio();
+
+      // Act
+      await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
+
+      // Assert
+      expect(audio.log.last, 'pause music');
+    });
+
+    test('should_leave_the_music_alone_when_the_match_opens_playing', () async {
+      // Rule: APP-10.
+      // Arrange
+      final audio = _FakeAudio();
+
+      // Act
+      await _startWithBeats(_FakeGatedView(), audio);
+
+      // Assert
+      expect(audio.log, isNot(contains('pause music')));
+    });
+
     test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
       // Rule: PAT-10.
       // Arrange
@@ -798,13 +823,19 @@ final class _FakeAudio implements IAudioFacade {
   void beatsOver() => log.add('beatsOver');
 
   @override
-  void startMusic() {}
+  void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic() {}
+  void pauseMusic() => log.add('pause music');
 
   @override
   void resumeMusic() {}
+
+  @override
+  void mute() {}
+
+  @override
+  void unmute() {}
 }
 
 /// A snapshot presenter of a Lines match whose choreographer hears every
@@ -812,7 +843,11 @@ final class _FakeAudio implements IAudioFacade {
 Future<
   MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
 >
-_startWithBeats(_FakeGatedView view, IAudioFacade audio) {
+_startWithBeats(
+  _FakeGatedView view,
+  IAudioFacade audio, {
+  bool pausedAtOpen = false,
+}) {
   final match = _linesMatch();
   final choreographer = LinesChoreographer();
   final start = StartGameUseCase(
@@ -826,7 +861,11 @@ _startWithBeats(_FakeGatedView view, IAudioFacade audio) {
     ),
   );
   return MatchPresenter.start(
-    open: () => start.execute(const StartGameRequest(seed: 3)),
+    open: () async {
+      final opened = await start.execute(const StartGameRequest(seed: 3));
+      if (!pausedAtOpen) return opened;
+      return PauseGameUseCase(match).execute(const CurrentMatch());
+    },
     restart: () => start.execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     pause: PauseGameUseCase(match),
