@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/silent_audio.dart';
+import 'package:adapters/presenters/fit/fit_choreographer.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'dart:async';
@@ -204,6 +206,8 @@ Future<IUndoControls<FitInput>> _openLevel(
                 turns: _geometry.directions.length,
               ),
               view: view,
+              beats: FitChoreographer(),
+              audio: const SilentAudio(),
             ),
             UndoMoveUseCase(match),
             RedoMoveUseCase(match),

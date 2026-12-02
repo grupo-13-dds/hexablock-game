@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/i_undo_controls.dart';
 import 'package:adapters/presenters/merge/merge_input.dart';
@@ -7,6 +8,7 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
@@ -40,7 +42,11 @@ final class MergeScreen extends StatefulWidget {
 }
 
 final class _MergeScreenState extends State<MergeScreen>
+    with SingleTickerProviderStateMixin
     implements IMatchView<MergeViewModel> {
+  /// Plays the board's motions, drawn over the board.
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+
   late Future<IUndoControls<MergeInput>> _match;
 
   /// The last view model the presenter showed; set before [_match]
@@ -76,6 +82,15 @@ final class _MergeScreenState extends State<MergeScreen>
     super.initState();
     _match = widget.startMatch(this);
   }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
 
   @override
   void show(MergeViewModel viewModel) {
@@ -139,6 +154,9 @@ final class _MergeScreenState extends State<MergeScreen>
                 fillOf: _fillOf,
                 scale: scale,
                 topLeft: bounds.topLeft,
+                overlay: (canvas, board) =>
+                    _motion.paintOn(canvas, board, _colorOfTile),
+                repaint: _motion,
               ),
               child: SizedBox.fromSize(
                 size: bounds.size * scale,
@@ -230,9 +248,13 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   Color _fillOf(int cell) => switch (_shown.tiles[cell]) {
-    final value? => _tileColors[(_log2(value) - 1) % _tileColors.length],
+    final value? => _colorOfTile(value),
     null => Colors.grey.shade300,
   };
+
+  /// The color of a tile showing [value].
+  static Color _colorOfTile(int value) =>
+      _tileColors[(_log2(value) - 1) % _tileColors.length];
 
   /// The power of two [value] is: 1 for 2, 2 for 4, and so on.
   static int _log2(int value) => value.bitLength - 1;

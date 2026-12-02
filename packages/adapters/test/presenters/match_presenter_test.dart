@@ -1,3 +1,11 @@
+import 'package:domain/engine/states/match_phase.dart';
+import 'package:adapters/presenters/sound_cue.dart';
+import 'package:adapters/presenters/i_audio_facade.dart';
+import 'dart:async';
+import 'package:adapters/presenters/i_board_motion.dart';
+import 'package:adapters/presenters/silent_audio.dart';
+import 'package:adapters/presenters/merge/merge_choreographer.dart';
+import 'package:adapters/presenters/lines/lines_choreographer.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -59,6 +67,11 @@ final class _FakeClock implements IClock {
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements IMatchView<LinesViewModel> {
+  final List<IBoardMotion> played = [];
+
+  @override
+  Future<void> play(IBoardMotion motion) async => played.add(motion);
+
   final List<LinesViewModel> shown = [];
 
   @override
@@ -70,6 +83,11 @@ const int _moveLimit = 2000;
 
 /// Keeps every Merge view model the presenter shows.
 final class _FakeMergeView implements IMatchView<MergeViewModel> {
+  final List<IBoardMotion> played = [];
+
+  @override
+  Future<void> play(IBoardMotion motion) async => played.add(motion);
+
   final List<MergeViewModel> shown = [];
 
   @override
@@ -113,6 +131,11 @@ final class _FakeCountingRead
 
 /// Keeps every snapshot the presenter shows.
 final class _FakeSnapshotView implements IMatchView<MatchSnapshot<LinesState>> {
+  final List<IBoardMotion> played = [];
+
+  @override
+  Future<void> play(IBoardMotion motion) async => played.add(motion);
+
   final List<MatchSnapshot<LinesState>> shown = [];
 
   @override
@@ -339,6 +362,8 @@ void main() {
         inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
         mapper: _FakeSnapshotMapper(),
         view: _FakeSnapshotView(),
+        beats: LinesChoreographer(),
+        audio: const SilentAudio(),
       );
       final readsBefore = read.calls;
 
@@ -372,6 +397,8 @@ void main() {
           inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
           mapper: _FakeSnapshotMapper(),
           view: view,
+          beats: LinesChoreographer(),
+          audio: const SilentAudio(),
         );
 
         // Assert: a clear error with the reason, and nothing shown.
@@ -438,6 +465,65 @@ void main() {
       expect([result.accepted, view.shown.length], [false, 1]);
     });
   });
+  group('MatchPresenter beats', () {
+    test(
+      'should_play_each_beat_with_its_sound_before_showing_the_move',
+      () async {
+        // Rule: PAT-10.
+        // Arrange
+        final view = _FakeGatedView();
+        final audio = _FakeAudio();
+        final presenter = await _startWithBeats(view, audio);
+        view.log.clear();
+        audio.log.clear();
+
+        // Act
+        final played = await presenter.play(_center);
+
+        // Assert: the placed piece appears with its sound, then the match.
+        expect(played, isTrue);
+        expect(view.log, ['play', 'show']);
+        expect(audio.log, ['place', 'beatsOver']);
+      },
+    );
+
+    test('should_ignore_a_move_while_the_last_one_is_being_shown', () async {
+      // Rule: PAT-10.
+      // Arrange
+      final view = _FakeGatedView();
+      final presenter = await _startWithBeats(view, _FakeAudio());
+      view.gate = Completer<void>();
+      final first = presenter.play(_center);
+      await pumpEventQueue();
+
+      // Act
+      final second = await presenter.play(const PlacePiece(1, HexCoord(2, 0)));
+
+      // Assert
+      expect(second, isFalse);
+      view.gate.complete();
+      expect(await first, isTrue);
+    });
+
+    test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
+      // Rule: PAT-10.
+      // Arrange
+      final view = _FakeGatedView();
+      final presenter = await _startWithBeats(view, _FakeAudio());
+      view.gate = Completer<void>();
+      final move = presenter.play(_center);
+      await pumpEventQueue();
+
+      // Act
+      await presenter.pause();
+      view.gate.complete();
+      await move;
+
+      // Assert: the move's own show reads the match again, so it stays
+      // paused.
+      expect(view.shown.last.phase, MatchPhase.paused);
+    });
+  });
 }
 
 /// A new slot for a Lines match.
@@ -496,6 +582,8 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,
+    beats: LinesChoreographer(),
+    audio: const SilentAudio(),
   );
 }
 
@@ -554,6 +642,8 @@ _startMerge(
     _mergeGeometry.directions,
   ),
   view: view,
+  beats: MergeChoreographer(),
+  audio: const SilentAudio(),
 );
 
 /// Plays the first slide the board accepts, trying the grid's directions in
@@ -597,6 +687,8 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
     inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),
     view: view,
+    beats: LinesChoreographer(),
+    audio: const SilentAudio(),
   );
 }
 
@@ -640,5 +732,85 @@ _presenterOver(
     inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
     mapper: _FakeSnapshotMapper(),
     view: view,
+    beats: LinesChoreographer(),
+    audio: const SilentAudio(),
+  );
+}
+
+/// A legal first move on any opening tray: slot 0 at the center.
+const _center = PlacePiece(0, HexCoord.origin);
+
+/// Keeps what the presenter asks of it, in order: `play` for each motion
+/// and `show` for each snapshot; a motion waits for [gate] when one is set.
+final class _FakeGatedView implements IMatchView<MatchSnapshot<LinesState>> {
+  final List<String> log = [];
+  final List<MatchSnapshot<LinesState>> shown = [];
+  Completer<void> gate = Completer<void>()..complete();
+
+  @override
+  Future<void> play(IBoardMotion motion) {
+    log.add('play');
+    return gate.future;
+  }
+
+  @override
+  void show(MatchSnapshot<LinesState> viewModel) {
+    log.add('show');
+    shown.add(viewModel);
+  }
+}
+
+/// Keeps the name of every cue played, and `beatsOver`.
+final class _FakeAudio implements IAudioFacade {
+  final List<String> log = [];
+
+  @override
+  void play(SoundCue cue) => log.add(cue.name);
+
+  @override
+  void afterBeats(SoundCue cue) => log.add('after ${cue.name}');
+
+  @override
+  void beatsOver() => log.add('beatsOver');
+
+  @override
+  void startMusic() {}
+
+  @override
+  void pauseMusic() {}
+
+  @override
+  void resumeMusic() {}
+}
+
+/// A snapshot presenter of a Lines match whose choreographer hears every
+/// move, as `main` wires it, showing on [view] and sounding on [audio].
+Future<
+  MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
+>
+_startWithBeats(_FakeGatedView view, IAudioFacade audio) {
+  final match = _linesMatch();
+  final choreographer = LinesChoreographer();
+  final start = StartGameUseCase(
+    _factory,
+    _FakeClock(),
+    match,
+    turnObservers: [choreographer],
+    matchObservers: const [],
+    failureObservers: const [],
+  );
+  return MatchPresenter.start(
+    open: () => start.execute(const StartGameRequest(seed: 3)),
+    restart: () => start.execute(const StartGameRequest(seed: 3)),
+    play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
+    pause: PauseGameUseCase(match),
+    resume: ResumeGameUseCase(match),
+    read: ReadMatchUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
+    elapsed: ReadElapsedUseCase(match),
+    inputMapper: _FakeMoveAsInput<LinesState, PlacePiece>(),
+    mapper: _FakeSnapshotMapper(),
+    view: view,
+    beats: choreographer,
+    audio: audio,
   );
 }

@@ -20,6 +20,8 @@ final class BoardPainter extends CustomPainter {
     required this.fillOf,
     required this.scale,
     required this.topLeft,
+    this.overlay = _noOverlay,
+    super.repaint,
   });
 
   /// The cells to paint.
@@ -33,6 +35,12 @@ final class BoardPainter extends CustomPainter {
 
   /// The layout point at the canvas' top-left corner.
   final Offset topLeft;
+
+  /// Draws over the cells once they are drawn, such as a board's motion;
+  /// nothing by default.
+  final void Function(Canvas canvas, BoardPainter painter) overlay;
+
+  static void _noOverlay(Canvas canvas, BoardPainter painter) {}
 
   /// The smallest rectangle, in layout units, around every corner of
   /// [cells].
@@ -63,20 +71,30 @@ final class BoardPainter extends CustomPainter {
       ..strokeWidth = 1
       ..color = Colors.black26;
     for (final cell in cells) {
-      final outline = Path()
-        ..addPolygon([
-          for (final corner in cell.corners) toPixels(corner, scale, topLeft),
-        ], true);
+      final outline = _outlineOf(cell);
       canvas
         ..drawPath(outline, Paint()..color = fillOf(cell.index))
         ..drawPath(outline, border);
     }
+    overlay(canvas, this);
   }
+
+  /// The outline, in pixels, of the cell at [index] of [cells].
+  Path outlineOf(int index) => _outlineOf(cells[index]);
+
+  /// The center, in pixels, of the cell at [index] of [cells].
+  Offset centerOf(int index) => toPixels(cells[index].center, scale, topLeft);
+
+  Path _outlineOf(CellView cell) => Path()
+    ..addPolygon([
+      for (final corner in cell.corners) toPixels(corner, scale, topLeft),
+    ], true);
 
   @override
   bool shouldRepaint(BoardPainter oldDelegate) =>
       oldDelegate.cells != cells ||
       oldDelegate.fillOf != fillOf ||
       oldDelegate.scale != scale ||
-      oldDelegate.topLeft != topLeft;
+      oldDelegate.topLeft != topLeft ||
+      oldDelegate.overlay != overlay;
 }

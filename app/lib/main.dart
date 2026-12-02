@@ -5,6 +5,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/listener_failed.dart';
+import 'package:adapters/presenters/silent_audio.dart';
+import 'package:adapters/presenters/merge/merge_choreographer.dart';
+import 'package:adapters/presenters/match_sound_observer.dart';
+import 'package:adapters/presenters/lines/lines_choreographer.dart';
+import 'package:adapters/presenters/fit/fit_choreographer.dart';
+import 'package:adapters/logging/observer_failure_logger.dart';
 import 'package:adapters/clock/stopwatch_clock.dart';
 import 'package:adapters/logging/console_logger.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
@@ -192,6 +200,19 @@ Future<void> main() async {
     (session) => session.history,
   );
 
+  // The match's observers (Observer pattern): each game's choreographer
+  // turns its moves into the steps its screen shows, the sound observer
+  // plays the match's own sounds and the failure logger reports an observer
+  // that throws. The audio stays silent until the app has its sounds.
+  const audio = SilentAudio();
+  const matchSounds = <IObserver<IMatchEvent>>[MatchSoundObserver(audio)];
+  const observerFailures = <IObserver<ListenerFailed>>[
+    ObserverFailureLogger(logger),
+  ];
+  final linesChoreographer = LinesChoreographer();
+  final mergeChoreographer = MergeChoreographer();
+  final fitChoreographer = FitChoreographer();
+
   // The start deals a new match and keeps it at once, so "new game" and
   // "retry" replace the kept match; opening the game brings the kept match
   // back, or runs that start when none is kept.
@@ -201,9 +222,9 @@ Future<void> main() async {
         linesGame,
         clock,
         linesMatch,
-        turnObservers: const <IObserver<ILinesEvent>>[],
-        matchObservers: const [],
-        failureObservers: const [],
+        turnObservers: [linesChoreographer],
+        matchObservers: matchSounds,
+        failureObservers: observerFailures,
       ),
       logger,
       name: 'StartGame',
@@ -219,9 +240,9 @@ Future<void> main() async {
       linesRecorder,
       linesMatch,
       startLines,
-      turnObservers: const <IObserver<ILinesEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      turnObservers: [linesChoreographer],
+      matchObservers: matchSounds,
+      failureObservers: observerFailures,
     ),
     logger,
     name: 'OpenGame',
@@ -232,9 +253,9 @@ Future<void> main() async {
         mergeGame,
         clock,
         mergeMatch,
-        turnObservers: const <IObserver<IMergeEvent>>[],
-        matchObservers: const [],
-        failureObservers: const [],
+        turnObservers: [mergeChoreographer],
+        matchObservers: matchSounds,
+        failureObservers: observerFailures,
       ),
       logger,
       name: 'StartGame',
@@ -250,9 +271,9 @@ Future<void> main() async {
       mergeRecorder,
       mergeMatch,
       startMerge,
-      turnObservers: const <IObserver<IMergeEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      turnObservers: [mergeChoreographer],
+      matchObservers: matchSounds,
+      failureObservers: observerFailures,
     ),
     logger,
     name: 'OpenGame',
@@ -281,9 +302,9 @@ Future<void> main() async {
           factory,
           clock,
           fitMatch,
-          turnObservers: const <IObserver<IFitEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          turnObservers: [fitChoreographer],
+          matchObservers: matchSounds,
+          failureObservers: observerFailures,
         ),
         logger,
         name: 'StartGame',
@@ -675,6 +696,8 @@ Future<void> main() async {
               inputMapper: const LinesInputMapper(),
               mapper: const LinesViewModelMapper(layout),
               view: view,
+              beats: linesChoreographer,
+              audio: audio,
             ),
           ),
         ),
@@ -699,6 +722,8 @@ Future<void> main() async {
                 inputMapper: MergeInputMapper(geometry.directions),
                 mapper: MergeViewModelMapper(layout, geometry.directions),
                 view: view,
+                beats: mergeChoreographer,
+                audio: audio,
               ),
               undoMerge,
               redoMerge,
@@ -730,6 +755,8 @@ Future<void> main() async {
                     turns: geometry.directions.length,
                   ),
                   view: view,
+                  beats: fitChoreographer,
+                  audio: audio,
                 ),
                 undoFit,
                 redoFit,
