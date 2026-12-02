@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/match_started.dart';
@@ -162,9 +163,11 @@ void main() {
           factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<IFitEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<IFitEvent>>[],
+            match: const [],
+            failures: const [],
+          ),
         ),
       );
 
@@ -193,9 +196,11 @@ void main() {
           factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<IFitEvent>>[],
-          matchObservers: [wins],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<IFitEvent>>[],
+            match: [wins],
+            failures: const [],
+          ),
         ),
       ).execute(testLevel().id);
       final applyMove =

@@ -1,3 +1,4 @@
+import '../cell_key.dart';
 import '../cell_view.dart';
 import '../phase_view.dart';
 import '../piece_view.dart';
@@ -5,14 +6,14 @@ import '../piece_view.dart';
 /// What the Lines screen draws: the board, the filled cells, the tray, the
 /// score and the match's phase.
 ///
-/// Immutable data, ready to draw: the cells are polygons named by index and
+/// Immutable data, ready to draw: the cells are polygons named by key and
 /// the fills are palette indexes, so the screen needs no grid math and no
 /// domain type.
 final class LinesViewModel {
   /// Creates the view model; the collections are copied.
   LinesViewModel({
     required List<CellView> cells,
-    required Map<int, int> fills,
+    required Map<CellKey, int> fills,
     required List<PieceView> tray,
     required Set<int> usedSlots,
     required this.score,
@@ -22,13 +23,12 @@ final class LinesViewModel {
        tray = List.unmodifiable(tray),
        usedSlots = Set.unmodifiable(usedSlots);
 
-  /// Every cell of the board, filled or not; each cell's index is its place
-  /// in this list.
+  /// Every cell of the board, filled or not.
   final List<CellView> cells;
 
-  /// The color of each filled cell, by cell index: the index of the color
+  /// The color of each filled cell, by cell key: the index of the color
   /// in the game's palette.
-  final Map<int, int> fills;
+  final Map<CellKey, int> fills;
 
   /// The tray's pieces, by slot; a used slot's piece is still listed.
   final List<PieceView> tray;

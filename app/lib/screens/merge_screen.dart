@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/i_undo_controls.dart';
@@ -136,7 +137,7 @@ final class _MergeScreenState extends State<MergeScreen>
 
   Widget _matchView(IUndoControls<MergeInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
-      final bounds = BoardPainter.boundsOf(_shown.cells);
+      final bounds = BoardPainter.boundsOfCells(_shown.cells);
       final scale = min(
         constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.7 / bounds.height,
@@ -231,10 +232,14 @@ final class _MergeScreenState extends State<MergeScreen>
     final side = scale * 1.2;
     return [
       for (final cell in _shown.cells)
-        if (_shown.tiles[cell.index] case final value?)
+        if (_shown.tiles[cell.key] case final value?)
           Positioned.fromRect(
             rect: Rect.fromCenter(
-              center: BoardPainter.toPixels(cell.center, scale, topLeft),
+              center: BoardPainter.toPixels(
+                cell.polygon.center,
+                scale,
+                topLeft,
+              ),
               width: side,
               height: side,
             ),
@@ -248,7 +253,7 @@ final class _MergeScreenState extends State<MergeScreen>
     ];
   }
 
-  Color _fillOf(int cell) => switch (_shown.tiles[cell]) {
+  Color _fillOf(CellKey cell) => switch (_shown.tiles[cell]) {
     final value? => _colorOfTile(value),
     null => Colors.grey.shade300,
   };

@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -39,9 +40,11 @@ _startFit() async {
     FitFactory(testLevel(), const HexGeometry()),
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<IFitEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<IFitEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 1));
   return match;
 }

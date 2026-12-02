@@ -3,9 +3,11 @@ import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
 import '../../mappers/i_view_model_mapper.dart';
+import '../cell_key.dart';
 import '../cell_view.dart';
 import '../i_board_layout.dart';
 import '../phase_view.dart';
+import '../polygon.dart';
 import '../piece_view.dart';
 import 'lines_view_model.dart';
 
@@ -13,9 +15,9 @@ import 'lines_view_model.dart';
 ///
 /// Strategy pattern: the concrete [IViewModelMapper] for Lines. It asks the
 /// [IBoardLayout] it is given for every cell's polygon, so the same mapper
-/// draws Lines on any grid whose layout `main` passes. The board's cells are
-/// listed in the board outline's order, the order `LinesInputMapper` reads
-/// a cell index back in. A color is shown as its index in the game's colors,
+/// draws Lines on any grid whose layout `main` passes. Each board cell is
+/// named by its coordinate's key, which `LinesInputMapper` reads back. A
+/// color is shown as its index in the game's colors,
 /// so the screen's palette lists them in that order.
 final class LinesViewModelMapper
     implements IViewModelMapper<LinesState, LinesViewModel> {
@@ -28,19 +30,20 @@ final class LinesViewModelMapper
   LinesViewModel toViewModel(MatchSnapshot<LinesState> match) {
     final state = match.state;
     final board = state.board;
-    final cells = board.outline.cells.toList();
     return LinesViewModel(
-      cells: _cellViews(cells),
+      cells: [
+        for (final cell in board.outline.cells)
+          CellView(CellKey(cell), _polygonOf(cell)),
+      ],
       fills: {
-        for (var index = 0; index < cells.length; index++)
-          if (!board.isEmpty(cells[index])) index: board.at(cells[index]).index,
+        for (final cell in board.outline.cells)
+          if (!board.isEmpty(cell)) CellKey(cell): board.at(cell).index,
       },
       tray: [
         for (final piece in state.tray.pieces)
-          PieceView(
-            _cellViews(piece.footprint.cells.toList()),
-            piece.fill.index,
-          ),
+          PieceView([
+            for (final cell in piece.footprint.cells) _polygonOf(cell),
+          ], piece.fill.index),
       ],
       usedSlots: state.tray.usedSlots,
       score: state.score,
@@ -48,9 +51,6 @@ final class LinesViewModelMapper
     );
   }
 
-  /// The views of [cells], each named by its place in the list.
-  List<CellView> _cellViews(List<ICoord> cells) => [
-    for (var index = 0; index < cells.length; index++)
-      CellView(index, _layout.cornersOf(cells[index])),
-  ];
+  /// The polygon [cell] is drawn with.
+  Polygon _polygonOf(ICoord cell) => Polygon(_layout.cornersOf(cell));
 }

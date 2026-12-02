@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/cell_key.dart';
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:math';
@@ -90,7 +92,7 @@ void main() {
       );
 
       // Assert
-      expect(view.tiles[state.board.outline.cells.toList().indexOf(empty)], 64);
+      expect(view.tiles[CellKey(empty)], 64);
     });
 
     test('should_give_one_direction_per_grid_direction_when_mapped', () async {
@@ -208,9 +210,11 @@ Future<MergeState> _startedState() async {
     const MergeFactory(_geometry),
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<IMergeEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<IMergeEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

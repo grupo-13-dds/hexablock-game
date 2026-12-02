@@ -1,6 +1,6 @@
-import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/piece_view.dart';
+import 'package:adapters/presenters/polygon.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/board_painter.dart';
@@ -9,7 +9,7 @@ import 'package:hexablock/widgets/draggable_piece.dart';
 /// A line of three cells along q, drawn with the hex layout.
 final _line = PieceView([
   for (var q = 0; q < 3; q++)
-    CellView(q, const HexBoardLayout().cornersOf(HexCoord(q, 0))),
+    Polygon(const HexBoardLayout().cornersOf(HexCoord(q, 0))),
 ], 0);
 
 const _scale = 20.0;

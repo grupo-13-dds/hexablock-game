@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
@@ -129,17 +130,21 @@ Future<IUndoControls<MergeInput>> _start(
       const MergeFactory(_geometry),
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<IMergeEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<IMergeEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       const MergeFactory(_geometry),
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<IMergeEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<IMergeEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
       match,

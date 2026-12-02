@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/cell_key.dart';
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'dart:math';
 
@@ -85,10 +87,7 @@ void main() {
       );
 
       // Assert
-      expect(
-        view.fills[state.board.outline.cells.toList().indexOf(anchor)],
-        piece.fill.index,
-      );
+      expect(view.fills[CellKey(anchor)], piece.fill.index);
     });
 
     test('should_give_the_tray_and_its_used_slots_when_mapped', () async {
@@ -153,7 +152,7 @@ void main() {
       );
 
       // Assert
-      expect(view.cells.map((c) => c.corners.length).toSet(), {6});
+      expect(view.cells.map((c) => c.polygon.corners.length).toSet(), {6});
     });
 
     test('should_draw_squares_when_given_a_square_layout', () async {
@@ -174,7 +173,7 @@ void main() {
       // Assert
       expect(
         {
-          ...view.cells.map((c) => c.corners.length),
+          ...view.cells.map((c) => c.polygon.corners.length),
           for (final piece in view.tray)
             ...piece.cells.map((c) => c.corners.length),
         },
@@ -193,9 +192,11 @@ Future<LinesState> _startedState() async {
     const LinesFactory(HexGeometry()),
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<ILinesEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<ILinesEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

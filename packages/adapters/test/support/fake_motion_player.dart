@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_fill.dart';
 import 'package:adapters/presenters/cell_transfer.dart';
 import 'package:adapters/presenters/i_motion_player.dart';
@@ -13,7 +14,7 @@ final class FakeMotionPlayer implements IMotionPlayer {
   );
 
   @override
-  Future<void> vanish(List<int> cells) async =>
+  Future<void> vanish(List<CellKey> cells) async =>
       log.add(['vanish', ...cells].join(' '));
 
   @override
@@ -22,6 +23,6 @@ final class FakeMotionPlayer implements IMotionPlayer {
   );
 
   @override
-  Future<void> pulse(List<int> cells) async =>
+  Future<void> pulse(List<CellKey> cells) async =>
       log.add(['pulse', ...cells].join(' '));
 }

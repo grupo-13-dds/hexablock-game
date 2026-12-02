@@ -3,9 +3,11 @@ import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 
 import '../../mappers/i_view_model_mapper.dart';
+import '../cell_key.dart';
 import '../cell_view.dart';
 import '../i_board_layout.dart';
 import '../phase_view.dart';
+import '../polygon.dart';
 import '../piece_view.dart';
 import 'fit_view_model.dart';
 
@@ -32,21 +34,23 @@ final class FitViewModelMapper
   FitViewModel toViewModel(MatchSnapshot<FitState> match) {
     final state = match.state;
     final board = state.board;
-    final cells = board.outline.cells.toList();
     return FitViewModel(
-      cells: _cellViews(cells),
+      cells: [
+        for (final cell in board.outline.cells)
+          CellView(CellKey(cell), _polygonOf(cell)),
+      ],
       fills: {
-        for (var index = 0; index < cells.length; index++)
-          if (!board.isEmpty(cells[index])) index: board.at(cells[index]).value,
+        for (final cell in board.outline.cells)
+          if (!board.isEmpty(cell)) CellKey(cell): board.at(cell).value,
       },
       tray: [
         for (final piece in state.tray.pieces)
           [
             for (var turn = 0; turn < _turns; turn++)
-              PieceView(
-                _cellViews(piece.rotated(turn).footprint.cells.toList()),
-                piece.fill.value,
-              ),
+              PieceView([
+                for (final cell in piece.rotated(turn).footprint.cells)
+                  _polygonOf(cell),
+              ], piece.fill.value),
           ],
       ],
       usedSlots: state.tray.usedSlots,
@@ -57,9 +61,6 @@ final class FitViewModelMapper
     );
   }
 
-  /// The views of [cells], each named by its place in the list.
-  List<CellView> _cellViews(List<ICoord> cells) => [
-    for (var index = 0; index < cells.length; index++)
-      CellView(index, _layout.cornersOf(cells[index])),
-  ];
+  /// The polygon [cell] is drawn with.
+  Polygon _polygonOf(ICoord cell) => Polygon(_layout.cornersOf(cell));
 }

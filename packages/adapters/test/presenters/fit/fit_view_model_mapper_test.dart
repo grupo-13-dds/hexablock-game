@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/cell_key.dart';
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
@@ -70,9 +72,11 @@ _start() async {
     FitFactory(_level, _geometry),
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<IFitEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<IFitEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 0));
   return match.current;
 }
@@ -154,8 +158,6 @@ void main() {
         final session = await _start();
         session.play(const FitPlacement(0, HexCoord(0, 0)));
 
-        final cells = session.copyState().board.outline.cells.toList();
-
         // Act
         final view = _mapper.toViewModel(
           MatchSnapshot(
@@ -168,8 +170,8 @@ void main() {
 
         // Assert
         expect(view.fills, {
-          cells.indexOf(const HexCoord(0, 0)): 0,
-          cells.indexOf(const HexCoord(1, 0)): 0,
+          const CellKey(HexCoord(0, 0)): 0,
+          const CellKey(HexCoord(1, 0)): 0,
         });
       },
     );

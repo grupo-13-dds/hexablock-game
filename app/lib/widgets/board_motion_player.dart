@@ -1,4 +1,5 @@
 import 'package:adapters/presenters/cell_fill.dart';
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_transfer.dart';
 import 'package:adapters/presenters/i_motion_player.dart';
 import 'package:flutter/material.dart';
@@ -31,27 +32,27 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   // The running motion's cells, drawn at the controller's progress.
   List<CellFill> _appearing = const [];
-  List<int> _vanishing = const [];
+  List<CellKey> _vanishing = const [];
   List<CellTransfer> _moving = const [];
-  List<int> _pulsing = const [];
+  List<CellKey> _pulsing = const [];
 
   // The finished motions' cells, drawn at their end until [clear].
   List<CellFill> _appeared = const [];
-  List<int> _vanished = const [];
+  List<CellKey> _vanished = const [];
   List<CellTransfer> _moved = const [];
 
   @override
   Future<void> appear(List<CellFill> cells) => _run(() => _appearing = cells);
 
   @override
-  Future<void> vanish(List<int> cells) => _run(() => _vanishing = cells);
+  Future<void> vanish(List<CellKey> cells) => _run(() => _vanishing = cells);
 
   @override
   Future<void> move(List<CellTransfer> transfers) =>
       _run(() => _moving = transfers);
 
   @override
-  Future<void> pulse(List<int> cells) => _run(() => _pulsing = cells);
+  Future<void> pulse(List<CellKey> cells) => _run(() => _pulsing = cells);
 
   /// Forgets every finished motion: the screen now shows the match they led
   /// to.
@@ -114,7 +115,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   void _paintVanished(
     Canvas canvas,
     BoardPainter board,
-    List<int> cells,
+    List<CellKey> cells,
     double progress,
   ) {
     for (final cell in cells) {

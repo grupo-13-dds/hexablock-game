@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/i_match_controls.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
@@ -130,7 +131,7 @@ final class _LinesScreenState extends State<LinesScreen>
 
   Widget _matchView(IMatchControls<LinesInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
-      final bounds = BoardPainter.boundsOf(_shown.cells);
+      final bounds = BoardPainter.boundsOfCells(_shown.cells);
       final scale = min(
         constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.6 / bounds.height,
@@ -238,7 +239,7 @@ final class _LinesScreenState extends State<LinesScreen>
     ],
   );
 
-  Color _fillOf(int cell) => switch (_shown.fills[cell]) {
+  Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
     null => Colors.grey.shade300,
   };
@@ -261,10 +262,10 @@ final class _LinesScreenState extends State<LinesScreen>
     );
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
-      if (cell.contains(point)) {
+      if (cell.polygon.contains(point)) {
         _guard(
           'The piece could not be placed',
-          controls.play(LinesInput(slot, cell.index)),
+          controls.play(LinesInput(slot, cell.key)),
         );
         return;
       }

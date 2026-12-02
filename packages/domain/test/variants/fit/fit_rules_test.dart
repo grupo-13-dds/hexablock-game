@@ -87,6 +87,22 @@ void main() {
       }
     });
 
+    test(
+      'should_name_the_placed_piece_when_the_piece_fits_inside_the_figure',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final rules = _rules();
+
+        // Act
+        final result = rules.takeTurn(_start(), solution.first);
+
+        // Assert
+        final placed = result.events.whereType<FitPiecePlaced>().single;
+        expect(placed.piece, const PieceId(0));
+      },
+    );
+
     test('should_reject_and_change_nothing_when_a_cell_is_outside', () {
       // Rule: FIT-05.
       // Arrange

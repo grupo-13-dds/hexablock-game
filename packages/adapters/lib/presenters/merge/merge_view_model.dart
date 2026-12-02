@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../cell_key.dart';
 import '../cell_view.dart';
 import '../direction_view.dart';
 import '../phase_view.dart';
@@ -17,7 +18,7 @@ final class MergeViewModel {
   /// have a direction to play.
   MergeViewModel({
     required List<CellView> cells,
-    required Map<int, int> tiles,
+    required Map<CellKey, int> tiles,
     required List<DirectionView> directions,
     required this.score,
     required this.phase,
@@ -29,13 +30,12 @@ final class MergeViewModel {
     }
   }
 
-  /// Every cell of the board, holding a tile or not; each cell's index is
-  /// its place in this list.
+  /// Every cell of the board, holding a tile or not.
   final List<CellView> cells;
 
-  /// The number on each cell that holds a tile, by cell index; the screen
+  /// The number on each cell that holds a tile, by cell key; the screen
   /// picks the tile's color from it.
-  final Map<int, int> tiles;
+  final Map<CellKey, int> tiles;
 
   /// The board's directions, each with its screen vector (MRG-03); each
   /// direction's index is its place in this list.

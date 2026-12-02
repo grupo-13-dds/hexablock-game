@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/lines/lines_input.dart';
 import 'package:adapters/presenters/lines/lines_input_mapper.dart';
@@ -54,8 +55,11 @@ void main() {
         // Arrange
         const mapper = LinesInputMapper();
 
-        // Act: the piece of slot 1 dropped on the board's third cell, (2, 0).
-        final move = mapper.toMove(const LinesInput(1, 2), _state());
+        // Act: the piece of slot 1 dropped on (2, 0).
+        final move = mapper.toMove(
+          const LinesInput(1, CellKey(HexCoord(2, 0))),
+          _state(),
+        );
 
         // Assert
         expect(move, PlacePiece(1, const HexCoord(1, 0)));
@@ -84,7 +88,7 @@ void main() {
             state.tray.pieces[1]
                 .cellsAt(
                   const LinesInputMapper()
-                      .toMove(LinesInput(1, cell.index), state)
+                      .toMove(LinesInput(1, cell.key), state)
                       .anchor,
                 )
                 .first,
@@ -93,7 +97,7 @@ void main() {
         // Assert
         expect(
           [for (final coord in landed) layout.cornersOf(coord)],
-          [for (final cell in view.cells) cell.corners],
+          [for (final cell in view.cells) cell.polygon.corners],
         );
       },
     );

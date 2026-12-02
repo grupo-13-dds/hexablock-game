@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/cell_key.dart';
+import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/fit/fit_choreographer.dart';
 import 'package:domain/engine/events/i_observer.dart';
@@ -83,7 +85,7 @@ final _level = FitLevel(
 
 /// The index the view model gives the cell of [_level]'s figure at
 /// [coord]: the figure's order, which the board keeps.
-int _cellOf(HexCoord coord) => _level.figure.indexOf(coord);
+CellKey _cellOf(HexCoord coord) => CellKey(coord);
 
 /// The controls of [_inner], except that a placement is accepted only once
 /// [gate] completes, as when the device is slow to keep the match.
@@ -177,17 +179,21 @@ Future<IUndoControls<FitInput>> _openLevel(
                 factory,
                 clock,
                 match,
-                turnObservers: const <IObserver<IFitEvent>>[],
-                matchObservers: const [],
-                failureObservers: const [],
+                SessionObservers(
+                  turns: const <IObserver<IFitEvent>>[],
+                  match: const [],
+                  failures: const [],
+                ),
               ).execute(const StartGameRequest(seed: 0)),
               restart: () => StartGameUseCase(
                 factory,
                 clock,
                 match,
-                turnObservers: const <IObserver<IFitEvent>>[],
-                matchObservers: const [],
-                failureObservers: const [],
+                SessionObservers(
+                  turns: const <IObserver<IFitEvent>>[],
+                  match: const [],
+                  failures: const [],
+                ),
               ).execute(const StartGameRequest(seed: 0)),
               play:
                   ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(

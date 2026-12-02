@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/match_started.dart';
@@ -135,9 +136,11 @@ void main() {
           factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<IFitEvent>>[],
-          matchObservers: [wins],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<IFitEvent>>[],
+            match: [wins],
+            failures: const [],
+          ),
         ).execute(const StartGameRequest(seed: 1));
         final applyMove =
             ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
