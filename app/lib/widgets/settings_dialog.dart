@@ -49,9 +49,7 @@ final class _SettingsDialogState extends State<SettingsDialog>
 
   /// Where each asset from outside the code comes from, one line each.
   static const List<String> _credits = [
-    'Sounds and music: made for HexaBlock Suite by the team’s own '
-        'script (tools/generate_audio.py) from plain tones. No outside '
-        'recordings.',
+    'Sounds and music: our own, made with tools/generate_audio.py.',
   ];
 
   @override

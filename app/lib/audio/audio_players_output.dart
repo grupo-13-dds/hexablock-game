@@ -10,7 +10,9 @@ import 'package:flutter/widgets.dart';
 /// the same name in `assets/audio/sfx/`, and a music track loops the file
 /// of its name in `assets/audio/music/`, so a new sound or track needs a
 /// file and no code. Short sounds use one low-latency player per cue, so a
-/// cue can play over the others and over the music. The music's requests
+/// cue can play over the others and over the music; they mix in without
+/// taking the device's audio focus, because on Android a player that takes
+/// the focus makes the music's player lose it and stop for good. The music's requests
 /// run one after another, each once the one before it is done or a few
 /// seconds have passed, so a pause or a volume change never lands while a
 /// track is still loading and a request that never ends blocks nothing.
@@ -38,10 +40,18 @@ final class AudioPlayersOutput implements ISoundOutput {
   void playSound(SoundCue cue) => _sounds
       .putIfAbsent(
         cue,
-        () => AudioPlayer()..setPlayerMode(PlayerMode.lowLatency),
+        () => AudioPlayer()
+          ..setPlayerMode(PlayerMode.lowLatency)
+          ..setAudioContext(_mixedIn),
       )
       .play(AssetSource('audio/sfx/${cue.name}.wav'))
       .ignore();
+
+  /// How a short sound plays: mixed in, leaving the audio focus to the
+  /// music.
+  static final AudioContext _mixedIn = AudioContextConfig(
+    focus: AudioContextConfigFocus.mixWithOthers,
+  ).build();
 
   /// How long a music request may take before the next one runs anyway.
   static const Duration _requestLimit = Duration(seconds: 5);

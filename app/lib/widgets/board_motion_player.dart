@@ -112,7 +112,8 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
         ..drawPath(
           board.outlineOf(fill.cell),
           Paint()..color = colorOf(fill.fill),
-        );
+        )
+        ..drawPath(board.outlineOf(fill.cell), BoardPainter.edge);
       board.paintLabel(canvas, labelOf(fill.fill), center);
       canvas.restore();
     }
@@ -126,10 +127,10 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     double progress,
   ) {
     for (final cell in cells) {
-      canvas.drawPath(
-        board.outlineOf(cell),
-        Paint()..color = _empty.withValues(alpha: progress),
-      );
+      final outline = board.outlineOf(cell);
+      canvas
+        ..drawPath(outline, Paint()..color = _empty.withValues(alpha: progress))
+        ..drawPath(outline, BoardPainter.edge);
     }
   }
 
@@ -141,8 +142,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     List<CellTransfer> transfers,
     double progress,
   ) {
+    // An emptied cell keeps its edge, as the board draws every cell.
     for (final transfer in transfers) {
-      canvas.drawPath(board.outlineOf(transfer.from), Paint()..color = _empty);
+      final outline = board.outlineOf(transfer.from);
+      canvas
+        ..drawPath(outline, Paint()..color = _empty)
+        ..drawPath(outline, BoardPainter.edge);
     }
     for (final transfer in transfers) {
       final from = board.centerOf(transfer.from);

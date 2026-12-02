@@ -2757,6 +2757,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member picked the names (`lowerMusic`, `raiseMusic`, `setMusicVolume`, `labelOf`, `paintLabel`) and the branch, and made credits a standing rule: nothing from outside the team ships without its line in the settings.
 - **Lessons or limitations:** (draft) Pausing and resuming the same player from two places races when one of them starts a load; lowering the volume removed the second caller, and queuing the requests removed the race.
 
+### 198. What the phone check of the fixes found (2026-12-02, César Sánchez)
+
+- **Task:** The member tried the fixes of entry 197 on the phone and reported what still went wrong.
+- **Branch / PR:** `fix/phone-test-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Merge is fine, although the pieces borders get a bit faded until the move ends (the slots where they were get light edges). And the sound still stops sometimes when leaving a paused game. Credits could be more summarized, but else it's fine"
+- **Result:** Faded borders: a motion painted an emptied, appearing or cleared cell without the thin edge every board cell has, so `BoardMotionPlayer` now draws the edge after each fill. Music: the audio package gives every player the device's full audio focus, sound effects included, and on Android a player that takes the focus makes the music's player lose it and pause itself for good (read in `audioplayers_android` 5.3.0, `FocusManager` and `WrappedPlayer`); the sound-effect players now mix in without taking the focus (`AudioContextConfigFocus.mixWithOthers`), and the music keeps it. Credits: shortened to one line, "Sounds and music: our own, made with tools/generate_audio.py."
+- **Verification:** `flutter analyze` and `flutter test` pass in `app` (90). The focus cause was read in the package's source, not seen in the phone's log: the phone disconnected before the log could be read, so the music fix waits for the member's check on the phone.
+- **Team changes:** The member asked for shorter credits.
+- **Lessons or limitations:** (draft) A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
