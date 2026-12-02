@@ -44,11 +44,14 @@ final class SyncProgressAfterSignInUseCase<TRequest>
     return result;
   }
 
-  // A sync that throws was logged by the LoggedUseCase around it, and the
-  // sign-in already succeeded, so the error stops here.
   Future<void> _syncWithoutFailing(
     IUseCase<CurrentProgress, RemoteResult<Progress>> sync,
-  ) => sync
-      .execute(const CurrentProgress())
-      .then<void>((_) {}, onError: (Object _) {});
+  ) async {
+    try {
+      await sync.execute(const CurrentProgress());
+    } catch (_) {
+      // Logged by the LoggedUseCase around the sync, and the sign-in already
+      // succeeded, so the error stops here.
+    }
+  }
 }

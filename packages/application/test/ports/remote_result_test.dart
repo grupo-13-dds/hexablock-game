@@ -53,6 +53,27 @@ void main() {
     });
   });
 
+  group('RemoteFailure', () {
+    test('should_leave_the_message_out_when_a_failure_is_logged', () {
+      // Rule: API-06.
+      // Arrange: what LoggedUseCase prints after a refused registration.
+      final result = RemoteResult<Object>.failure(
+        const RemoteFailure(
+          RemoteFailureKind.rejected,
+          code: 'EMAIL_TAKEN',
+          message: 'ana@example.com is already registered',
+        ),
+      );
+
+      // Act
+      final text = '$result';
+
+      // Assert
+      expect(text, contains('EMAIL_TAKEN'));
+      expect(text, isNot(contains('ana@example.com')));
+    });
+  });
+
   group('AccessToken', () {
     test('should_refuse_an_empty_value_when_created', () {
       // Rule: API-06.

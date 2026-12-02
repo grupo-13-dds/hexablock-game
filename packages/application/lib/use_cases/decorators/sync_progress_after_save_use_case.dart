@@ -34,14 +34,17 @@ final class SyncProgressAfterSaveUseCase
   @override
   Future<Progress> execute(GameResult input) async {
     final saved = await inner.execute(input);
-    // Not awaited: the save never waits for the network. A sync that throws
-    // was logged by the LoggedUseCase around it, and offline play must not
-    // fail a save, so the error stops here.
-    unawaited(
-      _sync
-          .execute(const CurrentProgress())
-          .then<void>((_) {}, onError: (Object _) {}),
-    );
+    // Not awaited: the save never waits for the network.
+    unawaited(_syncSilently());
     return saved;
+  }
+
+  Future<void> _syncSilently() async {
+    try {
+      await _sync.execute(const CurrentProgress());
+    } catch (_) {
+      // Logged by the LoggedUseCase around the sync, and offline play must
+      // not fail a save, so the error stops here.
+    }
   }
 }

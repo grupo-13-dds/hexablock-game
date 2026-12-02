@@ -38,11 +38,12 @@ final class KeepMatchAfterActionUseCase<TInput>
   Future<ActionResult> execute(TInput input) async {
     final result = await inner.execute(input);
     if (!result.accepted) return result;
-    // A failed keep was logged by the LoggedUseCase around it, and must not
-    // fail an action the match accepted, so the error stops here.
-    await _keep
-        .execute(const CurrentMatch())
-        .then<void>((_) {}, onError: (Object _) {});
+    try {
+      await _keep.execute(const CurrentMatch());
+    } catch (_) {
+      // Logged by the LoggedUseCase around the keep, and must not fail an
+      // action the match accepted, so the error stops here.
+    }
     return result;
   }
 }

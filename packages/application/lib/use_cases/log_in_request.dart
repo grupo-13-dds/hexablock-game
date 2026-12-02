@@ -1,8 +1,8 @@
 /// What it takes to sign in a registered player: their [email] and
 /// [password].
 ///
-/// Immutable. The password is never logged: the logging aspect logs only a
-/// use case's name (AOP-01).
+/// Immutable. The password is never logged: the logging aspect never logs a
+/// use case's input (AOP-01).
 final class LogInRequest {
   /// Creates the request.
   const LogInRequest({required this.email, required this.password});
