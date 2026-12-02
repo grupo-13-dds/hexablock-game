@@ -330,8 +330,29 @@ void main() {
       await tester.pump();
 
       // Assert
-      expect(find.text('Paused: resume'), findsOneWidget);
+      expect(find.byKey(const Key('pause-overlay')), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
     });
+
+    testWidgets(
+      'should_deal_a_new_match_when_restart_is_pressed_while_paused',
+      (tester) async {
+        // Rule: TST-06.
+        // Arrange
+        await _openScreen(tester);
+        await tester.tap(find.byKey(const Key('pause')));
+        await tester.pump();
+        await tester.pump();
+
+        // Act
+        await tester.tap(find.byKey(const Key('restart')));
+        await tester.pumpAndSettle();
+
+        // Assert: the overlay is gone and a new match plays.
+        expect(find.byKey(const Key('pause-overlay')), findsNothing);
+        expect(find.byKey(const Key('pause')), findsOneWidget);
+      },
+    );
 
     testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (
       tester,

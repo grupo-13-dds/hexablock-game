@@ -294,7 +294,8 @@ void main() {
       await tester.pump();
 
       // Assert
-      expect(find.text('Paused: resume'), findsOneWidget);
+      expect(find.byKey(const Key('pause-overlay')), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
     });
 
     testWidgets('should_take_the_slide_back_when_undo_is_pressed', (
