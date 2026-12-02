@@ -24,4 +24,9 @@ final class LevelEntry {
 
   /// Whether the player may open it (FIT-16).
   final bool unlocked;
+
+  /// A short line for the log, such as `level 2: 3 stars` or
+  /// `level 5: locked`.
+  @override
+  String toString() => 'level $number: ${unlocked ? '$stars stars' : 'locked'}';
 }

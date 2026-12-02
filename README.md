@@ -504,6 +504,7 @@ Future<ActionResult> execute(LevelId input) async {
       (factory) => LoggedUseCase(
         StartGameUseCase(factory, clock, fitMatch),
         logger,
+        clock,
         name: 'StartGame',
       ),
 ```
@@ -1020,24 +1021,31 @@ An aspect, in this project, is a cross-cutting concern such as logging, timing o
 @override
 Future<TOutput> execute(TInput input) async {
   _logger.log('$_name started');
+  final start = _clock.now();
   try {
     final output = await inner.execute(input);
-    _logger.log('$_name finished');
+    _logger.log(
+      '$_name finished in ${_millisecondsSince(start)} ms: $output',
+    );
     return output;
   } catch (error) {
-    _logger.log('$_name failed: $error');
+    _logger.log(
+      '$_name failed in ${_millisecondsSince(start)} ms: '
+      '${error.runtimeType}',
+    );
     rethrow;
   }
 }
 ```
 
-[`logged_use_case.dart`](packages/application/lib/aspects/logged_use_case.dart), the method. It logs only the name `main` gives it, never the input or the output, since a generic aspect knows nothing about what they hold. A failure is logged and passed on unchanged.
+[`logged_use_case.dart`](packages/application/lib/aspects/logged_use_case.dart), the method. It logs the name `main` gives it, the time the run took, read from the `IClock` port, and the result as the result describes itself: each result type gives a short `toString` that holds no secret (`ActionResult` prints `accepted` or `refused: ` and the reason, `Progress` how many bests it holds, `AccessToken` `hidden`), so the aspect stays generic and needs no describer per type. It never logs the input, which can hold a password, and of an error only its type, whose text can hold a path or an email. A failure is passed on unchanged.
 
 ```dart
   final startLines = KeepMatchAfterActionUseCase(
     LoggedUseCase(
       StartGameUseCase(linesGame, clock, linesMatch),
       logger,
+      clock,
       name: 'StartGame',
     ),
     linesMatch,

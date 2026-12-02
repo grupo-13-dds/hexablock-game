@@ -152,12 +152,13 @@ Future<void> main() async {
     '${appFolder.path}${Platform.pathSeparator}progress',
   );
   const logger = ConsoleLogger();
+  final clock = StopwatchClock();
   final loadProgress = LoggedUseCase(
     LoadProgressUseCase(progress),
     logger,
+    clock,
     name: 'LoadProgress',
   );
-  final clock = StopwatchClock();
   final seeds = Random.secure();
 
   // The backend: its URL comes from the build, never from the adapters
@@ -226,11 +227,13 @@ Future<void> main() async {
   final loadSettings = LoggedUseCase(
     LoadSettingsUseCase(settingsStore),
     logger,
+    clock,
     name: 'LoadSettings',
   );
   final saveSettings = LoggedUseCase(
     SaveSettingsUseCase(settingsStore),
     logger,
+    clock,
     name: 'SaveSettings',
   );
   final settings = await loadSettings.execute(const CurrentSettings());
@@ -277,6 +280,7 @@ Future<void> main() async {
         ),
       ),
       logger,
+      clock,
       name: 'StartGame',
     ),
     linesMatch,
@@ -297,6 +301,7 @@ Future<void> main() async {
       ),
     ),
     logger,
+    clock,
     name: 'OpenGame',
   );
   final startMerge = KeepMatchAfterActionUseCase(
@@ -312,6 +317,7 @@ Future<void> main() async {
         ),
       ),
       logger,
+      clock,
       name: 'StartGame',
     ),
     mergeMatch,
@@ -332,6 +338,7 @@ Future<void> main() async {
       ),
     ),
     logger,
+    clock,
     name: 'OpenGame',
   );
 
@@ -347,6 +354,7 @@ Future<void> main() async {
   final listFitLevels = LoggedUseCase(
     ListLevelsUseCase(fitLevels, progress),
     logger,
+    clock,
     name: 'ListLevels',
   );
   final startFitLevel = LoggedUseCase(
@@ -365,10 +373,12 @@ Future<void> main() async {
           ),
         ),
         logger,
+        clock,
         name: 'StartGame',
       ),
     ),
     logger,
+    clock,
     name: 'StartLevel',
   );
   // Lines' progress on the backend: its marks carry the high score only.
@@ -381,6 +391,7 @@ Future<void> main() async {
       linesGame.createProgressModel(),
     ),
     logger,
+    clock,
     name: 'SyncProgress',
   );
   final saveLines = SyncProgressAfterSaveUseCase(
@@ -391,6 +402,7 @@ Future<void> main() async {
         linesGame.createProgressModel(),
       ),
       logger,
+      clock,
       name: 'SaveProgress',
     ),
     syncLines,
@@ -406,6 +418,7 @@ Future<void> main() async {
       mergeGame.createProgressModel(),
     ),
     logger,
+    clock,
     name: 'SyncProgress',
   );
   final saveMerge = SyncProgressAfterSaveUseCase(
@@ -416,6 +429,7 @@ Future<void> main() async {
         mergeGame.createProgressModel(),
       ),
       logger,
+      clock,
       name: 'SaveProgress',
     ),
     syncMerge,
@@ -431,12 +445,14 @@ Future<void> main() async {
       const LevelStarsProgress(),
     ),
     logger,
+    clock,
     name: 'SyncProgress',
   );
   final saveFit = SyncProgressAfterSaveUseCase(
     LoggedUseCase(
       SaveProgressUseCase(progress, fitGame, const LevelStarsProgress()),
       logger,
+      clock,
       name: 'SaveProgress',
     ),
     syncFit,
@@ -468,6 +484,7 @@ Future<void> main() async {
           linesMatch,
         ),
         logger,
+        clock,
         name: 'ApplyMove',
       ),
       retryLines,
@@ -478,7 +495,12 @@ Future<void> main() async {
     logger,
   );
   final pauseLines = KeepMatchAfterActionUseCase(
-    LoggedUseCase(PauseGameUseCase(linesMatch), logger, name: 'PauseGame'),
+    LoggedUseCase(
+      PauseGameUseCase(linesMatch),
+      logger,
+      clock,
+      name: 'PauseGame',
+    ),
     linesMatch,
     linesRecorder,
     linesSaves,
@@ -487,6 +509,7 @@ Future<void> main() async {
   final resumeLines = LoggedUseCase(
     ResumeGameUseCase(linesMatch),
     logger,
+    clock,
     name: 'ResumeGame',
   );
   final readLines = LoggedUseCase(
@@ -494,6 +517,7 @@ Future<void> main() async {
       linesMatch,
     ),
     logger,
+    clock,
     name: 'ReadMatch',
   );
   // The clock's read runs once a second, so it is left out of the logging
@@ -507,6 +531,7 @@ Future<void> main() async {
           mergeMatch,
         ),
         logger,
+        clock,
         name: 'ApplyMove',
       ),
       retryMerge,
@@ -518,7 +543,12 @@ Future<void> main() async {
   );
   final undoMerge = KeepMatchAfterActionUseCase(
     SaveProgressOnMatchEndUseCase(
-      LoggedUseCase(UndoMoveUseCase(mergeMatch), logger, name: 'UndoMove'),
+      LoggedUseCase(
+        UndoMoveUseCase(mergeMatch),
+        logger,
+        clock,
+        name: 'UndoMove',
+      ),
       retryMerge,
     ),
     mergeMatch,
@@ -528,7 +558,12 @@ Future<void> main() async {
   );
   final redoMerge = KeepMatchAfterActionUseCase(
     SaveProgressOnMatchEndUseCase(
-      LoggedUseCase(RedoMoveUseCase(mergeMatch), logger, name: 'RedoMove'),
+      LoggedUseCase(
+        RedoMoveUseCase(mergeMatch),
+        logger,
+        clock,
+        name: 'RedoMove',
+      ),
       retryMerge,
     ),
     mergeMatch,
@@ -537,7 +572,12 @@ Future<void> main() async {
     logger,
   );
   final pauseMerge = KeepMatchAfterActionUseCase(
-    LoggedUseCase(PauseGameUseCase(mergeMatch), logger, name: 'PauseGame'),
+    LoggedUseCase(
+      PauseGameUseCase(mergeMatch),
+      logger,
+      clock,
+      name: 'PauseGame',
+    ),
     mergeMatch,
     mergeRecorder,
     mergeSaves,
@@ -546,11 +586,13 @@ Future<void> main() async {
   final resumeMerge = LoggedUseCase(
     ResumeGameUseCase(mergeMatch),
     logger,
+    clock,
     name: 'ResumeGame',
   );
   final readMerge = LoggedUseCase(
     ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(mergeMatch),
     logger,
+    clock,
     name: 'ReadMatch',
   );
   final readElapsedMerge = ReadElapsedTimeUseCase(mergeMatch);
@@ -559,31 +601,35 @@ Future<void> main() async {
     LoggedUseCase(
       ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(fitMatch),
       logger,
+      clock,
       name: 'ApplyMove',
     ),
     retryFit,
   );
   final undoFit = SaveProgressOnMatchEndUseCase(
-    LoggedUseCase(UndoMoveUseCase(fitMatch), logger, name: 'UndoMove'),
+    LoggedUseCase(UndoMoveUseCase(fitMatch), logger, clock, name: 'UndoMove'),
     retryFit,
   );
   final redoFit = SaveProgressOnMatchEndUseCase(
-    LoggedUseCase(RedoMoveUseCase(fitMatch), logger, name: 'RedoMove'),
+    LoggedUseCase(RedoMoveUseCase(fitMatch), logger, clock, name: 'RedoMove'),
     retryFit,
   );
   final pauseFit = LoggedUseCase(
     PauseGameUseCase(fitMatch),
     logger,
+    clock,
     name: 'PauseGame',
   );
   final resumeFit = LoggedUseCase(
     ResumeGameUseCase(fitMatch),
     logger,
+    clock,
     name: 'ResumeGame',
   );
   final readFit = LoggedUseCase(
     ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(fitMatch),
     logger,
+    clock,
     name: 'ReadMatch',
   );
   final readElapsedFit = ReadElapsedTimeUseCase(fitMatch);
@@ -651,12 +697,13 @@ Future<void> main() async {
   final readSession = LoggedUseCase(
     ReadSessionUseCase(tokens, names),
     logger,
+    clock,
     name: 'ReadSession',
   );
   // Login and registration keep the token and the name together.
   final keeper = SignInKeeper(tokens, names, logger);
   final login = SyncProgressAfterSignInUseCase(
-    LoggedUseCase(LogInUseCase(auth, keeper), logger, name: 'Login'),
+    LoggedUseCase(LogInUseCase(auth, keeper), logger, clock, name: 'Login'),
     syncs,
     logger,
   );
@@ -664,6 +711,7 @@ Future<void> main() async {
     LoggedUseCase(
       RegisterPlayerUseCase(auth, keeper),
       logger,
+      clock,
       name: 'RegisterPlayer',
     ),
     syncs,
@@ -672,6 +720,7 @@ Future<void> main() async {
   final signOut = LoggedUseCase(
     SignOutUseCase(tokens, names),
     logger,
+    clock,
     name: 'SignOut',
   );
   AccountPresenter accountPresenter(IAccountView view) => AccountPresenter(
@@ -691,6 +740,7 @@ Future<void> main() async {
   ) => LoggedUseCase(
     ReadLeaderboardUseCase(HttpLeaderboardReader(api, marks)),
     logger,
+    clock,
     name: 'ReadLeaderboard',
   );
   final rankedGames = [

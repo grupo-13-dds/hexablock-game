@@ -11,4 +11,8 @@ final class AppSettings {
 
   /// These settings with the sound [muted] or not.
   AppSettings withMuted({required bool muted}) => AppSettings(muted: muted);
+
+  /// A short line for the log: `muted` or `sound on`.
+  @override
+  String toString() => muted ? 'muted' : 'sound on';
 }

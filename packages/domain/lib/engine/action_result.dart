@@ -43,4 +43,14 @@ final class ActionResult {
   /// ended it; tells it nothing otherwise.
   void reportEndingTo(IMatchEndListener listener) =>
       _ending.fold(some: listener.onMatchEnded, none: () {});
+
+  /// A short line for the log: `accepted`, `accepted, match ended` or
+  /// `refused: ` and the reason.
+  @override
+  String toString() => accepted
+      ? _ending.fold(
+          some: (_) => 'accepted, match ended',
+          none: () => 'accepted',
+        )
+      : 'refused: $reason';
 }

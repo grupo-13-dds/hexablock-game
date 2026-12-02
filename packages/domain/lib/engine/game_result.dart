@@ -41,4 +41,14 @@ final class GameResult {
 
   /// The level played; [LevelId.none] for a variant without levels.
   final LevelId levelId;
+
+  /// A short line for the log, such as `score 120, won, 83 s` or, for a
+  /// level, `score 3, won, 41 s, level fit-2`.
+  @override
+  String toString() => [
+    'score $score',
+    if (won) 'won' else 'lost',
+    '${elapsed.inSeconds} s',
+    if (levelId != LevelId.none) 'level ${levelId.value}',
+  ].join(', ');
 }

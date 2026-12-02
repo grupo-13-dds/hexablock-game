@@ -2700,6 +2700,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose the style of the five wrapper names in an earlier session, and approved the three extra renames Claude first recommended keeping.
 - **Lessons or limitations:** (draft) Names that say when a step runs make the nesting in `main` readable without opening each class. `RetryProgressSaveUseCase` sits in `decorators/` though it is not a Decorator, since it changes the output type; its doc comment says so.
 
+### 193. One logging aspect that logs results, errors and time (2026-12-02, César Sánchez)
+
+- **Task:** Checklist 6.6, second part: make `LoggedUseCase` the one place a use case's run is logged, with its result, the kind of error and the time taken, so the classes that logged a failure themselves can stop.
+- **Branch / PR:** `refactor/single-logged-use-case-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "I want to do a name refactoring and I want only a single loggedUseCase that should work for results (okay) errors and execution" and "adding more objects seems wrong, there has to be another option to keep the logger generic and still log things" (an earlier session, where the design was approved), then "build checklist 6.6".
+- **Result:** `LoggedUseCase` takes the `IClock` port and logs `<name> started`, `<name> finished in N ms: <result>` and `<name> failed in N ms: <error type>`, then rethrows; it never logs the input. Results describe themselves through a short `toString`: `ActionResult` (`accepted`, `accepted, match ended`, `refused: ` and the reason), `Optional` (`none`, `some(…)`), `GameResult`, `Progress` (`3 bests`), `MatchSnapshot` (phase and moves, no board), `LevelEntry` and `AppSettings`. `main` passes its clock to all 37 `LoggedUseCase`s. The README's AOP sample shows the new method.
+- **Verification:** New test: a sign-in result printed as the aspect prints it never shows the token. The aspect's three tests now check the time, the result and the error's type. `dart analyze --fatal-infos` passes in `domain`, `application` and `adapters`, `flutter analyze` in `app`; `dart test` passes in `domain` (613), `application` (122) and `adapters` (238, 5 skipped), `flutter test` in `app` (89).
+- **Team changes:** The member rejected the first design, which added a describer class per result type ("adding more objects seems wrong"); Claude replaced it with `toString` on the result types, which the member approved.
+- **Lessons or limitations:** (draft) A generic aspect can log a result without knowing its type when each result describes itself, so the only cost is one short method per result type, which also has to keep secrets out.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
