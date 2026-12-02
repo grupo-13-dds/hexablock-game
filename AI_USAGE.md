@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2688,6 +2688,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose the package, generated placeholders, a pop-up rather than a screen, and a remembered setting. Names delegated by the member, to confirm in the step 6 report: `AudioMixer`, `ISoundOutput`, `MusicTrack`, `AudioPlayersOutput`, `ScreenMusic`, `SettingsDialog`, `SettingsPresenter`, `ISettingsView`, `SettingsViewModel`, `AppSettings`, `CurrentSettings`, `ISettingsRepository`, `LoadSettingsUseCase`, `SaveSettingsUseCase`, `JsonFileSettingsRepository`, `SettingsJsonMapper`, the track names and the branch.
 - **Lessons or limitations:** (draft) The edge left open by entry 187, a match kept while playing reopening with no event, is closed by letting the screen, not the match, choose the music. The generated sounds are simple tones, meant to be replaced after testing on a phone.
 - *Note (2026-12-02):* the step 6 checks: the `verifier` (Sonnet subagent) passed every package (`domain` 613, `application` 121, `adapters` 237 with 5 skipped, `app` 89); the `extensibility-reviewer` found no blocker (engine untouched, no game switch outside `main`); the import checker found no violation in 317 files. A `/code-review medium` of the whole stack found five bugs in this entry's audio, which Claude fixed: a match left with the system back paused the menu's music a moment after it started, since its pause arrived late (a pause and a resume now name their game's track, and the mixer ignores one for another track); returning from the background during a match played its music under the pause overlay; an unreadable settings file stopped the app at launch; two quick toggles could share the temporary file (writes now run one after another); and the pop-up's toggle could send a guess before the kept setting was read. Kept as known: a reopened paused match plays its track for a moment before pausing it, and the next Fit level restarts the Fit track after a moment of the menu's.
+
+### 192. Use cases named for what they do, wrappers for what they add (2026-12-02, César Sánchez)
+
+- **Task:** Checklist 6.6, first part: explain the five similar save and sync use cases, then rename them and the other use cases whose names broke the convention, and move the wrappers into one folder.
+- **Branch / PR:** `refactor/single-logged-use-case-cesar-sanchez`, stacked on `feat/music-and-mute-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "First, explain the difference between the very similar use cases. Then after my approval build checklist 6.6", then "All use cases on a table and their proposed rename", "Renames are approved btw" (an earlier session) and "Liked the renames".
+- **Result:** Claude explained the two axes the names mixed (match against progress, device against backend) and listed all 23 use cases with a proposed name. Renamed: `MatchSavingUseCase` to `KeepMatchAfterActionUseCase`, `ProgressSavingUseCase` to `SaveProgressOnMatchEndUseCase`, `ProgressSyncingUseCase` to `SyncProgressAfterSaveUseCase`, `SignInSyncingUseCase` to `SyncProgressAfterSignInUseCase`, `RetryingProgressSaveUseCase` to `RetryProgressSaveUseCase`, `LoginUseCase` to `LogInUseCase`, `LoginRequest` to `LogInRequest` and `ReadElapsedUseCase` to `ReadElapsedTimeUseCase`. The wrappers and their tests moved to `use_cases/decorators/`, and `IPendingSaves` to `ports/`. The README now states the convention (an action is Verb + Noun + `UseCase`; a wrapper is named for the step it adds and when). The code, the tests, the README, `docs/requirements.md`, `docs/EXTENSIBILITY.md`, `docs/specs/merge.md`, `HANDOFF.md`, the `hexa-design-docs` skill and the class and layer diagrams (re-rendered) use the new names. Earlier entries of this file keep the old ones.
+- **Verification:** `dart analyze --fatal-infos` passes in `application` and `adapters`, and `flutter analyze` in `app`; `dart test` passes in `application` (121) and `adapters` (238, 5 skipped).
+- **Team changes:** The member chose the style of the five wrapper names in an earlier session, and approved the three extra renames Claude first recommended keeping.
+- **Lessons or limitations:** (draft) Names that say when a step runs make the nesting in `main` readable without opening each class. `RetryProgressSaveUseCase` sits in `decorators/` though it is not a Decorator, since it changes the output type; its doc comment says so.
 
 ## Critical evaluation
 

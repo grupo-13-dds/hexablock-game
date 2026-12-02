@@ -5,8 +5,8 @@
 /// knows where a message ends up. The logging aspect (`LoggedUseCase`)
 /// traces every use case's calls (§3.5). Beyond it, only two kinds of class
 /// log, each a failure it deliberately absorbs so the player is not hurt:
-/// failure-policy classes (`ProgressSyncingUseCase`, `SignInSyncingUseCase`,
-/// `MatchSavingUseCase`, `RetryingProgressSaveUseCase`, `SignInKeeper`) and
+/// failure-policy classes (`SyncProgressAfterSaveUseCase`, `SyncProgressAfterSignInUseCase`,
+/// `KeepMatchAfterActionUseCase`, `RetryProgressSaveUseCase`, `SignInKeeper`) and
 /// adapters at the edge (`JsonLevelCatalog`, `HttpProgressSyncGateway`, the
 /// account and leaderboard presenters). Business code, the use cases and
 /// the domain, never calls a logger.

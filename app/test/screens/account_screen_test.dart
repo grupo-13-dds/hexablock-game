@@ -8,7 +8,7 @@ import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/current_session.dart';
-import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +40,7 @@ final class _FakeAccount {
 
   AccountPresenter presenterFor(IAccountView view) => AccountPresenter(
     readSession: _FakeUseCase((_) async => signedIn),
-    login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>((
+    login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>((
       request,
     ) async {
       calls.add('login ${request.email}');

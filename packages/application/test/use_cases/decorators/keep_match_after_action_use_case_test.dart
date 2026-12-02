@@ -1,9 +1,9 @@
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
-import 'package:application/use_cases/match_saving_use_case.dart';
-import 'package:application/use_cases/progress_saving_use_case.dart';
-import 'package:application/use_cases/retrying_progress_save_use_case.dart';
+import 'package:application/use_cases/decorators/keep_match_after_action_use_case.dart';
+import 'package:application/use_cases/decorators/save_progress_on_match_end_use_case.dart';
+import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/match_record.dart';
@@ -18,10 +18,10 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_active_match.dart';
-import '../support/fake_logger.dart';
-import '../support/fake_saved_match_repository.dart';
-import '../support/merge_match.dart';
+import '../../support/fake_active_match.dart';
+import '../../support/fake_logger.dart';
+import '../../support/fake_saved_match_repository.dart';
+import '../../support/merge_match.dart';
 
 /// An action that gives back the result it was given, and counts its runs.
 final class _FakeAction implements IUseCase<int, ActionResult> {
@@ -69,7 +69,7 @@ final class _FakeFailingSaves
 
 /// The decorator around [action], over a slot holding [session], saving
 /// into [saves] and logging into [logger].
-MatchSavingUseCase<
+KeepMatchAfterActionUseCase<
   int,
   MergeTile,
   SlideMove,
@@ -83,7 +83,7 @@ _saving(
   MergeSession session,
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeLogger logger,
-) => MatchSavingUseCase(
+) => KeepMatchAfterActionUseCase(
   action,
   FakeActiveMatch<MergeSession>()..hold(session),
   mergeRecorder(FakeClock()),
@@ -92,7 +92,7 @@ _saving(
 );
 
 void main() {
-  group('MatchSavingUseCase', () {
+  group('KeepMatchAfterActionUseCase', () {
     test('should_save_the_match_when_the_action_is_accepted', () async {
       // Rule: LIN-13, MRG-13.
       // Arrange
@@ -268,13 +268,13 @@ void main() {
         // Arrange
         final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
         final action = _saving(
-          ProgressSavingUseCase(
+          SaveProgressOnMatchEndUseCase(
             _FakeAction(
               ActionResult.ended(
                 const GameResult(300, false, Duration(seconds: 42)),
               ),
             ),
-            RetryingProgressSaveUseCase(_FakeFullDiskSave(), FakeLogger()),
+            RetryProgressSaveUseCase(_FakeFullDiskSave(), FakeLogger()),
           ),
           mergeMatchIn(const GameOverState()),
           saves,

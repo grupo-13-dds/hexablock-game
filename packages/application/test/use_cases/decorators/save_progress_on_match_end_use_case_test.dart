@@ -1,5 +1,5 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/decorators/save_progress_on_match_end_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/optional.dart';
@@ -39,12 +39,12 @@ final class _FakeSave implements IUseCase<GameResult, Optional<Progress>> {
 const _won = GameResult(300, true, Duration(seconds: 42));
 
 void main() {
-  group('ProgressSavingUseCase', () {
+  group('SaveProgressOnMatchEndUseCase', () {
     test('should_save_the_result_when_the_action_ends_the_match', () async {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave();
-      final action = ProgressSavingUseCase(
+      final action = SaveProgressOnMatchEndUseCase(
         _FakeAction(ActionResult.ended(_won)),
         save,
       );
@@ -62,7 +62,7 @@ void main() {
         // Rule: APP-09.
         // Arrange
         final save = _FakeSave();
-        final action = ProgressSavingUseCase(
+        final action = SaveProgressOnMatchEndUseCase(
           _FakeAction(const ActionResult.accepted()),
           save,
         );
@@ -80,7 +80,7 @@ void main() {
       // Arrange
       const refused = ActionResult.rejected('play not allowed');
       final inner = _FakeAction(refused);
-      final action = ProgressSavingUseCase(inner, _FakeSave());
+      final action = SaveProgressOnMatchEndUseCase(inner, _FakeSave());
 
       // Act
       final result = await action.execute(7);
@@ -98,7 +98,7 @@ void main() {
     test('should_pass_the_failure_on_when_the_save_fails', () async {
       // Rule: APP-09.
       // Arrange
-      final action = ProgressSavingUseCase(
+      final action = SaveProgressOnMatchEndUseCase(
         _FakeAction(ActionResult.ended(_won)),
         _FakeSave(fails: true),
       );

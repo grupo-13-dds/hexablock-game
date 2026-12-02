@@ -9,7 +9,7 @@ import '../ports/signed_in_player.dart';
 /// Keeps a signed-in player's token and username together on the device: both
 /// are kept, or the token kept before stays.
 ///
-/// `LoginUseCase` and `RegisterPlayerUseCase` share it, so the two stores
+/// `LogInUseCase` and `RegisterPlayerUseCase` share it, so the two stores
 /// never hold the token of one player and the name of another.
 final class SignInKeeper {
   /// Creates the keeper, writing to [_tokens] and [_names], and logging

@@ -148,7 +148,7 @@ What both sides agreed:
 
 ## 4. Work ahead in the application layer
 
-Every use case ARC-03 names is built: **SyncLeaderboard** is `SyncProgressUseCase` (since 2026-11-26, with `LoginUseCase`, `RegisterPlayerUseCase`, `ReadLeaderboardUseCase` and `ProgressSyncingUseCase`, the decorator that follows every save with a sync). Each new use case is generic (one class for every variant), implements `IUseCase`, and depends only on ports declared in `packages/application` (ARC-03, ARC-04).
+Every use case ARC-03 names is built: **SyncLeaderboard** is `SyncProgressUseCase` (since 2026-11-26, with `LogInUseCase`, `RegisterPlayerUseCase`, `ReadLeaderboardUseCase` and `SyncProgressAfterSaveUseCase`, the decorator that follows every save with a sync). Each new use case is generic (one class for every variant), implements `IUseCase`, and depends only on ports declared in `packages/application` (ARC-03, ARC-04).
 
 **Ports** (application interfaces; adapters implement them). The names are *working names*. Every port can be declared now, since the backend's contract is known (section 3). The last column says whether its adapter needs the backend.
 
@@ -170,9 +170,9 @@ The HTTP adapters can be written against the documented API and tested with a fa
 **Use cases** (*working names*):
 
 - **Save progress: built** (`SaveProgressUseCase`). A screen hears `MatchWon` or `MatchLost` on the session and passes its `GameResult`.
-- **Sync progress and leaderboard: built** (`SyncProgressUseCase`, the integration point). Sends the local bests (an adapter turns them into marks, table above) and keeps the server's better ones. A retry is harmless. `ProgressSyncingUseCase` runs it after Save progress, never inside it, so a match still saves offline.
+- **Sync progress and leaderboard: built** (`SyncProgressUseCase`, the integration point). Sends the local bests (an adapter turns them into marks, table above) and keeps the server's better ones. A retry is harmless. `SyncProgressAfterSaveUseCase` runs it after Save progress, never inside it, so a match still saves offline.
 - **Read the leaderboard: built** (`ReadLeaderboardUseCase`), overall and per level.
-- **Log in and register: built** (`LoginUseCase`, `RegisterPlayerUseCase`; both keep the token through `ITokenStore`).
+- **Log in and register: built** (`LogInUseCase`, `RegisterPlayerUseCase`; both keep the token through `ITokenStore`).
 - **List levels and start a level: built** (`ListLevelsUseCase`, `StartLevelUseCase`).
 
 **Also pending in this layer:**

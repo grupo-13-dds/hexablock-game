@@ -11,7 +11,7 @@ import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/current_session.dart';
-import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
@@ -64,7 +64,7 @@ AccountPresenter _presenter(
   IUseCase<CurrentSession, void> signOut = const _FakeNoSignOut(),
 }) => AccountPresenter(
   readSession: _FakeUseCase<CurrentSession, Optional<String>>(session),
-  login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(answer),
+  login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(answer),
   register: _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
     answer,
   ),
@@ -263,7 +263,7 @@ void main() {
         readSession: _FakeUseCase<CurrentSession, Optional<String>>(
           const Optional.none(),
         ),
-        login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(
+        login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(
           RemoteResult.success(_ana),
         ),
         register: register,
@@ -321,7 +321,7 @@ void main() {
         ),
         login:
             const _FakeFailingUseCase<
-              LoginRequest,
+              LogInRequest,
               RemoteResult<SignedInPlayer>
             >(),
         register:
@@ -353,7 +353,7 @@ void main() {
           ),
           login:
               const _FakeFailingUseCase<
-                LoginRequest,
+                LogInRequest,
                 RemoteResult<SignedInPlayer>
               >(),
           register:
@@ -402,7 +402,7 @@ void main() {
       final presenter = AccountPresenter(
         readSession:
             const _FakeFailingUseCase<CurrentSession, Optional<String>>(),
-        login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(
+        login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(
           RemoteResult.success(_ana),
         ),
         register:

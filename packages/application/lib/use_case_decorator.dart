@@ -6,7 +6,7 @@ import 'i_use_case.dart';
 /// another one, so decorators stack on any use case and its caller cannot
 /// tell the difference. A decorator for a cross-cutting concern is an aspect
 /// (`LoggedUseCase`, AOP-01); one for an application policy is not
-/// (`ProgressSavingUseCase`). Either way the wrapped use case stays closed
+/// (`SaveProgressOnMatchEndUseCase`). Either way the wrapped use case stays closed
 /// to modification (OCP).
 abstract base class UseCaseDecorator<TInput, TOutput>
     implements IUseCase<TInput, TOutput> {

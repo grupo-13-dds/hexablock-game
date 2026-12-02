@@ -5,16 +5,16 @@ import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
 import 'package:domain/engine/match_recorder.dart';
 
-import '../ports/i_active_match.dart';
-import '../ports/i_logger.dart';
-import '../ports/i_saved_match_repository.dart';
-import '../use_case_decorator.dart';
+import '../../ports/i_active_match.dart';
+import '../../ports/i_logger.dart';
+import '../../ports/i_saved_match_repository.dart';
+import '../../use_case_decorator.dart';
 
 /// Runs an action on a match and, when the match accepted it, keeps the
 /// match as it now stands, or forgets it when the action won the match
 /// (LIN-13, MRG-13, MRG-14).
 ///
-/// Decorator pattern: a concrete decorator, like `ProgressSavingUseCase`,
+/// Decorator pattern: a concrete decorator, like `SaveProgressOnMatchEndUseCase`,
 /// and like it an application policy, not an aspect. `main` wraps every
 /// action of a game without levels that changes its match (the start, so a
 /// new game replaces the kept one; a move; an undo; a redo; a pause) with
@@ -25,7 +25,7 @@ import '../use_case_decorator.dart';
 /// so the next opening starts a new game, while the victory screen still
 /// shows. Which phases can still be come back to is the domain's answer
 /// (`MatchPhase.isKept`); this class only saves or clears on it. The
-/// high score is not its business: `ProgressSavingUseCase` saves it when a
+/// high score is not its business: `SaveProgressOnMatchEndUseCase` saves it when a
 /// match ends (LIN-12, MRG-12). A failing save or clear never fails the
 /// action: the match already accepted it, so the caller still gets the
 /// action's own result and shows it, and the failure goes to the logger;
@@ -33,7 +33,7 @@ import '../use_case_decorator.dart';
 /// action itself throws, nothing is written and the last good match stays
 /// on disk: the progress save `main` puts inside never throws, so a throw
 /// here is a bug in the move, whose half-changed match must not be kept.
-final class MatchSavingUseCase<
+final class KeepMatchAfterActionUseCase<
   TInput,
   TCell extends IClonable<TCell>,
   TMove extends Object,
@@ -46,7 +46,7 @@ final class MatchSavingUseCase<
   /// Wraps [inner], keeping the match in [_match] in [_saves] through
   /// [_recorder] after each action it accepts, and logging into [_logger]
   /// a save that fails.
-  MatchSavingUseCase(
+  KeepMatchAfterActionUseCase(
     super.inner,
     this._match,
     this._recorder,

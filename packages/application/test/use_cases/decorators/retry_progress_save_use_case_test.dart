@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/current_progress.dart';
-import 'package:application/use_cases/retrying_progress_save_use_case.dart';
+import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
 import 'package:application/use_cases/save_pending_progress_use_case.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_logger.dart';
+import '../../support/fake_logger.dart';
 
 /// A disk that has no room left: a failure that can pass.
 final class _FakeDiskFull implements Exception {
@@ -62,13 +62,13 @@ bool _hasProgress(Optional<Progress> answer) =>
     answer.fold(some: (_) => true, none: () => false);
 
 void main() {
-  group('RetryingProgressSaveUseCase', () {
+  group('RetryProgressSaveUseCase', () {
     test('should_give_back_nothing_and_log_the_kind_when_a_save_fails', () async {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave()..fails = true;
       final logger = FakeLogger();
-      final saves = RetryingProgressSaveUseCase(save, logger);
+      final saves = RetryProgressSaveUseCase(save, logger);
 
       // Act
       final answer = await saves.execute(_first);
@@ -88,7 +88,7 @@ void main() {
     test('should_give_back_the_progress_when_the_save_works', () async {
       // Rule: APP-09.
       // Arrange
-      final saves = RetryingProgressSaveUseCase(_FakeSave(), FakeLogger());
+      final saves = RetryProgressSaveUseCase(_FakeSave(), FakeLogger());
 
       // Act
       final answer = await saves.execute(_first);
@@ -103,7 +103,7 @@ void main() {
         // Rule: APP-09.
         // Arrange
         final save = _FakeSave()..fails = true;
-        final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+        final saves = RetryProgressSaveUseCase(save, FakeLogger());
         await saves.execute(_first);
         save.fails = false;
 
@@ -119,7 +119,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave()..fails = true;
-      final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+      final saves = RetryProgressSaveUseCase(save, FakeLogger());
       await saves.execute(_first);
       save.fails = false;
 
@@ -140,7 +140,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave();
-      final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+      final saves = RetryProgressSaveUseCase(save, FakeLogger());
 
       // Act
       final answer = await saves.savePending();
@@ -153,7 +153,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave()..fails = true;
-      final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+      final saves = RetryProgressSaveUseCase(save, FakeLogger());
       await saves.execute(_first);
       await saves.savePending();
       save.fails = false;
@@ -171,7 +171,7 @@ void main() {
         // Rule: APP-09.
         // Arrange
         final save = _FakeSave()..hold = Completer<void>();
-        final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+        final saves = RetryProgressSaveUseCase(save, FakeLogger());
 
         // Act
         final running = saves.execute(_first);
@@ -186,14 +186,14 @@ void main() {
     );
   });
 
-  group('RetryingProgressSaveUseCase, a failure that lasts', () {
+  group('RetryProgressSaveUseCase, a failure that lasts', () {
     test(
       'should_save_the_next_result_when_an_earlier_one_keeps_failing',
       () async {
         // Rule: APP-09.
         // Arrange
         final save = _FakeSave()..failsFor = _first;
-        final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+        final saves = RetryProgressSaveUseCase(save, FakeLogger());
         await saves.execute(_first);
 
         // Act
@@ -215,11 +215,11 @@ void main() {
       // Arrange
       final save = _FakeSave()..fails = true;
       final logger = FakeLogger();
-      final saves = RetryingProgressSaveUseCase(save, logger);
+      final saves = RetryProgressSaveUseCase(save, logger);
       await saves.execute(_first);
 
       // Act
-      for (var i = 1; i < RetryingProgressSaveUseCase.maxAttempts; i++) {
+      for (var i = 1; i < RetryProgressSaveUseCase.maxAttempts; i++) {
         await saves.savePending();
       }
       save.fails = false;
@@ -230,7 +230,7 @@ void main() {
         [save.saved, logger.messages.last],
         [
           isEmpty,
-          'A best was given up after ${RetryingProgressSaveUseCase.maxAttempts} '
+          'A best was given up after ${RetryProgressSaveUseCase.maxAttempts} '
               'failed saves: _FakeDiskFull',
         ],
       );
@@ -240,7 +240,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final logger = FakeLogger();
-      final saves = RetryingProgressSaveUseCase(_FakeBuggySave(), logger);
+      final saves = RetryProgressSaveUseCase(_FakeBuggySave(), logger);
 
       // Act
       final answer = await saves.execute(_first);
@@ -261,7 +261,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final buggy = _FakeBuggyOnce();
-      final saves = RetryingProgressSaveUseCase(buggy, FakeLogger());
+      final saves = RetryProgressSaveUseCase(buggy, FakeLogger());
       await saves.execute(_first);
 
       // Act
@@ -283,7 +283,7 @@ void main() {
         // Rule: APP-09.
         // Arrange
         final save = _FakeSave()..fails = true;
-        final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+        final saves = RetryProgressSaveUseCase(save, FakeLogger());
         await saves.execute(_first);
         save
           ..fails = false
@@ -309,7 +309,7 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave()..fails = true;
-      final saves = RetryingProgressSaveUseCase(save, FakeLogger());
+      final saves = RetryProgressSaveUseCase(save, FakeLogger());
       await saves.execute(_first);
       save.fails = false;
 

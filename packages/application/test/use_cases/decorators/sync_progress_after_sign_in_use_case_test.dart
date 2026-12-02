@@ -5,23 +5,23 @@ import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/current_progress.dart';
-import 'package:application/use_cases/login_request.dart';
-import 'package:application/use_cases/sign_in_syncing_use_case.dart';
+import 'package:application/use_cases/log_in_request.dart';
+import 'package:application/use_cases/decorators/sync_progress_after_sign_in_use_case.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_logger.dart';
+import '../../support/fake_logger.dart';
 
 /// A sign-in that records that it ran and answers [_answer].
 final class _FakeSignIn
-    implements IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> {
+    implements IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> {
   _FakeSignIn(this._calls, this._answer);
 
   final List<String> _calls;
   final RemoteResult<SignedInPlayer> _answer;
 
   @override
-  Future<RemoteResult<SignedInPlayer>> execute(LoginRequest input) async {
+  Future<RemoteResult<SignedInPlayer>> execute(LogInRequest input) async {
     _calls.add('sign in');
     return _answer;
   }
@@ -64,7 +64,7 @@ final _ana = SignedInPlayer(
   username: 'ana',
   token: AccessToken('token-for-player-1', DateTime.utc(2026, 12, 4)),
 );
-const _login = LoginRequest(email: 'ana@example.com', password: 'secret-123');
+const _login = LogInRequest(email: 'ana@example.com', password: 'secret-123');
 RemoteResult<TValue> _offline<TValue>() => RemoteResult<TValue>.failure(
   const RemoteFailure(
     RemoteFailureKind.offline,
@@ -74,16 +74,19 @@ RemoteResult<TValue> _offline<TValue>() => RemoteResult<TValue>.failure(
 );
 
 void main() {
-  group('SignInSyncingUseCase', () {
+  group('SyncProgressAfterSignInUseCase', () {
     test('should_sync_every_game_when_the_sign_in_succeeds', () async {
       // Rule: API-01, API-02.
       // Arrange
       final calls = <String>[];
-      final signIn =
-          SignInSyncingUseCase(_FakeSignIn(calls, RemoteResult.success(_ana)), [
-            _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
-            _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
-          ], FakeLogger());
+      final signIn = SyncProgressAfterSignInUseCase(
+        _FakeSignIn(calls, RemoteResult.success(_ana)),
+        [
+          _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
+          _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
+        ],
+        FakeLogger(),
+      );
 
       // Act
       await signIn.execute(_login);
@@ -96,9 +99,11 @@ void main() {
       // Rule: API-01.
       // Arrange
       final calls = <String>[];
-      final signIn = SignInSyncingUseCase(_FakeSignIn(calls, _offline()), [
-        _FakeSync(calls, 'lines', RemoteResult.success(Progress())),
-      ], FakeLogger());
+      final signIn = SyncProgressAfterSignInUseCase(
+        _FakeSignIn(calls, _offline()),
+        [_FakeSync(calls, 'lines', RemoteResult.success(Progress()))],
+        FakeLogger(),
+      );
 
       // Act
       await signIn.execute(_login);
@@ -110,7 +115,7 @@ void main() {
     test('should_give_back_the_player_when_a_sync_fails', () async {
       // Rule: API-01, API-02.
       // Arrange
-      final signIn = SignInSyncingUseCase(
+      final signIn = SyncProgressAfterSignInUseCase(
         _FakeSignIn([], RemoteResult.success(_ana)),
         [_FakeSync([], 'lines', _offline())],
         FakeLogger(),
@@ -134,11 +139,14 @@ void main() {
       // Arrange
       final calls = <String>[];
       final logger = FakeLogger();
-      final signIn =
-          SignInSyncingUseCase(_FakeSignIn(calls, RemoteResult.success(_ana)), [
-            _FakeThrowingSync(calls, 'lines', const FormatException('corrupt')),
-            _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
-          ], logger);
+      final signIn = SyncProgressAfterSignInUseCase(
+        _FakeSignIn(calls, RemoteResult.success(_ana)),
+        [
+          _FakeThrowingSync(calls, 'lines', const FormatException('corrupt')),
+          _FakeSync(calls, 'fit', RemoteResult.success(Progress())),
+        ],
+        logger,
+      );
 
       // Act
       final result = await signIn.execute(_login);

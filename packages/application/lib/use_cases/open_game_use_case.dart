@@ -28,7 +28,7 @@ import 'start_game_request.dart';
 /// starts, so a bad save never locks the game (LIN-13, MRG-13). Even when
 /// forgetting the broken save fails too, the new match starts: its own save
 /// replaces the broken one, and a failure of that save is logged by
-/// `MatchSavingUseCase`, so this use case, business code, logs nothing.
+/// `KeepMatchAfterActionUseCase`, so this use case, business code, logs nothing.
 ///
 /// A restart is not this use case: "new game" and "retry" run the start
 /// itself, so they deal a new match and replace the kept one instead of

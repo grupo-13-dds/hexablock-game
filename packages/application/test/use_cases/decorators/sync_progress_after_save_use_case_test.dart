@@ -5,13 +5,13 @@ import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/use_cases/current_progress.dart';
-import 'package:application/use_cases/progress_syncing_use_case.dart';
+import 'package:application/use_cases/decorators/sync_progress_after_save_use_case.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_logger.dart';
+import '../../support/fake_logger.dart';
 
 /// A save that records the order it ran in and gives back a fixed progress.
 final class _FakeSave implements IUseCase<GameResult, Progress> {
@@ -71,12 +71,12 @@ final _offline = RemoteResult<Progress>.failure(
 );
 
 void main() {
-  group('ProgressSyncingUseCase', () {
+  group('SyncProgressAfterSaveUseCase', () {
     test('should_sync_after_saving_when_a_play_is_saved', () async {
       // Rule: API-02.
       // Arrange
       final calls = <String>[];
-      final syncing = ProgressSyncingUseCase(
+      final syncing = SyncProgressAfterSaveUseCase(
         _FakeSave(calls, Progress()),
         _FakeSync(calls, RemoteResult.success(Progress())),
         FakeLogger(),
@@ -93,7 +93,7 @@ void main() {
       // Rule: API-02.
       // Arrange
       final saved = Progress(bests: {LevelId.none: _play});
-      final syncing = ProgressSyncingUseCase(
+      final syncing = SyncProgressAfterSaveUseCase(
         _FakeSave([], saved),
         _FakeSync([], _offline),
         FakeLogger(),
@@ -113,7 +113,7 @@ void main() {
         // Arrange
         final saved = Progress(bests: {LevelId.none: _play});
         final sync = _FakeSlowSync();
-        final syncing = ProgressSyncingUseCase(
+        final syncing = SyncProgressAfterSaveUseCase(
           _FakeSave([], saved),
           sync,
           FakeLogger(),
@@ -139,7 +139,7 @@ void main() {
       // error nobody handled lands in `uncaught`.
       await runZonedGuarded(() async {
         final sync = _FakeSlowSync();
-        final syncing = ProgressSyncingUseCase(
+        final syncing = SyncProgressAfterSaveUseCase(
           _FakeSave([], Progress()),
           sync,
           logger,

@@ -4,15 +4,16 @@ import 'package:domain/engine/game_result.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 
-import '../i_use_case.dart';
-import '../ports/i_logger.dart';
-import 'i_pending_saves.dart';
+import '../../i_use_case.dart';
+import '../../ports/i_logger.dart';
+import '../../ports/i_pending_saves.dart';
 
 /// Keeps the results of a game whose save failed and saves them later,
 /// silently (APP-09).
 ///
-/// It is not a decorator: it changes the output type, from the progress to
-/// "the progress after the save, or nothing yet". It holds the game's
+/// It wraps a save, so it lives with the decorators, but it is not one: it
+/// changes the output type, from the progress to "the progress after the
+/// save, or nothing yet". It holds the game's
 /// unsaved results in memory (closing the app forgets them) and saves them,
 /// oldest first, each time it runs: when a new result arrives and when
 /// [savePending] is called, which `main` does every 10 seconds and when the
@@ -27,10 +28,10 @@ import 'i_pending_saves.dart';
 /// followed by its sync, so a retry that works also reaches the
 /// leaderboard. Runs are serialized, so a retry and a new result never
 /// drain the list at the same time.
-final class RetryingProgressSaveUseCase
+final class RetryProgressSaveUseCase
     implements IUseCase<GameResult, Optional<Progress>>, IPendingSaves {
   /// Creates it over [_save], logging each failed save into [_logger].
-  RetryingProgressSaveUseCase(this._save, this._logger);
+  RetryProgressSaveUseCase(this._save, this._logger);
 
   final IUseCase<GameResult, Progress> _save;
   final ILogger _logger;

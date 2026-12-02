@@ -12,9 +12,9 @@ import 'current_match.dart';
 /// which every session has, so one class reads the time of a match of any
 /// variant. `main` leaves it out of the logging aspect: a read once a
 /// second would only fill the log.
-final class ReadElapsedUseCase implements IUseCase<CurrentMatch, Duration> {
+final class ReadElapsedTimeUseCase implements IUseCase<CurrentMatch, Duration> {
   /// Creates the query over the match [_match] holds.
-  const ReadElapsedUseCase(this._match);
+  const ReadElapsedTimeUseCase(this._match);
 
   final IActiveMatch<ITimed> _match;
 

@@ -5,7 +5,7 @@ import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/current_session.dart';
-import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 
@@ -23,7 +23,7 @@ import 'i_account_view.dart';
 /// for example) ends as a plain message too, never as a view left busy, and
 /// its kind is logged (never its text, which could carry an email or a
 /// token). The sign-ins it is given already sync the progress when they
-/// succeed (`SignInSyncingUseCase`, in `main`).
+/// succeed (`SyncProgressAfterSignInUseCase`, in `main`).
 final class AccountPresenter {
   /// Creates the presenter that shows on [view], reading the session with
   /// [readSession], signing in with [login], registering with [register]
@@ -31,7 +31,7 @@ final class AccountPresenter {
   /// answering goes to [logger].
   AccountPresenter({
     required IUseCase<CurrentSession, Optional<String>> readSession,
-    required IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> login,
+    required IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> login,
     required IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>
     register,
     required IUseCase<CurrentSession, void> signOut,
@@ -45,7 +45,7 @@ final class AccountPresenter {
        _logger = logger;
 
   final IUseCase<CurrentSession, Optional<String>> _readSession;
-  final IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> _login;
+  final IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> _login;
   final IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>> _register;
   final IUseCase<CurrentSession, void> _signOut;
   final IAccountView _view;
@@ -69,7 +69,7 @@ final class AccountPresenter {
   /// Signs in the player registered with [email] and [password].
   Future<void> signIn({required String email, required String password}) =>
       _signInWith(
-        () => _login.execute(LoginRequest(email: email, password: password)),
+        () => _login.execute(LogInRequest(email: email, password: password)),
       );
 
   /// Registers a new player with [email], [username] and [password], who is
