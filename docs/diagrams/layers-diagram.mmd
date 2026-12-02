@@ -61,7 +61,7 @@ flowchart TB
     Presenters -->|signs in, registers and out,<br/>reads the leaderboards through| Sync
     Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
-    Repos -->|implements; JsonLevelCatalog logs through ILogger| Ports
+    Repos -->|implements| Ports
     Repos --> Mappers
     Repos -->|MatchRecord, MatchPhase| Engine
     Mappers -->|Progress, GameResult| Shared

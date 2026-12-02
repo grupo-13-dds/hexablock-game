@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/mappers/i_level_json_mapper.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
@@ -22,14 +21,6 @@ final class _FakeNamedLevelMapper implements ILevelJsonMapper<String> {
         final String name => '${id.value}:$name',
         _ => throw FormatException('a level needs a name', content),
       };
-}
-
-/// Keeps every message it is given, in order, for the tests to read.
-final class _FakeLogger implements ILogger {
-  final List<String> messages = [];
-
-  @override
-  void log(String message) => messages.add(message);
 }
 
 Map<String, Object?> _record(
@@ -51,16 +42,7 @@ Map<String, Object?> _record(
 };
 
 JsonLevelCatalog<String> _catalog(List<Map<String, Object?>> records) =>
-    _catalogLogging(records, _FakeLogger());
-
-JsonLevelCatalog<String> _catalogLogging(
-  List<Map<String, Object?>> records,
-  ILogger logger,
-) => JsonLevelCatalog<String>(
-  jsonEncode(records),
-  _FakeNamedLevelMapper(),
-  logger,
-);
+    JsonLevelCatalog<String>(jsonEncode(records), _FakeNamedLevelMapper());
 
 void main() {
   group('JsonLevelCatalog', () {
@@ -106,33 +88,6 @@ void main() {
       expect(ids, [LevelId('a')]);
     });
 
-    test('should_log_the_level_and_the_reason_when_its_content_is_refused', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([_record('a', 1), _record('b', 2, named: false)], logger);
-
-      // Assert
-      expect(logger.messages, ['level b left out: a level needs a name']);
-    });
-
-    test('should_log_nothing_when_a_level_is_unpublished', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1),
-        _record('b', 2, published: false),
-      ], logger);
-
-      // Assert
-      expect(logger.messages, isEmpty);
-    });
-
     test('should_leave_out_a_record_when_it_is_malformed', () async {
       // Rule: FIT-17.
       // Arrange
@@ -148,56 +103,6 @@ void main() {
       expect(ids, [LevelId('a')]);
     });
 
-    test('should_log_its_level_id_when_a_malformed_record_has_one', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1),
-        {'levelId': 'b', 'published': true},
-      ], logger);
-
-      // Assert
-      expect(logger.messages, [
-        'level b left out: its order is missing or not a whole number',
-      ]);
-    });
-
-    test('should_log_its_position_when_a_malformed_record_has_no_id', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1),
-        {'order': 2, 'published': true},
-      ], logger);
-
-      // Assert
-      expect(logger.messages, [
-        'level record 2 left out: its levelId is missing or empty',
-      ]);
-    });
-
-    test('should_name_the_field_when_a_record_has_one_of_the_wrong_type', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        {..._record('a', 1), 'content': 'square'},
-      ], logger);
-
-      // Assert
-      expect(logger.messages, [
-        'level a left out: its content is missing or not an object',
-      ]);
-    });
-
     test('should_keep_one_level_when_two_ids_differ_only_in_spaces', () async {
       // Rule: FIT-17.
       // Arrange
@@ -211,21 +116,6 @@ void main() {
 
       // Assert
       expect(ids, [LevelId('a')]);
-    });
-
-    test('should_log_the_repeat_when_two_ids_differ_only_in_spaces', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1, name: 'first'),
-        _record(' a ', 2, name: 'second'),
-      ], logger);
-
-      // Assert
-      expect(logger.messages, ['level a left out: its levelId is repeated']);
     });
 
     test(
@@ -264,21 +154,6 @@ void main() {
       },
     );
 
-    test('should_log_only_the_refusal_when_a_later_record_is_kept', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1, named: false),
-        _record('a', 2, name: 'second'),
-      ], logger);
-
-      // Assert
-      expect(logger.messages, ['level a left out: a level needs a name']);
-    });
-
     test(
       'should_keep_the_first_level_when_two_records_share_a_level_id',
       () async {
@@ -296,21 +171,6 @@ void main() {
         expect(level, 'a:first');
       },
     );
-
-    test('should_log_the_later_record_when_two_share_a_level_id', () {
-      // Rule: FIT-17.
-      // Arrange
-      final logger = _FakeLogger();
-
-      // Act
-      _catalogLogging([
-        _record('a', 1, name: 'first'),
-        _record('a', 2, name: 'second'),
-      ], logger);
-
-      // Assert
-      expect(logger.messages, ['level a left out: its levelId is repeated']);
-    });
 
     test('should_give_the_mapped_level_when_asked_by_its_id', () async {
       // Arrange
@@ -339,11 +199,8 @@ void main() {
       const json = '{"levelId": "a"}';
 
       // Act
-      JsonLevelCatalog<String> read() => JsonLevelCatalog<String>(
-        json,
-        _FakeNamedLevelMapper(),
-        _FakeLogger(),
-      );
+      JsonLevelCatalog<String> read() =>
+          JsonLevelCatalog<String>(json, _FakeNamedLevelMapper());
 
       // Assert
       expect(read, throwsFormatException);
@@ -362,11 +219,36 @@ void main() {
         final ids = await JsonLevelCatalog(
           json,
           const FitLevelJsonMapper(HexGeometry()),
-          _FakeLogger(),
         ).levelIds();
 
         // Assert
         expect(ids, hasLength(15));
+      },
+    );
+
+    test(
+      'should_load_every_published_level_when_given_the_bundled_fit_file',
+      () async {
+        // Rule: FIT-17.
+        // Arrange: the catalog leaves a broken level out silently, so this
+        // test is what tells a level designer that a shipped level broke.
+        final json = File(
+          '../../app/assets/levels/fit.json',
+        ).readAsStringSync();
+        final published = [
+          for (final record in jsonDecode(json) as List<Object?>)
+            if (record case {'published': true, 'levelId': final String id})
+              id.trim(),
+        ];
+
+        // Act
+        final ids = await JsonLevelCatalog(
+          json,
+          const FitLevelJsonMapper(HexGeometry()),
+        ).levelIds();
+
+        // Assert
+        expect([for (final id in ids) id.value], unorderedEquals(published));
       },
     );
 
@@ -381,7 +263,6 @@ void main() {
         final catalog = JsonLevelCatalog(
           json,
           const FitLevelJsonMapper(HexGeometry()),
-          _FakeLogger(),
         );
         final levels = [
           for (final id in await catalog.levelIds()) await catalog.level(id),

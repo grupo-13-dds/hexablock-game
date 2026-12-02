@@ -9,8 +9,7 @@
 /// save) catches it silently: the aspect around the step that failed has
 /// logged it, once. `ObserverFailureLogger` logs an observer that failed
 /// during a match's event, which no use case sees. Business code, the use
-/// cases and the domain, never calls a logger. (`JsonLevelCatalog` still
-/// logs the levels it leaves out, until that is decided on its own.)
+/// cases and the domain, never calls a logger.
 abstract interface class ILogger {
   /// Writes [message].
   void log(String message);
