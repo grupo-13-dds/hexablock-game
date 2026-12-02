@@ -210,9 +210,11 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     return result;
   }
 
+  /// Runs a pause or a resume, then shows the match as it is, without
+  /// taking the beats: a move being shown keeps its own.
   Future<void> _showAfter(Future<ActionResult> action) async {
     await action;
-    await _show();
+    _view.show(_mapper.toViewModel(await _read.execute(const CurrentMatch())));
   }
 
   /// Runs [change] as the one change being shown, so a board-changing

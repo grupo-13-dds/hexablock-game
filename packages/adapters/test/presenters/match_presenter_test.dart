@@ -467,7 +467,7 @@ void main() {
   });
   group('MatchPresenter beats', () {
     test(
-      'should_play_each_beat_with_its_sound_before_showing_the_move',
+      'should_play_each_beat_and_its_sound_first_when_a_move_is_accepted',
       () async {
         // Rule: PAT-10.
         // Arrange
@@ -487,23 +487,28 @@ void main() {
       },
     );
 
-    test('should_ignore_a_move_while_the_last_one_is_being_shown', () async {
-      // Rule: PAT-10.
-      // Arrange
-      final view = _FakeGatedView();
-      final presenter = await _startWithBeats(view, _FakeAudio());
-      view.gate = Completer<void>();
-      final first = presenter.play(_center);
-      await pumpEventQueue();
+    test(
+      'should_ignore_a_move_when_the_last_one_is_still_being_shown',
+      () async {
+        // Rule: PAT-10.
+        // Arrange
+        final view = _FakeGatedView();
+        final presenter = await _startWithBeats(view, _FakeAudio());
+        view.gate = Completer<void>();
+        final first = presenter.play(_center);
+        await pumpEventQueue();
 
-      // Act
-      final second = await presenter.play(const PlacePiece(1, HexCoord(2, 0)));
+        // Act
+        final second = await presenter.play(
+          const PlacePiece(1, HexCoord(2, 0)),
+        );
 
-      // Assert
-      expect(second, isFalse);
-      view.gate.complete();
-      expect(await first, isTrue);
-    });
+        // Assert
+        expect(second, isFalse);
+        view.gate.complete();
+        expect(await first, isTrue);
+      },
+    );
 
     test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
       // Rule: PAT-10.

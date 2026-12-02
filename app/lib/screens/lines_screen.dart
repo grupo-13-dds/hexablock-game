@@ -89,6 +89,7 @@ final class _LinesScreenState extends State<LinesScreen>
   @override
   void show(LinesViewModel viewModel) {
     if (!mounted) return;
+    _motion.clear();
     final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;

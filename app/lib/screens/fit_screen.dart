@@ -142,6 +142,7 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void show(FitViewModel viewModel) {
     if (!mounted) return;
+    _motion.clear();
     final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;

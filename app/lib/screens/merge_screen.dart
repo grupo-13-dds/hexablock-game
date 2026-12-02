@@ -95,6 +95,7 @@ final class _MergeScreenState extends State<MergeScreen>
   @override
   void show(MergeViewModel viewModel) {
     if (!mounted) return;
+    _motion.clear();
     final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;

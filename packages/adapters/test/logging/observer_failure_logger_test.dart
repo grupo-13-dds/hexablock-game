@@ -14,23 +14,26 @@ final class _FakeLogger implements ILogger {
 
 void main() {
   group('ObserverFailureLogger', () {
-    test('should_log_the_event_and_the_error_kind_but_not_its_text', () {
-      // Rule: PAT-10.
-      // Arrange
-      final logger = _FakeLogger();
-      final failure = ListenerFailed(
-        StateError('secret'),
-        StackTrace.empty,
-        const MatchStarted(),
-      );
+    test(
+      'should_log_the_event_and_error_kind_but_not_its_text_when_one_fails',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final logger = _FakeLogger();
+        final failure = ListenerFailed(
+          StateError('secret'),
+          StackTrace.empty,
+          const MatchStarted(),
+        );
 
-      // Act
-      ObserverFailureLogger(logger).onEvent(failure);
+        // Act
+        ObserverFailureLogger(logger).onEvent(failure);
 
-      // Assert
-      expect(logger.lines.single, contains('MatchStarted'));
-      expect(logger.lines.single, contains('StateError'));
-      expect(logger.lines.single, isNot(contains('secret')));
-    });
+        // Assert
+        expect(logger.lines.single, contains('MatchStarted'));
+        expect(logger.lines.single, contains('StateError'));
+        expect(logger.lines.single, isNot(contains('secret')));
+      },
+    );
   });
 }
