@@ -12,18 +12,22 @@ import 'package:flutter/material.dart';
 /// `main` chose. Cells are in layout units: [scale] turns one unit into
 /// pixels, and [topLeft] is the layout point drawn at the canvas' corner.
 /// A motion drawn over the board finds a cell by its key ([outlineOf],
-/// [centerOf]).
+/// [centerOf]). A cell may also carry a label, such as a Merge tile's
+/// number, drawn on its center by [paintLabel], so a motion that moves the
+/// cell moves its label with it.
 final class BoardPainter extends CustomPainter {
   /// The share of the screen's width a board may take: the rest is an equal
   /// margin on each side, so the board never touches the screen's edges.
   static const double widthShare = 0.92;
 
-  /// Creates the painter of [cells], each filled with [fillOf] its key.
+  /// Creates the painter of [cells], each filled with [fillOf] its key and
+  /// labeled with [labelOf] it.
   BoardPainter({
     required this.cells,
     required this.fillOf,
     required this.scale,
     required this.topLeft,
+    this.labelOf = _noLabel,
     this.overlay = _noOverlay,
     super.repaint,
   });
@@ -33,6 +37,10 @@ final class BoardPainter extends CustomPainter {
 
   /// The color of the cell named by a key.
   final Color Function(CellKey cell) fillOf;
+
+  /// The text drawn on the cell named by a key; an empty text draws
+  /// nothing, as every cell has by default.
+  final String Function(CellKey cell) labelOf;
 
   /// Pixels per layout unit.
   final double scale;
@@ -50,6 +58,8 @@ final class BoardPainter extends CustomPainter {
   };
 
   static void _noOverlay(Canvas canvas, BoardPainter painter) {}
+
+  static String _noLabel(CellKey cell) => '';
 
   /// The smallest rectangle, in layout units, around every corner of
   /// [polygons].
@@ -96,8 +106,39 @@ final class BoardPainter extends CustomPainter {
       canvas
         ..drawPath(outline, Paint()..color = fillOf(cell.key))
         ..drawPath(outline, edge);
+      paintLabel(
+        canvas,
+        labelOf(cell.key),
+        toPixels(cell.polygon.center, scale, topLeft),
+      );
     }
     overlay(canvas, this);
+  }
+
+  /// Draws [label] centred on [at], in bold, shrunk to fit a cell; an empty
+  /// label draws nothing.
+  void paintLabel(Canvas canvas, String label, Offset at) {
+    if (label.isEmpty) return;
+    final side = scale * 1.2;
+    final text = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(
+          color: Colors.black87,
+          fontWeight: FontWeight.bold,
+          fontSize: side * 0.6,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final shrink = min(1.0, side / text.width);
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..scale(shrink);
+    text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
+    canvas.restore();
+    text.dispose();
   }
 
   /// The outline, in pixels, of the cell named [cell].
@@ -120,5 +161,6 @@ final class BoardPainter extends CustomPainter {
       oldDelegate.fillOf != fillOf ||
       oldDelegate.scale != scale ||
       oldDelegate.topLeft != topLeft ||
+      oldDelegate.labelOf != labelOf ||
       oldDelegate.overlay != overlay;
 }

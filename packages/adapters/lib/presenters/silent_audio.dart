@@ -23,10 +23,10 @@ final class SilentAudio implements IAudioFacade {
   void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic(MusicTrack track) {}
+  void lowerMusic(MusicTrack track) {}
 
   @override
-  void resumeMusic(MusicTrack track) {}
+  void raiseMusic(MusicTrack track) {}
 
   @override
   void mute() {}

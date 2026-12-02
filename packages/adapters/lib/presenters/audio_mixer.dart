@@ -9,17 +9,21 @@ import 'sound_cue.dart';
 ///
 /// Facade pattern: the implementation of [IAudioFacade] over the device's
 /// [ISoundOutput]. It keeps the jingles a move holds back until its beats
-/// are over, the track of the screen being shown, whether the music is
-/// paused, and whether the player muted the sound (APP-10); a muted mixer
-/// sends nothing to the device, and unmuting starts the screen's track
-/// again unless the music is paused.
+/// are over, the track of the screen being shown, whether a paused match
+/// lowered the music, and whether the player muted the sound (APP-10). A
+/// muted mixer plays nothing on the device, though it still sets the
+/// music's volume, so unmuting starts the screen's track again at the
+/// volume it should have.
 final class AudioMixer implements IAudioFacade {
   /// Creates the mixer playing on [_output], [muted] or not from the start.
   AudioMixer(this._output, {bool muted = false}) : _muted = muted;
 
+  /// The music's volume while a paused match lowers it.
+  static const double _loweredVolume = 1 / 3;
+
   final ISoundOutput _output;
   bool _muted;
-  bool _paused = false;
+  bool _lowered = false;
   Optional<MusicTrack> _track = const Optional.none();
   final List<SoundCue> _held = [];
 
@@ -42,25 +46,29 @@ final class AudioMixer implements IAudioFacade {
   void playMusic(MusicTrack track) {
     if (_plays(track)) return;
     _track = Optional.of(track);
-    _paused = false;
+    if (_lowered) _raise();
     if (!_muted) _output.playMusic(track);
   }
 
   @override
-  void pauseMusic(MusicTrack track) {
-    if (!_plays(track)) return;
-    _paused = true;
-    _output.pauseMusic();
+  void lowerMusic(MusicTrack track) {
+    if (!_plays(track) || _lowered) return;
+    _lowered = true;
+    _output.setMusicVolume(_loweredVolume);
   }
 
   @override
-  void resumeMusic(MusicTrack track) {
-    if (!_plays(track)) return;
-    _paused = false;
-    if (!_muted) _output.resumeMusic();
+  void raiseMusic(MusicTrack track) {
+    if (_plays(track) && _lowered) _raise();
   }
 
-  /// Whether [track] is the screen's track, playing or paused.
+  /// Plays the music at full volume again.
+  void _raise() {
+    _lowered = false;
+    _output.setMusicVolume(1);
+  }
+
+  /// Whether [track] is the screen's track, at full volume or lowered.
   bool _plays(MusicTrack track) =>
       _track.fold(some: (current) => current == track, none: () => false);
 
@@ -73,7 +81,6 @@ final class AudioMixer implements IAudioFacade {
   @override
   void unmute() {
     _muted = false;
-    if (_paused) return;
     _track.fold(some: _output.playMusic, none: () {});
   }
 }

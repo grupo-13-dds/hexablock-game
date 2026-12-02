@@ -128,10 +128,10 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   }
 
   /// A match reopened paused announces nothing, so the music its screen
-  /// started is paused here, as a pause would.
+  /// started is lowered here, as a pause would.
   Future<void> _quietWhenPaused() async {
     final match = await _read.execute(const CurrentMatch());
-    if (match.phase == MatchPhase.paused) _audio.pauseMusic(_music);
+    if (match.phase == MatchPhase.paused) _audio.lowerMusic(_music);
   }
 
   final Future<ActionResult> Function() _restart;

@@ -42,6 +42,34 @@ void main() {
       );
       expect(toggle.value, isFalse);
     });
+
+    testWidgets('should_say_where_the_sounds_come_from_when_settings_open', (
+      tester,
+    ) async {
+      // Rule: APP-10.
+      // Arrange
+      final store = _FakeSettingsStore();
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SettingsDialog(
+              presenterFor: (view) => SettingsPresenter(
+                store.load,
+                store.save,
+                const SilentAudio(),
+                view,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Assert
+      expect(find.textContaining('tools/generate_audio.py'), findsOneWidget);
+    });
   });
 }
 

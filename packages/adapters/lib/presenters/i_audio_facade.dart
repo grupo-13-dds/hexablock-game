@@ -22,13 +22,14 @@ abstract interface class IAudioFacade {
   /// music playing; the same track only goes on.
   void playMusic(MusicTrack track);
 
-  /// Pauses the music when [track] is the one playing: a match pauses only
-  /// its own game's music, so a pause heard after its screen was left never
-  /// stops the menu's.
-  void pauseMusic(MusicTrack track);
+  /// Lowers the music to a third of its volume when [track] is the one
+  /// playing, as a paused match does (APP-10): a match lowers only its own
+  /// game's music, so a pause heard after its screen was left never quiets
+  /// the menu's.
+  void lowerMusic(MusicTrack track);
 
-  /// Resumes the music when [track] is the one paused.
-  void resumeMusic(MusicTrack track);
+  /// Plays the music at full volume again when [track] is the one lowered.
+  void raiseMusic(MusicTrack track);
 
   /// Silences every sound and the music until [unmute].
   void mute();

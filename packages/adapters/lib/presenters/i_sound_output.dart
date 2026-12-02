@@ -14,9 +14,10 @@ abstract interface class ISoundOutput {
   /// Plays [track] in a loop from its start, in place of the music playing.
   void playMusic(MusicTrack track);
 
-  /// Pauses the music.
-  void pauseMusic();
+  /// Sets the music's volume, from 0 (silent) to 1 (full); it holds for
+  /// every track until set again.
+  void setMusicVolume(double volume);
 
-  /// Resumes the paused music.
-  void resumeMusic();
+  /// Pauses the music, as muting does.
+  void pauseMusic();
 }

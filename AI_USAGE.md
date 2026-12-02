@@ -2735,6 +2735,28 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose silence over a report in the catalog's answer, and asked for the CI fixtures to be planned with the remote levels.
 - **Lessons or limitations:** (draft) A log line that only a developer's console shows protects nothing a test can check earlier; the real gap was two validators written twice, which only shared fixtures close.
 
+### 196. A new look proposed after the first phone test (2026-12-02, César Sánchez)
+
+- **Task:** After installing the release build on a phone, the member reported four problems and asked for "a more complex and friendly design following Block blast's design", with propositions, before deciding who builds it.
+- **Branch / PR:** None (a private proposals page; no repository file changed)
+- **Tool:** Claude Code, `claude-opus-5-5`, with the Artifact tool and Engram.
+- **Prompt:** "Bugs i found: Sometimes after entering a paused game, music will stop. In merge the pieces moving do not move with their numbers, I dont like the fade in of the shapes once places on lines and fit. I dont like the clearing lines animations. I dont like the plain white design and i dont like the current carousel. Elaborate a more complex and friendly design following Block blast's design. Make some propositions, else work will be delegated to a UI based/specialized agent or likely Gemini"
+- **Result:** Claude traced the two code bugs to their cause (the screen starts a track while the presenter pauses it as it loads; Merge's numbers were widgets drawn from the match before the slide while the motion moved only a circle) and published a page with three looks in the casual block-puzzle style, drawn from scratch rather than copied (Jewel Night, Toy Box, Neon Arcade), live place, clear and slide animations for each, three home layouts that replace the carousel, a motion table, the decisions to take and a copyable brief for whoever builds it. The page keeps Lines' piece colors in LIN-03's hue order.
+- **Verification:** The page's script passed a syntax check; the member reviewed the page.
+- **Team changes:** The member chose Neon Arcade with the "Featured + tiles" home, asked for a credits note in the settings saying where the look and the sounds come from ("remember the credits, no usage without credits given, teacher despises plagiarism that way"), chose to bundle the Fredoka font for display text, and chose to keep the music playing lower while paused.
+- **Lessons or limitations:** (draft) A look "following" a named game is safest as the genre's style in the project's own shapes and colors, credited as inspiration; a page with live animations settled the choice faster than a description would have.
+
+### 197. Phone-test fixes: quieter music while paused, Merge numbers that slide, credits (2026-12-02, César Sánchez)
+
+- **Task:** Fix the two code bugs of the phone test and add the credits the member asked for, before the new look is built.
+- **Branch / PR:** `fix/phone-test-cesar-sanchez`, stacked on `refactor/single-logged-use-case-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "3. Recommendation" (music keeps playing at about a third of its volume while a match is paused) and "Yeah then bundle it, branch names are okay, remember the credits, no usage without credits given, teacher despises plagiarism that way".
+- **Result:** APP-10 was rewritten first: the music is lowered to a third while the match is paused. `IAudioFacade.pauseMusic`/`resumeMusic` became `lowerMusic`/`raiseMusic`, `ISoundOutput` gained `setMusicVolume` and lost its unused `resumeMusic`, and `AudioMixer` lowers and raises the volume instead of pausing, so unmuting during a pause plays the track lowered and the next screen's track plays at full volume. `AudioPlayersOutput` runs the music's requests one after another, so none lands while a track loads. `BoardPainter` gained `labelOf` and `paintLabel`; Merge's numbers are painted with their tiles, and `BoardMotionPlayer` slides a tile's hexagon and number together (in place of a bare circle) and labels a new tile as it appears. The settings pop-up shows a Credits section (the sounds come from `tools/generate_audio.py`) and a Licenses button that opens Flutter's page of every package's license; the README says the same.
+- **Verification:** New tests: the mixer lowers the music to a third, plays the next track at full volume, and plays the music lowered when unmuted during a pause; the settings pop-up says where the sounds come from (seen failing first). The Merge screen tests now read the numbers from the board's painter. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (232, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (90); the import checker finds no violations. No test draws a slide's frames: the number moving with its tile, and the music on a reopened paused match, are left for the member to check on the phone.
+- **Team changes:** The member picked the names (`lowerMusic`, `raiseMusic`, `setMusicVolume`, `labelOf`, `paintLabel`) and the branch, and made credits a standing rule: nothing from outside the team ships without its line in the settings.
+- **Lessons or limitations:** (draft) Pausing and resuming the same player from two places races when one of them starts a load; lowering the volume removed the second caller, and queuing the requests removed the race.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
