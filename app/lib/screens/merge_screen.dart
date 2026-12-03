@@ -63,12 +63,22 @@ final class _MergeScreenState extends State<MergeScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<MergeViewModel>, IHighScoreView {
   /// Plays the board's motions, drawn over the board.
+  /// Whether the phone asks for less motion, read before the first build.
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+  }
+
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
     // A Merge swipe plays three beats (slide, merge, new tile), so each is
     // quicker than a placement's.
-    length: const Duration(milliseconds: 150),
+    // A phone set to reduce motion shows each change at once.
+    length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
   );
 
   late Future<IUndoControls<MergeInput>> _match;
@@ -170,6 +180,7 @@ final class _MergeScreenState extends State<MergeScreen>
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
+            look: widget.look,
             onResume: () =>
                 _guard('The match could not resume', controls.resume()),
             onRestart: _newGame,

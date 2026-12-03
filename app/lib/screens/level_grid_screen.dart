@@ -3,6 +3,7 @@ import 'package:adapters/presenters/levels/level_grid_presenter.dart';
 import 'package:adapters/presenters/levels/level_grid_view_model.dart';
 import 'package:adapters/presenters/levels/level_view.dart';
 import 'package:flutter/material.dart';
+import '../theme/game_theme.dart';
 
 /// The level grid of a level-based game: every level with its number, its
 /// best stars and a lock until it is unlocked (APP-02, FIT-16).
@@ -16,10 +17,14 @@ final class LevelGridScreen extends StatefulWidget {
   /// whose levels open as [levelScreen] builds them.
   const LevelGridScreen({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.title,
     required this.presenterFor,
     required this.levelScreen,
   });
+
+  /// The colors the screen is drawn in.
+  final GameTheme look;
 
   /// The game's name, shown on top.
   final String title;
@@ -58,16 +63,20 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
-    body: GridView.count(
-      crossAxisCount: 4,
-      padding: const EdgeInsets.all(16),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      children: [
-        for (var index = 0; index < _shown.levels.length; index++) _tile(index),
-      ],
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(widget.title)),
+      body: GridView.count(
+        crossAxisCount: 4,
+        padding: const EdgeInsets.all(16),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        children: [
+          for (var index = 0; index < _shown.levels.length; index++)
+            _tile(index),
+        ],
+      ),
     ),
   );
 

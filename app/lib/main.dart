@@ -788,6 +788,7 @@ Future<void> main() async {
       homeActions: [
         LeaderboardButton(
           open: (_) => LeaderboardScreen(
+            look: look,
             presenterFor: (view) => LeaderboardPresenter(
               games: rankedGames,
               readSession: readSession,
@@ -797,7 +798,8 @@ Future<void> main() async {
         ),
         AccountButton(
           presenterFor: accountPresenter,
-          open: (_) => AccountScreen(presenterFor: accountPresenter),
+          open: (_) =>
+              AccountScreen(look: look, presenterFor: accountPresenter),
         ),
       ],
       games: [
@@ -940,6 +942,7 @@ Future<void> main() async {
           open: (_) => music.play(
             menuTrack,
             LevelGridScreen(
+              look: look,
               title: 'Hexa Fit',
               presenterFor: (view) =>
                   LevelGridPresenter(listFitLevels, fitGame, view),

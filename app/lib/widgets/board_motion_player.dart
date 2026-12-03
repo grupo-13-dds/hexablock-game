@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:adapters/presenters/cell_fill.dart';
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_transfer.dart';
@@ -48,8 +50,10 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   @override
   Future<void> appear(List<CellFill> cells) => _run(() => _appearing = cells);
 
+  /// A clear takes twice a motion's length, so its sweep can be followed.
   @override
-  Future<void> vanish(List<CellKey> cells) => _run(() => _vanishing = cells);
+  Future<void> vanish(List<CellKey> cells) =>
+      _run(() => _vanishing = cells, stretch: 2);
 
   @override
   Future<void> move(List<CellTransfer> transfers) =>
@@ -153,22 +157,72 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
-  /// Draws [cells] emptied [progress] of the way: the empty cell on a
-  /// layer [progress] opaque, since a style draws opaque colors only.
+  /// Draws [cells] emptied as a bar of light sweeps across them, left to
+  /// right, [progress] of the way: each cell empties as the bar passes it,
+  /// on a layer whose opacity follows the bar, since a style draws opaque
+  /// colors only.
   void _paintVanished(
     Canvas canvas,
     BoardPainter board,
     List<CellKey> cells,
     double progress,
   ) {
+    if (cells.isEmpty) return;
+    final bounds = [
+      for (final cell in cells) board.outlineOf(cell).getBounds(),
+    ].reduce((a, b) => a.expandToInclude(b));
+    final bar = bounds.left + bounds.width * progress;
     for (final cell in cells) {
       final outline = board.outlineOf(cell);
-      canvas.saveLayer(
-        outline.getBounds(),
-        Paint()..color = Color.fromRGBO(0, 0, 0, progress),
-      );
+      final box = outline.getBounds();
+      final emptied = ((bar - box.left) / box.width).clamp(0.0, 1.0);
+      canvas.saveLayer(box, Paint()..color = Color.fromRGBO(0, 0, 0, emptied));
       board.style.paintCell(canvas, outline, _empty);
       canvas.restore();
+      if (emptied > 0 && emptied < 1) _flare(canvas, outline, box, emptied);
+    }
+    if (progress >= 1) return;
+    final beam = Rect.fromLTRB(
+      bar - 3,
+      bounds.top - 8,
+      bar + 3,
+      bounds.bottom + 8,
+    );
+    canvas
+      ..drawRect(
+        beam.inflate(6),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.35)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      )
+      ..drawRect(beam, Paint()..color = Colors.white.withValues(alpha: 0.9));
+  }
+
+  /// The cell [outline] flaring as the light passes it, [phase] of the way:
+  /// it swells and fades in white while five sparks fly out of it.
+  static void _flare(Canvas canvas, Path outline, Rect box, double phase) {
+    final center = box.center;
+    final fade = 1 - phase;
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..scale(1 + 0.35 * phase)
+      ..translate(-center.dx, -center.dy)
+      ..drawPath(
+        outline,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.75 * fade)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, box.width * 0.12),
+      )
+      ..restore();
+    final spark = Paint()..color = Colors.white.withValues(alpha: fade);
+    for (var i = 0; i < 5; i++) {
+      final angle = 2 * pi * i / 5 + 0.6;
+      canvas.drawCircle(
+        center + Offset(cos(angle), sin(angle)) * box.width * 0.9 * phase,
+        box.width * 0.06,
+        spark,
+      );
     }
   }
 
@@ -198,14 +252,17 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   /// Runs one motion: [start] sets what it animates, the controller runs
   /// once, and the motion is kept drawn at its end. On a closed screen it
   /// does nothing.
-  Future<void> _run(void Function() start) async {
+  Future<void> _run(void Function() start, {int stretch = 1}) async {
     if (_disposed) return;
     start();
+    final length = _controller.duration ?? Duration.zero;
+    _controller.duration = length * stretch;
     try {
       await _controller.forward(from: 0).orCancel;
     } on TickerCanceled {
       // The screen closed during the motion: nothing is left to draw.
     } finally {
+      if (!_disposed) _controller.duration = length;
       _appeared = [..._appeared, ..._appearing];
       _vanished = [..._vanished, ..._vanishing];
       _moved = [..._moved, ..._moving];

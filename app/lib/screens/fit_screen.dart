@@ -72,9 +72,20 @@ final class _FitScreenState extends State<FitScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<FitViewModel> {
   /// Plays the board's motions, drawn over the board.
+  /// Whether the phone asks for less motion, read before the first build.
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+  }
+
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    // A phone set to reduce motion shows each change at once.
+    length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
 
   late Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
@@ -204,6 +215,7 @@ final class _FitScreenState extends State<FitScreen>
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
+            look: widget.look,
             onResume: () =>
                 _guard('The level could not resume', controls.resume()),
             onRestart: _restart,

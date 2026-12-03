@@ -2892,6 +2892,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** None; the member reported both.
 - **Lessons or limitations:** (draft) A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
 
+### 210. Point 7 of the checklist: the pause card, the other screens, the line clear and the score pop (2026-12-02, César Sánchez)
+
+- **Task:** Answer whether the project asks for endless modes, list what to check on the phone, and work through checklist point 7 (the look's remaining steps).
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Does the project mention anything about infinite modes? Also give a list of what to check in this build. And while we are at it let's handle point 7. And the \"still to do\" or are those things basically point 7", then "I do really like the cleared line animation in the artifact, that would be nice".
+- **Result:** The assignment asks for Lines and Merge "en modo partida sin fin" with a high score (APP-04); Merge's spec ends the game at 2048 (MRG-08), so whether Merge should go on after a win is left to the team. `PauseOverlay` became a card over the blurred board: "Paused", a big accent Resume, then Restart and Back to menu (its keys kept). The level grid, account and leaderboard screens sit on the look's ground. A cleared line now empties as a bar of light sweeps across it, each cell flaring white and throwing five sparks as the bar passes, the clear taking twice a motion's length, as on the proposals page. The score shows the points gained rising as "+N" (`MatchHeader`). A phone set to reduce motion shows every board change at once and no rise; the setting is read in `didChangeDependencies`, because a level that never started is disposed before its first build, which an existing test caught.
+- **Verification:** A new test checks the "+N" appears when the score goes up; it also guards a first version that would have thrown at run time (a `Positioned` wrapped in an `AnimatedBuilder` instead of being the `Stack`'s own child), which Claude found reading its own code before any test reached it. `flutter analyze` and `flutter test` pass in `app` (97).
+- **Team changes:** The member asked for the clear animation of the proposals page. Left: combo words for two or more lines (the screen does not know how many lines a move cleared), Merge after 2048, and points 7.2 (screen sizes) and 7.4 (tuning Fit's levels).
+- **Lessons or limitations:** (draft) Reading a framework value in a lazily built field ties it to whenever the field is first touched, which can be during disposal.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

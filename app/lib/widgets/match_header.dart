@@ -69,25 +69,10 @@ final class MatchHeader extends StatelessWidget {
     ),
   );
 
-  /// [score] large, as the headline.
-  static Widget score(int score, GameTheme look) => Builder(
-    builder: (context) => Text(
-      grouped(score),
-      key: const Key('score'),
-      style: const TextStyle()
-          .merge(Theme.of(context).textTheme.displayMedium)
-          .copyWith(
-            color: look.text,
-            fontVariations: const [FontVariation.weight(700)],
-            shadows: [
-              Shadow(
-                color: look.accent.withValues(alpha: 0.35),
-                blurRadius: 16,
-              ),
-            ],
-          ),
-    ),
-  );
+  /// [score] large, as the headline; when it goes up, the points gained
+  /// rise from it as "+N" and fade.
+  static Widget score(int score, GameTheme look) =>
+      _Score(score: score, look: look);
 
   /// [value] with a comma between each group of three digits: "1,240".
   static String grouped(int value) {
@@ -120,4 +105,92 @@ final class MatchHeader extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The score, with the points just gained rising from it.
+final class _Score extends StatefulWidget {
+  const _Score({required this.score, required this.look});
+
+  final int score;
+  final GameTheme look;
+
+  @override
+  State<_Score> createState() => _ScoreState();
+}
+
+final class _ScoreState extends State<_Score>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _rise = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  /// The points the last rise shows.
+  int _gain = 0;
+
+  @override
+  void didUpdateWidget(_Score oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.score > oldWidget.score &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _gain = widget.score - oldWidget.score;
+      _rise.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _rise.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final look = widget.look;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Text(
+          MatchHeader.grouped(widget.score),
+          key: const Key('score'),
+          style: const TextStyle()
+              .merge(text.displayMedium)
+              .copyWith(
+                color: look.text,
+                fontVariations: const [FontVariation.weight(700)],
+                shadows: [
+                  Shadow(
+                    color: look.accent.withValues(alpha: 0.35),
+                    blurRadius: 16,
+                  ),
+                ],
+              ),
+        ),
+        // A Positioned must be the Stack's own child, so the rise animates
+        // inside it.
+        Positioned(
+          right: -56,
+          top: 4,
+          child: AnimatedBuilder(
+            animation: _rise,
+            builder: (context, _) => _rise.isAnimating
+                ? Transform.translate(
+                    offset: Offset(0, -28 * _rise.value),
+                    child: Opacity(
+                      opacity: 1 - _rise.value,
+                      child: Text(
+                        '+${MatchHeader.grouped(_gain)}',
+                        style: const TextStyle()
+                            .merge(text.titleLarge)
+                            .copyWith(color: look.accent),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
 }
