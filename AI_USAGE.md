@@ -2913,6 +2913,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** The Lines choreographer test now checks the clear carries two lines. `dart test` passes in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97). Screen sizes and the performance are for the member to check on the phone.
 - **Team changes:** The member chose simple combo words, testing 7.2 on the phone only, moving 7.4 and Merge endless to later.
 - **Lessons or limitations:** (draft) A backdrop blur is cheap to write and costly to draw: under a page transition it runs on every frame.
+- *Note (2026-12-02):* the member found the clear "not too similar to the one in the artifact" and that "diagonal clears are still horizontal": the bar always swept left to right across the screen. It now runs along the cleared line's own axis (between its two farthest cells), and each cell brightens in its own color, swells and dissolves into sparks as the bar passes, instead of fading under a white glow (7dd3fc2).
 
 ## Critical evaluation
 
