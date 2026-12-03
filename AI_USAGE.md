@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2916,6 +2916,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - *Note (2026-12-02):* the member found the clear "not too similar to the one in the artifact" and that "diagonal clears are still horizontal": the bar always swept left to right across the screen. It now runs along the cleared line's own axis (between its two farthest cells), and each cell brightens in its own color, swells and dissolves into sparks as the bar passes, instead of fading under a white glow (7dd3fc2).
 - *Note (2026-12-02):* the member found that two adjacent lines cleared together, or lines on different axes, shared one bar. The cleared cells are now grouped into the lines they make (rows of at least three cells along one of the axes found between neighbouring cells), lines on the same axis lying side by side merge into one wide sweep, and each sweep has its own bar; cells in no line get a sweep of their own. Not yet seen on the phone.
 
+### 212. Pre-PR checks of J1 and J2, and the review's fixes (2026-12-03, César Sánchez)
+
+- **Task:** Run the four pre-PR checks of AGENTS.md on the J1 and J2 pull requests (#49, #50), fix what they confirmed, and write a comment for the pull request.
+- **Branch / PR:** `feat/neon-arcade-match-screens-cesar-sanchez` (#50)
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `verifier` and `extensibility-reviewer` subagents (`sonnet`, effort medium) and Engram.
+- **Prompt:** "Run them and give me a comment to add to the PR to note the update."
+- **Result:** The verifier, the import checker (no violations in 329 files) and the extensibility reviewer (no blockers) passed. `/code-review medium` confirmed four bugs, fixed here: the clear grouped any row of three or more cleared cells into a line, so three side-by-side lines also drew bars across them (a row now counts only when it fills a whole row of the board, LIN-05); a screen left while its match was still opening no longer paused it (only a won, lost or already paused screen skips the pause now); Merge's swipe area covered the header, so a drag on its buttons slid the board (it now covers only the area below the header); and the featured game showed before its save, so a failed save showed a choice that was not kept (it shows after the save, or the kept one on failure). Nits: the motion length is a field instead of being read back from the controller, the stars' stagger follows their count, `MatchHeader.best` takes only the accent color (rule 8), two doc comments went back above `_motion`, and the credits say "Sounds and music".
+- **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97); the import checker finds no violations. The clears are for the member to check on the phone.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A threshold that "looks like a line" fails on the case it was not tried on; comparing against the board's own rows needs no threshold.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3085,6 +3096,7 @@ Each result was found by one of these:
 | 173 | Mark mappers that accepted a negative score, stars or time from the backend, a sign-in that kept a token when the name could not be kept, a password field that kept its text and suggested words, screens that left a failed play, pause, undo or redo as an uncaught error, a Fit clock that raised an error every second when a level failed to start, a `setState` after the screen closed, and `stageFrom` not trimming a level id as the catalog does | The post-merge audit (I-11 to I-18) and the code review run for entry 170's session | Fixed in entry 173, each fix with a test that failed on the old code |
 | 188 | A cell on screen named by its place in an unordered set, rebuilt by three kinds of classes, which made `takeBeats` take the whole state (rule 8); Claude's first fix only moved that order into one shared owner | The `/code-review medium` of entry 187, and the member, who rejected the first fix | Cells named by `CellKey`, their coordinate, so no class depends on the order (entry 188) |
 | 191 | Music paused by "whatever plays": a match's late pause, after the player left it, silenced the menu; and the device output resumed the music after the background on its own, under the pause overlay | The `/code-review medium` of the step 6 stack | Pause and resume name their game's track, and only the mixer decides what plays again (entry 191) |
+| 212 | A clear grouped any row of three or more cleared cells into a line, so side-by-side lines also drew bars across them; Merge's swipe area covered the header; a screen left while opening skipped its pause | The `/code-review medium` of the J2 pull request | A line is a whole row of the board; the swipe area starts below the header; only a settled screen skips its pause (entry 212) |
 
 Lessons the member drew from this log:
 

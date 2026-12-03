@@ -71,7 +71,6 @@ final class FitScreen extends StatefulWidget {
 final class _FitScreenState extends State<FitScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<FitViewModel> {
-  /// Plays the board's motions, drawn over the board.
   /// Whether the phone asks for less motion, read before the first build.
   bool _reduceMotion = false;
 
@@ -81,6 +80,7 @@ final class _FitScreenState extends State<FitScreen>
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
   }
 
+  /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
@@ -484,12 +484,20 @@ final class _FitScreenState extends State<FitScreen>
   /// telling the player if the pause fails; a level that never started has
   /// nothing to pause.
   ///
-  /// Only a match this screen shows as playing is paused. Every match of a
-  /// game shares one slot, and a screen closes a moment after the next one
-  /// opens (Fit's "Next level"), so a won, lost or already paused screen
-  /// that asked for a pause would pause the newer match instead.
+  /// A screen that shows its match won, lost or already paused asks for
+  /// no pause: every match of a game shares one slot, and a screen closes
+  /// a moment after the next one opens (Fit's "Next level"), so its pause
+  /// would land on the newer match. A screen still opening its match does
+  /// pause it once it is open, as before.
+  /// The phases with nothing to pause.
+  static const Set<PhaseView> _settled = {
+    PhaseView.won,
+    PhaseView.lost,
+    PhaseView.paused,
+  };
+
   void _pause() {
-    if (_phase != PhaseView.playing) return;
+    if (_settled.contains(_phase)) return;
     _match.then<void>(
       (controls) => _guard('The level could not pause', controls.pause()),
       onError: (Object _) {},

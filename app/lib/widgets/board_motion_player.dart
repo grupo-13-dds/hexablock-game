@@ -28,11 +28,15 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     required Color empty,
     Duration length = const Duration(milliseconds: 220),
   }) : _empty = empty,
+       _length = length,
        _controller = AnimationController(vsync: vsync, duration: length) {
     _controller.addListener(notifyListeners);
   }
 
   final Color _empty;
+
+  /// One motion's length; a clear stretches it for its own run only.
+  final Duration _length;
 
   final AnimationController _controller;
   bool _disposed = false;
@@ -188,7 +192,9 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     if (cells.isEmpty) return;
     final centers = [for (final cell in cells) board.centerOf(cell)];
     final cell = board.outlineOf(cells.first).getBounds().shortestSide;
-    final sweeps = _sweepsOf(centers);
+    final sweeps = _sweepsOf(centers, [
+      for (final view in board.cells) board.centerOf(view.key),
+    ]);
     final phases = List<double>.filled(cells.length, 0);
     for (final sweep in sweeps) {
       final bar = sweep.start - cell + (sweep.length + 2 * cell) * progress;
@@ -242,11 +248,14 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   static double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
-  /// The sweeps that clear the cells at [centers]: every line of at least
-  /// three cells along one axis, with the lines on the same axis that lie
-  /// side by side merged; cells in no such line make one sweep of their
-  /// own along their longest span.
-  static List<_Sweep> _sweepsOf(List<Offset> centers) {
+  /// The sweeps that clear the cells at [centers]: every full line of the
+  /// board, whose cells are all at [boardCenters], along one axis, with the
+  /// lines on the same axis that lie side by side merged; cells in no such
+  /// line make one sweep of their own along their longest span.
+  static List<_Sweep> _sweepsOf(
+    List<Offset> centers,
+    List<Offset> boardCenters,
+  ) {
     var spacing = double.infinity;
     for (var a = 0; a < centers.length; a++) {
       for (var b = a + 1; b < centers.length; b++) {
@@ -279,13 +288,32 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       final across = Offset(-axis.dy, axis.dx);
       // Cells on one line share their distance across the axis; parallel
       // lines next to each other are one row apart.
+      int rowOf(Offset center) =>
+          (_dot(center, across) / (spacing * 0.5)).round();
       final rows = <int, List<int>>{};
       for (var i = 0; i < centers.length; i++) {
-        final row = (_dot(centers[i], across) / (spacing * 0.5)).round();
-        rows.putIfAbsent(row, () => []).add(i);
+        rows.putIfAbsent(rowOf(centers[i]), () => []).add(i);
       }
-      final lines = rows.entries.where((row) => row.value.length >= 3).toList()
-        ..sort((a, b) => a.key.compareTo(b.key));
+      final boardRows = <int, int>{};
+      for (final center in boardCenters) {
+        boardRows.update(
+          rowOf(center),
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+      // A cleared line is a whole row of the board; side-by-side lines on
+      // another axis cross this one in rows they only partly fill, so those
+      // rows never count as lines here.
+      final lines =
+          rows.entries
+              .where(
+                (row) =>
+                    row.value.length >= 2 &&
+                    row.value.length == boardRows[row.key],
+              )
+              .toList()
+            ..sort((a, b) => a.key.compareTo(b.key));
       var group = <int>[];
       var last = 0;
       for (final line in lines) {
@@ -437,14 +465,13 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   Future<void> _run(void Function() start, {int stretch = 1}) async {
     if (_disposed) return;
     start();
-    final length = _controller.duration ?? Duration.zero;
-    _controller.duration = length * stretch;
+    _controller.duration = _length * stretch;
     try {
       await _controller.forward(from: 0).orCancel;
     } on TickerCanceled {
       // The screen closed during the motion: nothing is left to draw.
     } finally {
-      if (!_disposed) _controller.duration = length;
+      if (!_disposed) _controller.duration = _length;
       _appeared = [..._appeared, ..._appearing];
       _vanished = [..._vanished, ..._vanishing];
       _moved = [..._moved, ..._moving];

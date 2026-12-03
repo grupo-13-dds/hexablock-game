@@ -19,7 +19,7 @@ Future<void> _openHeader(WidgetTester tester, int buttons) => tester.pumpWidget(
               onPressed: () {},
             ),
         ],
-        corner: MatchHeader.best(4820, GameTheme.neonArcade),
+        corner: MatchHeader.best(4820, GameTheme.neonArcade.accent),
         headline: MatchHeader.score(1240, GameTheme.neonArcade),
       ),
     ),

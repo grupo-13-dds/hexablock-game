@@ -51,19 +51,19 @@ final class MatchHeader extends StatelessWidget {
     ),
   );
 
-  /// The best score at the top right: a crown and [score], in the accent.
-  static Widget best(int score, GameTheme look) => Builder(
+  /// The best score at the top right: a crown and [score], in [accent].
+  static Widget best(int score, Color accent) => Builder(
     builder: (context) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.workspace_premium, color: look.accent, size: 22),
+        Icon(Icons.workspace_premium, color: accent, size: 22),
         const SizedBox(width: 4),
         Text(
           grouped(score),
           key: const Key('best'),
           style: const TextStyle()
               .merge(Theme.of(context).textTheme.titleMedium)
-              .copyWith(color: look.accent),
+              .copyWith(color: accent),
         ),
       ],
     ),

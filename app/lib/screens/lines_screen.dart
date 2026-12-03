@@ -61,7 +61,6 @@ final class LinesScreen extends StatefulWidget {
 final class _LinesScreenState extends State<LinesScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<LinesViewModel>, IHighScoreView {
-  /// Plays the board's motions, drawn over the board.
   /// Whether the phone asks for less motion, read before the first build.
   bool _reduceMotion = false;
 
@@ -71,6 +70,7 @@ final class _LinesScreenState extends State<LinesScreen>
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
   }
 
+  /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
@@ -267,7 +267,7 @@ final class _LinesScreenState extends State<LinesScreen>
         ),
       },
     ],
-    corner: MatchHeader.best(_best, widget.look),
+    corner: MatchHeader.best(_best, widget.look.accent),
     headline: MatchHeader.score(_shown.score, widget.look),
   );
 
@@ -361,12 +361,20 @@ final class _LinesScreenState extends State<LinesScreen>
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
   /// has nothing to pause; a pause that fails is told to the player.
   ///
-  /// Only a match this screen shows as playing is paused. Every match of a
-  /// game shares one slot, and a screen closes a moment after the next one
-  /// opens (Fit's "Next level"), so a won, lost or already paused screen
-  /// that asked for a pause would pause the newer match instead.
+  /// A screen that shows its match won, lost or already paused asks for
+  /// no pause: every match of a game shares one slot, and a screen closes
+  /// a moment after the next one opens (Fit's "Next level"), so its pause
+  /// would land on the newer match. A screen still opening its match does
+  /// pause it once it is open, as before.
+  /// The phases with nothing to pause.
+  static const Set<PhaseView> _settled = {
+    PhaseView.won,
+    PhaseView.lost,
+    PhaseView.paused,
+  };
+
   void _pause() {
-    if (_phase != PhaseView.playing) return;
+    if (_settled.contains(_phase)) return;
     _match.then(
       (controls) => controls.pause().catchError(
         (Object error) => _showFailure('The match could not pause', error),

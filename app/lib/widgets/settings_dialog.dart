@@ -51,7 +51,7 @@ final class _SettingsDialogState extends State<SettingsDialog>
   /// Where each asset from outside the code comes from, one line each.
   static const List<String> _credits = [
     'Look: ours, inspired by Block Blast-style games.',
-    'Sounds: made by the team.',
+    'Sounds and music: made by the team.',
     'Font: Fredoka (Open Font License).',
   ];
 
