@@ -57,7 +57,7 @@ LinesState _startOver(
 /// seeded with 42.
 GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent> _engineFor(
   Piece<PieceColor> piece,
-  FakeRecordingListener<ILinesEvent> converter, {
+  FakeRecordingListener<ILinesEvent> recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
   final random = SeededRandom(42);
@@ -67,8 +67,8 @@ GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent> _engineFor(
           (_, _) => _rules(),
           state?.call(random) ?? _startOver(piece, random),
         )
-        ..subscribeTurns(converter)
-        ..subscribeMatch(converter.match);
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
   session.start();
   return session;
 }
@@ -179,8 +179,8 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
-      final converter = FakeRecordingListener<ILinesEvent>();
-      final session = _engineFor(single, converter);
+      final recorder = FakeRecordingListener<ILinesEvent>();
+      final session = _engineFor(single, recorder);
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
         PlacePiece(1, HexCoord(1, -2)), // +1, score 2
@@ -206,7 +206,7 @@ void main() {
       expect(state.streak, 0);
       expect(state.board.cellCount, 1);
       expect(state.board.at(const HexCoord(0, 0)), PieceColor.red);
-      expect(converter.events.whereType<MatchLost>(), isEmpty);
+      expect(recorder.events.whereType<MatchLost>(), isEmpty);
     });
   });
 
@@ -214,8 +214,8 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
-      final converter = FakeRecordingListener<ILinesEvent>();
-      final session = _engineFor(single, converter);
+      final recorder = FakeRecordingListener<ILinesEvent>();
+      final session = _engineFor(single, recorder);
       session.play(PlacePiece(0, HexCoord(0, 0)));
       final scoreBefore = session.state.score;
 
@@ -230,7 +230,7 @@ void main() {
       // Assert
       final state = session.state;
       expect(results, everyElement(isFalse));
-      expect(converter.events.whereType<MoveRejected>(), hasLength(4));
+      expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
       expect(state.board.cellCount, 1);
       expect(state.tray.usedSlots, hasLength(1));
@@ -241,10 +241,10 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final converter = FakeRecordingListener<ILinesEvent>();
+      final recorder = FakeRecordingListener<ILinesEvent>();
       final session = _engineFor(
         twoInLine,
-        converter,
+        recorder,
         state: (random) => _startOver(twoInLine, random, radius: 1, traySize: 1)
           ..board.place(const HexCoord(1, -1), PieceColor.green)
           ..board.place(const HexCoord(0, 1), PieceColor.green),
@@ -257,7 +257,7 @@ void main() {
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
       expect(session.phase, MatchPhase.gameOver);
-      final result = converter.events.whereType<MatchLost>().single.result;
+      final result = recorder.events.whereType<MatchLost>().single.result;
       expect(result.score, 2);
       expect(result.won, isFalse);
       expect(result.levelId, LevelId.none);

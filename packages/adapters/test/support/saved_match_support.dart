@@ -98,7 +98,7 @@ SavedMatchConverter<
   ILinesEvent,
   LinesSession
 >
-linesRecorder(IClock clock) => SavedMatchConverter(
+linesConverter(IClock clock) => SavedMatchConverter(
   linesFactory,
   clock,
   (_) =>
@@ -116,7 +116,7 @@ SavedMatchConverter<
   IMergeEvent,
   MergeSession
 >
-mergeRecorder(IClock clock) =>
+mergeConverter(IClock clock) =>
     SavedMatchConverter(mergeFactory, clock, (session) => session.history);
 
 /// The first move the Lines match accepts, looking slot by slot and cell

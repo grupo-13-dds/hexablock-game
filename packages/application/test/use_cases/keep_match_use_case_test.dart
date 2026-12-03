@@ -37,7 +37,7 @@ void main() {
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
           ..hold(mergeMatchIn(const GameOverState())),
-        mergeRecorder(FakeClock()),
+        mergeConverter(FakeClock()),
         saves,
       );
 
@@ -60,7 +60,7 @@ void main() {
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
           ..hold(mergeMatchIn(const GameOverState())),
-        mergeRecorder(FakeClock()),
+        mergeConverter(FakeClock()),
         _FakeFailingSaves(),
       );
 

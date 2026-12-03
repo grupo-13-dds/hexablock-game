@@ -63,10 +63,10 @@ void main() {
         original.undo();
         final kept = await _throughAFile(
           fileFor('merge'),
-          mergeRecorder(clock).capture(original),
+          mergeConverter(clock).capture(original),
           (path) => JsonFileSavedMatchRepository(path, mergeMapper),
         );
-        final reopened = mergeRecorder(clock).restore(kept)..resume();
+        final reopened = mergeConverter(clock).restore(kept)..resume();
 
         // Act
         final redone = [original.redo().accepted, reopened.redo().accepted];
@@ -99,10 +99,10 @@ void main() {
       // Act
       final kept = await _throughAFile(
         fileFor('merge'),
-        mergeRecorder(clock).capture(original),
+        mergeConverter(clock).capture(original),
         (path) => JsonFileSavedMatchRepository(path, mergeMapper),
       );
-      final reopened = mergeRecorder(clock).restore(kept);
+      final reopened = mergeConverter(clock).restore(kept);
 
       // Assert
       expect(original.phase, MatchPhase.gameOver);
@@ -124,10 +124,10 @@ void main() {
         clock.time = const Duration(seconds: 50);
         final kept = await _throughAFile(
           fileFor('lines'),
-          linesRecorder(clock).capture(original),
+          linesConverter(clock).capture(original),
           (path) => JsonFileSavedMatchRepository(path, linesMapper),
         );
-        final reopened = linesRecorder(clock).restore(kept);
+        final reopened = linesConverter(clock).restore(kept);
 
         // Act
         original.pause();

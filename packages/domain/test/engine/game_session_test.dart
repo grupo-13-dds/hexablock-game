@@ -813,12 +813,12 @@ void _matchScenarios(String kind, _BuildSession build) {
           ..start();
         final failing = FakeRecordingListener()
           ..onEachEvent = (_) => throw StateError('listener failed');
-        final converter = FakeRecordingListener();
+        final recorder = FakeRecordingListener();
         session
           ..subscribeTurns(failing)
           ..subscribeMatch(failing.match)
-          ..subscribeTurns(converter)
-          ..subscribeMatch(converter.match);
+          ..subscribeTurns(recorder)
+          ..subscribeMatch(recorder.match);
 
         // Act
         final played = session.play(2).accepted;
@@ -826,7 +826,7 @@ void _matchScenarios(String kind, _BuildSession build) {
         // Assert: everyone heard the whole move, and the failure channel one
         // failure for each event the failing listener threw on.
         expect(played, isTrue);
-        expect(converter.names, ['FakeEvent', 'MatchWon']);
+        expect(recorder.names, ['FakeEvent', 'MatchWon']);
         expect(
           [for (final f in failures.failures) f.event.name],
           ['FakeEvent', 'MatchWon'],

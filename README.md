@@ -1043,15 +1043,21 @@ Future<TOutput> execute(TInput input) async {
 ```dart
   final startLines = KeepMatchAfterActionUseCase(
     LoggedUseCase(
-      StartGameUseCase(linesGame, clock, linesMatch),
+      StartGameUseCase(
+        linesGame,
+        clock,
+        linesMatch,
+        SessionObservers(
+          turns: [linesChoreographer],
+          match: linesSounds,
+          failures: observerFailures,
+        ),
+      ),
       logger,
       clock,
       name: 'StartGame',
     ),
-    linesMatch,
-    linesRecorder,
-    linesSaves,
-    logger,
+    keepLines,
   );
 ```
 

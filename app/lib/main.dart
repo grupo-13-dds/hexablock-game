@@ -222,7 +222,7 @@ Future<void> main() async {
     '$matchesFolder${Platform.pathSeparator}merge_match.json',
     MergeSavedMatchJsonMapper(mergeGame, geometry),
   );
-  final linesRecorder = SavedMatchConverter(
+  final linesConverter = SavedMatchConverter(
     linesGame,
     clock,
     (_) =>
@@ -230,7 +230,7 @@ Future<void> main() async {
           MoveCommand<PieceColor, PlacePiece, LinesState, ILinesEvent>
         >(),
   );
-  final mergeRecorder = SavedMatchConverter(
+  final mergeConverter = SavedMatchConverter(
     mergeGame,
     clock,
     (session) => session.history,
@@ -240,13 +240,13 @@ Future<void> main() async {
   // KeepMatchAfterActionUseCase around each action catches a failed keep
   // silently.
   final keepLines = LoggedUseCase(
-    KeepMatchUseCase(linesMatch, linesRecorder, linesSaves),
+    KeepMatchUseCase(linesMatch, linesConverter, linesSaves),
     logger,
     clock,
     name: 'KeepMatch',
   );
   final keepMerge = LoggedUseCase(
-    KeepMatchUseCase(mergeMatch, mergeRecorder, mergeSaves),
+    KeepMatchUseCase(mergeMatch, mergeConverter, mergeSaves),
     logger,
     clock,
     name: 'KeepMatch',
@@ -322,7 +322,7 @@ Future<void> main() async {
   final openLines = LoggedUseCase(
     OpenGameUseCase(
       linesSaves,
-      linesRecorder,
+      linesConverter,
       linesMatch,
       startLines,
       SessionObservers(
@@ -356,7 +356,7 @@ Future<void> main() async {
   final openMerge = LoggedUseCase(
     OpenGameUseCase(
       mergeSaves,
-      mergeRecorder,
+      mergeConverter,
       mergeMatch,
       startMerge,
       SessionObservers(

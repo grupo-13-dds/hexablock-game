@@ -75,7 +75,7 @@ KeepMatchAfterActionUseCase<int> _saving(
   action,
   KeepMatchUseCase(
     FakeActiveMatch<MergeSession>()..hold(session),
-    mergeRecorder(FakeClock()),
+    mergeConverter(FakeClock()),
     saves,
   ),
 );

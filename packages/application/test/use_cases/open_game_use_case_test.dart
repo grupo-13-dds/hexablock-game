@@ -73,7 +73,7 @@ _open(
   _FakeStart start,
 ) => OpenGameUseCase(
   saves,
-  mergeRecorder(FakeClock()),
+  mergeConverter(FakeClock()),
   match,
   start,
   SessionObservers(turns: const [], match: const [], failures: const []),
@@ -103,7 +103,7 @@ void main() {
       // Arrange
       final left = mergeMatchIn(const PlayingState())
         ..play(const SlideMove(HexDirection.east));
-      final kept = mergeRecorder(FakeClock()).capture(left);
+      final kept = mergeConverter(FakeClock()).capture(left);
       final match = FakeActiveMatch<MergeSession>();
       final open = _open(
         FakeSavedMatchRepository<SlideMove, MergeState>(
@@ -128,14 +128,14 @@ void main() {
       // Arrange
       final left = mergeMatchIn(const PlayingState())
         ..play(const SlideMove(HexDirection.east));
-      final kept = mergeRecorder(FakeClock()).capture(left);
+      final kept = mergeConverter(FakeClock()).capture(left);
       final match = FakeActiveMatch<MergeSession>();
       final matchEvents = FakeObserver<IMatchEvent>();
       final open = OpenGameUseCase(
         FakeSavedMatchRepository<SlideMove, MergeState>(
           kept: Optional.of(kept),
         ),
-        mergeRecorder(FakeClock()),
+        mergeConverter(FakeClock()),
         match,
         _FakeStart(),
         SessionObservers(
@@ -157,7 +157,7 @@ void main() {
       // Rule: LIN-13, MRG-13.
       // Arrange
       final start = _FakeStart();
-      final kept = mergeRecorder(
+      final kept = mergeConverter(
         FakeClock(),
       ).capture(mergeMatchIn(const PlayingState()));
       final open = _open(

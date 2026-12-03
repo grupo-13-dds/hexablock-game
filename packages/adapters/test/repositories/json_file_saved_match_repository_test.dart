@@ -43,7 +43,7 @@ void main() {
         playFirstMergeMove(match, from: i);
       }
       match.undo();
-      return mergeRecorder(clock).capture(match);
+      return mergeConverter(clock).capture(match);
     }
 
     Future<bool> keepsNothing() async =>

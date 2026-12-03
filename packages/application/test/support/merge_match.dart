@@ -60,5 +60,5 @@ SavedMatchConverter<
   IMergeEvent,
   MergeSession
 >
-mergeRecorder(IClock clock) =>
+mergeConverter(IClock clock) =>
     SavedMatchConverter(_merge, clock, (session) => session.history);

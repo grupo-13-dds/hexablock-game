@@ -64,11 +64,11 @@ void main() {
       // Rule: GEN-08.
       // Arrange
       final style = _FakeCellStyle();
-      final converter = PictureRecorder();
+      final recorder = PictureRecorder();
 
       // Act
-      _board(style: style).paint(Canvas(converter), const Size(40, 20));
-      converter.endRecording().dispose();
+      _board(style: style).paint(Canvas(recorder), const Size(40, 20));
+      recorder.endRecording().dispose();
 
       // Assert
       expect(style.colors, [Colors.white, Colors.white]);
