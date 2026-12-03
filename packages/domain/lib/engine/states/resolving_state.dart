@@ -1,5 +1,5 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
+import '../commands/i_undo_history.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -67,13 +67,13 @@ final class ResolvingState<
   @override
   ActionResult undo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => ctx.reject('${phase.name}: undo not allowed');
 
   @override
   ActionResult redo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => ctx.reject('${phase.name}: redo not allowed');
 
   /// Plays [move], which `PlayingState` has already validated, through
@@ -103,7 +103,7 @@ final class ResolvingState<
   /// only when the history has one to take back.
   ActionResult resolveUndo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) {
     ctx.transitionTo(this);
     try {
@@ -121,7 +121,7 @@ final class ResolvingState<
   /// calls it only when the history has one to put back.
   ActionResult resolveRedo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) {
     ctx.transitionTo(this);
     try {

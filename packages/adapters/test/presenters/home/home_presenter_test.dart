@@ -3,7 +3,7 @@ import 'package:adapters/presenters/home/home_view_model.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
-import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/current_settings_request.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:test/test.dart';
 
@@ -42,18 +42,21 @@ final class _FakeSettingsStore {
 
   AppSettings kept;
 
-  late final IUseCase<CurrentSettings, AppSettings> load = _FakeLoad(this);
+  late final IUseCase<CurrentSettingsRequest, AppSettings> load = _FakeLoad(
+    this,
+  );
   late final IUseCase<AppSettings, AppSettings> save = _FakeSave(this);
 }
 
 /// Reads the store's settings.
-final class _FakeLoad implements IUseCase<CurrentSettings, AppSettings> {
+final class _FakeLoad implements IUseCase<CurrentSettingsRequest, AppSettings> {
   _FakeLoad(this._store);
 
   final _FakeSettingsStore _store;
 
   @override
-  Future<AppSettings> execute(CurrentSettings input) async => _store.kept;
+  Future<AppSettings> execute(CurrentSettingsRequest input) async =>
+      _store.kept;
 }
 
 /// Writes the store's settings.

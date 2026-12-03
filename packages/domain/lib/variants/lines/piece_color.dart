@@ -6,7 +6,7 @@ import '../../contracts/i_clonable.dart';
 /// implements [IClonable] because the board's bound requires it. It is the one
 /// documented exception to "clone returns a new object": Dart allows exactly
 /// one instance per enum value, so `clone()` can only return that value.
-enum Color implements IClonable<Color> {
+enum PieceColor implements IClonable<PieceColor> {
   red,
   orange,
   yellow,
@@ -15,5 +15,5 @@ enum Color implements IClonable<Color> {
   purple;
 
   @override
-  Color clone() => this;
+  PieceColor clone() => this;
 }

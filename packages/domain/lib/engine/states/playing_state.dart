@@ -1,5 +1,5 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
+import '../commands/i_undo_history.dart';
 import '../events/match_paused.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -43,7 +43,7 @@ final class PlayingState<
   @override
   ActionResult undo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => history.canUndo
       ? ResolvingState<TCell, TMove, TState>().resolveUndo(ctx, history)
       : ctx.reject('no move to undo');
@@ -51,7 +51,7 @@ final class PlayingState<
   @override
   ActionResult redo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => history.canRedo
       ? ResolvingState<TCell, TMove, TState>().resolveRedo(ctx, history)
       : ctx.reject('no move to redo');

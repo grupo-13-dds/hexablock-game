@@ -1,7 +1,7 @@
 import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -11,7 +11,7 @@ import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -26,11 +26,13 @@ final class _FakeClock implements IClock {
 }
 
 /// The slot of a started Lines match, a match without undo.
-Future<FakeActiveMatch<GameSession<Color, PlacePiece, LinesState, ILinesEvent>>>
+Future<
+  FakeActiveMatch<GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>>
+>
 _startLines() async {
   final match =
       FakeActiveMatch<
-        GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+        GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
       >();
   await StartGameUseCase(
     const LinesFactory(HexGeometry()),
@@ -57,7 +59,7 @@ void main() {
         // Act
         final result = await PauseGameUseCase(
           match,
-        ).execute(const CurrentMatch());
+        ).execute(const CurrentMatchRequest());
 
         // Assert
         expect(result.accepted, isTrue);
@@ -69,13 +71,17 @@ void main() {
       // Rule: PAT-12.
       // Arrange
       final match = await _startLines();
-      await PauseGameUseCase(match).execute(const CurrentMatch());
+      await PauseGameUseCase(match).execute(const CurrentMatchRequest());
 
       // Act
       final result =
-          await ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
-            match,
-          ).execute(const PlacePiece(0, HexCoord(0, 0)));
+          await ApplyMoveUseCase<
+                PieceColor,
+                PlacePiece,
+                LinesState,
+                ILinesEvent
+              >(match)
+              .execute(const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert: nothing was played.
       expect(result.accepted, isFalse);
@@ -88,10 +94,10 @@ void main() {
       // Arrange
       final match = await _startLines();
       final pauseGame = PauseGameUseCase(match);
-      await pauseGame.execute(const CurrentMatch());
+      await pauseGame.execute(const CurrentMatchRequest());
 
       // Act
-      final result = await pauseGame.execute(const CurrentMatch());
+      final result = await pauseGame.execute(const CurrentMatchRequest());
 
       // Assert
       expect(result.accepted, isFalse);

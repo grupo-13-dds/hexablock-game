@@ -5,10 +5,10 @@
 /// match states take moves back and put them back through it, so every undo
 /// and redo follows the match's rules and is announced; they never record a
 /// move or read the list of moves. Its owner, `UndoableGameSession`, holds
-/// the wide view, `IHistoryRecord`, records each move that took effect there
+/// the wide view, `IMoveHistory`, records each move that took effect there
 /// and hands the states only this one (Interface Segregation). A match
 /// without undo (Lines) has no history at all.
-abstract interface class ICommandHistory {
+abstract interface class IUndoHistory {
   /// Whether there is a command to take back.
   bool get canUndo;
 

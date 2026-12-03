@@ -9,7 +9,7 @@ import '../engine/action_result.dart';
 /// an undo. Undo and redo are requests, like a move: the session sends them
 /// to its current match state, so they follow the match's rules (only
 /// playing accepts them) and are announced. The history that keeps the
-/// moves (`ICommandHistory`) is the session's own and is not this
+/// moves (`IUndoHistory`) is the session's own and is not this
 /// capability.
 abstract interface class IUndoable {
   /// Takes the last move back. Gives back whether the match accepted the

@@ -14,24 +14,27 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:test/test.dart';
 
 /// A piece over [cells], in that order: the first is the one a drop lands.
-Piece<Color> _piece(List<HexCoord> cells, Color fill) =>
-    Piece<Color>(ShapeComposite([for (final c in cells) ShapeCell(c)]), fill);
+Piece<PieceColor> _piece(List<HexCoord> cells, PieceColor fill) =>
+    Piece<PieceColor>(
+      ShapeComposite([for (final c in cells) ShapeCell(c)]),
+      fill,
+    );
 
 /// A four-cell board and a tray of two pieces, the second one's first cell
 /// off its origin.
 LinesState _state() {
   final pieces = [
-    _piece(const [HexCoord(0, 0), HexCoord(1, 0)], Color.red),
-    _piece(const [HexCoord(1, 0), HexCoord(1, 1)], Color.blue),
+    _piece(const [HexCoord(0, 0), HexCoord(1, 0)], PieceColor.red),
+    _piece(const [HexCoord(1, 0), HexCoord(1, 1)], PieceColor.blue),
   ];
   return LinesState(
-    board: Board<Color>(
+    board: Board<PieceColor>(
       ShapeComposite(const [
         ShapeCell(HexCoord(0, 0)),
         ShapeCell(HexCoord(1, 0)),
@@ -40,8 +43,8 @@ LinesState _state() {
       ]),
       const HexGeometry(),
     ),
-    tray: PieceTray<Piece<Color>>(pieces),
-    pieces: FixedPieceSource<Piece<Color>>(pieces),
+    tray: PieceTray<Piece<PieceColor>>(pieces),
+    pieces: FixedPieceSource<Piece<PieceColor>>(pieces),
     random: const NoRandom(),
   );
 }

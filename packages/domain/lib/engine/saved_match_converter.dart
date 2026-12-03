@@ -3,13 +3,13 @@ import '../capabilities/i_timed.dart';
 import '../contracts/i_clock.dart';
 import '../contracts/i_clonable.dart';
 import '../shared/i_game_variant_factory.dart';
-import 'commands/i_history_record.dart';
+import 'commands/i_move_history.dart';
 import 'commands/move_command.dart';
 import 'game_engine.dart';
 import 'i_game_rules.dart';
 import 'i_game_session.dart';
 import 'i_game_state.dart';
-import 'match_record.dart';
+import 'saved_match.dart';
 import 'match_timer.dart';
 import 'move_counter.dart';
 import 'states/game_over_state.dart';
@@ -18,7 +18,7 @@ import 'states/match_phase.dart';
 import 'states/paused_state.dart';
 import 'events/i_domain_event.dart';
 
-/// Turns a live match into a [MatchRecord], and a record back into a live
+/// Turns a live match into a [SavedMatch], and a record back into a live
 /// match: the saved match's domain side.
 ///
 /// One generic class for every game without levels (Lines, Merge): `main`
@@ -56,7 +56,7 @@ import 'events/i_domain_event.dart';
 /// phase and played as a command, or the saved timeline would skip it. A
 /// test pins the rule; if it ever has to break, the record becomes one
 /// before/after pair per move and the saved format's version goes up.
-final class MatchRecorder<
+final class SavedMatchConverter<
   TCell extends IClonable<TCell>,
   TMove extends Object,
   TPiece extends Object,
@@ -64,15 +64,15 @@ final class MatchRecorder<
   TEvent extends IDomainEvent,
   TSession extends IGameSession<TCell, TMove, TState, TEvent>
 > {
-  /// Creates the recorder for the game [_factory] makes, timing a restored
+  /// Creates the converter for the game [_factory] makes, timing a restored
   /// match with [_clock] and reaching each match's history through
   /// [_historyOf].
-  MatchRecorder(this._factory, this._clock, this._historyOf);
+  SavedMatchConverter(this._factory, this._clock, this._historyOf);
 
   final IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>
   _factory;
   final IClock _clock;
-  final IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> Function(
+  final IMoveHistory<MoveCommand<TCell, TMove, TState, TEvent>> Function(
     TSession session,
   )
   _historyOf;
@@ -86,7 +86,7 @@ final class MatchRecorder<
 
   /// The record of [session] as it is now: its timeline, phase, move count
   /// and playing time.
-  MatchRecord<TMove, TState> capture(TSession session) {
+  SavedMatch<TMove, TState> capture(TSession session) {
     final history = _historyOf(session);
     final done = history.done;
     final commands = [...done, ...history.undone];
@@ -96,7 +96,7 @@ final class MatchRecorder<
     );
     TState open(StateMemento<TState> point) =>
         (opener..restore(point)).copyState();
-    return MatchRecord<TMove, TState>(
+    return SavedMatch<TMove, TState>(
       states: commands.isEmpty
           ? [session.copyState()]
           : [
@@ -113,7 +113,7 @@ final class MatchRecorder<
 
   /// A live match built from [record], paused (or over, when it was lost),
   /// with its undo history back.
-  TSession restore(MatchRecord<TMove, TState> record) {
+  TSession restore(SavedMatch<TMove, TState> record) {
     final counter = MoveCounter(moves: record.movesPlayed);
     final timer = MatchTimer(_clock, elapsed: record.elapsed);
     final rules = _rules(counter, timer);

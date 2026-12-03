@@ -17,7 +17,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -31,21 +31,22 @@ import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
 /// The rules with the factory's scoring; the trays come from the state.
-IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _rules() => LinesRules(
-  const LinesFactory(
-    HexGeometry(),
-  ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
-  HexAxis.values,
-);
+IGameRules<PieceColor, PlacePiece, LinesState, ILinesEvent> _rules() =>
+    LinesRules(
+      const LinesFactory(
+        HexGeometry(),
+      ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
+      HexAxis.values,
+    );
 
 /// A start state on a hexagon of [radius] dealing only [piece].
 LinesState _startOver(
-  Piece<Color> piece,
+  Piece<PieceColor> piece,
   IRandomSource random, {
   int radius = 2,
   int traySize = 3,
 }) => LinesState.initial(
-  board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
+  board: Board<PieceColor>(TestShapes.hexagon(radius), const HexGeometry()),
   pieces: FakeRepeatingPieceSource(piece),
   random: random,
   traySize: traySize,
@@ -54,9 +55,9 @@ LinesState _startOver(
 /// A started session from the start [state] (by default [_startOver] with
 /// [piece], so every tray deals only [piece]), drawing from a generator
 /// seeded with 42.
-GameSession<Color, PlacePiece, LinesState, ILinesEvent> _engineFor(
-  Piece<Color> piece,
-  FakeRecordingListener<ILinesEvent> recorder, {
+GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent> _engineFor(
+  Piece<PieceColor> piece,
+  FakeRecordingListener<ILinesEvent> converter, {
   LinesState Function(IRandomSource random)? state,
 }) {
   final random = SeededRandom(42);
@@ -66,8 +67,8 @@ GameSession<Color, PlacePiece, LinesState, ILinesEvent> _engineFor(
           (_, _) => _rules(),
           state?.call(random) ?? _startOver(piece, random),
         )
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+        ..subscribeTurns(converter)
+        ..subscribeMatch(converter.match);
   session.start();
   return session;
 }
@@ -134,7 +135,7 @@ void main() {
         const factory = LinesFactory(HexGeometry());
         final board = factory.createBoardBuilder().build();
         final piece = factory.createPieceSource().next(SeededRandom(1));
-        final pieces = FakeRepeatingPieceSource<Piece<Color>>(piece);
+        final pieces = FakeRepeatingPieceSource<Piece<PieceColor>>(piece);
 
         // Act
         final state = factory.createInitialState(board, pieces, 7);
@@ -178,8 +179,8 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
-      final recorder = FakeRecordingListener<ILinesEvent>();
-      final session = _engineFor(single, recorder);
+      final converter = FakeRecordingListener<ILinesEvent>();
+      final session = _engineFor(single, converter);
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
         PlacePiece(1, HexCoord(1, -2)), // +1, score 2
@@ -204,8 +205,8 @@ void main() {
       expect(state.score, 38);
       expect(state.streak, 0);
       expect(state.board.cellCount, 1);
-      expect(state.board.at(const HexCoord(0, 0)), Color.red);
-      expect(recorder.events.whereType<MatchLost>(), isEmpty);
+      expect(state.board.at(const HexCoord(0, 0)), PieceColor.red);
+      expect(converter.events.whereType<MatchLost>(), isEmpty);
     });
   });
 
@@ -213,8 +214,8 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
-      final recorder = FakeRecordingListener<ILinesEvent>();
-      final session = _engineFor(single, recorder);
+      final converter = FakeRecordingListener<ILinesEvent>();
+      final session = _engineFor(single, converter);
       session.play(PlacePiece(0, HexCoord(0, 0)));
       final scoreBefore = session.state.score;
 
@@ -229,7 +230,7 @@ void main() {
       // Assert
       final state = session.state;
       expect(results, everyElement(isFalse));
-      expect(recorder.events.whereType<MoveRejected>(), hasLength(4));
+      expect(converter.events.whereType<MoveRejected>(), hasLength(4));
       expect(state.score, scoreBefore);
       expect(state.board.cellCount, 1);
       expect(state.tray.usedSlots, hasLength(1));
@@ -240,13 +241,13 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final recorder = FakeRecordingListener<ILinesEvent>();
+      final converter = FakeRecordingListener<ILinesEvent>();
       final session = _engineFor(
         twoInLine,
-        recorder,
+        converter,
         state: (random) => _startOver(twoInLine, random, radius: 1, traySize: 1)
-          ..board.place(const HexCoord(1, -1), Color.green)
-          ..board.place(const HexCoord(0, 1), Color.green),
+          ..board.place(const HexCoord(1, -1), PieceColor.green)
+          ..board.place(const HexCoord(0, 1), PieceColor.green),
       );
 
       // Act
@@ -256,7 +257,7 @@ void main() {
       // Assert: the losing move counts, the one after it is refused.
       expect(losing, isTrue);
       expect(session.phase, MatchPhase.gameOver);
-      final result = recorder.events.whereType<MatchLost>().single.result;
+      final result = converter.events.whereType<MatchLost>().single.result;
       expect(result.score, 2);
       expect(result.won, isFalse);
       expect(result.levelId, LevelId.none);

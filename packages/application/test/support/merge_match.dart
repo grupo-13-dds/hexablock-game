@@ -1,7 +1,7 @@
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/engine/saved_match_converter.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/i_match_state.dart';
@@ -51,8 +51,8 @@ MergeSession mergeMatchIn(
   );
 }
 
-/// Merge's recorder, reaching each match's history through the session.
-MatchRecorder<
+/// Merge's converter, reaching each match's history through the session.
+SavedMatchConverter<
   MergeTile,
   SlideMove,
   MergeTile,
@@ -61,4 +61,4 @@ MatchRecorder<
   MergeSession
 >
 mergeRecorder(IClock clock) =>
-    MatchRecorder(_merge, clock, (session) => session.history);
+    SavedMatchConverter(_merge, clock, (session) => session.history);

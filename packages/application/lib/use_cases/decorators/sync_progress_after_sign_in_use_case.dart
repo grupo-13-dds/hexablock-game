@@ -4,7 +4,7 @@ import '../../i_use_case.dart';
 import '../../ports/remote_result.dart';
 import '../../ports/signed_in_player.dart';
 import '../../use_case_decorator.dart';
-import '../current_progress.dart';
+import '../current_progress_request.dart';
 
 /// Signs a player in (a login or a registration) and, when it succeeds,
 /// syncs every game's progress with the backend, giving back what the
@@ -28,10 +28,10 @@ final class SyncProgressAfterSignInUseCase<TRequest>
   /// use case of [syncs].
   SyncProgressAfterSignInUseCase(
     super.inner,
-    List<IUseCase<CurrentProgress, RemoteResult<Progress>>> syncs,
+    List<IUseCase<CurrentProgressRequest, RemoteResult<Progress>>> syncs,
   ) : _syncs = List.unmodifiable(syncs);
 
-  final List<IUseCase<CurrentProgress, RemoteResult<Progress>>> _syncs;
+  final List<IUseCase<CurrentProgressRequest, RemoteResult<Progress>>> _syncs;
 
   @override
   Future<RemoteResult<SignedInPlayer>> execute(TRequest input) async {
@@ -45,10 +45,10 @@ final class SyncProgressAfterSignInUseCase<TRequest>
   }
 
   Future<void> _syncWithoutFailing(
-    IUseCase<CurrentProgress, RemoteResult<Progress>> sync,
+    IUseCase<CurrentProgressRequest, RemoteResult<Progress>> sync,
   ) async {
     try {
-      await sync.execute(const CurrentProgress());
+      await sync.execute(const CurrentProgressRequest());
     } catch (_) {
       // Logged by the LoggedUseCase around the sync, and the sign-in already
       // succeeded, so the error stops here.

@@ -175,10 +175,10 @@ void main() {
         const HexCoord(-1, 1): 8,
         const HexCoord(0, 1): 4,
       });
-      final recorder = FakeRecordingListener<IMergeEvent>();
+      final converter = FakeRecordingListener<IMergeEvent>();
       session
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+        ..subscribeTurns(converter)
+        ..subscribeMatch(converter.match);
 
       // Act 1: slide right. Row 0 from the leading edge is 4,2,2 -> [4,4], one
       // merge producing a 4 (+4). Other rows are already packed. The spawn 2
@@ -242,7 +242,7 @@ void main() {
       expect(afterFifth.board.at(const HexCoord(0, 1)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 0)), MergeTile(2));
       expect(session.phase, MatchPhase.victory);
-      expect(recorder.events, anyElement(isA<MatchWon>()));
+      expect(converter.events, anyElement(isA<MatchWon>()));
     });
 
     test('should_play_the_same_game_when_the_seed_is_the_same', () {
@@ -270,10 +270,10 @@ void main() {
       // Rule: MRG-03.
       // Arrange
       final session = _smallEngine({const HexCoord(1, 0): 2});
-      final recorder = FakeRecordingListener<IMergeEvent>();
+      final converter = FakeRecordingListener<IMergeEvent>();
       session
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+        ..subscribeTurns(converter)
+        ..subscribeMatch(converter.match);
 
       // Act
       final played = session.play(_right).accepted;
@@ -282,7 +282,7 @@ void main() {
       expect(played, isFalse);
       expect(numbersOn(session.state.board), {const HexCoord(1, 0): 2});
       expect(session.state.score, 0);
-      expect(recorder.events.whereType<MoveRejected>(), hasLength(1));
+      expect(converter.events.whereType<MoveRejected>(), hasLength(1));
       expect(session.phase, MatchPhase.playing);
     });
 
@@ -391,10 +391,10 @@ void main() {
         const HexCoord(-1, 0): 4,
         const HexCoord(0, 0): 4,
       });
-      final recorder = FakeRecordingListener<IMergeEvent>();
+      final converter = FakeRecordingListener<IMergeEvent>();
       session
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+        ..subscribeTurns(converter)
+        ..subscribeMatch(converter.match);
 
       // Act
       session.play(_right);
@@ -403,7 +403,7 @@ void main() {
       expect(session.state.board.at(const HexCoord(1, 0)), MergeTile(8));
       expect(session.state.score, 8);
       expect(session.phase, MatchPhase.victory);
-      final result = recorder.events.whereType<MatchWon>().single.result;
+      final result = converter.events.whereType<MatchWon>().single.result;
       expect(result.score, 8);
       expect(result.won, isTrue);
     });
@@ -422,10 +422,10 @@ void main() {
         const HexCoord(-1, 1): 4,
         const HexCoord(0, 1): 2,
       });
-      final recorder = FakeRecordingListener<IMergeEvent>();
+      final converter = FakeRecordingListener<IMergeEvent>();
       session
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+        ..subscribeTurns(converter)
+        ..subscribeMatch(converter.match);
 
       // Act
       session.play(_right);
@@ -435,7 +435,7 @@ void main() {
       expect(session.state.board.at(const HexCoord(-1, 0)), MergeTile(2));
       expect(session.state.board.at(HexCoord.origin), MergeTile(8));
       expect(session.phase, MatchPhase.gameOver);
-      expect(recorder.events, anyElement(isA<MatchLost>()));
+      expect(converter.events, anyElement(isA<MatchLost>()));
     });
 
     test('should_refuse_undo_when_the_game_is_lost', () {

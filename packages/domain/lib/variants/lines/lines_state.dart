@@ -4,7 +4,7 @@ import '../../engine/i_game_state.dart';
 import '../../shared/i_piece_source.dart';
 import '../../shared/piece.dart';
 import '../../shared/piece_tray.dart';
-import 'color.dart';
+import 'piece_color.dart';
 import 'lines_turn.dart';
 
 /// Everything that changes during a Hexa Lines game: the board, the tray, the
@@ -14,7 +14,7 @@ import 'lines_turn.dart';
 /// Prototype pattern: [clone] deep-copies the board, the tray, the piece
 /// source and the generator, so a copy of the state also keeps which pieces
 /// come next, and undo, previews and replays never share state.
-final class LinesState implements IGameState<Color, LinesState> {
+final class LinesState implements IGameState<PieceColor, LinesState> {
   /// Creates a state.
   LinesState({
     required this.board,
@@ -32,25 +32,25 @@ final class LinesState implements IGameState<Color, LinesState> {
   /// [pieces] with [random], no score and no streak. The state keeps both,
   /// to deal every later tray.
   factory LinesState.initial({
-    required Board<Color> board,
-    required IPieceSource<Piece<Color>> pieces,
+    required Board<PieceColor> board,
+    required IPieceSource<Piece<PieceColor>> pieces,
     required IRandomSource random,
     required int traySize,
   }) => LinesState(
     board: board,
-    tray: PieceTray<Piece<Color>>.dealt(traySize, pieces, random),
+    tray: PieceTray<Piece<PieceColor>>.dealt(traySize, pieces, random),
     pieces: pieces,
     random: random,
   );
 
   @override
-  final Board<Color> board;
+  final Board<PieceColor> board;
 
   /// The pieces offered, and the slots played since the tray was last dealt.
-  final PieceTray<Piece<Color>> tray;
+  final PieceTray<Piece<PieceColor>> tray;
 
   /// Where the next trays come from.
-  final IPieceSource<Piece<Color>> pieces;
+  final IPieceSource<Piece<PieceColor>> pieces;
 
   /// The match's generator: [pieces] draws from it (LIN-11).
   final IRandomSource random;

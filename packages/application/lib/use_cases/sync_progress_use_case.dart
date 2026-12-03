@@ -11,7 +11,7 @@ import '../ports/i_token_store.dart';
 import '../ports/remote_failure.dart';
 import '../ports/remote_failure_kind.dart';
 import '../ports/remote_result.dart';
-import 'current_progress.dart';
+import 'current_progress_request.dart';
 
 /// Sends a game's saved progress to the backend and keeps, on the device,
 /// any better play the backend holds (from another device), so both end
@@ -40,7 +40,7 @@ import 'current_progress.dart';
 /// Any failure is given back as the [RemoteResult]'s failure, and the
 /// progress on the device stays as it was: playing offline goes on.
 final class SyncProgressUseCase
-    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+    implements IUseCase<CurrentProgressRequest, RemoteResult<Progress>> {
   /// Creates the use case for [_gameId], reading and saving through
   /// [_repository], signing in with the token [_tokens] keeps, sending
   /// through [_gateway] and ranking plays with [_model].
@@ -59,7 +59,7 @@ final class SyncProgressUseCase
   final IProgressModel _model;
 
   @override
-  Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
+  Future<RemoteResult<Progress>> execute(CurrentProgressRequest input) async {
     final token = await _tokens.read();
     return token.fold(
       some: _syncAs,

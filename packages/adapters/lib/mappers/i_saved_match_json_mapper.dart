@@ -2,7 +2,7 @@
 /// match.
 ///
 /// Strategy pattern: the strategy. `JsonFileSavedMatchRepository` is the
-/// same for every game without levels and writes what a `MatchRecord`
+/// same for every game without levels and writes what a `SavedMatch`
 /// shares (the timeline's shape, the phase, the move count, the time);
 /// only a game knows the fields of its state (the board, the tray, the
 /// generator's seed and step) and of its move, so each game brings its own
@@ -14,7 +14,7 @@
 /// writes, or to what the repository writes around it, must raise it: a
 /// save in another version reads as nothing saved, so the game starts a new
 /// match instead of misreading an old one.
-abstract interface class IMatchRecordJsonMapper<TMove, TState> {
+abstract interface class ISavedMatchJsonMapper<TMove, TState> {
   /// The format version this mapper writes and reads.
   int get version;
 

@@ -1,5 +1,5 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/match_snapshot.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/action_result.dart';
@@ -96,10 +96,10 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required Future<ActionResult> Function() open,
     required Future<ActionResult> Function() restart,
     required IUseCase<TMove, ActionResult> play,
-    required IUseCase<CurrentMatch, ActionResult> pause,
-    required IUseCase<CurrentMatch, ActionResult> resume,
-    required IUseCase<CurrentMatch, MatchSnapshot<TState>> read,
-    required IUseCase<CurrentMatch, Duration> elapsed,
+    required IUseCase<CurrentMatchRequest, ActionResult> pause,
+    required IUseCase<CurrentMatchRequest, ActionResult> resume,
+    required IUseCase<CurrentMatchRequest, MatchSnapshot<TState>> read,
+    required IUseCase<CurrentMatchRequest, Duration> elapsed,
     required IInputMapper<TState, TInput, TMove> inputMapper,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
@@ -130,16 +130,16 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// A match reopened paused announces nothing, so the music its screen
   /// started is lowered here, as a pause would.
   Future<void> _quietWhenPaused() async {
-    final match = await _read.execute(const CurrentMatch());
+    final match = await _read.execute(const CurrentMatchRequest());
     if (match.phase == MatchPhase.paused) _audio.lowerMusic(_music);
   }
 
   final Future<ActionResult> Function() _restart;
   final IUseCase<TMove, ActionResult> _play;
-  final IUseCase<CurrentMatch, ActionResult> _pause;
-  final IUseCase<CurrentMatch, ActionResult> _resume;
-  final IUseCase<CurrentMatch, MatchSnapshot<TState>> _read;
-  final IUseCase<CurrentMatch, Duration> _elapsed;
+  final IUseCase<CurrentMatchRequest, ActionResult> _pause;
+  final IUseCase<CurrentMatchRequest, ActionResult> _resume;
+  final IUseCase<CurrentMatchRequest, MatchSnapshot<TState>> _read;
+  final IUseCase<CurrentMatchRequest, Duration> _elapsed;
   final IInputMapper<TState, TInput, TMove> _inputMapper;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
@@ -159,7 +159,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   Future<bool> play(TInput input) async {
     if (_busy) return false;
     final result = await _whileBusy(() async {
-      final match = await _read.execute(const CurrentMatch());
+      final match = await _read.execute(const CurrentMatchRequest());
       final move = _inputMapper.toMove(input, match.state);
       return _showIfAccepted(_play.execute(move));
     });
@@ -175,18 +175,22 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// here. It can only be given a use case, never the session itself.
   @override
   Future<ActionResult> apply(
-    IUseCase<CurrentMatch, ActionResult> action,
+    IUseCase<CurrentMatchRequest, ActionResult> action,
   ) async => _busy
       ? const ActionResult.rejected('a change is being shown')
-      : _whileBusy(() => _showIfAccepted(action.execute(const CurrentMatch())));
+      : _whileBusy(
+          () => _showIfAccepted(action.execute(const CurrentMatchRequest())),
+        );
 
   /// Pauses the match and shows it paused; the paused time is not counted.
   @override
-  Future<void> pause() => _showAfter(_pause.execute(const CurrentMatch()));
+  Future<void> pause() =>
+      _showAfter(_pause.execute(const CurrentMatchRequest()));
 
   /// Resumes a paused match and shows it playing again.
   @override
-  Future<void> resume() => _showAfter(_resume.execute(const CurrentMatch()));
+  Future<void> resume() =>
+      _showAfter(_resume.execute(const CurrentMatchRequest()));
 
   /// Deals a new match with the restart `main` gave and shows it.
   ///
@@ -208,7 +212,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// redraws only its clock: nothing else changes between moves, so the
   /// match is neither read whole nor mapped and shown again for it.
   @override
-  Future<Duration> elapsed() => _elapsed.execute(const CurrentMatch());
+  Future<Duration> elapsed() => _elapsed.execute(const CurrentMatchRequest());
 
   /// Throws [StateError] with the reason when [started] was refused.
   static void _refusalOf(ActionResult started) {
@@ -228,7 +232,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// taking the beats: a move being shown keeps its own.
   Future<void> _showAfter(Future<ActionResult> action) async {
     await action;
-    _view.show(_mapper.toViewModel(await _read.execute(const CurrentMatch())));
+    _view.show(
+      _mapper.toViewModel(await _read.execute(const CurrentMatchRequest())),
+    );
   }
 
   /// Runs [change] as the one change being shown, so a board-changing
@@ -253,7 +259,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       _audio.play(beat.sound);
       await _view.play(beat.motion);
     }
-    _view.show(_mapper.toViewModel(await _read.execute(const CurrentMatch())));
+    _view.show(
+      _mapper.toViewModel(await _read.execute(const CurrentMatchRequest())),
+    );
     _audio.beatsOver();
   }
 }

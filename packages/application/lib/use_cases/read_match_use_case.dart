@@ -5,7 +5,7 @@ import 'package:domain/engine/i_game_state.dart';
 
 import '../i_use_case.dart';
 import '../ports/i_active_match.dart';
-import 'current_match.dart';
+import 'current_match_request.dart';
 import 'match_snapshot.dart';
 
 /// Reads the active match as it is now: a copy of its game state, its
@@ -28,14 +28,14 @@ final class ReadMatchUseCase<
   TState extends IGameState<TCell, TState>,
   TEvent extends IDomainEvent
 >
-    implements IUseCase<CurrentMatch, MatchSnapshot<TState>> {
+    implements IUseCase<CurrentMatchRequest, MatchSnapshot<TState>> {
   /// Creates the query over the match [_match] holds.
   const ReadMatchUseCase(this._match);
 
   final IActiveMatch<IGameSession<TCell, TMove, TState, TEvent>> _match;
 
   @override
-  Future<MatchSnapshot<TState>> execute(CurrentMatch input) async {
+  Future<MatchSnapshot<TState>> execute(CurrentMatchRequest input) async {
     final session = _match.current;
     return MatchSnapshot(
       state: session.copyState(),

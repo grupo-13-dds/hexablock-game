@@ -8,11 +8,11 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/merge_turn.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 
-import 'i_match_record_json_mapper.dart';
+import 'i_saved_match_json_mapper.dart';
 
 /// Hexa Merge's saved-match format: its state and its move as JSON.
 ///
-/// Strategy pattern: a concrete strategy of [IMatchRecordJsonMapper]. A
+/// Strategy pattern: a concrete strategy of [ISavedMatchJsonMapper]. A
 /// state is its tiles (`[q, r, value]`), its generator's seed and step, its
 /// score and the tiles its last turn merged. Its tile source is the
 /// factory's: Merge's holds no position of its own, every spawn comes from
@@ -22,11 +22,11 @@ import 'i_match_record_json_mapper.dart';
 /// index of its direction among the grid's directions; writing a move
 /// whose direction is not one of them throws, so a save that could never
 /// be read back fails when it is made, where it is logged.
-final class MergeMatchRecordJsonMapper
-    implements IMatchRecordJsonMapper<SlideMove, MergeState> {
+final class MergeSavedMatchJsonMapper
+    implements ISavedMatchJsonMapper<SlideMove, MergeState> {
   /// Creates the mapper that rebuilds states from [_factory]'s products on
   /// the grid of [_geometry].
-  MergeMatchRecordJsonMapper(this._factory, this._geometry);
+  MergeSavedMatchJsonMapper(this._factory, this._geometry);
 
   final IGameVariantFactory<
     MergeTile,

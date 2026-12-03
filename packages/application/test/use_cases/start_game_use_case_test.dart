@@ -14,7 +14,7 @@ import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -42,7 +42,7 @@ void main() {
         // Arrange
         final match =
             FakeActiveMatch<
-              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+              GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
             >();
         final turns = FakeObserver<ILinesEvent>();
         final matchEvents = FakeObserver<IMatchEvent>();
@@ -72,7 +72,7 @@ void main() {
       // Arrange
       final match =
           FakeActiveMatch<
-            GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+            GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
           >();
       final failing = FakeObserver<IMatchEvent>()
         ..onEachEvent = (_) => throw StateError('observer failed');
@@ -103,7 +103,7 @@ void main() {
         // Arrange
         final match =
             FakeActiveMatch<
-              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+              GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
             >();
         final startGame = StartGameUseCase(
           const LinesFactory(HexGeometry()),
@@ -133,7 +133,7 @@ void main() {
         // Arrange
         final match =
             FakeActiveMatch<
-              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+              GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
             >();
         final startGame = StartGameUseCase(
           const LinesFactory(HexGeometry()),
@@ -188,7 +188,7 @@ void main() {
       // Arrange
       final match =
           FakeActiveMatch<
-            GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+            GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
           >();
       final startGame = StartGameUseCase(
         const LinesFactory(HexGeometry()),

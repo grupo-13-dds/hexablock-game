@@ -1,11 +1,11 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-11-27
+title: HexaBlock Suite - Clean Architecture layers (dashed = planned) - updated 2026-12-03
 ---
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
         Screens["Screens and widgets: HexaBlockApp, HomeScreen (FeaturedGameCard, GameTile, HomeDock), LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, ICellStyle and GlowCellStyle (how a look draws a cell), GameTheme (the look's colors, from main), DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu), SettingsDialog,<br/>AudioPlayersOutput, ScreenMusic (each screen's music),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
-        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
+        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a SavedMatchConverter, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder;<br/>audioplayers, the sounds and music"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
 
@@ -16,7 +16,7 @@ flowchart TB
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonFileSettingsRepository: the settings file,<br/>JsonLevelCatalog"]
-            Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>IMatchRecordJsonMapper, LinesMatchRecordJsonMapper,<br/>MergeMatchRecordJsonMapper: a saved match's states and moves"]
+            Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>ISavedMatchJsonMapper, LinesSavedMatchJsonMapper,<br/>MergeSavedMatchJsonMapper: a saved match's states and moves"]
             Services["StopwatchClock, ConsoleLogger"]
             Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore, JsonFilePlayerNameStore"]
 
@@ -25,12 +25,12 @@ flowchart TB
                 StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match;<br/>LoadSettings, SaveSettings over ISettingsRepository"]
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>SaveProgressOnMatchEndUseCase, saves a match's end;<br/>KeepMatchAfterActionUseCase, saves the match after each accepted action, clears it on a win"]
-                Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
+                Ports["Ports: IActiveMatch, IActiveMatchSetter,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
                 Sync["For the backend: Login, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard; SyncProgressAfterSaveUseCase follows<br/>each save with a sync, SyncProgressAfterSignInUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
-                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, ActionResult, IMatchEndListener,<br/>commands and history, domain events;<br/>MatchRecord, MatchRecorder: a match as it is saved"]
+                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, ActionResult, IMatchEndListener,<br/>commands and history, domain events;<br/>SavedMatch, SavedMatchConverter: a match as it is saved"]
                     Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource,<br/>IProgressModel, Progress, LevelUnlockRule, Optional"]
                     Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
                     DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
@@ -63,7 +63,7 @@ flowchart TB
     Layouts -->|ICoord| Board
     Repos -->|implements| Ports
     Repos --> Mappers
-    Repos -->|MatchRecord, MatchPhase| Engine
+    Repos -->|SavedMatch, MatchPhase| Engine
     Mappers -->|Progress, GameResult| Shared
     Mappers -->|LinesState, PlacePiece, MergeState, SlideMove| Variants
     Services -->|StopwatchClock implements IClock| DomainPorts
@@ -71,10 +71,10 @@ flowchart TB
     Gateways -->|implements| Sync
     Aspects -->|decorates IUseCase| UseCases
     Aspects --> Ports
-    Aspects -->|reportEndingTo an IMatchEndListener,<br/>MatchRecorder.capture| Engine
+    Aspects -->|reportEndingTo an IMatchEndListener,<br/>SavedMatchConverter.capture| Engine
     StartGame -->|IGameVariantFactory| Shared
-    StartGame -->|builds GameEngine and the session,<br/>or restores it with MatchRecorder| Engine
-    StartGame -->|IActiveMatchHolder, ISavedMatchRepository| Ports
+    StartGame -->|builds GameEngine and the session,<br/>or restores it with SavedMatchConverter| Engine
+    StartGame -->|IActiveMatchSetter, ISavedMatchRepository| Ports
     UseCases -->|IActiveMatch| Ports
     UseCases -->|IGameSession, IUndoable, IPausable, ITimed| Engine
     Sync --> Ports

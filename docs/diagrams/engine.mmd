@@ -1,5 +1,5 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match, a recorder saves it - updated 2026-12-01
+title: Engine and sessions - the engine owns the board, a session owns the match, a converter saves it - updated 2026-12-03
 ---
 classDiagram
 direction TB
@@ -35,7 +35,7 @@ class GameSession~TCell, TMove, TState, TEvent~ {
 class UndoableGameSession~TCell, TMove, TState, TEvent~ {
   <<State context · Observer subject · Command invoker>>
   +UndoableGameSession(engine, initial, moveCounter, timer, history)
-  +history IHistoryRecord~MoveCommand~
+  +history IMoveHistory~MoveCommand~
   +playTurn(TMove move) TurnResult~TState, TEvent~
   +undo() ActionResult
   +redo() ActionResult
@@ -53,17 +53,17 @@ class GameEngine~TCell, TMove, TState, TEvent~ {
   <<Memento originator · Command receiver>>
   +GameEngine(IGameRules rules, TState initialState)
 }
-class ICommandHistory {
+class IUndoHistory {
   <<interface · Command history>>
 }
-class IHistoryRecord~TCommand~ {
+class IMoveHistory~TCommand~ {
   <<interface · Command history>>
   +record(TCommand command) void
   +done List~TCommand~
   +undone List~TCommand~
   +refill(done, undone) void
 }
-class MatchRecord~TMove, TState~ {
+class SavedMatch~TMove, TState~ {
   +states List~TState~
   +moves List~TMove~
   +done int
@@ -72,10 +72,10 @@ class MatchRecord~TMove, TState~ {
   +elapsed Duration
   +current TState
 }
-class MatchRecorder~TCell, TMove, TPiece, TState, TEvent, TSession~ {
-  +MatchRecorder(factory, clock, historyOf)
-  +capture(TSession session) MatchRecord~TMove, TState~
-  +restore(MatchRecord record) TSession
+class SavedMatchConverter~TCell, TMove, TPiece, TState, TEvent, TSession~ {
+  +SavedMatchConverter(factory, clock, historyOf)
+  +capture(TSession session) SavedMatch~TMove, TState~
+  +restore(SavedMatch record) TSession
 }
 class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   <<interface · Abstract Factory>>
@@ -181,8 +181,8 @@ UndoableGameSession --> IMatchState : current phase
 UndoableGameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMatchTimer : timer
 UndoableGameSession o-- "0..*" IObserver : observers, one list per channel
-UndoableGameSession o-- IHistoryRecord : history, of MoveCommand
-UndoableGameSession ..> ICommandHistory : hands its states the narrow view
+UndoableGameSession o-- IMoveHistory : history, of MoveCommand
+UndoableGameSession ..> IUndoHistory : hands its states the narrow view
 UndoableGameSession ..> MoveCommand : playTurn creates, executes and records
 
 IGameEngine <|.. GameEngine
@@ -197,18 +197,18 @@ ActionResult ..> IMatchEndListener : reports the ending to
 IMoveCounted <|-- IMoveCounter
 ITimed <|-- IMatchTimer
 IGameState o-- IRandomSource : random
-ICommandHistory <|-- IHistoryRecord
+IUndoHistory <|-- IMoveHistory
 ActionResult *-- Optional : the ending, of GameResult
 Optional <|.. _Some
 Optional <|.. _None
 
-MatchRecorder --> IGameVariantFactory : factory
-MatchRecorder --> IClock : clock
-MatchRecorder ..> IGameSession : capture reads, restore creates, TSession
-MatchRecorder ..> IMoveCounter : creates a MoveCounter at movesPlayed
-MatchRecorder ..> IMatchTimer : creates a MatchTimer at elapsed
-MatchRecorder ..> IHistoryRecord : historyOf(session), refill
-MatchRecorder ..> MatchRecord : capture, restore
-MatchRecorder ..> GameEngine : short-lived, opens and makes StateMemento
-MatchRecorder ..> MoveCommand : MoveCommand.done
-MatchRecord --> MatchPhase : phase
+SavedMatchConverter --> IGameVariantFactory : factory
+SavedMatchConverter --> IClock : clock
+SavedMatchConverter ..> IGameSession : capture reads, restore creates, TSession
+SavedMatchConverter ..> IMoveCounter : creates a MoveCounter at movesPlayed
+SavedMatchConverter ..> IMatchTimer : creates a MatchTimer at elapsed
+SavedMatchConverter ..> IMoveHistory : historyOf(session), refill
+SavedMatchConverter ..> SavedMatch : capture, restore
+SavedMatchConverter ..> GameEngine : short-lived, opens and makes StateMemento
+SavedMatchConverter ..> MoveCommand : MoveCommand.done
+SavedMatch --> MatchPhase : phase

@@ -2,7 +2,7 @@ import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/events/lines_cleared.dart';
 import 'package:domain/variants/lines/events/lines_piece_placed.dart';
 import 'package:domain/variants/lines/events/tray_refilled.dart';
@@ -19,7 +19,9 @@ void main() {
         // Arrange
         const at = CellKey(HexCoord.origin);
         final choreographer = LinesChoreographer()
-          ..onEvent(const LinesPiecePlaced(0, [HexCoord.origin], Color.blue))
+          ..onEvent(
+            const LinesPiecePlaced(0, [HexCoord.origin], PieceColor.blue),
+          )
           ..onEvent(const LinesCleared(2, [HexCoord.origin]))
           ..onEvent(const TrayRefilled());
         final player = FakeMotionPlayer();
@@ -37,7 +39,7 @@ void main() {
           [SoundCue.place, SoundCue.combo, SoundCue.refill],
         );
         expect(player.log, [
-          'appear $at:${Color.blue.index}',
+          'appear $at:${PieceColor.blue.index}',
           'vanish $at lines:2',
         ]);
         expect(choreographer.takeBeats(), isEmpty);

@@ -25,7 +25,7 @@ import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/variants/lines/color.dart' as lines;
+import 'package:domain/variants/lines/piece_color.dart' as lines;
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -130,7 +130,7 @@ Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view) {
   final match =
       InMemoryActiveMatch<
-        GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
+        GameSession<lines.PieceColor, PlacePiece, LinesState, ILinesEvent>
       >();
   // Wired as main wires it: the choreographer hears every move.
   final choreographer = LinesChoreographer();
@@ -155,14 +155,16 @@ _start(IMatchView<LinesViewModel> view) {
         failures: const [],
       ),
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
-      match,
-    ),
+    play:
+        ApplyMoveUseCase<lines.PieceColor, PlacePiece, LinesState, ILinesEvent>(
+          match,
+        ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
-      match,
-    ),
+    read:
+        ReadMatchUseCase<lines.PieceColor, PlacePiece, LinesState, ILinesEvent>(
+          match,
+        ),
     elapsed: ReadElapsedTimeUseCase(match),
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
@@ -292,7 +294,7 @@ void main() {
     ) async {
       // Rule: LIN-14.
       // Arrange: a lost match on its defeat screen.
-      late _FakeRecordingView recorder;
+      late _FakeRecordingView converter;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
       await tester.pumpWidget(
@@ -300,8 +302,8 @@ void main() {
           home: LinesScreen(
             showBest: _noBest,
             startMatch: (view) async {
-              recorder = _FakeRecordingView(view);
-              return presenter = await _start(recorder);
+              converter = _FakeRecordingView(view);
+              return presenter = await _start(converter);
             },
           ),
         ),
@@ -310,10 +312,10 @@ void main() {
       await tester.pump();
       for (
         var played = 0;
-        recorder.last.phase == PhaseView.playing && played < _moveLimit;
+        converter.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
-        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+        if (!await _playFirstLegalMove(presenter, converter.last)) break;
       }
       await tester.pumpAndSettle();
 
@@ -322,8 +324,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert: the same screen shows a new match, playing.
-      expect(recorder.last.phase, PhaseView.playing);
-      expect(recorder.last.score, 0);
+      expect(converter.last.phase, PhaseView.playing);
+      expect(converter.last.score, 0);
       expect(find.byKey(const Key('pause')), findsOneWidget);
     });
 
@@ -387,7 +389,7 @@ void main() {
     ) async {
       // Rule: LIN-09.
       // Arrange
-      late _FakeRecordingView recorder;
+      late _FakeRecordingView converter;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
       await tester.pumpWidget(
@@ -395,8 +397,8 @@ void main() {
           home: LinesScreen(
             showBest: _noBest,
             startMatch: (view) async {
-              recorder = _FakeRecordingView(view);
-              return presenter = await _start(recorder);
+              converter = _FakeRecordingView(view);
+              return presenter = await _start(converter);
             },
           ),
         ),
@@ -407,10 +409,10 @@ void main() {
       // Act
       for (
         var played = 0;
-        recorder.last.phase == PhaseView.playing && played < _moveLimit;
+        converter.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
-        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+        if (!await _playFirstLegalMove(presenter, converter.last)) break;
       }
       await tester.pumpAndSettle();
 
@@ -437,7 +439,7 @@ void main() {
     testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
       // Rule: LIN-14.
       // Arrange: a lost match on its defeat screen, whose restart fails.
-      late _FakeRecordingView recorder;
+      late _FakeRecordingView converter;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
       await tester.pumpWidget(
@@ -445,8 +447,8 @@ void main() {
           home: LinesScreen(
             showBest: _noBest,
             startMatch: (view) async {
-              recorder = _FakeRecordingView(view);
-              presenter = await _start(recorder);
+              converter = _FakeRecordingView(view);
+              presenter = await _start(converter);
               return _FakeFailingControls(presenter);
             },
           ),
@@ -456,10 +458,10 @@ void main() {
       await tester.pump();
       for (
         var played = 0;
-        recorder.last.phase == PhaseView.playing && played < _moveLimit;
+        converter.last.phase == PhaseView.playing && played < _moveLimit;
         played++
       ) {
-        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+        if (!await _playFirstLegalMove(presenter, converter.last)) break;
       }
       await tester.pumpAndSettle();
 

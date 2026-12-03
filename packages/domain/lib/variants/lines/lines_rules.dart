@@ -6,7 +6,7 @@ import '../../engine/action_result.dart';
 import '../../geometry/i_axis.dart';
 import '../../geometry/i_coord.dart';
 import '../../shared/piece.dart';
-import 'color.dart';
+import 'piece_color.dart';
 import 'events/lines_cleared.dart';
 import 'lines_state.dart';
 import 'events/lines_piece_placed.dart';
@@ -23,7 +23,7 @@ import 'events/i_lines_event.dart';
 /// with the scoring policy injected. The piece source and the generator that
 /// deal the trays are the state's own.
 final class LinesRules
-    extends TurnTemplate<Color, PlacePiece, LinesState, ILinesEvent> {
+    extends TurnTemplate<PieceColor, PlacePiece, LinesState, ILinesEvent> {
   /// How many pieces the tray offers at once; the assignment fixes it at 3.
   static const int traySize = 3;
 
@@ -105,7 +105,7 @@ final class LinesRules
     return const Lost();
   }
 
-  bool _fitsSomewhere(LinesState state, Piece<Color> piece) {
+  bool _fitsSomewhere(LinesState state, Piece<PieceColor> piece) {
     // Same predicate as validate: every footprint cell lands on an empty cell.
     // Any fit covers some empty cell with some footprint cell, so the anchors
     // to try are an empty cell minus a footprint cell (the anchor itself may

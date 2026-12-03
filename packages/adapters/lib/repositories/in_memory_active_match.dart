@@ -1,5 +1,5 @@
 import 'package:application/ports/i_active_match.dart';
-import 'package:application/ports/i_active_match_holder.dart';
+import 'package:application/ports/i_active_match_setter.dart';
 import 'package:domain/shared/optional.dart';
 
 /// The active match of one game, kept in memory while the app runs: the
@@ -12,7 +12,7 @@ import 'package:domain/shared/optional.dart';
 /// the earlier match. Before the first hold it holds nothing (an empty
 /// `Optional`), and reading it then fails.
 final class InMemoryActiveMatch<TSession>
-    implements IActiveMatch<TSession>, IActiveMatchHolder<TSession> {
+    implements IActiveMatch<TSession>, IActiveMatchSetter<TSession> {
   Optional<TSession> _slot = Optional<TSession>.none();
 
   @override

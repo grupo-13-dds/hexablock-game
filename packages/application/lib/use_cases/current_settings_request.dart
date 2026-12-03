@@ -1,5 +1,5 @@
 /// The request for the settings kept on the device: there is one set.
-final class CurrentSettings {
+final class CurrentSettingsRequest {
   /// Creates the request.
-  const CurrentSettings();
+  const CurrentSettingsRequest();
 }

@@ -1,4 +1,4 @@
-import 'package:domain/engine/commands/i_history_record.dart';
+import 'package:domain/engine/commands/i_move_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/i_match_event.dart';
@@ -74,10 +74,10 @@ final class FakeMatchContext
 /// A history whose answers a test sets by hand; it records every call.
 /// [undo] and [redo] change nothing and answer [canUndo] and [canRedo]; it
 /// keeps no command, so [done] and [undone] are empty. The states see it as
-/// the narrow `ICommandHistory`, a session as the wide view.
+/// the narrow `IUndoHistory`, a session as the wide view.
 final class FakeCommandHistory
     implements
-        IHistoryRecord<MoveCommand<FakeCell, int, FakeState, IDomainEvent>> {
+        IMoveHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>> {
   FakeCommandHistory({this.canUndo = false, this.canRedo = false});
 
   final List<String> calls = [];

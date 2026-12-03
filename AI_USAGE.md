@@ -2927,6 +2927,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** None yet.
 - **Lessons or limitations:** (draft) A threshold that "looks like a line" fails on the case it was not tried on; comparing against the board's own rows needs no threshold.
 
+### 213. Clearer names for the history, the saved match and the requests (2026-12-03, César Sánchez)
+
+- **Task:** The member did not follow `IActiveMatch` and its holder, `ICommandHistory` against `IHistoryRecord`, or `MatchRecord` against `MatchRecorder`, and asked for scenarios, then whether names on any layer should change.
+- **Branch / PR:** `refactor/clearer-names-cesar-sanchez`, stacked on J2 (#50)
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram and the claude-artifacts server.
+- **Prompt:** "i still dont get any ActiveMatch and what \"replace\" means there, I believe there has to be a rename on ICommandHistoy and IHitoryRecord, maybe even on activematch", then "Are there any other rename cadidates on any layer?", then "Approved the option A on the previous table, and in this one only the Requests, PieceColor, GameResult is fine i think, the turns are fine as they are too. Do a smaller renamin branch from J and give title and descripton".
+- **Result:** A one-page explainer of the four layers with a scenario per question (the "HexaBlock Suite, layer by layer" artifact). Claude proposed two names for each confusing type, checked that the assignment names none of them (it names the match states and `GameEngine`, which stay), and listed five more candidates; the member chose. Renamed types and their files: `ICommandHistory` to `IUndoHistory`, `IHistoryRecord` to `IMoveHistory`, `IActiveMatchHolder` to `IActiveMatchSetter`, `MatchRecord` to `SavedMatch`, `MatchRecorder` to `SavedMatchConverter` (and the `recorder` variables and prose to `converter`), the three `…MatchRecordJsonMapper`s to `…SavedMatchJsonMapper`, `CurrentMatch`, `CurrentProgress` and `CurrentSettings` to `…Request`, and Lines' cell type `Color` to `PieceColor`, so `main` no longer imports it under a prefix to dodge Flutter's `Color`. The README, `docs/`, the specs, the hexa-diagrams skill and ten diagram sources follow, and their PNGs were rendered again. Kept on purpose: `IActiveMatch`, `InMemoryActiveMatch`, `CommandHistory`, `CurrentSession`, `GameResult`, `LinesTurn`, `MergeTurn`, and the `holder` variables.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `domain` (613), `application` (125) and `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97); the import checker finds no violations. Only names changed: no behavior, and the saved JSON format is the same.
+- **Team changes:** The member picked option A of the first table, the request names and `PieceColor`, kept `GameResult` and the turns, and named the branch.
+- **Lessons or limitations:** (draft) A name that is accurate to the pattern (a "record" of a "history") can still hide what a class is for; scenarios showed which names misled before any rename.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

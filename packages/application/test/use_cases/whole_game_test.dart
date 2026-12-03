@@ -15,7 +15,7 @@ import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -78,7 +78,7 @@ void main() {
         // Arrange
         final match =
             FakeActiveMatch<
-              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+              GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
             >();
         await StartGameUseCase(
           const LinesFactory(HexGeometry()),
@@ -92,7 +92,9 @@ void main() {
         ).execute(const StartGameRequest(seed: 3));
         final session = match.current;
         final applyMove =
-            ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match);
+            ApplyMoveUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
+              match,
+            );
 
         // Act: play the first legal placement, again and again.
         var played = 0;

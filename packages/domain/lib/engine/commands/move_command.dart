@@ -29,7 +29,7 @@ final class MoveCommand<
 
   /// Creates the command of [_move] as already played on [_engine], from
   /// the saved points [before] and [after] it had then; it can be undone and
-  /// redone at once, and the rules never run. `MatchRecorder` makes these
+  /// redone at once, and the rules never run. `SavedMatchConverter` makes these
   /// when it puts a saved match's history back.
   MoveCommand.done(
     this._engine,

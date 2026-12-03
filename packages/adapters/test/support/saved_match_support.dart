@@ -1,22 +1,22 @@
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:convert';
 
-import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
-import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
+import 'package:adapters/mappers/lines_saved_match_json_mapper.dart';
+import 'package:adapters/mappers/merge_saved_match_json_mapper.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/game_session.dart';
-import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/engine/saved_match_converter.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/piece.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -26,7 +26,8 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 
 /// Lines' session, the type of its active-match slot.
-typedef LinesSession = GameSession<Color, PlacePiece, LinesState, ILinesEvent>;
+typedef LinesSession =
+    GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>;
 
 /// Merge's session, the type of its active-match slot.
 typedef MergeSession =
@@ -44,8 +45,8 @@ const geometry = HexGeometry();
 const linesFactory = LinesFactory(geometry);
 const mergeFactory = MergeFactory(geometry);
 
-final linesMapper = LinesMatchRecordJsonMapper(linesFactory, geometry);
-final mergeMapper = MergeMatchRecordJsonMapper(mergeFactory, geometry);
+final linesMapper = LinesSavedMatchJsonMapper(linesFactory, geometry);
+final mergeMapper = MergeSavedMatchJsonMapper(mergeFactory, geometry);
 
 /// A started Lines match dealt from [seed], timed by [clock].
 LinesSession startedLines(IClock clock, {int seed = 7}) {
@@ -53,7 +54,7 @@ LinesSession startedLines(IClock clock, {int seed = 7}) {
   final timer = MatchTimer(clock);
   final scoring = linesFactory.createScoringPolicy(counter, timer);
   return linesFactory.createSession(
-    GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
+    GameEngine<PieceColor, PlacePiece, LinesState, ILinesEvent>(
       linesFactory.createRules(scoring, counter, timer),
       linesFactory.createInitialState(
         linesFactory.createBoardBuilder().build(),
@@ -61,7 +62,7 @@ LinesSession startedLines(IClock clock, {int seed = 7}) {
         seed,
       ),
     ),
-    MenuState<Color, PlacePiece, LinesState>(),
+    MenuState<PieceColor, PlacePiece, LinesState>(),
     moveCounter: counter,
     timer: timer,
   )..start();
@@ -87,25 +88,27 @@ MergeSession startedMerge(IClock clock, {int seed = 7}) {
   )..start();
 }
 
-/// Lines' recorder: Lines has no undo, so each match's history is an empty
+/// Lines' converter: Lines has no undo, so each match's history is an empty
 /// one, as `main` gives it.
-MatchRecorder<
-  Color,
+SavedMatchConverter<
+  PieceColor,
   PlacePiece,
-  Piece<Color>,
+  Piece<PieceColor>,
   LinesState,
   ILinesEvent,
   LinesSession
 >
-linesRecorder(IClock clock) => MatchRecorder(
+linesRecorder(IClock clock) => SavedMatchConverter(
   linesFactory,
   clock,
   (_) =>
-      CommandHistory<MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>>(),
+      CommandHistory<
+        MoveCommand<PieceColor, PlacePiece, LinesState, ILinesEvent>
+      >(),
 );
 
-/// Merge's recorder, reaching each match's history through the session.
-MatchRecorder<
+/// Merge's converter, reaching each match's history through the session.
+SavedMatchConverter<
   MergeTile,
   SlideMove,
   MergeTile,
@@ -114,7 +117,7 @@ MatchRecorder<
   MergeSession
 >
 mergeRecorder(IClock clock) =>
-    MatchRecorder(mergeFactory, clock, (session) => session.history);
+    SavedMatchConverter(mergeFactory, clock, (session) => session.history);
 
 /// The first move the Lines match accepts, looking slot by slot and cell
 /// by cell; whether one was found.

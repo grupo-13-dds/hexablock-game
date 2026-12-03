@@ -1,5 +1,5 @@
 ---
-title: Hexa Lines - updated 2026-12-01
+title: Hexa Lines - updated 2026-12-03
 ---
 classDiagram
     direction LR
@@ -40,7 +40,7 @@ classDiagram
         <<factory · Abstract Factory>>
         +LinesFactory(IGridGeometry geometry)
         +createScoringPolicy(moves, time) IScoringPolicy~LinesState~
-        +createBoardBuilder() IBoardBuilder~Color~
+        +createBoardBuilder() IBoardBuilder~PieceColor~
         +createInitialState(board, pieces, int seed) LinesState
         +createSession(engine, initial, moveCounter, timer) GameSession
     }
@@ -48,8 +48,8 @@ classDiagram
         <<Template Method>>
     }
     class LinesState {
-        +Board~Color~ board
-        +PieceTray~Piece~Color~~ tray
+        +Board~PieceColor~ board
+        +PieceTray~Piece~PieceColor~~ tray
         +IPieceSource pieces
         +IRandomSource random
         +int score
@@ -82,12 +82,12 @@ classDiagram
     }
     class LinesPieceSource {
         +LinesPieceSource(IGridGeometry geometry)
-        +next(IRandomSource random) Piece~Color~
+        +next(IRandomSource random) Piece~PieceColor~
     }
-    class GameSession~Color, PlacePiece, LinesState, ILinesEvent~
+    class GameSession~PieceColor, PlacePiece, LinesState, ILinesEvent~
     class HighScoreProgress
-    class RadialBoardBuilder~Color~
-    class Color {
+    class RadialBoardBuilder~PieceColor~
+    class PieceColor {
         <<enumeration>>
     }
     class ILinesEvent {
@@ -98,19 +98,19 @@ classDiagram
         <<interface · Visitor>>
     }
     class LinesPiecePlaced {
-        +fill Color
+        +fill PieceColor
     }
     class LinesCleared
     class TrayRefilled
 
-    IGameVariantFactory <|.. LinesFactory : Color, PlacePiece, Piece of Color, LinesState, ILinesEvent, GameSession
-    TurnTemplate <|-- LinesRules : Color, PlacePiece, LinesState, ILinesEvent
-    IGameState <|.. LinesState : Color, LinesState
+    IGameVariantFactory <|.. LinesFactory : PieceColor, PlacePiece, Piece of PieceColor, LinesState, ILinesEvent, GameSession
+    TurnTemplate <|-- LinesRules : PieceColor, PlacePiece, LinesState, ILinesEvent
+    IGameState <|.. LinesState : PieceColor, LinesState
     IScoringPolicy <|.. LinesScoring : LinesState
     ScoringPolicyDecorator <|-- BonusMultiplierScoring
     BonusMultiplierScoring o-- LinesScoring : inner
-    IPieceSource <|.. LinesPieceSource : Piece of Color
-    IGameSession <|.. GameSession : Color, PlacePiece, LinesState, ILinesEvent
+    IPieceSource <|.. LinesPieceSource : Piece of PieceColor
+    IGameSession <|.. GameSession : PieceColor, PlacePiece, LinesState, ILinesEvent
     IProgressModel <|.. HighScoreProgress
     IDomainEvent <|.. ILinesEvent
     ILinesEvent <|.. LinesPiecePlaced
@@ -134,4 +134,4 @@ classDiagram
     LinesState *-- LinesTurn : lastTurn
     LinesScoring ..> LinesTurn : reads
     LinesRules ..> PlacePiece : plays
-    LinesState *-- Color : board cells
+    LinesState *-- PieceColor : board cells

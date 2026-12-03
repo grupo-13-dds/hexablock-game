@@ -1,5 +1,5 @@
 import 'package:application/use_cases/app_settings.dart';
-import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/current_settings_request.dart';
 import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:test/test.dart';
@@ -16,7 +16,7 @@ void main() {
       // Act
       final settings = await LoadSettingsUseCase(
         repository,
-      ).execute(const CurrentSettings());
+      ).execute(const CurrentSettingsRequest());
 
       // Assert
       expect(settings.muted, isTrue);

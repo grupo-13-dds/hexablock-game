@@ -6,7 +6,7 @@ import 'package:application/use_cases/decorators/save_progress_on_match_end_use_
 import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
@@ -54,11 +54,11 @@ final class _FakeBuggyAction implements IUseCase<int, ActionResult> {
 final class _FakeFailingSaves
     implements ISavedMatchRepository<SlideMove, MergeState> {
   @override
-  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+  Future<Optional<SavedMatch<SlideMove, MergeState>>> load() async =>
       const Optional.none();
 
   @override
-  Future<void> save(MatchRecord<SlideMove, MergeState> record) async =>
+  Future<void> save(SavedMatch<SlideMove, MergeState> record) async =>
       throw StateError('disk full');
 
   @override

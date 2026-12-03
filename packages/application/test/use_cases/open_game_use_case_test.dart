@@ -5,7 +5,7 @@ import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/geometry/hex_direction.dart';
@@ -45,11 +45,11 @@ final class _FakeBrokenSaves
   int clears = 0;
 
   @override
-  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+  Future<Optional<SavedMatch<SlideMove, MergeState>>> load() async =>
       throw StateError('not a Merge board');
 
   @override
-  Future<void> save(MatchRecord<SlideMove, MergeState> record) async {}
+  Future<void> save(SavedMatch<SlideMove, MergeState> record) async {}
 
   @override
   Future<void> clear() async {

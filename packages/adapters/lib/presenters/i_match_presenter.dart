@@ -1,5 +1,5 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:domain/engine/action_result.dart';
 
 import 'i_match_controls.dart';
@@ -19,5 +19,7 @@ abstract interface class IMatchPresenter<TInput>
     implements IMatchControls<TInput> {
   /// Runs [action] on the active match and shows the new view model when
   /// the match accepts it; gives back the match's answer.
-  Future<ActionResult> apply(IUseCase<CurrentMatch, ActionResult> action);
+  Future<ActionResult> apply(
+    IUseCase<CurrentMatchRequest, ActionResult> action,
+  );
 }

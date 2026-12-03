@@ -5,12 +5,12 @@ import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_engine.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/match_timer.dart';
 import 'package:domain/engine/move_counter.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/engine/states/match_phase.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -22,9 +22,9 @@ import 'support/saved_match_support.dart';
 
 /// [record] written to a file at [path] and read back by a new store, as
 /// after the app was closed.
-Future<MatchRecord<TMove, TState>> _throughAFile<TMove, TState>(
+Future<SavedMatch<TMove, TState>> _throughAFile<TMove, TState>(
   String path,
-  MatchRecord<TMove, TState> record,
+  SavedMatch<TMove, TState> record,
   JsonFileSavedMatchRepository<TMove, TState> Function(String path) store,
 ) async {
   await store(path).save(record);
@@ -156,7 +156,7 @@ void main() {
       'should_link_each_merge_move_to_the_next_when_played_back_and_forth',
       () {
         // Rule: MRG-13. A command's after copy must be the next command's
-        // before copy; MatchRecorder keeps one state per move because of it.
+        // before copy; SavedMatchConverter keeps one state per move because of it.
         // Arrange
         final clock = FakeClock();
         final match = startedMerge(clock, seed: 21);
@@ -216,31 +216,39 @@ void main() {
       // too; each one's after copy must be the next one's before copy.
       // Arrange
       final clock = FakeClock();
-      final engine = GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
-        linesFactory.createRules(
-          linesFactory.createScoringPolicy(MoveCounter(), MatchTimer(clock)),
-          MoveCounter(),
-          MatchTimer(clock),
-        ),
-        startedLines(clock, seed: 5).copyState(),
-      );
-      final opener = GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
-        linesFactory.createRules(
-          linesFactory.createScoringPolicy(MoveCounter(), MatchTimer(clock)),
-          MoveCounter(),
-          MatchTimer(clock),
-        ),
-        engine.copyState(),
-      );
+      final engine =
+          GameEngine<PieceColor, PlacePiece, LinesState, ILinesEvent>(
+            linesFactory.createRules(
+              linesFactory.createScoringPolicy(
+                MoveCounter(),
+                MatchTimer(clock),
+              ),
+              MoveCounter(),
+              MatchTimer(clock),
+            ),
+            startedLines(clock, seed: 5).copyState(),
+          );
+      final opener =
+          GameEngine<PieceColor, PlacePiece, LinesState, ILinesEvent>(
+            linesFactory.createRules(
+              linesFactory.createScoringPolicy(
+                MoveCounter(),
+                MatchTimer(clock),
+              ),
+              MoveCounter(),
+              MatchTimer(clock),
+            ),
+            engine.copyState(),
+          );
       final played =
-          <MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>>[];
+          <MoveCommand<PieceColor, PlacePiece, LinesState, ILinesEvent>>[];
 
       // Act
       for (var turn = 0; turn < 30; turn++) {
         final cells = engine.state.board.outline.cells.toList();
         for (var tries = 0; tries < 3 * cells.length; tries++) {
           final command =
-              MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>(
+              MoveCommand<PieceColor, PlacePiece, LinesState, ILinesEvent>(
                 engine,
                 PlacePiece(tries % 3, cells[tries ~/ 3]),
               );

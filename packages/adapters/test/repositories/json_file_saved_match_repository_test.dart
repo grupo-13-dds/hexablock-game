@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 import '../support/saved_match_support.dart';
 
 /// What a test compares of a record: its JSON, as the repository writes it.
-String _jsonOf(MatchRecord<SlideMove, MergeState> record) => jsonEncode({
+String _jsonOf(SavedMatch<SlideMove, MergeState> record) => jsonEncode({
   'states': [for (final state in record.states) mergeJson(state)],
   'moves': [for (final move in record.moves) mergeMapper.moveToJson(move)],
   'done': record.done,
@@ -36,7 +36,7 @@ void main() {
     JsonFileSavedMatchRepository<SlideMove, MergeState> store() =>
         JsonFileSavedMatchRepository(path, mergeMapper);
 
-    MatchRecord<SlideMove, MergeState> recordAfter(int moves) {
+    SavedMatch<SlideMove, MergeState> recordAfter(int moves) {
       final clock = FakeClock();
       final match = startedMerge(clock);
       for (var i = 0; i < moves; i++) {
