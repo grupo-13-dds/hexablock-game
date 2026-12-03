@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import 'game_entry.dart';
 
-/// The home screen's big card: the featured game's emblem, its name and
-/// one Play button that opens it.
+/// The home screen's big card: the featured game's name, a preview of its
+/// board and one Play button that opens it.
 final class FeaturedGameCard extends StatelessWidget {
   /// Creates the card of [game], drawn in [look].
   const FeaturedGameCard({super.key, required this.game, required this.look});
@@ -37,15 +37,13 @@ final class FeaturedGameCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'PLAY NOW',
+              'FEATURED · ${game.title.toUpperCase()}',
               style: const TextStyle()
                   .merge(text.labelMedium)
                   .copyWith(color: look.mutedText, letterSpacing: 2),
             ),
             const SizedBox(height: 10),
-            game.emblem(120, look.cellStyle),
-            const SizedBox(height: 10),
-            Text(game.title, style: text.headlineMedium),
+            game.previewIn(190, look),
             const SizedBox(height: 14),
             FilledButton(
               key: const Key('play'),

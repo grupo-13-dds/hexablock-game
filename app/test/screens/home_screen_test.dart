@@ -37,10 +37,10 @@ Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
   await tester.pump();
 }
 
-/// The title shown in the featured card.
+/// The featured card's header, which names the game in capitals.
 Finder _featuredTitle(String title) => find.descendant(
   of: find.byKey(const Key('featured')),
-  matching: find.text(title),
+  matching: find.textContaining(title.toUpperCase()),
 );
 
 void main() {
@@ -57,8 +57,8 @@ void main() {
       expect(
         [
           find.text('HexaBlock Suite'),
-          find.text('Hexa Lines'),
-          find.text('Hexa Merge'),
+          find.byKey(const Key('tile-lines')),
+          find.byKey(const Key('tile-merge')),
           find.text('Hexa Sort'),
         ].map((found) => found.evaluate().length),
         [1, 1, 1, 1],
@@ -94,6 +94,22 @@ void main() {
         [_featuredTitle('Hexa Merge').evaluate().length, store.kept.featured],
         [1, _merge],
       );
+    });
+
+    testWidgets('should_keep_every_tile_in_place_when_a_game_is_featured', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
+      final before = tester.getCenter(find.byKey(const Key('tile-merge')));
+
+      // Act
+      await tester.tap(find.byKey(const Key('tile-merge')));
+      await tester.pump();
+
+      // Assert
+      expect(tester.getCenter(find.byKey(const Key('tile-merge'))), before);
     });
 
     testWidgets('should_open_the_featured_game_when_play_is_pressed', (

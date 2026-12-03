@@ -4,18 +4,20 @@ import '../theme/game_theme.dart';
 
 /// A small square on the home screen: a game's emblem and name.
 ///
-/// Tapping a playable game's tile makes it the featured one; a game still
-/// being built shows greyed with "Coming soon", and its tap does nothing.
+/// Every game keeps its tile and its place. Tapping a game's tile makes it
+/// the featured one; the featured game's tile and a game still being built
+/// show greyed, with [note] saying why, and their tap does nothing.
 final class GameTile extends StatelessWidget {
-  /// Creates the tile titled [title] with [emblem], drawn in [look], that
-  /// runs [onTap]; [playable] is false for a game still being built.
+  /// Creates the tile titled [title] with [emblem] and [note], drawn in
+  /// [look], that runs [onTap]; a [dimmed] tile is greyed and not tapped.
   const GameTile({
     super.key,
     required this.title,
     required this.emblem,
     required this.look,
     required this.onTap,
-    this.playable = true,
+    this.note = 'Tap to feature',
+    this.dimmed = false,
   });
 
   /// The game's name.
@@ -30,20 +32,24 @@ final class GameTile extends StatelessWidget {
   /// What a tap does: features the game.
   final VoidCallback onTap;
 
-  /// Whether the game can be played yet.
-  final bool playable;
+  /// The line under the name: why the tile is greyed, or what a tap does.
+  final String note;
+
+  /// Whether the tile is greyed: the featured game, or one still being
+  /// built.
+  final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Opacity(
-      opacity: playable ? 1 : 0.45,
+      opacity: dimmed ? 0.45 : 1,
       child: Material(
         color: look.card,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: playable ? onTap : null,
+          onTap: dimmed ? null : onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
             child: Column(
@@ -59,7 +65,7 @@ final class GameTile extends StatelessWidget {
                   style: text.titleSmall,
                 ),
                 Text(
-                  playable ? 'Tap to feature' : 'Coming soon',
+                  note,
                   style: const TextStyle()
                       .merge(text.labelSmall)
                       .copyWith(color: look.mutedText),

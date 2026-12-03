@@ -801,6 +801,19 @@ Future<void> main() async {
           id: linesGame.gameId.value,
           title: 'Hexa Lines',
           color: look.linesPieces[4],
+          // A few placed pieces, in Lines' colors.
+          preview: {
+            7: look.linesPieces[1],
+            11: look.linesPieces[2],
+            12: look.linesPieces[2],
+            16: look.linesPieces[4],
+            17: look.linesPieces[4],
+            18: look.linesPieces[4],
+            22: look.linesPieces[0],
+            23: look.linesPieces[3],
+            29: look.linesPieces[3],
+            26: look.linesPieces[5],
+          },
           open: (_) => music.play(
             linesTrack,
             LinesScreen(
@@ -836,6 +849,23 @@ Future<void> main() async {
           id: mergeGame.gameId.value,
           title: 'Hexa Merge',
           color: look.mergeTiles[7],
+          // A few tiles with their numbers, in Merge's tile colors.
+          preview: {
+            10: look.mergeTiles[0],
+            16: look.mergeTiles[1],
+            18: look.mergeTiles[2],
+            23: look.mergeTiles[3],
+            25: look.mergeTiles[0],
+            31: look.mergeTiles[5],
+          },
+          previewLabels: const {
+            10: '2',
+            16: '4',
+            18: '8',
+            23: '16',
+            25: '2',
+            31: '64',
+          },
           open: (_) => music.play(
             mergeTrack,
             MergeScreen(
@@ -877,6 +907,17 @@ Future<void> main() async {
           id: fitGame.value,
           title: 'Hexa Fit',
           color: look.fitPieces[0],
+          // Three pieces fitted together, in Fit's piece colors.
+          preview: {
+            9: look.fitPieces[0],
+            10: look.fitPieces[0],
+            15: look.fitPieces[0],
+            16: look.fitPieces[2],
+            17: look.fitPieces[2],
+            22: look.fitPieces[5],
+            23: look.fitPieces[5],
+            24: look.fitPieces[5],
+          },
           open: (_) => music.play(
             menuTrack,
             LevelGridScreen(

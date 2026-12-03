@@ -14,8 +14,9 @@ import '../widgets/home_dock.dart';
 ///
 /// The [IHomeView] of [HomePresenter]: the big card features the game the
 /// player tapped last, kept in the settings, so it is still featured when
-/// the app opens again; tapping another game's tile features it. Every
-/// game is on screen at once: no carousel. It opens no game by itself, so a
+/// the app opens again, with a preview of its board; tapping another
+/// game's tile features it. Every game keeps its tile and its place, the
+/// featured one greyed: no carousel. It opens no game by itself, so a
 /// new game needs a new entry in `main` and no change here. The games still
 /// being built follow as greyed [comingSoon] tiles. The dock holds the
 /// [actions] `main` gives it (the leaderboard and account buttons) and the
@@ -115,16 +116,19 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                 Row(
                   children: [
                     for (final game in widget.games)
-                      if (game.id != featured.id)
-                        _cell(
-                          GameTile(
-                            key: Key('tile-${game.id}'),
-                            title: game.title,
-                            emblem: game.emblem(44, look.cellStyle),
-                            look: look,
-                            onTap: () => _presenter.feature(game.id).ignore(),
-                          ),
+                      _cell(
+                        GameTile(
+                          key: Key('tile-${game.id}'),
+                          title: game.title,
+                          emblem: game.emblem(44, look.cellStyle),
+                          look: look,
+                          onTap: () => _presenter.feature(game.id).ignore(),
+                          note: game.id == featured.id
+                              ? 'Featured'
+                              : 'Tap to feature',
+                          dimmed: game.id == featured.id,
                         ),
+                      ),
                     for (final title in widget.comingSoon)
                       _cell(
                         GameTile(
@@ -136,7 +140,8 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                           ),
                           look: look,
                           onTap: () {},
-                          playable: false,
+                          note: 'Coming soon',
+                          dimmed: true,
                         ),
                       ),
                   ],
