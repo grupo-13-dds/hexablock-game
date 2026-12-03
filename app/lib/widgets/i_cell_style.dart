@@ -8,7 +8,8 @@ import 'dart:ui';
 /// cell's outline in pixels and its color, so it draws hexagons, squares
 /// or triangles alike. It paints the whole cell, edge included, and paints
 /// over whatever the cell showed before, so a motion can draw a cell again
-/// in its new color.
+/// in its new color. The color is opaque: a motion that fades a cell draws
+/// it on a see-through layer instead.
 abstract interface class ICellStyle {
   /// Paints the cell whose outline, in pixels, is [outline], in [color].
   void paintCell(Canvas canvas, Path outline, Color color);

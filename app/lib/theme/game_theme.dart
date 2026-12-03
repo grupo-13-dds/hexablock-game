@@ -31,6 +31,9 @@ final class GameTheme {
     required this.cellStyle,
   });
 
+  /// The Neon Arcade board's color, also the ground of its glass cells.
+  static const Color _night = Color(0xFF0E0721);
+
   /// The Neon Arcade look.
   static const GameTheme neonArcade = GameTheme(
     screen: RadialGradient(
@@ -39,7 +42,7 @@ final class GameTheme {
       colors: [Color(0xFF3A1A6E), Color(0xFF170B33), Color(0xFF0B0618)],
       stops: [0, 0.55, 1],
     ),
-    board: Color(0xFF0E0721),
+    board: _night,
     boardRim: Color(0xFF5B3AA8),
     emptyCell: Color(0xFF1A0F38),
     cellEdge: Color(0xFF3A2670),
@@ -78,7 +81,7 @@ final class GameTheme {
     card: Color(0xFF241347),
     text: Color(0xFFF3ECFF),
     mutedText: Color(0xFFB9A6FF),
-    cellStyle: GlowCellStyle(ground: Color(0xFF0E0721)),
+    cellStyle: GlowCellStyle(ground: _night),
   );
 
   /// The app's font, set heavier for display text: titles, scores, game
@@ -161,11 +164,7 @@ final class GameTheme {
       colorScheme: scheme,
       fontFamily: displayFont,
     ).textTheme;
-    TextStyle display(TextStyle? style) =>
-        (style ?? const TextStyle()).copyWith(
-          fontFamily: displayFont,
-          fontVariations: const [FontVariation.weight(600)],
-        );
+    const heavy = TextStyle(fontVariations: [FontVariation.weight(600)]);
     return ThemeData(
       colorScheme: scheme,
       fontFamily: displayFont,
@@ -175,15 +174,17 @@ final class GameTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      textTheme: text.copyWith(
-        displayLarge: display(text.displayLarge),
-        displayMedium: display(text.displayMedium),
-        displaySmall: display(text.displaySmall),
-        headlineLarge: display(text.headlineLarge),
-        headlineMedium: display(text.headlineMedium),
-        headlineSmall: display(text.headlineSmall),
-        titleLarge: display(text.titleLarge),
-        titleMedium: display(text.titleMedium),
+      textTheme: text.merge(
+        const TextTheme(
+          displayLarge: heavy,
+          displayMedium: heavy,
+          displaySmall: heavy,
+          headlineLarge: heavy,
+          headlineMedium: heavy,
+          headlineSmall: heavy,
+          titleLarge: heavy,
+          titleMedium: heavy,
+        ),
       ),
     );
   }

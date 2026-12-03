@@ -2802,6 +2802,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** None; the member reported the problems.
 - **Lessons or limitations:** (draft) The kept "old number for half a second" finding of entry 197 was visible enough to fix; a glow drawn outside a cell needs the cell to own the space it glows in.
 
+### 202. The look's branch checked before its pull request (2026-12-02, César Sánchez)
+
+- **Task:** Close `feat/neon-arcade-look-cesar-sanchez` as its own pull request: the member accepted it ("If these changes belong on another branch like the one coming next then this branch is accepted and fix on the other one") and asked to "Keep following the conventions on code-review".
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; the `verifier` and `extensibility-reviewer` subagents on `claude-sonnet-5-5`.
+- **Prompt:** "Liked most of it, but found a few caveats […] If these changes belong on another branch like the one coming next then this branch is accepted and fix on the other one. […] Keep following the conventions on code-review"
+- **Result:** The README's Strategy row and the layer diagram (re-rendered) name `ICellStyle`, `GlowCellStyle` and `GameTheme`. Fixed from the review: a cleared Lines cell faded again (the empty cell is drawn on a layer whose opacity follows the motion, since a style draws opaque colors only, now stated on `ICellStyle`); a landing cell is clipped to its own cell, so it no longer covers its neighbours' edges; a board's scale never goes below zero on a screen too short for its frame; the Material text theme merges a heavier weight instead of a helper with a nullable parameter (rule 8); tile numbers use `GameTheme.displayFont` instead of the literal; the board's color is written once for the board and its glass; `PulseMotion`'s doc no longer claims merged tiles; the new painter test cites GEN-08 (a new look is a new class), the closest requirement; import order and a long doc line.
+- **Verification:** `verifier`: every CI command passes (`domain` 613, `application` 125, `adapters` 232 with 5 skipped, `app` 91). `extensibility-reviewer`: no blockers; the engine was not touched. Import checker: no violation in 321 files. `/code-review medium`: ten points; seven fixed as above, three kept and listed in the pull request (the whole board repaints its blurred glow on every motion frame; each sound waits for its player's stop before playing; one color list per game in `GameTheme`).
+- **Team changes:** The member accepted the branch and sent the new caveats to the next one, `feat/neon-arcade-screens-cesar-sanchez`.
+- **Lessons or limitations:** (draft) A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

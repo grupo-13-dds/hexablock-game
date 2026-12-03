@@ -203,10 +203,15 @@ final class _FitScreenState extends State<FitScreen>
   Widget _matchView(IUndoControls<FitInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
-      final scale = min(
-        (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
-            bounds.width,
-        (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
+      // A screen too short for the frame draws no board rather than a
+      // mirrored one.
+      final scale = max(
+        0.0,
+        min(
+          (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+              bounds.width,
+          (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
+        ),
       );
       // A turned piece can be taller than the room under the board, so the
       // screen scrolls rather than overflow.

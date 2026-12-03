@@ -100,7 +100,8 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   /// Draws [fills] landing: each starts [_landing] larger than its cell,
   /// in full color over what the cell showed, and settles to its size as
-  /// [progress] goes to 1.
+  /// [progress] goes to 1. It is clipped to its cell, so a landing cell
+  /// never covers its neighbours' edges.
   void _paintFills(
     Canvas canvas,
     BoardPainter board,
@@ -113,6 +114,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       final center = board.centerOf(fill.cell);
       canvas
         ..save()
+        ..clipPath(board.outlineOf(fill.cell))
         ..translate(center.dx, center.dy)
         ..scale(1 + _landing * (1 - progress))
         ..translate(-center.dx, -center.dy);
@@ -126,7 +128,8 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
-  /// Draws [cells] emptied [progress] of the way.
+  /// Draws [cells] emptied [progress] of the way: the empty cell on a
+  /// layer [progress] opaque, since a style draws opaque colors only.
   void _paintVanished(
     Canvas canvas,
     BoardPainter board,
@@ -134,11 +137,13 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     double progress,
   ) {
     for (final cell in cells) {
-      board.style.paintCell(
-        canvas,
-        board.outlineOf(cell),
-        _empty.withValues(alpha: progress),
+      final outline = board.outlineOf(cell);
+      canvas.saveLayer(
+        outline.getBounds(),
+        Paint()..color = Color.fromRGBO(0, 0, 0, progress),
       );
+      board.style.paintCell(canvas, outline, _empty);
+      canvas.restore();
     }
   }
 

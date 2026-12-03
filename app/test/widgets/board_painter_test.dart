@@ -61,7 +61,7 @@ void main() {
     });
 
     test('should_draw_every_cell_through_its_style_when_painted', () {
-      // Rule: PAT-09.
+      // Rule: GEN-08.
       // Arrange
       final style = _FakeCellStyle();
       final recorder = PictureRecorder();

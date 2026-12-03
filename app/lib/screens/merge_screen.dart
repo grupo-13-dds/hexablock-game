@@ -10,14 +10,14 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets/pause_overlay.dart';
+import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/pause_on_leave.dart';
+import '../widgets/pause_overlay.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
-import '../theme/game_theme.dart';
 
 /// The Merge screen: the board with its numbered tiles, the score, pause
 /// and a new game.
@@ -179,10 +179,15 @@ final class _MergeScreenState extends State<MergeScreen>
   Widget _matchView(IUndoControls<MergeInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
-      final scale = min(
-        (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
-            bounds.width,
-        (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
+      // A screen too short for the frame draws no board rather than a
+      // mirrored one.
+      final scale = max(
+        0.0,
+        min(
+          (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+              bounds.width,
+          (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
+        ),
       );
       return Column(
         children: [

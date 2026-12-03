@@ -5,14 +5,16 @@ import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/polygon.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/game_theme.dart';
 import 'i_cell_style.dart';
 
 /// Paints a board's cells, whatever the grid's shape.
 ///
 /// It draws the polygon each `CellView` carries through the look's
-/// [ICellStyle], so hexagons, squares or triangles paint the same way; the board's shape comes from the layout
-/// `main` chose. Cells are in layout units: [scale] turns one unit into
-/// pixels, and [topLeft] is the layout point drawn at the canvas' corner.
+/// [ICellStyle], so hexagons, squares or triangles paint the same way; the
+/// board's shape comes from the layout `main` chose. Cells are in layout
+/// units: [scale] turns one unit into pixels, and [topLeft] is the layout
+/// point drawn at the canvas' corner.
 /// A motion drawn over the board finds a cell by its key ([outlineOf],
 /// [centerOf]). A cell may also carry a label, such as a Merge tile's
 /// number, drawn on its center by [paintLabel], so a motion that moves the
@@ -126,7 +128,7 @@ final class BoardPainter extends CustomPainter {
         text: label,
         style: TextStyle(
           color: Colors.white,
-          fontFamily: 'Fredoka',
+          fontFamily: GameTheme.displayFont,
           fontVariations: const [FontVariation.weight(600)],
           fontSize: side * 0.6,
           shadows: const [Shadow(blurRadius: 4)],
