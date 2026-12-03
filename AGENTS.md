@@ -61,7 +61,7 @@ Run these four checks on the finished branch, over its whole diff against `main`
 | `verifier` | Do format, analyze and the tests pass, as CI runs them? | `.claude/agents/verifier.md` |
 | `extensibility-reviewer` | Was the engine touched, and could the change have been a new class instead? | `.claude/agents/extensibility-reviewer.md` |
 | Clean Architecture check | Does every import respect the layers (ARC-01…06)? | `.claude/skills/hexa-clean-architecture-check/SKILL.md` |
-| Bug review | Does the diff hold correctness bugs? | Claude Code: `/code-review medium`. Any other agent: an equivalent review of the whole diff for correctness bugs. |
+| Bug review | Does the diff hold correctness bugs? | Claude Code: `/code-review` (medium suggested; whoever runs it picks the level for the change). Any other agent: an equivalent review of the whole diff for correctness bugs. |
 
 Fix every blocker before opening the pull request: a failing command, a broken hard rule, or a bug the review confirms. List any other finding you chose to keep in the pull request description, each with its reason.
 

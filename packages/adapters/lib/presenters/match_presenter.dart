@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/match_snapshot.dart';
@@ -38,7 +40,9 @@ import 'i_match_view.dart';
 /// audio the beats are over. While a move, an undo, a redo or a restart is
 /// being shown, another of them is ignored: a tap cannot start a move on a
 /// board the screen has not finished drawing. Pause and resume are never
-/// ignored, so leaving the app always pauses the match.
+/// ignored, so leaving the app always pauses the match; they act at once,
+/// but the match is shown paused or playing only once the change being
+/// shown is over, so its motions and its end screen play out first.
 ///
 /// What only some games can do (undo and redo) reaches it as a use case of
 /// the active match, through [apply], which `UndoControls` calls. `main`
@@ -150,6 +154,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// Whether a move, an undo, a redo or a restart is being shown.
   bool _busy = false;
 
+  /// Completes once the change being shown, if any, is over.
+  Future<void> _changeShown = Future<void>.value();
+
   /// Plays the move [input] stands for in the match as it is now. When the
   /// match accepts it, shows its beats and the new view model; a refused
   /// move shows nothing new. Gives back whether the match accepted it; a
@@ -183,9 +190,16 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
         );
 
   /// Pauses the match and shows it paused; the paused time is not counted.
+  ///
+  /// Only a match being played is asked to pause: one already paused or
+  /// over, as when the app is left right after a win, would refuse it, and
+  /// a refusal sounds like a refused move.
   @override
-  Future<void> pause() =>
-      _showAfter(_pause.execute(const CurrentMatchRequest()));
+  Future<void> pause() async {
+    final match = await _read.execute(const CurrentMatchRequest());
+    if (match.phase != MatchPhase.playing) return;
+    await _showAfter(_pause.execute(const CurrentMatchRequest()));
+  }
 
   /// Resumes a paused match and shows it playing again.
   @override
@@ -228,13 +242,19 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     return result;
   }
 
-  /// Runs a pause or a resume, then shows the match as it is, without
-  /// taking the beats: a move being shown keeps its own.
+  /// Runs a pause or a resume, then, once the change being shown is over,
+  /// shows the match as it is, without taking the beats: a move being shown
+  /// keeps its own.
   Future<void> _showAfter(Future<ActionResult> action) async {
     await action;
-    _view.show(
-      _mapper.toViewModel(await _read.execute(const CurrentMatchRequest())),
-    );
+    MatchSnapshot<TState> match;
+    // A change begun while the match was read is waited for too, since a
+    // refused one shows nothing.
+    do {
+      await _changeShown;
+      match = await _read.execute(const CurrentMatchRequest());
+    } while (_busy);
+    _view.show(_mapper.toViewModel(match));
   }
 
   /// Runs [change] as the one change being shown, so a board-changing
@@ -242,11 +262,14 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   Future<ActionResult> _whileBusy(
     Future<ActionResult> Function() change,
   ) async {
+    final over = Completer<void>();
     _busy = true;
+    _changeShown = over.future;
     try {
       return await change();
     } finally {
       _busy = false;
+      over.complete();
     }
   }
 

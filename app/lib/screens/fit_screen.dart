@@ -196,7 +196,11 @@ final class _FitScreenState extends State<FitScreen>
         onLeave: _pause,
         child: FutureBuilder(
           future: _match,
+          // A restart's new level is still opening: the left level's
+          // controls, which the builder still holds, must not be pressed.
           builder: (context, snapshot) => switch (snapshot.data) {
+            _ when snapshot.connectionState != ConnectionState.done =>
+              const Center(child: CircularProgressIndicator()),
             final controls? => _pausable(controls),
             null when snapshot.hasError => Center(
               child: Text('The level could not start: ${snapshot.error}'),

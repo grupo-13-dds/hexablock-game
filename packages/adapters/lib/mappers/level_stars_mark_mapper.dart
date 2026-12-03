@@ -12,10 +12,9 @@ import 'i_mark_mapper.dart';
 /// backend accepts a mark without `elapsedMs`; this client always sends it,
 /// and it does not read a best without it, since it cannot rank one, nor a
 /// negative number of stars or milliseconds. A mark without a level is not
-/// written (`ArgumentError`): the backend would refuse it. Nor is one read
-/// (`FormatException`), so the sync leaves it out and a best with no level
-/// never reaches the saved progress, where every later sync would refuse to
-/// write it.
+/// written (`ArgumentError`), since the backend would refuse it, and the
+/// sync leaves that best out. Nor is one read (`FormatException`), so a best
+/// with no level never comes into the saved progress from the backend.
 final class LevelStarsMarkMapper implements IMarkMapper {
   /// Creates the mapper.
   const LevelStarsMarkMapper();

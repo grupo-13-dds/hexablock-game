@@ -19,6 +19,7 @@ import 'package:adapters/presenters/lines/lines_view_model_mapper.dart';
 import 'package:adapters/mappers/i_input_mapper.dart';
 import 'package:adapters/mappers/i_view_model_mapper.dart';
 import 'package:adapters/presenters/match_presenter.dart';
+import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/merge/merge_input.dart';
 import 'package:adapters/presenters/merge/merge_input_mapper.dart';
 import 'package:adapters/presenters/merge/merge_view_model.dart';
@@ -555,14 +556,61 @@ void main() {
       await pumpEventQueue();
 
       // Act
-      await presenter.pause();
+      final pausing = presenter.pause();
       view.gate.complete();
       await move;
+      await pausing;
 
       // Assert: the move's own show reads the match again, so it stays
       // paused.
       expect(view.shown.last.phase, MatchPhase.paused);
     });
+
+    test(
+      'should_play_no_refusal_sound_when_a_match_not_being_played_is_paused',
+      () async {
+        // Rule: APP-10.
+        // Arrange: as when the app is left right after a win, the match is
+        // not being played.
+        final audio = _FakeAudio();
+        final presenter = await _startWithBeats(
+          _FakeGatedView(),
+          audio,
+          pausedAtOpen: true,
+          matchSounds: true,
+        );
+
+        // Act
+        await presenter.pause();
+
+        // Assert
+        expect(audio.log, isNot(contains(SoundCue.rejected.name)));
+      },
+    );
+
+    test(
+      'should_show_nothing_before_the_move_ends_when_paused_while_it_is_shown',
+      () async {
+        // Rule: PAT-10.
+        // Arrange
+        final view = _FakeGatedView();
+        final presenter = await _startWithBeats(view, _FakeAudio());
+        view.gate = Completer<void>();
+        final move = presenter.play(_center);
+        await pumpEventQueue();
+        final shownBefore = view.shown.length;
+
+        // Act
+        final pausing = presenter.pause();
+        await pumpEventQueue();
+
+        // Assert: the board is not drawn over the move's motion.
+        expect(view.shown.length, shownBefore);
+        view.gate.complete();
+        await move;
+        await pausing;
+      },
+    );
   });
 }
 
@@ -855,7 +903,8 @@ final class _FakeAudio implements IAudioFacade {
 }
 
 /// A snapshot presenter of a Lines match whose choreographer hears every
-/// move, as `main` wires it, showing on [view] and sounding on [audio].
+/// move, as `main` wires it, showing on [view] and sounding on [audio];
+/// with [matchSounds], the match's own events sound on [audio] too.
 Future<
   MatchPresenter<PlacePiece, PlacePiece, LinesState, MatchSnapshot<LinesState>>
 >
@@ -863,6 +912,7 @@ _startWithBeats(
   _FakeGatedView view,
   IAudioFacade audio, {
   bool pausedAtOpen = false,
+  bool matchSounds = false,
 }) {
   final match = _linesMatch();
   final choreographer = LinesChoreographer();
@@ -872,7 +922,9 @@ _startWithBeats(
     match,
     SessionObservers(
       turns: [choreographer],
-      match: const [],
+      match: [
+        if (matchSounds) MatchSoundObserver(audio, const MusicTrack('test')),
+      ],
       failures: const [],
     ),
   );

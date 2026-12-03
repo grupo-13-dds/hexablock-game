@@ -185,15 +185,18 @@ final class _FakePauseCountingControls implements IUndoControls<FitInput> {
 IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
     controls;
 
+Future<void> _atOnce() async {}
+
 /// Opens the screen on [level] and gives back its controls, to play
 /// placements as a drop would; [wrap] gives the screen other controls than
-/// the match's own.
+/// the match's own, and each start of a level waits for [opening] first.
 Future<IUndoControls<FitInput>> _openLevel(
   WidgetTester tester,
   FitLevel level,
   IClock clock, {
   IUndoControls<FitInput> Function(IUndoControls<FitInput> controls) wrap =
       _unchanged,
+  Future<void> Function() opening = _atOnce,
 }) async {
   late IUndoControls<FitInput> controls;
   final factory = FitFactory(level, _geometry);
@@ -205,54 +208,63 @@ Future<IUndoControls<FitInput>> _openLevel(
     MaterialApp(
       home: FitScreen(
         title: 'Level 1',
-        startMatch: (view) async => controls = wrap(
-          UndoControls(
-            await MatchPresenter.start(
-              open: () => StartGameUseCase(
-                factory,
-                clock,
-                match,
-                SessionObservers(
-                  turns: const <IObserver<IFitEvent>>[],
-                  match: const [],
-                  failures: const [],
-                ),
-              ).execute(const StartGameRequest(seed: 0)),
-              restart: () => StartGameUseCase(
-                factory,
-                clock,
-                match,
-                SessionObservers(
-                  turns: const <IObserver<IFitEvent>>[],
-                  match: const [],
-                  failures: const [],
-                ),
-              ).execute(const StartGameRequest(seed: 0)),
-              play:
-                  ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
-                    match,
+        startMatch: (view) async {
+          await opening();
+          return controls = wrap(
+            UndoControls(
+              await MatchPresenter.start(
+                open: () => StartGameUseCase(
+                  factory,
+                  clock,
+                  match,
+                  SessionObservers(
+                    turns: const <IObserver<IFitEvent>>[],
+                    match: const [],
+                    failures: const [],
                   ),
-              pause: PauseGameUseCase(match),
-              resume: ResumeGameUseCase(match),
-              read:
-                  ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
-                    match,
+                ).execute(const StartGameRequest(seed: 0)),
+                restart: () => StartGameUseCase(
+                  factory,
+                  clock,
+                  match,
+                  SessionObservers(
+                    turns: const <IObserver<IFitEvent>>[],
+                    match: const [],
+                    failures: const [],
                   ),
-              elapsed: ReadElapsedTimeUseCase(match),
-              inputMapper: const FitInputMapper(),
-              mapper: FitViewModelMapper(
-                const HexBoardLayout(),
-                turns: _geometry.directions.length,
+                ).execute(const StartGameRequest(seed: 0)),
+                play:
+                    ApplyMoveUseCase<
+                      PieceId,
+                      FitPlacement,
+                      FitState,
+                      IFitEvent
+                    >(match),
+                pause: PauseGameUseCase(match),
+                resume: ResumeGameUseCase(match),
+                read:
+                    ReadMatchUseCase<
+                      PieceId,
+                      FitPlacement,
+                      FitState,
+                      IFitEvent
+                    >(match),
+                elapsed: ReadElapsedTimeUseCase(match),
+                inputMapper: const FitInputMapper(),
+                mapper: FitViewModelMapper(
+                  const HexBoardLayout(),
+                  turns: _geometry.directions.length,
+                ),
+                view: view,
+                beats: FitChoreographer(),
+                audio: const SilentAudio(),
+                music: const MusicTrack('test'),
               ),
-              view: view,
-              beats: FitChoreographer(),
-              audio: const SilentAudio(),
-              music: const MusicTrack('test'),
+              UndoMoveUseCase(match),
+              RedoMoveUseCase(match),
             ),
-            UndoMoveUseCase(match),
-            RedoMoveUseCase(match),
-          ),
-        ),
+          );
+        },
         nextLabel: 'Next level',
         onNext: () {},
       ),
@@ -547,6 +559,35 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('should_offer_no_resume_for_the_left_level_when_it_restarts', (
+      tester,
+    ) async {
+      // Rule: FIT-11.
+      // Arrange: the level is paused, and the next start waits.
+      var next = Completer<void>()..complete();
+      await _openLevel(
+        tester,
+        _level,
+        _FakeClock(),
+        opening: () => next.future,
+      );
+      await tester.tap(find.byKey(const Key('pause')));
+      await tester.pump();
+      next = Completer<void>();
+
+      // Act
+      await tester.tap(find.byKey(const Key('restart')));
+      await tester.pump();
+
+      // Assert: nothing of the left level can be pressed until the new one
+      // is open.
+      expect(find.byKey(const Key('resume')), findsNothing);
+      next.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('pause')), findsOneWidget);
+    });
 
     testWidgets('should_pause_the_level_when_the_app_is_hidden', (
       tester,
