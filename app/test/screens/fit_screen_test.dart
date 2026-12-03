@@ -595,13 +595,15 @@ void main() {
       // match, so the same painter means the board was not rebuilt.
       final clock = _FakeManualClock();
       await _openLevel(tester, _level, clock);
+      // The board's own layer comes first; the motions' layer is inside it.
       CustomPainter? boardPainter() => tester
-          .widget<CustomPaint>(
+          .widgetList<CustomPaint>(
             find.descendant(
               of: find.byKey(const Key('board')),
               matching: find.byType(CustomPaint),
             ),
           )
+          .first
           .painter;
       final before = boardPainter();
 

@@ -236,17 +236,15 @@ final class _FitScreenState extends State<FitScreen>
               onAcceptWithDetails: (details) =>
                   _drop(controls, details, bounds, scale),
               builder: (context, _, _) => widget.look.framed(
-                CustomPaint(
-                  painter: BoardPainter(
+                _motion.over(
+                  BoardPainter(
                     cells: _shown.cells,
                     fillOf: _fillOf,
                     style: widget.look.cellStyle,
                     scale: scale,
                     topLeft: bounds.topLeft,
-                    overlay: (canvas, board) =>
-                        _motion.paintOn(canvas, board, _colorOf),
-                    repaint: _motion,
                   ),
+                  _colorOf,
                   child: SizedBox.fromSize(
                     size: bounds.size * scale,
                     // Marks the board's box, so a drop can be measured from it.

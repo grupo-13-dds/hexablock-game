@@ -232,12 +232,15 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
 
 /// The numbers the board paints on its tiles, one per tile, unsorted.
 List<String> _tileNumbers(WidgetTester tester) {
-  final board = tester.widget<CustomPaint>(
-    find.descendant(
-      of: find.byKey(const Key('board')),
-      matching: find.byType(CustomPaint),
-    ),
-  );
+  // The board's own layer comes first; the motions' layer is inside it.
+  final board = tester
+      .widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byKey(const Key('board')),
+          matching: find.byType(CustomPaint),
+        ),
+      )
+      .first;
   final painter = board.painter as BoardPainter;
   return [
     for (final cell in painter.cells)

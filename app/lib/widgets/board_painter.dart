@@ -33,8 +33,6 @@ final class BoardPainter extends CustomPainter {
     required this.scale,
     required this.topLeft,
     this.labelOf = _noLabel,
-    this.overlay = _noOverlay,
-    super.repaint,
   });
 
   /// The cells to paint.
@@ -56,16 +54,10 @@ final class BoardPainter extends CustomPainter {
   /// The layout point at the canvas' top-left corner.
   final Offset topLeft;
 
-  /// Draws over the cells once they are drawn, such as a board's motion;
-  /// nothing by default.
-  final void Function(Canvas canvas, BoardPainter painter) overlay;
-
   /// Each cell's polygon by its key, built once for this painter.
   late final Map<CellKey, Polygon> _polygons = {
     for (final cell in cells) cell.key: cell.polygon,
   };
-
-  static void _noOverlay(Canvas canvas, BoardPainter painter) {}
 
   static String _noLabel(CellKey cell) => '';
 
@@ -115,7 +107,6 @@ final class BoardPainter extends CustomPainter {
         toPixels(cell.polygon.center, scale, topLeft),
       );
     }
-    overlay(canvas, this);
   }
 
   /// Draws [label] centred on [at], in white display type, shrunk to fit a
@@ -167,6 +158,5 @@ final class BoardPainter extends CustomPainter {
       oldDelegate.style != style ||
       oldDelegate.scale != scale ||
       oldDelegate.topLeft != topLeft ||
-      oldDelegate.labelOf != labelOf ||
-      oldDelegate.overlay != overlay;
+      oldDelegate.labelOf != labelOf;
 }

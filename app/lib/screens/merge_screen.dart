@@ -212,23 +212,18 @@ final class _MergeScreenState extends State<MergeScreen>
                   child: Semantics(
                     label: 'Tiles: ${_shown.tiles.values.join(', ')}',
                     child: widget.look.framed(
-                      CustomPaint(
-                        painter: BoardPainter(
+                      _motion.over(
+                        BoardPainter(
                           cells: _shown.cells,
                           fillOf: _fillOf,
                           style: widget.look.cellStyle,
                           labelOf: _labelOf,
                           scale: scale,
                           topLeft: bounds.topLeft,
-                          overlay: (canvas, board) => _motion.paintOn(
-                            canvas,
-                            board,
-                            _colorOfTile,
-                            labelOf: (value) => '$value',
-                          ),
-                          repaint: _motion,
                         ),
-                        size: bounds.size * scale,
+                        _colorOfTile,
+                        labelOf: (value) => '$value',
+                        child: SizedBox.fromSize(size: bounds.size * scale),
                       ),
                     ),
                   ),
