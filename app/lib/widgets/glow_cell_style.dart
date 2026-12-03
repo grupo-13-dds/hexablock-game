@@ -9,8 +9,9 @@ import 'i_cell_style.dart';
 ///
 /// Everything is built from the outline, shrunk a little toward its
 /// center so neighbours' outlines never touch, so any cell shape works.
-/// The glass is [ground] with the color laid over it, opaque, so painting
-/// a cell again hides what it showed before.
+/// The whole cell is first laid in [ground], and the glow is kept inside
+/// the cell's outline, so painting a cell again, as a motion does, hides
+/// everything it showed before, glow included.
 final class GlowCellStyle implements ICellStyle {
   /// Creates the style, its glass laid on [ground], the board's color.
   const GlowCellStyle({required this.ground});
@@ -37,6 +38,9 @@ final class GlowCellStyle implements ICellStyle {
       color,
     );
     canvas
+      ..save()
+      ..clipPath(outline)
+      ..drawPath(outline, Paint()..color = ground)
       ..drawPath(
         shape,
         Paint()
@@ -60,7 +64,8 @@ final class GlowCellStyle implements ICellStyle {
           ..style = PaintingStyle.stroke
           ..strokeWidth = line
           ..color = light,
-      );
+      )
+      ..restore();
   }
 
   /// [outline] scaled by [share] around [center].

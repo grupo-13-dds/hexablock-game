@@ -36,16 +36,23 @@ final class AudioPlayersOutput implements ISoundOutput {
   bool _playingWhenHidden = false;
   bool _pausedSinceHidden = false;
 
+  /// Plays [cue] from its start. Its player is stopped first: a
+  /// low-latency player still marked playing ignores another play, so a
+  /// cue heard twice in quick succession, such as two merges, would be
+  /// silent the second time.
   @override
-  void playSound(SoundCue cue) => _sounds
-      .putIfAbsent(
-        cue,
-        () => AudioPlayer()
-          ..setPlayerMode(PlayerMode.lowLatency)
-          ..setAudioContext(_mixedIn),
-      )
-      .play(AssetSource('audio/sfx/${cue.name}.wav'))
-      .ignore();
+  void playSound(SoundCue cue) {
+    final player = _sounds.putIfAbsent(
+      cue,
+      () => AudioPlayer()
+        ..setPlayerMode(PlayerMode.lowLatency)
+        ..setAudioContext(_mixedIn),
+    );
+    player
+        .stop()
+        .then((_) => player.play(AssetSource('audio/sfx/${cue.name}.wav')))
+        .ignore();
+  }
 
   /// How a short sound plays: mixed in, leaving the audio focus to the
   /// music.

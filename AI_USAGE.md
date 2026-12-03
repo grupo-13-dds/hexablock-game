@@ -2791,6 +2791,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for faster Merge animations.
 - **Lessons or limitations:** (draft) A translucent style breaks painting a cell again during a motion, since the old cell shows through; the glass is laid on the board's color so it stays opaque.
 
+### 201. What the phone showed of the glass cells (2026-12-02, César Sánchez)
+
+- **Task:** Fix what the member saw on the phone after step 2 of the look.
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Some merge merges don't produce sounds, there is a delay from the addition, the old value overlaps or is seen for a moment before it updates, also every moved cell leaves their glowing outline, similar to the other light gray issue on the borders. Also menu could also use the new font right?"
+- **Result:** Sounds: `audioplayers`' low-latency player stays marked as playing after a sound ends, so a second play of the same cue was ignored (read in `audioplayers_android` 5.3.0, `WrappedPlayer.play` and `SoundPoolPlayer.start`); `AudioPlayersOutput.playSound` now stops the cue's player before playing it. Old value: `MergeChoreographer` turns `TilesMerged` into an `AppearMotion` of the merged tiles with their new values instead of a `PulseMotion` outline, and `BoardMotionPlayer` lands a new cell 15% large in full color, settling to its size, instead of growing it from nothing, so the new number covers the old one at once (Lines' placed pieces land the same way, part of step 3). Glow trails: `GlowCellStyle` lays the whole cell in the board's color first and keeps its glow inside the cell's outline, so a cell painted again hides its old glow. Font: the whole app's text is Fredoka now, display text heavier.
+- **Verification:** The Merge choreographer test now expects the merged tile to appear with its value. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (232, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (91). The phone was not connected, so these wait for the member's check.
+- **Team changes:** None; the member reported the problems.
+- **Lessons or limitations:** (draft) The kept "old number for half a second" finding of entry 197 was visible enough to fix; a glow drawn outside a cell needs the cell to own the space it glows in.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

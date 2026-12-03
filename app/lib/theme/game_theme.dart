@@ -81,8 +81,8 @@ final class GameTheme {
     cellStyle: GlowCellStyle(ground: Color(0xFF0E0721)),
   );
 
-  /// The font of display text: titles, scores, game names and tile
-  /// numbers. Body text keeps the platform's font.
+  /// The app's font, set heavier for display text: titles, scores, game
+  /// names and tile numbers.
   static const String displayFont = 'Fredoka';
 
   /// The ground every screen is painted on.
@@ -149,15 +149,18 @@ final class GameTheme {
     child: Padding(padding: const EdgeInsets.all(_room), child: board),
   );
 
-  /// The Material theme in this look: dark, seeded with [accent], with
-  /// display text in [displayFont].
+  /// The Material theme in this look: dark, seeded with [accent], every
+  /// text in [displayFont], display text heavier.
   ThemeData materialTheme() {
     final scheme = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: Brightness.dark,
       surface: card,
     );
-    final text = ThemeData(colorScheme: scheme).textTheme;
+    final text = ThemeData(
+      colorScheme: scheme,
+      fontFamily: displayFont,
+    ).textTheme;
     TextStyle display(TextStyle? style) =>
         (style ?? const TextStyle()).copyWith(
           fontFamily: displayFont,
@@ -165,6 +168,7 @@ final class GameTheme {
         );
     return ThemeData(
       colorScheme: scheme,
+      fontFamily: displayFont,
       scaffoldBackgroundColor: board,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,

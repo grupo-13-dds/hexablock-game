@@ -95,7 +95,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   static String _noLabel(int fill) => '';
 
-  /// Draws [fills], each grown to [progress] around its cell's center.
+  /// How much larger than its cell a new cell lands, before it settles.
+  static const double _landing = 0.15;
+
+  /// Draws [fills] landing: each starts [_landing] larger than its cell,
+  /// in full color over what the cell showed, and settles to its size as
+  /// [progress] goes to 1.
   void _paintFills(
     Canvas canvas,
     BoardPainter board,
@@ -109,7 +114,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       canvas
         ..save()
         ..translate(center.dx, center.dy)
-        ..scale(progress)
+        ..scale(1 + _landing * (1 - progress))
         ..translate(-center.dx, -center.dy);
       board.style.paintCell(
         canvas,

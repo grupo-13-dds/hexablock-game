@@ -12,7 +12,6 @@ import '../cell_key.dart';
 import '../cell_transfer.dart';
 import '../i_beat_source.dart';
 import '../move_motion.dart';
-import '../pulse_motion.dart';
 import '../sound_cue.dart';
 
 /// Turns what each Merge move did into the steps the screen shows.
@@ -57,7 +56,10 @@ final class _MergeBeats implements IMergeEventVisitor {
   @override
   void visitMerged(TilesMerged event) => list.add(
     Beat(
-      PulseMotion([for (final cell in event.cells.keys) CellKey(cell)]),
+      AppearMotion([
+        for (final merged in event.cells.entries)
+          CellFill(CellKey(merged.key), merged.value.value),
+      ]),
       SoundCue.merge,
     ),
   );
