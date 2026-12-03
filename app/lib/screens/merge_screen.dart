@@ -189,8 +189,9 @@ final class _MergeScreenState extends State<MergeScreen>
           (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
         ),
       );
-      // A swipe anywhere under the header slides, not only on the board,
-      // which sits in the middle of the room left.
+      // The board sits under the header, where it always was; the swipe
+      // area runs on down to the bottom of the screen, so a swipe below the
+      // board slides too.
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanStart: (_) => _swipe = Offset.zero,
@@ -200,7 +201,8 @@ final class _MergeScreenState extends State<MergeScreen>
           children: [
             _header(controls),
             Expanded(
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: KeyedSubtree(
                   key: const Key('board'),
                   // The numbers are painted, so a screen reader hears them

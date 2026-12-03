@@ -2823,6 +2823,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** New tests: a swipe below Merge's board slides (seen failing on the old screen first), and the language choice shows English and is disabled. `flutter analyze` and `flutter test` pass in `app` (93).
 - **Team changes:** None yet; the home screen, the win screen, the pause card and the line-clear light bar follow on this branch.
 - **Lessons or limitations:** (draft) The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
+- *Note (2026-12-02):* the member found the centred Merge board too low ("either put it back where it was and just let it accept inputs from outside of it, like the thouch sscreen is extended down, or find a way to center it"); the board is back under the header, and the swipe area still runs to the bottom of the screen.
 
 ## Critical evaluation
 
