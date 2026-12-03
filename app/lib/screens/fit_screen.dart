@@ -13,6 +13,7 @@ import 'package:adapters/presenters/piece_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/pause_overlay.dart';
+import '../widgets/star_rating.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
@@ -157,12 +158,18 @@ final class _FitScreenState extends State<FitScreen>
         context,
         viewModel.phase,
         victory: (_) => VictoryScreen(
+          look: widget.look,
+          badge: StarRating(earned: viewModel.stars, look: widget.look),
           result: 'Stars: ${viewModel.stars}',
           actionLabel: widget.nextLabel,
           onAction: widget.onNext,
         ),
         // A level cannot be lost (FIT-08); a defeat would replay the level.
-        defeat: (_) => DefeatScreen(score: viewModel.stars, onRetry: _restart),
+        defeat: (_) => DefeatScreen(
+          look: widget.look,
+          score: viewModel.stars,
+          onRetry: _restart,
+        ),
       );
     }
   }

@@ -137,11 +137,13 @@ final class _LinesScreenState extends State<LinesScreen>
     context,
     phase,
     victory: (_) => VictoryScreen(
+      look: widget.look,
       result: 'Score: $score',
       actionLabel: 'New game',
       onAction: _newGame,
     ),
-    defeat: (_) => DefeatScreen(score: score, onRetry: _newGame),
+    defeat: (_) =>
+        DefeatScreen(look: widget.look, score: score, onRetry: _newGame),
   );
 
   @override

@@ -2848,6 +2848,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose where the choice is saved and the names. Not done yet: each tile showing the game's best, which the first proposal mentioned.
 - **Lessons or limitations:** (draft) Keeping the screen's game id as text let the home screen stay free of domain types while the id still matches the one each game's progress is kept under.
 
+### 206. Win and defeat screens in the look, with Fit's stars drawn (2026-12-02, César Sánchez)
+
+- **Task:** "make winning screen a bit better once you change the menu" and "when winning a fit level i think there should be the stars visually not just text".
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also when winning a fit level i think there should be the stars visually not just text", then the member's choices in Claude's questions: "Three stars that pop in" and the name `StarRating`.
+- **Result:** `StarRating` draws a level's three stars, the earned ones lit in the look's accent with a glow, the others dim outlines; they pop in one after another (an overshooting scale), show at once when the phone asks for less motion, and read "2 of 3 stars" to a screen reader. `VictoryScreen` is drawn in the look (the gradient, a glowing "You win!", an accent Play button) and takes an optional `badge` above the result, which Fit fills with its `StarRating`; `DefeatScreen` sits on the same ground. The three match screens pass their look to both. The stars play no sound of their own: the win jingle already plays as the screen opens.
+- **Verification:** A new test checks the stars' label. `flutter analyze` and `flutter test` pass in `app` (94).
+- **Team changes:** The member chose the popping stars and the name.
+- **Lessons or limitations:** (draft) A badge slot kept the victory screen game-agnostic: only Fit knows it has stars.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
