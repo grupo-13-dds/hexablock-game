@@ -2768,6 +2768,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for shorter credits.
 - **Lessons or limitations:** (draft) A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
 
+### 199. The Neon Arcade look, step 1: one theme, the Fredoka font, credits (2026-12-02, César Sánchez)
+
+- **Task:** Task T1 of `odd/tasks/neon-arcade-look.md`: move every screen's colors into one theme object built in `main`, bundle the display font, and credit both.
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`, stacked on `fix/phone-test-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Did you not add the neon arcade design yet?", then the names chosen in Claude's question (`GameTheme`, `ICellStyle` / `GlowCellStyle`, `FeaturedGameCard`, `GameTile`, `HomeDock`) and the featured game: "I'd say whichever tile is selected with the last selected one remaining at startup".
+- **Result:** `GameTheme` (`app/lib/theme/game_theme.dart`) holds the Neon Arcade colors: the screen's gradient, the board, empty cells, edges, each game's piece or tile colors (Lines' in LIN-03's order), accent, card and text; its `materialTheme()` builds the dark Material theme with display text in Fredoka. `main` gives it to the app and to the Lines, Merge and Fit screens, which lost their own color lists; `BoardMotionPlayer` takes the empty-cell color. Fredoka (`Fredoka.ttf`, from the Google Fonts repository) and its `OFL.txt` are in `app/assets/fonts/`, and `main` adds the license to the license page. The settings Credits gained the look and font lines; the README says the same.
+- **Verification:** `flutter analyze` and `flutter test` pass in `app` (90); the credits test checks the sounds, look and font lines.
+- **Team changes:** The member chose the names and the featured-game rule. Claude first wrote `GameTheme` as a Flutter `ThemeExtension` and changed it before committing: its `lerp` needs a `covariant` override and the lookup returns a nullable value, both against rule 7, so `main` hands the theme to each screen instead.
+- **Lessons or limitations:** (draft) A framework's idiomatic extension point can still break a project rule; constructor injection from the composition root kept the theme explicit.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

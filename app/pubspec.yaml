@@ -37,3 +37,11 @@ flutter:
     - assets/levels/fit.json
     - assets/audio/sfx/
     - assets/audio/music/
+    # Fredoka's license text, shown on the license page.
+    - assets/fonts/OFL.txt
+  # Display text (titles, scores, game names, tile numbers); SIL Open Font
+  # License, credited in the settings pop-up.
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf

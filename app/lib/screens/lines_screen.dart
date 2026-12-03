@@ -19,6 +19,7 @@ import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
+import '../theme/game_theme.dart';
 
 /// The Lines screen: the board, the tray, the score, pause and a new game.
 ///
@@ -33,9 +34,13 @@ final class LinesScreen extends StatefulWidget {
   /// [showBest] shows the game's best score.
   const LinesScreen({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
   });
+
+  /// The colors the screen draws with, given by `main`.
+  final GameTheme look;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls; `main` builds it.
@@ -56,7 +61,10 @@ final class _LinesScreenState extends State<LinesScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<LinesViewModel>, IHighScoreView {
   /// Plays the board's motions, drawn over the board.
-  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(
+    this,
+    empty: widget.look.emptyCell,
+  );
 
   late Future<IMatchControls<LinesInput>> _match;
 
@@ -69,19 +77,13 @@ final class _LinesScreenState extends State<LinesScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
-  /// The pieces' colors, in the order of the game's colors: red, orange,
-  /// yellow, green, blue, purple. A view model names a color by its index
-  /// here.
-  static const List<Color> _palette = [
-    Colors.red,
-    Colors.orange,
-    Colors.amber,
-    Colors.green,
-    Colors.blue,
-    Colors.purple,
-  ];
-
-  static Color _colorOf(int fill) => _palette[fill % _palette.length];
+  /// The color a view model names by its index in the look's Lines
+  /// colors, which keep LIN-03's order: red, orange, yellow, green, blue,
+  /// purple.
+  Color _colorOf(int fill) {
+    final colors = widget.look.linesPieces;
+    return colors[fill % colors.length];
+  }
 
   @override
   void initState() {
@@ -283,7 +285,7 @@ final class _LinesScreenState extends State<LinesScreen>
 
   Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
-    null => Colors.grey.shade300,
+    null => widget.look.emptyCell,
   };
 
   /// Plays the dropped piece where its first footprint cell landed. A drop

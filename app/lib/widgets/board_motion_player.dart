@@ -17,17 +17,18 @@ import 'board_painter.dart';
 /// match and calls [clear]. Once the screen is closed, a motion completes
 /// at once.
 final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
-  /// Creates the player, ticking with [vsync].
-  BoardMotionPlayer(TickerProvider vsync)
-    : _controller = AnimationController(vsync: vsync, duration: _length) {
+  /// Creates the player, ticking with [vsync]; an emptied cell is drawn
+  /// in [empty], the board's empty-cell color.
+  BoardMotionPlayer(TickerProvider vsync, {required Color empty})
+    : _empty = empty,
+      _controller = AnimationController(vsync: vsync, duration: _length) {
     _controller.addListener(notifyListeners);
   }
 
   /// How long one motion lasts.
   static const Duration _length = Duration(milliseconds: 220);
 
-  /// The color every screen gives an empty cell.
-  static final Color _empty = Colors.grey.shade300;
+  final Color _empty;
 
   final AnimationController _controller;
   bool _disposed = false;
