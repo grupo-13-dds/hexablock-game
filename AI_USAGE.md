@@ -2835,6 +2835,18 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** A new Fit test wins a level, closes its screen and checks that no pause was asked (it failed first, with one pause). A first try read the view model, which a level that never started does not have; an existing test caught it. `flutter analyze` and `flutter test` pass in `app` (94).
 - **Team changes:** None; the member reported the bug.
 - **Lessons or limitations:** (draft) A shared slot makes "the current match" ambiguous for a screen on its way out; the screen's own phase is the narrowest guard that needs no new type. Leaving a playing level by Back and opening another within the exit animation could still race; no one has seen it.
+- *Note (2026-12-02):* the member tried that case by hand and found it cannot happen ("there seems to be an input buffer or delay"): a screen takes no touches while its page transition runs, and the old screen is disposed when it ends.
+
+### 205. The Featured + tiles home screen (2026-12-02, César Sánchez)
+
+- **Task:** Replace the carousel with the chosen home layout: a featured game in a big card, the other games as tiles, and a dock.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Is the Menu done yet?", then the member's answers to Claude's questions: the featured game saved "In the settings file", the names "HomePresenter, IHomeView, HomeViewModel", and earlier "whichever tile is selected with the last selected one remaining at startup".
+- **Result:** `AppSettings` gained `featured` (a `GameId`, Lines by default) with `withFeatured`; `SettingsJsonMapper` writes it and reads a file without it as Lines (high-risk item 1: the settings file's format). `HomePresenter` (adapters) shows the featured game and, when a tile is tapped, shows the new one at once and saves it through the settings use cases; `IHomeView` and `HomeViewModel` carry the game's id as text. In the app, `GameEntry` became a plain description of a game (id, title, color, the screen it opens, and its emblem: four hexagons drawn through the look's cell style); `HomeScreen` shows the suite's name, a `FeaturedGameCard` (emblem, name, Play), a `GameTile` per other game and greyed tiles for the games still being built, and a `HomeDock` with the leaderboard, account and settings buttons. `main` gives each entry its game's own id and a color from the look. APP-01 is done; the layer diagram names the new classes.
+- **Verification:** New tests: the settings file keeps the featured game and an older file reads as Lines (adapters), the presenter keeps and shows a picked game, and the home screen opens on the kept game, features and keeps a tapped tile, opens the featured game on Play, ignores a coming-soon tile and opens the settings; the carousel's tests were removed with it. `dart analyze --fatal-infos` and `dart test` pass in `application` (125) and `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (93); the import checker finds no violation in 327 files.
+- **Team changes:** The member chose where the choice is saved and the names. Not done yet: each tile showing the game's best, which the first proposal mentioned.
+- **Lessons or limitations:** (draft) Keeping the screen's game id as text let the home screen stay free of domain types while the id still matches the one each game's progress is kept under.
 
 ## Critical evaluation
 

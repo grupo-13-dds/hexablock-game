@@ -17,6 +17,7 @@ import 'package:application/use_cases/current_settings.dart';
 import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
+import 'package:adapters/presenters/home/home_presenter.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -772,6 +773,8 @@ Future<void> main() async {
   runApp(
     HexaBlockApp(
       look: look,
+      homePresenterFor: (view) =>
+          HomePresenter(loadSettings, saveSettings, view),
       settings: (_) => SettingsDialog(
         presenterFor: (view) =>
             SettingsPresenter(loadSettings, saveSettings, audio, view),
@@ -795,7 +798,9 @@ Future<void> main() async {
       ],
       games: [
         GameEntry(
+          id: linesGame.gameId.value,
           title: 'Hexa Lines',
+          color: look.linesPieces[4],
           open: (_) => music.play(
             linesTrack,
             LinesScreen(
@@ -828,7 +833,9 @@ Future<void> main() async {
           ),
         ),
         GameEntry(
+          id: mergeGame.gameId.value,
           title: 'Hexa Merge',
+          color: look.mergeTiles[7],
           open: (_) => music.play(
             mergeTrack,
             MergeScreen(
@@ -867,7 +874,9 @@ Future<void> main() async {
           ),
         ),
         GameEntry(
+          id: fitGame.value,
           title: 'Hexa Fit',
+          color: look.fitPieces[0],
           open: (_) => music.play(
             menuTrack,
             LevelGridScreen(

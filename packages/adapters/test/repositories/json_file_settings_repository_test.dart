@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:adapters/repositories/json_file_settings_repository.dart';
 import 'package:application/use_cases/app_settings.dart';
+import 'package:domain/shared/game_id.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -52,6 +53,35 @@ void main() {
 
       // Assert
       expect(settings.muted, isFalse);
+    });
+
+    test('should_give_back_the_featured_game_when_reopened', () async {
+      // Rule: APP-01.
+      // Arrange
+      await JsonFileSettingsRepository(
+        path,
+      ).save(const AppSettings(featured: GameId('merge')));
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.featured, const GameId('merge'));
+    });
+
+    test('should_feature_lines_when_the_file_predates_the_choice', () async {
+      // Rule: APP-01.
+      // Arrange: a file written before the home screen featured a game.
+      await File(path).writeAsString('{"muted": true}');
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(
+        [settings.muted, settings.featured],
+        [true, const GameId('lines')],
+      );
     });
   });
 }
