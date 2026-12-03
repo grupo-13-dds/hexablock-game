@@ -588,6 +588,87 @@ void main() {
       },
     );
 
+    test('should_pause_the_new_match_when_paused_during_a_restart', () async {
+      // Rule: LIN-13.
+      // Arrange: from the pause overlay, the player asks for a new game and
+      // leaves while it is being dealt.
+      final view = _FakeGatedView();
+      final dealing = Completer<void>();
+      final presenter = await _startWithBeats(
+        view,
+        _FakeAudio(),
+        pausedAtOpen: true,
+        beforeDeal: () => dealing.future,
+      );
+      final restart = presenter.restart();
+      await pumpEventQueue();
+
+      // Act
+      final pausing = presenter.pause();
+      dealing.complete();
+      await restart;
+      await pausing;
+
+      // Assert
+      expect(view.shown.last.phase, MatchPhase.paused);
+    });
+
+    test('should_still_pause_the_match_when_a_restart_fails', () async {
+      // Rule: LIN-13.
+      // Arrange: the player leaves while a new game is being dealt, and the
+      // deal fails.
+      final view = _FakeGatedView();
+      final dealing = Completer<void>();
+      final presenter = await _startWithBeats(
+        view,
+        _FakeAudio(),
+        beforeDeal: () async {
+          await dealing.future;
+          throw StateError('storage full');
+        },
+      );
+      final restart = presenter.restart();
+      await pumpEventQueue();
+
+      // Act
+      final pausing = presenter.pause();
+      dealing.complete();
+      await expectLater(restart, throwsStateError);
+      await pausing;
+
+      // Assert
+      expect(view.shown.last.phase, MatchPhase.paused);
+    });
+
+    test(
+      'should_play_no_refusal_sound_when_resumed_during_a_restart',
+      () async {
+        // Rule: APP-10.
+        // Arrange: Resume is pressed on the left match once the new one is
+        // dealt but not shown yet.
+        final audio = _FakeAudio();
+        final dealing = Completer<void>();
+        final presenter = await _startWithBeats(
+          _FakeGatedView(),
+          audio,
+          pausedAtOpen: true,
+          matchSounds: true,
+          afterDeal: () => dealing.future,
+        );
+        final restart = presenter.restart();
+        await pumpEventQueue();
+
+        // Act
+        final resuming = presenter.resume();
+        dealing.complete();
+        await restart;
+        await resuming;
+
+        // Assert
+        expect(audio.log, isNot(contains(SoundCue.rejected.name)));
+      },
+    );
+
     test(
       'should_show_nothing_before_the_move_ends_when_paused_while_it_is_shown',
       () async {
@@ -850,6 +931,8 @@ _presenterOver(
   );
 }
 
+Future<void> _atOnce() async {}
+
 /// A legal first move on any opening tray: slot 0 at the center.
 const _center = PlacePiece(0, HexCoord.origin);
 
@@ -913,6 +996,8 @@ _startWithBeats(
   IAudioFacade audio, {
   bool pausedAtOpen = false,
   bool matchSounds = false,
+  Future<void> Function() beforeDeal = _atOnce,
+  Future<void> Function() afterDeal = _atOnce,
 }) {
   final match = _linesMatch();
   final choreographer = LinesChoreographer();
@@ -934,7 +1019,12 @@ _startWithBeats(
       if (!pausedAtOpen) return opened;
       return PauseGameUseCase(match).execute(const CurrentMatchRequest());
     },
-    restart: () => start.execute(const StartGameRequest(seed: 3)),
+    restart: () async {
+      await beforeDeal();
+      final dealt = await start.execute(const StartGameRequest(seed: 3));
+      await afterDeal();
+      return dealt;
+    },
     play: ApplyMoveUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
       match,
     ),

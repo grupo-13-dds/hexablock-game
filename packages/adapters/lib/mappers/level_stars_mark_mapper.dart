@@ -1,5 +1,6 @@
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/shared/optional.dart';
 
 import 'i_mark_mapper.dart';
 
@@ -11,31 +12,25 @@ import 'i_mark_mapper.dart';
 /// does. A Fit level cannot be lost, so a best read back is a won play. The
 /// backend accepts a mark without `elapsedMs`; this client always sends it,
 /// and it does not read a best without it, since it cannot rank one, nor a
-/// negative number of stars or milliseconds. A mark without a level is not
-/// written (`ArgumentError`), since the backend would refuse it, and the
-/// sync leaves that best out. Nor is one read (`FormatException`), so a best
-/// with no level never comes into the saved progress from the backend.
+/// negative number of stars or milliseconds. A best without a level gives
+/// no mark, since the backend would refuse it, so the sync leaves it out.
+/// Nor is one read (`FormatException`), so a best with no level never comes
+/// into the saved progress from the backend.
 final class LevelStarsMarkMapper implements IMarkMapper {
   /// Creates the mapper.
   const LevelStarsMarkMapper();
 
   @override
-  Map<String, Object> toMark(GameResult best) {
-    if (best.levelId == LevelId.none) {
-      throw ArgumentError.value(
-        best.levelId,
-        'best',
-        'a level mark needs the level it was played on',
-      );
-    }
-    return {
-      'levelId': best.levelId.value,
-      'metrics': {
-        'stars': best.score,
-        'elapsedMs': best.elapsed.inMilliseconds,
-      },
-    };
-  }
+  Optional<Map<String, Object>> toMark(GameResult best) =>
+      best.levelId == LevelId.none
+      ? const Optional.none()
+      : Optional.of({
+          'levelId': best.levelId.value,
+          'metrics': {
+            'stars': best.score,
+            'elapsedMs': best.elapsed.inMilliseconds,
+          },
+        });
 
   @override
   GameResult fromMetrics(LevelId levelId, Object? metrics) => switch (metrics) {

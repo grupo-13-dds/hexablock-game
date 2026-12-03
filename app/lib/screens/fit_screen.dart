@@ -88,7 +88,7 @@ final class _FitScreenState extends State<FitScreen>
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
 
-  late Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
+  late final Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
 
   /// The last view model the presenter showed; set before [_match]
   /// completes, because starting a match shows it.
@@ -96,6 +96,11 @@ final class _FitScreenState extends State<FitScreen>
 
   /// The phase last shown, so the end of a level opens its screen once.
   PhaseView _phase = PhaseView.busy;
+
+  /// How many restarts are under way. While one is, a pause is sent even
+  /// though the screen shows the old match paused or over: it waits for the
+  /// deal, so it reaches the new match (see [_pause]).
+  int _restartsUnderway = 0;
 
   /// How many steps each slot's piece is turned, by slot; 0 when absent.
   final Map<int, int> _turns = {};
@@ -108,9 +113,9 @@ final class _FitScreenState extends State<FitScreen>
   final Set<int> _placing = {};
 
   /// Reads the playing time every second, so the clock ticks between
-  /// moves; stopped while no level is running, and started again by
-  /// [_restart].
-  late Timer _clock;
+  /// moves; stopped for good when the level fails to start. A restart keeps
+  /// it running: the restarted level's first show puts its time back.
+  late final Timer _clock;
 
   /// The playing time on the clock. Only the clock's text listens to it,
   /// so a tick redraws that text and nothing else.
@@ -119,11 +124,8 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void initState() {
     super.initState();
-    _startClock();
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
-
-  void _startClock() =>
-      _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
 
   @override
   void dispose() {
@@ -196,11 +198,7 @@ final class _FitScreenState extends State<FitScreen>
         onLeave: _pause,
         child: FutureBuilder(
           future: _match,
-          // A restart's new level is still opening: the left level's
-          // controls, which the builder still holds, must not be pressed.
           builder: (context, snapshot) => switch (snapshot.data) {
-            _ when snapshot.connectionState != ConnectionState.done =>
-              const Center(child: CircularProgressIndicator()),
             final controls? => _pausable(controls),
             null when snapshot.hasError => Center(
               child: Text('The level could not start: ${snapshot.error}'),
@@ -430,12 +428,47 @@ final class _FitScreenState extends State<FitScreen>
     setState(() => _turns[slot] = (_turnOf(slot) + step + turns) % turns);
   }
 
-  void _restart() => setState(() {
-    _turns.clear();
-    _clock.cancel();
-    _startClock();
-    _match = widget.startMatch(this);
-  });
+  /// Plays the level again from the start, through the same controls, as
+  /// Lines and Merge deal a new game.
+  ///
+  /// The pieces' turns are cleared at once, so the restarted level never
+  /// shows the left one's, and cleared again once it is shown, since the
+  /// player may turn a piece of the old level meanwhile. If the restart is
+  /// ignored or fails, the old level's turns come back, unless the player
+  /// turned that piece again meanwhile. Leaving the screen or the app while
+  /// it restarts pauses the restarted level (see [_pause]), so time away
+  /// never counts (FIT-11).
+  void _restart() {
+    final turns = Map.of(_turns);
+    setState(_turns.clear);
+    void keepTurns() {
+      if (!mounted) return;
+      setState(
+        () =>
+            turns.forEach((slot, turn) => _turns.putIfAbsent(slot, () => turn)),
+      );
+    }
+
+    _restartsUnderway++;
+    _match
+        .then<void>(
+          (controls) => _guard(
+            'The level could not restart',
+            controls.restart().then<void>(
+              (restarted) {
+                if (!restarted) return keepTurns();
+                if (mounted) setState(_turns.clear);
+              },
+              onError: (Object error) {
+                keepTurns();
+                throw error;
+              },
+            ),
+          ),
+          onError: (Object _) {},
+        )
+        .whenComplete(() => _restartsUnderway--);
+  }
 
   Color _colorOf(int piece) {
     final colors = widget.look.fitPieces;
@@ -484,6 +517,13 @@ final class _FitScreenState extends State<FitScreen>
     }
   }
 
+  /// The phases with nothing to pause.
+  static const Set<PhaseView> _settled = {
+    PhaseView.won,
+    PhaseView.lost,
+    PhaseView.paused,
+  };
+
   /// Pauses the level when the player leaves the screen or hides the app,
   /// telling the player if the pause fails; a level that never started has
   /// nothing to pause.
@@ -492,16 +532,11 @@ final class _FitScreenState extends State<FitScreen>
   /// no pause: every match of a game shares one slot, and a screen closes
   /// a moment after the next one opens (Fit's "Next level"), so its pause
   /// would land on the newer match. A screen still opening its match does
-  /// pause it once it is open, as before.
-  /// The phases with nothing to pause.
-  static const Set<PhaseView> _settled = {
-    PhaseView.won,
-    PhaseView.lost,
-    PhaseView.paused,
-  };
-
+  /// pause it once it is open, as before. While a restart is under way the
+  /// pause is sent all the same: the match waits for the deal, so it pauses
+  /// the new match, or keeps the old one as it was if the deal fails.
   void _pause() {
-    if (_settled.contains(_phase)) return;
+    if (_restartsUnderway == 0 && _settled.contains(_phase)) return;
     _match.then<void>(
       (controls) => _guard('The level could not pause', controls.pause()),
       onError: (Object _) {},

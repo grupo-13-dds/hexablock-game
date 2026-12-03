@@ -80,7 +80,7 @@ final class _FakeFailingControls implements IMatchControls<LinesInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() async => throw StateError('disk full');
+  Future<bool> restart() async => throw StateError('disk full');
 }
 
 /// The controls of [_inner], except that playing and resuming fail, as they
@@ -103,7 +103,7 @@ final class _FakeFailingMoveControls implements IMatchControls<LinesInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() => _inner.restart();
+  Future<bool> restart() => _inner.restart();
 }
 
 /// Opens the screen on a match whose play and resume fail.

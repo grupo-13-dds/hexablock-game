@@ -1,5 +1,6 @@
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/shared/optional.dart';
 
 /// Turns one game's best play into the backend's mark and back (ARC-04).
 ///
@@ -10,10 +11,10 @@ import 'package:domain/engine/level_id.dart';
 /// which game it syncs (AGENTS.md, rule 2).
 abstract interface class IMarkMapper {
   /// [best] as a mark of `POST /games/:gameId/progress/sync`:
-  /// `{levelId?, metrics: {<name>: <number>}}`.
-  ///
-  /// Throws [ArgumentError] when the game needs a level and [best] has none.
-  Map<String, Object> toMark(GameResult best);
+  /// `{levelId?, metrics: {<name>: <number>}}`, or nothing when the game
+  /// cannot write it (a level game's best with no level, which the backend
+  /// would refuse).
+  Optional<Map<String, Object>> toMark(GameResult best);
 
   /// The play the backend keeps as [metrics] for the stage [levelId], as a
   /// `GameResult` the game's progress model can rank.
