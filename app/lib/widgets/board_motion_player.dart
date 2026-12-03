@@ -123,8 +123,8 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _paintMoves(canvas, board, _moving, t);
     _paintFills(canvas, board, colorOf, labelOf, _appeared, 1);
     _paintFills(canvas, board, colorOf, labelOf, _appearing, t);
-    _paintVanished(canvas, board, _vanished, 1);
-    _paintVanished(canvas, board, _vanishing, t);
+    _paintVanished(canvas, board, colorOf, _vanished, 1);
+    _paintVanished(canvas, board, colorOf, _vanishing, t);
     _paintCombo(canvas, board, _vanishing, t);
     for (final cell in _pulsing) {
       canvas.drawPath(
@@ -172,45 +172,80 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
-  /// Draws [cells] emptied as a bar of light sweeps across them, left to
-  /// right, [progress] of the way: each cell empties as the bar passes it,
-  /// on a layer whose opacity follows the bar, since a style draws opaque
-  /// colors only.
+  /// Draws [cells] cleared by a bar of light that runs along the cleared
+  /// line's own axis, [progress] of the way, as on the look's proposal: as
+  /// the bar reaches a cell, the cell brightens in its own color, swells
+  /// and dissolves into sparks, leaving it empty. The axis is the one
+  /// between the two cells farthest apart, so a diagonal line is swept
+  /// diagonally. [colorOf] gives a just-landed cell's color.
   void _paintVanished(
     Canvas canvas,
     BoardPainter board,
+    Color Function(int fill) colorOf,
     List<CellKey> cells,
     double progress,
   ) {
     if (cells.isEmpty) return;
-    final bounds = [
-      for (final cell in cells) board.outlineOf(cell).getBounds(),
-    ].reduce((a, b) => a.expandToInclude(b));
-    final bar = bounds.left + bounds.width * progress;
-    for (final cell in cells) {
-      final outline = board.outlineOf(cell);
-      final box = outline.getBounds();
-      final emptied = ((bar - box.left) / box.width).clamp(0.0, 1.0);
-      canvas.saveLayer(box, Paint()..color = Color.fromRGBO(0, 0, 0, emptied));
-      board.style.paintCell(canvas, outline, _empty);
-      canvas.restore();
-      if (emptied > 0 && emptied < 1) _flare(canvas, outline, box, emptied);
+    final centers = [for (final cell in cells) board.centerOf(cell)];
+    var from = centers.first;
+    var to = centers.first;
+    for (final a in centers) {
+      for (final b in centers) {
+        if ((b - a).distance > (to - from).distance) {
+          from = a;
+          to = b;
+        }
+      }
     }
-    if (progress >= 1) return;
-    final beam = Rect.fromLTRB(
-      bar - 3,
-      bounds.top - 8,
-      bar + 3,
-      bounds.bottom + 8,
-    );
+    final length = (to - from).distance;
+    final axis = length == 0 ? const Offset(1, 0) : (to - from) / length;
+    final cell = board.outlineOf(cells.first).getBounds().shortestSide;
+    final bar = -cell + (length + 2 * cell) * progress;
+    for (var i = 0; i < cells.length; i++) {
+      final along =
+          (centers[i] - from).dx * axis.dx + (centers[i] - from).dy * axis.dy;
+      final phase = ((bar - along + cell / 2) / cell).clamp(0.0, 1.0);
+      if (phase == 0) continue;
+      final outline = board.outlineOf(cells[i]);
+      board.style.paintCell(canvas, outline, _empty);
+      if (phase < 1) {
+        _flare(
+          canvas,
+          board,
+          outline,
+          _colorOf(board, colorOf, cells[i]),
+          phase,
+        );
+      }
+    }
+    if (progress <= 0 || progress >= 1) return;
+    final at = from + axis * bar;
     canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..rotate(atan2(axis.dy, axis.dx))
       ..drawRect(
-        beam.inflate(6),
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        Rect.fromCenter(center: Offset.zero, width: 14, height: cell * 1.6),
+        Paint()..color = Colors.white.withValues(alpha: 0.25),
       )
-      ..drawRect(beam, Paint()..color = Colors.white.withValues(alpha: 0.9));
+      ..drawRect(
+        Rect.fromCenter(center: Offset.zero, width: 5, height: cell * 1.3),
+        Paint()..color = Colors.white.withValues(alpha: 0.95),
+      )
+      ..restore();
+  }
+
+  /// The color [cell] shows before it is cleared: the one it just landed
+  /// with, or the board's.
+  Color _colorOf(
+    BoardPainter board,
+    Color Function(int fill) colorOf,
+    CellKey cell,
+  ) {
+    for (final fill in _appeared.reversed) {
+      if (fill.cell == cell) return colorOf(fill.fill);
+    }
+    return board.fillOf(cell);
   }
 
   /// The running clear's combo word over [cells], popping in and rising
@@ -253,31 +288,45 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     text.dispose();
   }
 
-  /// The cell [outline] flaring as the light passes it, [phase] of the way:
-  /// it swells and fades in white while five sparks fly out of it.
-  static void _flare(Canvas canvas, Path outline, Rect box, double phase) {
+  /// The cell [outline] in [color] as the light passes it, [phase] of the
+  /// way: it brightens, swells by a third and fades, while five sparks fly
+  /// out of it.
+  void _flare(
+    Canvas canvas,
+    BoardPainter board,
+    Path outline,
+    Color color,
+    double phase,
+  ) {
+    final box = outline.getBounds();
     final center = box.center;
     final fade = 1 - phase;
     canvas
-      ..save()
+      ..saveLayer(
+        box.inflate(box.width),
+        Paint()..color = Color.fromRGBO(0, 0, 0, fade),
+      )
       ..translate(center.dx, center.dy)
       ..scale(1 + 0.35 * phase)
-      ..translate(-center.dx, -center.dy)
+      ..translate(-center.dx, -center.dy);
+    board.style.paintCell(canvas, outline, color);
+    canvas
       ..drawPath(
         outline,
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.75 * fade)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, box.width * 0.12),
+          ..color = Colors.white.withValues(alpha: 0.7 * min(1, phase * 2.8)),
       )
       ..restore();
+    final glow = Paint()..color = Colors.white.withValues(alpha: 0.3 * fade);
     final spark = Paint()..color = Colors.white.withValues(alpha: fade);
     for (var i = 0; i < 5; i++) {
       final angle = 2 * pi * i / 5 + 0.6;
-      canvas.drawCircle(
-        center + Offset(cos(angle), sin(angle)) * box.width * 0.9 * phase,
-        box.width * 0.06,
-        spark,
-      );
+      final at =
+          center +
+          Offset(cos(angle), sin(angle)) * box.width * (0.5 + 0.6 * phase);
+      canvas
+        ..drawCircle(at, box.width * 0.11, glow)
+        ..drawCircle(at, box.width * 0.05, spark);
     }
   }
 
