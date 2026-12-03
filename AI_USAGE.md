@@ -2767,6 +2767,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** `flutter analyze` and `flutter test` pass in `app` (90). The focus cause was read in the package's source, not seen in the phone's log: the phone disconnected before the log could be read, so the music fix waits for the member's check on the phone.
 - **Team changes:** The member asked for shorter credits.
 - **Lessons or limitations:** (draft) A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
+- *Note (2026-12-02):* the member checked the build on the phone: "It held".
 
 ### 199. The Neon Arcade look, step 1: one theme, the Fredoka font, credits (2026-12-02, César Sánchez)
 
@@ -2778,6 +2779,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** `flutter analyze` and `flutter test` pass in `app` (90); the credits test checks the sounds, look and font lines.
 - **Team changes:** The member chose the names and the featured-game rule. Claude first wrote `GameTheme` as a Flutter `ThemeExtension` and changed it before committing: its `lerp` needs a `covariant` override and the lookup returns a nullable value, both against rule 7, so `main` hands the theme to each screen instead.
 - **Lessons or limitations:** (draft) A framework's idiomatic extension point can still break a project rule; constructor injection from the composition root kept the theme explicit.
+
+### 200. The Neon Arcade look, step 2: glass cells on the dark ground, faster Merge (2026-12-02, César Sánchez)
+
+- **Task:** Task T2 of `odd/tasks/neon-arcade-look.md`, plus the member's request while it was built: "Animations on merge should be a bit faster".
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "It held" (the phone check of entry 198, which let the look go on) and "Animations on merge should be a bit faster".
+- **Result:** `ICellStyle` (Strategy) draws one cell from its outline and color; `GlowCellStyle` draws it as opaque dark glass tinted with the color, a bright core, and a lit outline with a soft glow, shrunk a little so neighbours never touch, so any cell shape works. `BoardPainter`, `BoardMotionPlayer` and the tray's `DraggablePiece` draw every cell through the style `GameTheme` carries, and the painter's `edge` is gone. Tile numbers are white Fredoka with a shadow. The Lines, Merge and Fit screens sit on the look's gradient with a see-through app bar, and each board sits in a framed tray (`GameTheme.framed`); the board's size leaves room for the frame (`GameTheme.framing`), which two Fit tests caught when the frame first pushed the rotate buttons off their small test screen. `BoardMotionPlayer` takes each motion's length, and Merge's are 150 ms instead of 220 ms.
+- **Verification:** A new test checks that the board draws every cell through its style. `flutter analyze` and `flutter test` pass in `app` (91).
+- **Team changes:** The member asked for faster Merge animations.
+- **Lessons or limitations:** (draft) A translucent style breaks painting a cell again during a motion, since the old cell shows through; the glass is laid on the board's color so it stays opaque.
 
 ## Critical evaluation
 

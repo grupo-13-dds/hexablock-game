@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/glow_cell_style.dart';
+import '../widgets/i_cell_style.dart';
+
 /// Every color the app's screens draw with, in one look.
 ///
 /// Built once in `main`, which gives it to every screen and to the app's
@@ -25,6 +28,7 @@ final class GameTheme {
     required this.card,
     required this.text,
     required this.mutedText,
+    required this.cellStyle,
   });
 
   /// The Neon Arcade look.
@@ -74,6 +78,7 @@ final class GameTheme {
     card: Color(0xFF241347),
     text: Color(0xFFF3ECFF),
     mutedText: Color(0xFFB9A6FF),
+    cellStyle: GlowCellStyle(ground: Color(0xFF0E0721)),
   );
 
   /// The font of display text: titles, scores, game names and tile
@@ -116,6 +121,34 @@ final class GameTheme {
   /// Secondary text.
   final Color mutedText;
 
+  /// How every board and piece cell is drawn.
+  final ICellStyle cellStyle;
+
+  /// [page] laid on the look's [screen] gradient; the page's own
+  /// background must be see-through.
+  Widget onGround(Widget page) => DecoratedBox(
+    decoration: BoxDecoration(gradient: screen),
+    child: page,
+  );
+
+  /// The pixels [framed] adds across a board, and down it: a screen
+  /// sizes its board to the room left once they are taken.
+  static const double framing = 2 * (_rim + _room);
+
+  static const double _rim = 1.5;
+  static const double _room = 6;
+
+  /// [board] set in its tray: the board's color, a rim and a little room
+  /// around the cells, [framing] pixels in all.
+  Widget framed(Widget board) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: this.board,
+      border: Border.all(color: boardRim, width: _rim),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Padding(padding: const EdgeInsets.all(_room), child: board),
+  );
+
   /// The Material theme in this look: dark, seeded with [accent], with
   /// display text in [displayFont].
   ThemeData materialTheme() {
@@ -133,6 +166,11 @@ final class GameTheme {
     return ThemeData(
       colorScheme: scheme,
       scaffoldBackgroundColor: board,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
       textTheme: text.copyWith(
         displayLarge: display(text.displayLarge),
         displayMedium: display(text.displayMedium),

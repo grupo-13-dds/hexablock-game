@@ -3,6 +3,7 @@ import 'package:adapters/presenters/polygon.dart';
 import 'package:flutter/material.dart';
 
 import 'board_painter.dart';
+import 'i_cell_style.dart';
 
 /// A tray piece the player drags onto the board, in any game that places
 /// pieces.
@@ -10,20 +11,22 @@ import 'board_painter.dart';
 /// It is drawn small in the tray and at the board's size while dragged.
 /// In the tray it fills the space it is given, with the piece centered and
 /// shrunk to fit, and a touch anywhere in that space starts the drag, so a
-/// one-cell piece is as easy to pick up as a long one. The finger holds the piece by its middle, a finger's height below it
+/// one-cell piece is as easy to pick up as a long one. The finger holds
+/// the piece by its middle, a finger's height below it
 /// ([dragAnchor]), so the whole piece stays in sight. Where it lands is read
 /// from the dragged piece itself, not from the finger: the board finds the
 /// cell under the piece's first footprint cell ([firstCellCenter]). The drag
 /// carries [slot].
 final class DraggablePiece extends StatelessWidget {
-  /// Creates the draggable [piece] of tray [slot], painted with [color],
-  /// [traySize] pixels per layout unit in the tray and [boardScale] while
-  /// dragged.
+  /// Creates the draggable [piece] of tray [slot], painted with [color] in
+  /// [style], [traySize] pixels per layout unit in the tray and
+  /// [boardScale] while dragged.
   const DraggablePiece({
     super.key,
     required this.piece,
     required this.slot,
     required this.color,
+    required this.style,
     required this.traySize,
     required this.boardScale,
   });
@@ -36,6 +39,9 @@ final class DraggablePiece extends StatelessWidget {
 
   /// The piece's color.
   final Color color;
+
+  /// How each of its cells is drawn: the board's style.
+  final ICellStyle style;
 
   /// Pixels per layout unit in the tray.
   final double traySize;
@@ -95,6 +101,7 @@ final class DraggablePiece extends StatelessWidget {
       painter: _PiecePainter(
         cells: piece.cells,
         color: color,
+        style: style,
         scale: scale,
         topLeft: bounds.topLeft,
       ),
@@ -107,6 +114,7 @@ final class _PiecePainter extends CustomPainter {
   _PiecePainter({
     required this.cells,
     required this.color,
+    required this.style,
     required this.scale,
     required this.topLeft,
   });
@@ -117,6 +125,9 @@ final class _PiecePainter extends CustomPainter {
   /// The color of every cell.
   final Color color;
 
+  /// How each cell is drawn.
+  final ICellStyle style;
+
   /// Pixels per layout unit.
   final double scale;
 
@@ -125,12 +136,8 @@ final class _PiecePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fill = Paint()..color = color;
     for (final cell in cells) {
-      final outline = BoardPainter.pathOf(cell, scale, topLeft);
-      canvas
-        ..drawPath(outline, fill)
-        ..drawPath(outline, BoardPainter.edge);
+      style.paintCell(canvas, BoardPainter.pathOf(cell, scale, topLeft), color);
     }
   }
 
@@ -138,6 +145,7 @@ final class _PiecePainter extends CustomPainter {
   bool shouldRepaint(_PiecePainter oldDelegate) =>
       oldDelegate.cells != cells ||
       oldDelegate.color != color ||
+      oldDelegate.style != style ||
       oldDelegate.scale != scale ||
       oldDelegate.topLeft != topLeft;
 }

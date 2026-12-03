@@ -18,15 +18,16 @@ import 'board_painter.dart';
 /// at once.
 final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   /// Creates the player, ticking with [vsync]; an emptied cell is drawn
-  /// in [empty], the board's empty-cell color.
-  BoardMotionPlayer(TickerProvider vsync, {required Color empty})
-    : _empty = empty,
-      _controller = AnimationController(vsync: vsync, duration: _length) {
+  /// in [empty], the board's empty-cell color, and each motion lasts
+  /// [length].
+  BoardMotionPlayer(
+    TickerProvider vsync, {
+    required Color empty,
+    Duration length = const Duration(milliseconds: 220),
+  }) : _empty = empty,
+       _controller = AnimationController(vsync: vsync, duration: length) {
     _controller.addListener(notifyListeners);
   }
-
-  /// How long one motion lasts.
-  static const Duration _length = Duration(milliseconds: 220);
 
   final Color _empty;
 
@@ -87,7 +88,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6 * (1 - t)
-          ..color = Colors.black54,
+          ..color = Colors.white70,
       );
     }
   }
@@ -109,12 +110,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
         ..save()
         ..translate(center.dx, center.dy)
         ..scale(progress)
-        ..translate(-center.dx, -center.dy)
-        ..drawPath(
-          board.outlineOf(fill.cell),
-          Paint()..color = colorOf(fill.fill),
-        )
-        ..drawPath(board.outlineOf(fill.cell), BoardPainter.edge);
+        ..translate(-center.dx, -center.dy);
+      board.style.paintCell(
+        canvas,
+        board.outlineOf(fill.cell),
+        colorOf(fill.fill),
+      );
       board.paintLabel(canvas, labelOf(fill.fill), center);
       canvas.restore();
     }
@@ -128,10 +129,11 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     double progress,
   ) {
     for (final cell in cells) {
-      final outline = board.outlineOf(cell);
-      canvas
-        ..drawPath(outline, Paint()..color = _empty.withValues(alpha: progress))
-        ..drawPath(outline, BoardPainter.edge);
+      board.style.paintCell(
+        canvas,
+        board.outlineOf(cell),
+        _empty.withValues(alpha: progress),
+      );
     }
   }
 
@@ -143,20 +145,17 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     List<CellTransfer> transfers,
     double progress,
   ) {
-    // An emptied cell keeps its edge, as the board draws every cell.
     for (final transfer in transfers) {
-      final outline = board.outlineOf(transfer.from);
-      canvas
-        ..drawPath(outline, Paint()..color = _empty)
-        ..drawPath(outline, BoardPainter.edge);
+      board.style.paintCell(canvas, board.outlineOf(transfer.from), _empty);
     }
     for (final transfer in transfers) {
       final from = board.centerOf(transfer.from);
       final shift = (board.centerOf(transfer.to) - from) * progress;
-      final outline = board.outlineOf(transfer.from).shift(shift);
-      canvas
-        ..drawPath(outline, Paint()..color = board.fillOf(transfer.from))
-        ..drawPath(outline, BoardPainter.edge);
+      board.style.paintCell(
+        canvas,
+        board.outlineOf(transfer.from).shift(shift),
+        board.fillOf(transfer.from),
+      );
       board.paintLabel(canvas, board.labelOf(transfer.from), from + shift);
     }
   }

@@ -65,6 +65,9 @@ final class _MergeScreenState extends State<MergeScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    // A Merge swipe plays three beats (slide, merge, new tile), so each is
+    // quicker than a placement's.
+    length: const Duration(milliseconds: 150),
   );
 
   late Future<IUndoControls<MergeInput>> _match;
@@ -137,19 +140,22 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hexa Merge')),
-    body: PauseOnLeave(
-      onLeave: _pause,
-      child: FutureBuilder(
-        future: _match,
-        builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _pausable(controls),
-          null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
-          ),
-          null => const Center(child: CircularProgressIndicator()),
-        },
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Hexa Merge')),
+      body: PauseOnLeave(
+        onLeave: _pause,
+        child: FutureBuilder(
+          future: _match,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            final controls? => _pausable(controls),
+            null when snapshot.hasError => Center(
+              child: Text('The match could not start: ${snapshot.error}'),
+            ),
+            null => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     ),
   );
@@ -174,8 +180,9 @@ final class _MergeScreenState extends State<MergeScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
       final scale = min(
-        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
-        constraints.maxHeight * 0.7 / bounds.height,
+        (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+            bounds.width,
+        (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
       );
       return Column(
         children: [
@@ -188,22 +195,25 @@ final class _MergeScreenState extends State<MergeScreen>
             // The numbers are painted, so a screen reader hears them here.
             child: Semantics(
               label: 'Tiles: ${_shown.tiles.values.join(', ')}',
-              child: CustomPaint(
-                painter: BoardPainter(
-                  cells: _shown.cells,
-                  fillOf: _fillOf,
-                  labelOf: _labelOf,
-                  scale: scale,
-                  topLeft: bounds.topLeft,
-                  overlay: (canvas, board) => _motion.paintOn(
-                    canvas,
-                    board,
-                    _colorOfTile,
-                    labelOf: (value) => '$value',
+              child: widget.look.framed(
+                CustomPaint(
+                  painter: BoardPainter(
+                    cells: _shown.cells,
+                    fillOf: _fillOf,
+                    style: widget.look.cellStyle,
+                    labelOf: _labelOf,
+                    scale: scale,
+                    topLeft: bounds.topLeft,
+                    overlay: (canvas, board) => _motion.paintOn(
+                      canvas,
+                      board,
+                      _colorOfTile,
+                      labelOf: (value) => '$value',
+                    ),
+                    repaint: _motion,
                   ),
-                  repaint: _motion,
+                  size: bounds.size * scale,
                 ),
-                size: bounds.size * scale,
               ),
             ),
           ),

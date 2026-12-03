@@ -140,19 +140,22 @@ final class _LinesScreenState extends State<LinesScreen>
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hexa Lines')),
-    body: PauseOnLeave(
-      onLeave: _pause,
-      child: FutureBuilder(
-        future: _match,
-        builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _pausable(controls),
-          null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
-          ),
-          null => const Center(child: CircularProgressIndicator()),
-        },
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Hexa Lines')),
+      body: PauseOnLeave(
+        onLeave: _pause,
+        child: FutureBuilder(
+          future: _match,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            final controls? => _pausable(controls),
+            null when snapshot.hasError => Center(
+              child: Text('The match could not start: ${snapshot.error}'),
+            ),
+            null => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     ),
   );
@@ -177,8 +180,9 @@ final class _LinesScreenState extends State<LinesScreen>
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
       final scale = min(
-        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
-        constraints.maxHeight * 0.6 / bounds.height,
+        (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+            bounds.width,
+        (constraints.maxHeight * 0.6 - GameTheme.framing) / bounds.height,
       );
       return Column(
         children: [
@@ -187,22 +191,25 @@ final class _LinesScreenState extends State<LinesScreen>
             key: const Key('board'),
             onAcceptWithDetails: (details) =>
                 _drop(controls, details, bounds, scale),
-            builder: (context, _, _) => CustomPaint(
-              painter: BoardPainter(
-                cells: _shown.cells,
-                fillOf: _fillOf,
-                scale: scale,
-                topLeft: bounds.topLeft,
-                overlay: (canvas, board) =>
-                    _motion.paintOn(canvas, board, _colorOf),
-                repaint: _motion,
-              ),
-              child: SizedBox.fromSize(
-                size: bounds.size * scale,
-                // Marks the board's box, so a drop can be measured from it.
-                child: KeyedSubtree(
-                  key: _boardKey,
-                  child: const SizedBox.expand(),
+            builder: (context, _, _) => widget.look.framed(
+              CustomPaint(
+                painter: BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  style: widget.look.cellStyle,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                  overlay: (canvas, board) =>
+                      _motion.paintOn(canvas, board, _colorOf),
+                  repaint: _motion,
+                ),
+                child: SizedBox.fromSize(
+                  size: bounds.size * scale,
+                  // Marks the board's box, so a drop can be measured from it.
+                  child: KeyedSubtree(
+                    key: _boardKey,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),
@@ -272,6 +279,7 @@ final class _LinesScreenState extends State<LinesScreen>
                         key: Key('tray-slot-$slot'),
                         piece: _shown.tray[slot],
                         slot: slot,
+                        style: widget.look.cellStyle,
                         color: _colorOf(_shown.tray[slot].fill),
                         traySize: boardScale * 0.5,
                         boardScale: boardScale,
