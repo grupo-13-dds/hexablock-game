@@ -172,12 +172,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
-  /// Draws [cells] cleared by a bar of light that runs along the cleared
-  /// line's own axis, [progress] of the way, as on the look's proposal: as
-  /// the bar reaches a cell, the cell brightens in its own color, swells
-  /// and dissolves into sparks, leaving it empty. The axis is the one
-  /// between the two cells farthest apart, so a diagonal line is swept
-  /// diagonally. [colorOf] gives a just-landed cell's color.
+  /// Draws [cells] cleared by bars of light, [progress] of the way, as on
+  /// the look's proposal: the cells are grouped into the lines they make,
+  /// each along its own axis, and lines on the same axis lying side by side
+  /// make one wide sweep; each sweep has its own bar. As a bar reaches a
+  /// cell, the cell brightens in its own color, swells and dissolves into
+  /// sparks, leaving it empty. [colorOf] gives a just-landed cell's color.
   void _paintVanished(
     Canvas canvas,
     BoardPainter board,
@@ -187,52 +187,130 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   ) {
     if (cells.isEmpty) return;
     final centers = [for (final cell in cells) board.centerOf(cell)];
-    var from = centers.first;
-    var to = centers.first;
-    for (final a in centers) {
-      for (final b in centers) {
-        if ((b - a).distance > (to - from).distance) {
-          from = a;
-          to = b;
-        }
+    final cell = board.outlineOf(cells.first).getBounds().shortestSide;
+    final sweeps = _sweepsOf(centers);
+    final phases = List<double>.filled(cells.length, 0);
+    for (final sweep in sweeps) {
+      final bar = sweep.start - cell + (sweep.length + 2 * cell) * progress;
+      for (final i in sweep.members) {
+        final along = _dot(centers[i], sweep.axis);
+        phases[i] = max(
+          phases[i],
+          ((bar - along + cell / 2) / cell).clamp(0.0, 1.0),
+        );
       }
     }
-    final length = (to - from).distance;
-    final axis = length == 0 ? const Offset(1, 0) : (to - from) / length;
-    final cell = board.outlineOf(cells.first).getBounds().shortestSide;
-    final bar = -cell + (length + 2 * cell) * progress;
     for (var i = 0; i < cells.length; i++) {
-      final along =
-          (centers[i] - from).dx * axis.dx + (centers[i] - from).dy * axis.dy;
-      final phase = ((bar - along + cell / 2) / cell).clamp(0.0, 1.0);
-      if (phase == 0) continue;
+      if (phases[i] == 0) continue;
       final outline = board.outlineOf(cells[i]);
       board.style.paintCell(canvas, outline, _empty);
-      if (phase < 1) {
+      if (phases[i] < 1) {
         _flare(
           canvas,
           board,
           outline,
           _colorOf(board, colorOf, cells[i]),
-          phase,
+          phases[i],
         );
       }
     }
     if (progress <= 0 || progress >= 1) return;
-    final at = from + axis * bar;
-    canvas
-      ..save()
-      ..translate(at.dx, at.dy)
-      ..rotate(atan2(axis.dy, axis.dx))
-      ..drawRect(
-        Rect.fromCenter(center: Offset.zero, width: 14, height: cell * 1.6),
-        Paint()..color = Colors.white.withValues(alpha: 0.25),
-      )
-      ..drawRect(
-        Rect.fromCenter(center: Offset.zero, width: 5, height: cell * 1.3),
-        Paint()..color = Colors.white.withValues(alpha: 0.95),
-      )
-      ..restore();
+    for (final sweep in sweeps) {
+      final bar = sweep.start - cell + (sweep.length + 2 * cell) * progress;
+      final across = Offset(-sweep.axis.dy, sweep.axis.dx);
+      final at = sweep.axis * bar + across * sweep.middle;
+      final height = sweep.width + cell * 1.3;
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..rotate(atan2(sweep.axis.dy, sweep.axis.dx))
+        ..drawRect(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: 14,
+            height: height + cell * 0.3,
+          ),
+          Paint()..color = Colors.white.withValues(alpha: 0.25),
+        )
+        ..drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 5, height: height),
+          Paint()..color = Colors.white.withValues(alpha: 0.95),
+        )
+        ..restore();
+    }
+  }
+
+  static double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+
+  /// The sweeps that clear the cells at [centers]: every line of at least
+  /// three cells along one axis, with the lines on the same axis that lie
+  /// side by side merged; cells in no such line make one sweep of their
+  /// own along their longest span.
+  static List<_Sweep> _sweepsOf(List<Offset> centers) {
+    var spacing = double.infinity;
+    for (var a = 0; a < centers.length; a++) {
+      for (var b = a + 1; b < centers.length; b++) {
+        spacing = min(spacing, (centers[b] - centers[a]).distance);
+      }
+    }
+    if (centers.length < 2 || spacing == 0) {
+      return [
+        _Sweep(const Offset(1, 0), [
+          for (var i = 0; i < centers.length; i++) i,
+        ], centers),
+      ];
+    }
+    // The axes: directions between neighbouring cells, each kept once.
+    final axes = <Offset>[];
+    for (var a = 0; a < centers.length; a++) {
+      for (var b = a + 1; b < centers.length; b++) {
+        final step = centers[b] - centers[a];
+        if (step.distance > spacing * 1.2) continue;
+        var axis = step / step.distance;
+        if (axis.dx < -1e-6 || (axis.dx.abs() < 1e-6 && axis.dy < 0)) {
+          axis = -axis;
+        }
+        if (axes.every((known) => _dot(known, axis) < 0.99)) axes.add(axis);
+      }
+    }
+    final sweeps = <_Sweep>[];
+    final covered = <int>{};
+    for (final axis in axes) {
+      final across = Offset(-axis.dy, axis.dx);
+      // Cells on one line share their distance across the axis; parallel
+      // lines next to each other are one row apart.
+      final rows = <int, List<int>>{};
+      for (var i = 0; i < centers.length; i++) {
+        final row = (_dot(centers[i], across) / (spacing * 0.5)).round();
+        rows.putIfAbsent(row, () => []).add(i);
+      }
+      final lines = rows.entries.where((row) => row.value.length >= 3).toList()
+        ..sort((a, b) => a.key.compareTo(b.key));
+      var group = <int>[];
+      var last = 0;
+      for (final line in lines) {
+        if (group.isNotEmpty && line.key - last > 2) {
+          sweeps.add(_Sweep(axis, group, centers));
+          group = <int>[];
+        }
+        group = [...group, ...line.value];
+        last = line.key;
+      }
+      if (group.isNotEmpty) sweeps.add(_Sweep(axis, group, centers));
+    }
+    for (final sweep in sweeps) {
+      covered.addAll(sweep.members);
+    }
+    final rest = [
+      for (var i = 0; i < centers.length; i++)
+        if (!covered.contains(i)) i,
+    ];
+    if (rest.isNotEmpty) {
+      sweeps.add(
+        _Sweep(axes.isEmpty ? const Offset(1, 0) : axes.first, rest, centers),
+      );
+    }
+    return sweeps;
   }
 
   /// The color [cell] shows before it is cleared: the one it just landed
@@ -406,4 +484,38 @@ final class _MotionLayer extends CustomPainter {
       oldDelegate._board != _board ||
       oldDelegate._colorOf != _colorOf ||
       oldDelegate._labelOf != _labelOf;
+}
+
+/// One light bar's run: the cells it clears, along [axis].
+final class _Sweep {
+  _Sweep(this.axis, this.members, List<Offset> centers) {
+    final across = Offset(-axis.dy, axis.dx);
+    final along = [
+      for (final i in members)
+        centers[i].dx * axis.dx + centers[i].dy * axis.dy,
+    ];
+    final side = [
+      for (final i in members)
+        centers[i].dx * across.dx + centers[i].dy * across.dy,
+    ];
+    start = along.reduce(min);
+    length = along.reduce(max) - start;
+    final low = side.reduce(min);
+    width = side.reduce(max) - low;
+    middle = low + width / 2;
+  }
+
+  /// The direction the bar runs.
+  final Offset axis;
+
+  /// The places, in the cleared cells, of the cells it clears.
+  final List<int> members;
+
+  /// Where along the axis its first cell is, and how far its last is.
+  late final double start;
+  late final double length;
+
+  /// How wide its cells spread across the axis, and the middle of that.
+  late final double width;
+  late final double middle;
 }
