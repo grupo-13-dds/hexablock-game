@@ -355,12 +355,20 @@ final class _LinesScreenState extends State<LinesScreen>
   /// Pauses the match when the player leaves or the app is hidden, so the
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
   /// has nothing to pause; a pause that fails is told to the player.
-  void _pause() => _match.then(
-    (controls) => controls.pause().catchError(
-      (Object error) => _showFailure('The match could not pause', error),
-    ),
-    onError: (Object _) {},
-  );
+  ///
+  /// Only a match this screen shows as playing is paused. Every match of a
+  /// game shares one slot, and a screen closes a moment after the next one
+  /// opens (Fit's "Next level"), so a won, lost or already paused screen
+  /// that asked for a pause would pause the newer match instead.
+  void _pause() {
+    if (_phase != PhaseView.playing) return;
+    _match.then(
+      (controls) => controls.pause().catchError(
+        (Object error) => _showFailure('The match could not pause', error),
+      ),
+      onError: (Object _) {},
+    );
+  }
 
   /// Waits for [action], a call on the match's controls, and tells the player
   /// if it fails, so a failing save never ends as an unhandled error.

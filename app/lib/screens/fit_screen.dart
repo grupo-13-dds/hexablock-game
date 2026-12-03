@@ -466,10 +466,18 @@ final class _FitScreenState extends State<FitScreen>
   /// Pauses the level when the player leaves the screen or hides the app,
   /// telling the player if the pause fails; a level that never started has
   /// nothing to pause.
-  void _pause() => _match.then<void>(
-    (controls) => _guard('The level could not pause', controls.pause()),
-    onError: (Object _) {},
-  );
+  ///
+  /// Only a match this screen shows as playing is paused. Every match of a
+  /// game shares one slot, and a screen closes a moment after the next one
+  /// opens (Fit's "Next level"), so a won, lost or already paused screen
+  /// that asked for a pause would pause the newer match instead.
+  void _pause() {
+    if (_phase != PhaseView.playing) return;
+    _match.then<void>(
+      (controls) => _guard('The level could not pause', controls.pause()),
+      onError: (Object _) {},
+    );
+  }
 
   /// Waits for [action] and tells the player that [what] failed, and why,
   /// if it fails, so a failing save never ends as an unhandled error.

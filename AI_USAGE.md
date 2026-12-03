@@ -2825,6 +2825,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Lessons or limitations:** (draft) The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
 - *Note (2026-12-02):* the member found the centred Merge board too low ("either put it back where it was and just let it accept inputs from outside of it, like the thouch sscreen is extended down, or find a way to center it"); the board is back under the header, and the swipe area still runs to the bottom of the screen.
 
+### 204. Fit's next level stuck paused (2026-12-02, César Sánchez)
+
+- **Task:** Fix a bug the member found on the phone in Fit.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Found an issue on Fit, when going to another level from the \"Next level\" button, the timer does not work, and th pieces cannot be placed"
+- **Result:** "Next level" pops the won level's screen and opens the next one at once; the old screen is disposed a moment later, after its exit animation, and its `PauseOnLeave` paused "the current match". Every Fit level shares one match slot, so the pause landed on the new level, whose screen was never told: the clock stood still and every drop was refused. Each match screen (Lines, Merge, Fit) now pauses on leaving only a match it shows as playing (its own `_phase`), so a won, lost, paused or not yet shown screen never touches a newer match.
+- **Verification:** A new Fit test wins a level, closes its screen and checks that no pause was asked (it failed first, with one pause). A first try read the view model, which a level that never started does not have; an existing test caught it. `flutter analyze` and `flutter test` pass in `app` (94).
+- **Team changes:** None; the member reported the bug.
+- **Lessons or limitations:** (draft) A shared slot makes "the current match" ambiguous for a screen on its way out; the screen's own phase is the narrowest guard that needs no new type. Leaving a playing level by Back and opening another within the exit animation could still race; no one has seen it.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
