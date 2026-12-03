@@ -33,27 +33,30 @@ final class DefeatScreen extends StatelessWidget {
       Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Game over', style: text.displaySmall),
-              const SizedBox(height: 16),
-              Text('Score: $score', style: text.headlineSmall),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onRetry();
-                },
-                child: const Text('Retry'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
-                child: const Text('Menu'),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Game over', style: text.displaySmall),
+                const SizedBox(height: 16),
+                Text('Score: $score', style: text.headlineSmall),
+                const SizedBox(height: 32),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onRetry();
+                  },
+                  child: const Text('Retry'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
+                  child: const Text('Menu'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

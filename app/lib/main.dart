@@ -163,6 +163,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Fredoka'], text);
   });
   const look = GameTheme.neonArcade;
+  // A puzzle board reads best upright: the app stays in portrait.
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final appFolder = await getApplicationSupportDirectory();
   final progress = JsonFileProgressRepository(
     '${appFolder.path}${Platform.pathSeparator}progress',

@@ -6,6 +6,7 @@ import 'package:adapters/presenters/cell_transfer.dart';
 import 'package:adapters/presenters/i_motion_player.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/game_theme.dart';
 import 'board_painter.dart';
 
 /// Plays a board's motions, one at a time, over the board as it is drawn.
@@ -52,8 +53,21 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   /// A clear takes twice a motion's length, so its sweep can be followed.
   @override
-  Future<void> vanish(List<CellKey> cells) =>
-      _run(() => _vanishing = cells, stretch: 2);
+  Future<void> vanish(List<CellKey> cells, int lines) => _run(() {
+    _vanishing = cells;
+    _combo = _comboWordOf(lines);
+  }, stretch: 2);
+
+  /// The word a clear of [lines] lines shows: none for one line.
+  static String _comboWordOf(int lines) => switch (lines) {
+    <= 1 => '',
+    2 => 'Nice!',
+    3 => 'Great!',
+    _ => 'Superb!',
+  };
+
+  /// The word the running clear shows, empty for none.
+  String _combo = '';
 
   @override
   Future<void> move(List<CellTransfer> transfers) =>
@@ -111,6 +125,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _paintFills(canvas, board, colorOf, labelOf, _appearing, t);
     _paintVanished(canvas, board, _vanished, 1);
     _paintVanished(canvas, board, _vanishing, t);
+    _paintCombo(canvas, board, _vanishing, t);
     for (final cell in _pulsing) {
       canvas.drawPath(
         board.outlineOf(cell),
@@ -198,6 +213,46 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       ..drawRect(beam, Paint()..color = Colors.white.withValues(alpha: 0.9));
   }
 
+  /// The running clear's combo word over [cells], popping in and rising
+  /// as [progress] goes to 1.
+  void _paintCombo(
+    Canvas canvas,
+    BoardPainter board,
+    List<CellKey> cells,
+    double progress,
+  ) {
+    if (_combo.isEmpty || cells.isEmpty) return;
+    final bounds = [
+      for (final cell in cells) board.outlineOf(cell).getBounds(),
+    ].reduce((a, b) => a.expandToInclude(b));
+    final pop = Curves.easeOutBack.transform(min(1, progress * 2.5));
+    final text = TextPainter(
+      text: TextSpan(
+        text: _combo,
+        style: TextStyle(
+          color: Colors.white,
+          fontFamily: GameTheme.displayFont,
+          fontVariations: const [FontVariation.weight(700)],
+          fontSize: board.scale * 2.2,
+          shadows: const [Shadow(color: Color(0xFF3DFFD0), blurRadius: 12)],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final at = Offset(
+      bounds.center.dx,
+      bounds.top - text.height * 0.6 - board.scale * 2 * progress,
+    );
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..scale(pop)
+      ..translate(-text.width / 2, -text.height / 2);
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
+    text.dispose();
+  }
+
   /// The cell [outline] flaring as the light passes it, [phase] of the way:
   /// it swells and fades in white while five sparks fly out of it.
   static void _flare(Canvas canvas, Path outline, Rect box, double phase) {
@@ -268,6 +323,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       _moved = [..._moved, ..._moving];
       _appearing = const [];
       _vanishing = const [];
+      _combo = '';
       _moving = const [];
       _pulsing = const [];
     }

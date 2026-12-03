@@ -45,46 +45,49 @@ final class VictoryScreen extends StatelessWidget {
       Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'You win!',
-                style: const TextStyle()
-                    .merge(text.displayMedium)
-                    .copyWith(
-                      color: look.accent,
-                      shadows: [Shadow(color: look.accent, blurRadius: 24)],
-                    ),
-              ),
-              const SizedBox(height: 20),
-              badge,
-              const SizedBox(height: 12),
-              Text(result, style: text.headlineSmall),
-              const SizedBox(height: 32),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: look.accent,
-                  foregroundColor: look.board,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 14,
-                  ),
-                  textStyle: text.titleLarge,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'You win!',
+                  style: const TextStyle()
+                      .merge(text.displayMedium)
+                      .copyWith(
+                        color: look.accent,
+                        shadows: [Shadow(color: look.accent, blurRadius: 24)],
+                      ),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onAction();
-                },
-                child: Text(actionLabel),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
-                child: const Text('Menu'),
-              ),
-            ],
+                const SizedBox(height: 20),
+                badge,
+                const SizedBox(height: 12),
+                Text(result, style: text.headlineSmall),
+                const SizedBox(height: 32),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: look.accent,
+                    foregroundColor: look.board,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 40,
+                      vertical: 14,
+                    ),
+                    textStyle: text.titleLarge,
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onAction();
+                  },
+                  child: Text(actionLabel),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((route) => route.isFirst),
+                  child: const Text('Menu'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

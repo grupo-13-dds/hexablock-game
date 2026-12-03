@@ -2903,6 +2903,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for the clear animation of the proposals page. Left: combo words for two or more lines (the screen does not know how many lines a move cleared), Merge after 2048, and points 7.2 (screen sizes) and 7.4 (tuning Fit's levels).
 - **Lessons or limitations:** (draft) Reading a framework value in a lazily built field ties it to whenever the field is first touched, which can be during disposal.
 
+### 211. Faster boards, combo words, any screen size (2026-12-02, César Sánchez)
+
+- **Task:** The member's next requests: performance in long Merge games and on entering Lines, combo words, checklist 7.2, and the Merge endless option.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "when there are many things, like in a long merge game, the game lags a bit, is there any way to improve performance? and yes, add an option to go infinite on merge that just waits until loss, how expensive is the change? Eh combo words are nice, just simple ones. 7.2 should be possible but it will be tested on phone only, move 7.4 to later", "on this build entering a hexalines game slows the game down a lot for a solid second", and for Merge, "Option 2, but then move this decision to later, there are enough PRs for now".
+- **Result:** Performance: Merge's saved match does not grow (one move of history), so the cost was drawing. The pause card's backdrop blur re-blurred the whole board on every frame of a screen's opening, and a kept match opens paused, which is why entering Lines slowed; the card now sits on a plain veil. Each cell's glow is two faint wide strokes instead of a blur. Combo words: `VanishMotion` carries how many lines a clear made (`IMotionPlayer.vanish` gained a `lines` parameter, an adapters interface), `LinesChoreographer` passes `LinesCleared.lineCount`, and the screen shows "Nice!", "Great!" or "Superb!" over a clear of two, three or more lines. 7.2: the app stays in portrait, system text grows up to 1.3 times, and the win and defeat screens scroll on short screens. Merge endless: Claude priced three designs (a Classic/Endless toggle, keeping playing after 2048, endless only); the member picked keeping playing after 2048, an engine change, and moved it to a later branch.
+- **Verification:** The Lines choreographer test now checks the clear carries two lines. `dart test` passes in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97). Screen sizes and the performance are for the member to check on the phone.
+- **Team changes:** The member chose simple combo words, testing 7.2 on the phone only, moving 7.4 and Merge endless to later.
+- **Lessons or limitations:** (draft) A backdrop blur is cheap to write and costly to draw: under a page transition it runs on every frame.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
