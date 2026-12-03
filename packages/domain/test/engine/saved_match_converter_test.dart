@@ -141,11 +141,11 @@ void main() {
       final match = _startedMatch(clock);
 
       // Act
-      final record = _converter(clock).capture(match);
+      final savedMatch = _converter(clock).capture(match);
 
       // Assert
       expect(
-        [record.states.length, record.moves.length, record.done],
+        [savedMatch.states.length, savedMatch.moves.length, savedMatch.done],
         [1, 0, 0],
       );
     });
@@ -307,7 +307,7 @@ void main() {
   group('SavedMatch', () {
     test('should_stand_at_the_done_state_when_read', () {
       // Arrange
-      final record = SavedMatch<int, String>(
+      final savedMatch = SavedMatch<int, String>(
         states: ['s0', 's1', 's2'],
         moves: [1, 2],
         done: 1,
@@ -317,7 +317,7 @@ void main() {
       );
 
       // Act
-      final current = record.current;
+      final current = savedMatch.current;
 
       // Assert
       expect(current, 's1');

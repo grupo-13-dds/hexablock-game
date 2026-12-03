@@ -20,14 +20,14 @@ import 'package:test/test.dart';
 
 import 'support/saved_match_support.dart';
 
-/// [record] written to a file at [path] and read back by a new store, as
+/// [savedMatch] written to a file at [path] and read back by a new store, as
 /// after the app was closed.
 Future<SavedMatch<TMove, TState>> _throughAFile<TMove, TState>(
   String path,
-  SavedMatch<TMove, TState> record,
+  SavedMatch<TMove, TState> savedMatch,
   JsonFileSavedMatchRepository<TMove, TState> Function(String path) store,
 ) async {
-  await store(path).save(record);
+  await store(path).save(savedMatch);
   final read = await store(path).load();
   return read.fold(
     some: (kept) => kept,

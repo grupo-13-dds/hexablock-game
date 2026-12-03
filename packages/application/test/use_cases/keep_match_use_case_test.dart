@@ -21,7 +21,7 @@ final class _FakeFailingSaves
       const Optional.none();
 
   @override
-  Future<void> save(SavedMatch<SlideMove, MergeState> record) async =>
+  Future<void> save(SavedMatch<SlideMove, MergeState> savedMatch) async =>
       throw StateError('disk full');
 
   @override
@@ -36,7 +36,7 @@ void main() {
       final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
-          ..hold(mergeMatchIn(const GameOverState())),
+          ..replace(mergeMatchIn(const GameOverState())),
         mergeConverter(FakeClock()),
         saves,
       );
@@ -59,7 +59,7 @@ void main() {
       // Arrange
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
-          ..hold(mergeMatchIn(const GameOverState())),
+          ..replace(mergeMatchIn(const GameOverState())),
         mergeConverter(FakeClock()),
         _FakeFailingSaves(),
       );

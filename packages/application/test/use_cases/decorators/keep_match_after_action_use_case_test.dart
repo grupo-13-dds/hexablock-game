@@ -58,7 +58,7 @@ final class _FakeFailingSaves
       const Optional.none();
 
   @override
-  Future<void> save(SavedMatch<SlideMove, MergeState> record) async =>
+  Future<void> save(SavedMatch<SlideMove, MergeState> savedMatch) async =>
       throw StateError('disk full');
 
   @override
@@ -74,7 +74,7 @@ KeepMatchAfterActionUseCase<int> _saving(
 ) => KeepMatchAfterActionUseCase(
   action,
   KeepMatchUseCase(
-    FakeActiveMatch<MergeSession>()..hold(session),
+    FakeActiveMatch<MergeSession>()..replace(session),
     mergeConverter(FakeClock()),
     saves,
   ),

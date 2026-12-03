@@ -49,7 +49,7 @@ final class _FakeBrokenSaves
       throw StateError('not a Merge board');
 
   @override
-  Future<void> save(SavedMatch<SlideMove, MergeState> record) async {}
+  Future<void> save(SavedMatch<SlideMove, MergeState> savedMatch) async {}
 
   @override
   Future<void> clear() async {

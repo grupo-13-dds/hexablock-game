@@ -18,7 +18,7 @@ import 'states/match_phase.dart';
 import 'states/paused_state.dart';
 import 'events/i_domain_event.dart';
 
-/// Turns a live match into a [SavedMatch], and a record back into a live
+/// Turns a live match into a [SavedMatch], and a saved match back into a live
 /// match: the saved match's domain side.
 ///
 /// One generic class for every game without levels (Lines, Merge): `main`
@@ -31,17 +31,17 @@ import 'events/i_domain_event.dart';
 ///
 /// [restore] assembles a match the way `StartGameUseCase` does (counter,
 /// timer, scoring and rules from the factory, an engine, the factory's
-/// session), but from the record: the engine stands on the record's
+/// session), but from the saved match: the engine stands on its
 /// current state, the counter and the timer start at its values, and the
 /// first phase is `GameOverState` for a lost match and `PausedState` for
 /// any other, so the player resumes it. It then refills the history with
 /// commands already played (`MoveCommand.done`), so undo and redo work at
-/// once. A won match is never saved, so no record is in victory.
+/// once. A won match is never saved, so no saved match is in victory.
 ///
 /// Memento pattern: what a `StateMemento` holds is readable only by an
 /// engine, and this class keeps it that way. To read a command's saved
 /// points it restores them on a short-lived `GameEngine` and copies its
-/// state; to make saved points from a record's states it builds a
+/// state; to make saved points from a saved match's states it builds a
 /// short-lived engine on each state and captures it. These engines never
 /// run a rule and never touch the match's own engine. The costs: this
 /// class names the concrete `GameEngine`, as `StartGameUseCase` does to
@@ -54,7 +54,7 @@ import 'events/i_domain_event.dart';
 /// and `restore`. A change that happens by itself (a timer event, a tile
 /// that falls on its own) must be a new request, handled by the current
 /// phase and played as a command, or the saved timeline would skip it. A
-/// test pins the rule; if it ever has to break, the record becomes one
+/// test pins the rule; if it ever has to break, the saved match becomes one
 /// before/after pair per move and the saved format's version goes up.
 final class SavedMatchConverter<
   TCell extends IClonable<TCell>,
@@ -111,38 +111,38 @@ final class SavedMatchConverter<
     );
   }
 
-  /// A live match built from [record], paused (or over, when it was lost),
+  /// A live match built from [savedMatch], paused (or over, when it was lost),
   /// with its undo history back.
-  TSession restore(SavedMatch<TMove, TState> record) {
-    final counter = MoveCounter(moves: record.movesPlayed);
-    final timer = MatchTimer(_clock, elapsed: record.elapsed);
+  TSession restore(SavedMatch<TMove, TState> savedMatch) {
+    final counter = MoveCounter(moves: savedMatch.movesPlayed);
+    final timer = MatchTimer(_clock, elapsed: savedMatch.elapsed);
     final rules = _rules(counter, timer);
     final engine = GameEngine<TCell, TMove, TState, TEvent>(
       rules,
-      record.current,
+      savedMatch.current,
     );
     final session = _factory.createSession(
       engine,
-      _firstPhase(record.phase),
+      _firstPhase(savedMatch.phase),
       moveCounter: counter,
       timer: timer,
     );
     final points = [
-      for (final state in record.states)
+      for (final state in savedMatch.states)
         GameEngine<TCell, TMove, TState, TEvent>(rules, state).capture(),
     ];
     final commands = [
-      for (var i = 0; i < record.moves.length; i++)
+      for (var i = 0; i < savedMatch.moves.length; i++)
         MoveCommand<TCell, TMove, TState, TEvent>.done(
           engine,
-          record.moves[i],
+          savedMatch.moves[i],
           before: points[i],
           after: points[i + 1],
         ),
     ];
     _historyOf(session).refill(
-      done: commands.sublist(0, record.done),
-      undone: commands.sublist(record.done),
+      done: commands.sublist(0, savedMatch.done),
+      undone: commands.sublist(savedMatch.done),
     );
     return session;
   }

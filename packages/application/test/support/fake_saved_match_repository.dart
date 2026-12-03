@@ -23,10 +23,10 @@ final class FakeSavedMatchRepository<TMove, TState>
   Future<Optional<SavedMatch<TMove, TState>>> load() async => _kept;
 
   @override
-  Future<void> save(SavedMatch<TMove, TState> record) async {
+  Future<void> save(SavedMatch<TMove, TState> savedMatch) async {
     calls.add('save');
-    saved.add(record);
-    _kept = Optional.of(record);
+    saved.add(savedMatch);
+    _kept = Optional.of(savedMatch);
   }
 
   @override

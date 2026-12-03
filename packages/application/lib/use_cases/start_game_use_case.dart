@@ -27,8 +27,8 @@ import 'start_game_request.dart';
 /// that state, and the session the factory chooses. It subscribes the
 /// observers `main` gives it to the session's three channels (Observer
 /// pattern: a move's events, the match's events, the observers' failures),
-/// then holds the session in its
-/// `IActiveMatchSetter` and starts it, so the observers hear `MatchStarted`.
+/// then puts the session in its
+/// `IActiveMatchSetter` (`replace`) and starts it, so the observers hear `MatchStarted`.
 ///
 /// It never hands the session out: the use cases of the active match find
 /// it through their `IActiveMatch` port, so no driving adapter holds a
@@ -74,7 +74,7 @@ final class StartGameUseCase<
       timer: timer,
     );
     _observers.connect(session);
-    _match.hold(session);
+    _match.replace(session);
     return session.start();
   }
 }

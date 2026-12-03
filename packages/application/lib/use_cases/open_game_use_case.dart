@@ -20,8 +20,8 @@ import 'start_game_request.dart';
 /// start, and nothing here names a game. When a match is kept, the
 /// converter rebuilds it (paused, or on its game-over screen when it was
 /// lost), the observers `main` gives it are subscribed to its three
-/// channels, as `StartGameUseCase` does for a new match, and the slot holds
-/// it; otherwise it runs [_start] with the
+/// channels, as `StartGameUseCase` does for a new match, and it replaces
+/// the slot's match; otherwise it runs [_start] with the
 /// request, which `main` wraps so the new match is saved at once. A kept
 /// match that cannot be read or rebuilt (a save from a broken write, or
 /// one the game's rules no longer accept) is forgotten and a new match
@@ -74,7 +74,7 @@ final class OpenGameUseCase<
     try {
       final saved = await _saves.load();
       return saved.fold<Optional<TSession>>(
-        some: (record) => Optional.of(_converter.restore(record)),
+        some: (savedMatch) => Optional.of(_converter.restore(savedMatch)),
         none: () => const Optional.none(),
       );
     } catch (_) {
@@ -95,7 +95,7 @@ final class OpenGameUseCase<
 
   Future<ActionResult> _reopen(TSession session) async {
     _observers.connect(session);
-    _match.hold(session);
+    _match.replace(session);
     return const ActionResult.accepted();
   }
 }

@@ -16,8 +16,8 @@ abstract interface class ISavedMatchRepository<TMove, TState> {
   /// so the game simply starts a new match.
   Future<Optional<SavedMatch<TMove, TState>>> load();
 
-  /// Keeps [record] as this game's match, replacing what was kept.
-  Future<void> save(SavedMatch<TMove, TState> record);
+  /// Keeps [savedMatch] as this game's match, replacing what was kept.
+  Future<void> save(SavedMatch<TMove, TState> savedMatch);
 
   /// Forgets this game's match, so the next opening starts a new one.
   Future<void> clear();

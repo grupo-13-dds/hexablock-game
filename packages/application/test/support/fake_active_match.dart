@@ -15,5 +15,5 @@ final class FakeActiveMatch<TSession>
   }
 
   @override
-  void hold(TSession session) => held.add(session);
+  void replace(TSession session) => held.add(session);
 }

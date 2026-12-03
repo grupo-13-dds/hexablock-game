@@ -24,7 +24,7 @@ import 'states/match_phase.dart';
 /// JSON and reads it back. Nothing changes it, and nobody may change the
 /// states it holds.
 final class SavedMatch<TMove, TState> {
-  /// Creates the record of a match whose timeline is [states] and [moves],
+  /// Creates the saved match whose timeline is [states] and [moves],
   /// standing at `states[done]`.
   ///
   /// Throws [ArgumentError] when there is not exactly one more state than

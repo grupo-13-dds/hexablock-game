@@ -53,8 +53,8 @@ final class JsonFileSavedMatchRepository<TMove, TState>
   }
 
   @override
-  Future<void> save(SavedMatch<TMove, TState> record) async {
-    final text = jsonEncode(_encode(record));
+  Future<void> save(SavedMatch<TMove, TState> savedMatch) async {
+    final text = jsonEncode(_encode(savedMatch));
     await _afterPending(() async {
       final file = File(_path);
       await file.parent.create(recursive: true);
@@ -95,14 +95,16 @@ final class JsonFileSavedMatchRepository<TMove, TState>
     }
   }
 
-  Map<String, Object?> _encode(SavedMatch<TMove, TState> record) => {
+  Map<String, Object?> _encode(SavedMatch<TMove, TState> savedMatch) => {
     'version': _mapper.version,
-    'states': [for (final state in record.states) _mapper.stateToJson(state)],
-    'moves': [for (final move in record.moves) _mapper.moveToJson(move)],
-    'done': record.done,
-    'phase': record.phase.name,
-    'movesPlayed': record.movesPlayed,
-    'elapsedMicroseconds': record.elapsed.inMicroseconds,
+    'states': [
+      for (final state in savedMatch.states) _mapper.stateToJson(state),
+    ],
+    'moves': [for (final move in savedMatch.moves) _mapper.moveToJson(move)],
+    'done': savedMatch.done,
+    'phase': savedMatch.phase.name,
+    'movesPlayed': savedMatch.movesPlayed,
+    'elapsedMicroseconds': savedMatch.elapsed.inMicroseconds,
   };
 
   Optional<SavedMatch<TMove, TState>> _decode(String text) {
