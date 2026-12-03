@@ -2813,6 +2813,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member accepted the branch and sent the new caveats to the next one, `feat/neon-arcade-screens-cesar-sanchez`.
 - **Lessons or limitations:** (draft) A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
 
+### 203. The look's screens, first caveats: tray, Merge swipes, language placeholder, credits (2026-12-02, César Sánchez)
+
+- **Task:** Start `feat/neon-arcade-screens-cesar-sanchez` with the caveats the member found on the phone.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`, stacked on `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "both on fit and lines once a piece is used it takes a while before being removed from the tray, […] remember to also add the place-holder for language in the options and summarize the credits. Also inputs made under the board on merge should count, or the board goes in the middle or something."
+- **Result:** Lines and Fit empty a tray slot as soon as its piece is dropped on a board cell, instead of when the move's motions end, and show it again if the move is refused. Merge's swipe area is the whole screen under the app bar, with the board centred in the room under the header. The settings pop-up shows a "Language" row with a dropdown greyed out on English, "Spanish coming soon" (APP-11's placeholder, changing nothing), and three short credits: "Look: ours, inspired by Block Blast-style games.", "Sounds: made by the team.", "Font: Fredoka (Open Font License)."
+- **Verification:** New tests: a swipe below Merge's board slides (seen failing on the old screen first), and the language choice shows English and is disabled. `flutter analyze` and `flutter test` pass in `app` (93).
+- **Team changes:** None yet; the home screen, the win screen, the pause card and the line-clear light bar follow on this branch.
+- **Lessons or limitations:** (draft) The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

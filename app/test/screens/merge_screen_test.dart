@@ -280,6 +280,26 @@ void main() {
       expect(counter.shown, 2);
     });
 
+    testWidgets('should_play_a_slide_when_swiped_below_the_board', (
+      tester,
+    ) async {
+      // Rule: MRG-03.
+      // Arrange
+      final counter = await _openScreen(tester);
+      final board = tester.getRect(find.byKey(const Key('board')));
+
+      // Act: start the swipe under the board, still on the screen.
+      await tester.dragFrom(
+        Offset(board.center.dx, board.bottom + 20),
+        const Offset(-200, 0),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(counter.shown, 2);
+    });
+
     testWidgets('should_play_nothing_when_the_swipe_is_too_short', (
       tester,
     ) async {

@@ -77,6 +77,11 @@ final class _LinesScreenState extends State<LinesScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
+  /// The tray slots whose piece was dropped on the board and is being
+  /// played: they show empty at once, not only once the move's motions are
+  /// over, and come back if the move is refused.
+  final Set<int> _placing = {};
+
   /// The color a view model names by its index in the look's Lines
   /// colors, which keep LIN-03's order: red, orange, yellow, green, blue,
   /// purple.
@@ -278,6 +283,7 @@ final class _LinesScreenState extends State<LinesScreen>
                 aspectRatio: 1,
                 child:
                     _shown.usedSlots.contains(slot) ||
+                        _placing.contains(slot) ||
                         _shown.phase != PhaseView.playing
                     ? SizedBox(key: Key('tray-slot-$slot-unavailable'))
                     : DraggablePiece(
@@ -320,13 +326,21 @@ final class _LinesScreenState extends State<LinesScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.polygon.contains(point)) {
+        setState(() => _placing.add(slot));
         _guard(
           'The piece could not be placed',
-          controls.play(LinesInput(slot, cell.key)),
+          controls
+              .play(LinesInput(slot, cell.key))
+              .whenComplete(() => _placed(slot)),
         );
         return;
       }
     }
+  }
+
+  /// Shows [slot] as the match has it again, once its move is over.
+  void _placed(int slot) {
+    if (mounted) setState(() => _placing.remove(slot));
   }
 
   /// Deals a new match in place of this one, which also replaces the kept

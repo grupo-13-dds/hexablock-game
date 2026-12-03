@@ -189,40 +189,50 @@ final class _MergeScreenState extends State<MergeScreen>
           (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
         ),
       );
-      return Column(
-        children: [
-          _header(controls),
-          GestureDetector(
-            key: const Key('board'),
-            onPanStart: (_) => _swipe = Offset.zero,
-            onPanUpdate: (details) => _swipe += details.delta,
-            onPanEnd: (_) => _slide(controls),
-            // The numbers are painted, so a screen reader hears them here.
-            child: Semantics(
-              label: 'Tiles: ${_shown.tiles.values.join(', ')}',
-              child: widget.look.framed(
-                CustomPaint(
-                  painter: BoardPainter(
-                    cells: _shown.cells,
-                    fillOf: _fillOf,
-                    style: widget.look.cellStyle,
-                    labelOf: _labelOf,
-                    scale: scale,
-                    topLeft: bounds.topLeft,
-                    overlay: (canvas, board) => _motion.paintOn(
-                      canvas,
-                      board,
-                      _colorOfTile,
-                      labelOf: (value) => '$value',
+      // A swipe anywhere under the header slides, not only on the board,
+      // which sits in the middle of the room left.
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => _swipe = Offset.zero,
+        onPanUpdate: (details) => _swipe += details.delta,
+        onPanEnd: (_) => _slide(controls),
+        child: Column(
+          children: [
+            _header(controls),
+            Expanded(
+              child: Center(
+                child: KeyedSubtree(
+                  key: const Key('board'),
+                  // The numbers are painted, so a screen reader hears them
+                  // here.
+                  child: Semantics(
+                    label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+                    child: widget.look.framed(
+                      CustomPaint(
+                        painter: BoardPainter(
+                          cells: _shown.cells,
+                          fillOf: _fillOf,
+                          style: widget.look.cellStyle,
+                          labelOf: _labelOf,
+                          scale: scale,
+                          topLeft: bounds.topLeft,
+                          overlay: (canvas, board) => _motion.paintOn(
+                            canvas,
+                            board,
+                            _colorOfTile,
+                            labelOf: (value) => '$value',
+                          ),
+                          repaint: _motion,
+                        ),
+                        size: bounds.size * scale,
+                      ),
                     ),
-                    repaint: _motion,
                   ),
-                  size: bounds.size * scale,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );

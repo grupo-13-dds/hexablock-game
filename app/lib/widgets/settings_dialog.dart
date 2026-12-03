@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 /// The settings pop-up behind the home screen's cogwheel.
 ///
 /// The [ISettingsView] of [SettingsPresenter]: it shows the sound toggle
-/// (APP-10), and the language toggle (APP-11) will join it. A change is
-/// kept and heard at once; the pop-up only closes. Under the toggle, the
+/// (APP-10) and, until Spanish exists, the language choice greyed out on
+/// English (APP-11). A change is kept and heard at once; the pop-up only
+/// closes. Under the toggle, the
 /// credits say where every asset from outside the code comes from, and
 /// "Licenses" opens the license of every package the app is built with.
 /// An asset taken from elsewhere gets its line here before it ships.
@@ -49,10 +50,9 @@ final class _SettingsDialogState extends State<SettingsDialog>
 
   /// Where each asset from outside the code comes from, one line each.
   static const List<String> _credits = [
-    'Look: our own, inspired by casual block-puzzle games such as Block '
-        'Blast; nothing copied.',
-    'Sounds and music: our own, made with tools/generate_audio.py.',
-    'Font: Fredoka, SIL Open Font License.',
+    'Look: ours, inspired by Block Blast-style games.',
+    'Sounds: made by the team.',
+    'Font: Fredoka (Open Font License).',
   ];
 
   @override
@@ -72,6 +72,21 @@ final class _SettingsDialogState extends State<SettingsDialog>
               onChanged: _read
                   ? (on) => _presenter.setMuted(muted: !on).ignore()
                   : null,
+            ),
+            // A placeholder until Spanish exists (APP-11): it shows the
+            // choice to come and changes nothing.
+            ListTile(
+              key: const Key('language'),
+              title: const Text('Language'),
+              subtitle: const Text('Spanish coming soon'),
+              trailing: DropdownButton<String>(
+                value: 'English',
+                items: const [
+                  DropdownMenuItem(value: 'English', child: Text('English')),
+                  DropdownMenuItem(value: 'Español', child: Text('Español')),
+                ],
+                onChanged: null,
+              ),
             ),
             const SizedBox(height: 16),
             Text('Credits', key: const Key('credits'), style: text.titleSmall),

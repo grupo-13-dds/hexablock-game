@@ -89,6 +89,11 @@ final class _FitScreenState extends State<FitScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
+  /// The tray slots whose piece was dropped on the board and is being
+  /// played: they show empty at once, not only once the move's motions are
+  /// over, and come back if the move is refused.
+  final Set<int> _placing = {};
+
   /// Reads the playing time every second, so the clock ticks between
   /// moves; stopped while no level is running, and started again by
   /// [_restart].
@@ -337,6 +342,7 @@ final class _FitScreenState extends State<FitScreen>
         Expanded(
           child:
               _shown.usedSlots.contains(slot) ||
+                  _placing.contains(slot) ||
                   _shown.phase != PhaseView.playing
               ? Column(
                   mainAxisSize: MainAxisSize.min,
@@ -440,10 +446,15 @@ final class _FitScreenState extends State<FitScreen>
     for (final CellView cell in _shown.cells) {
       if (cell.polygon.contains(point)) {
         Future<void> place() async {
-          final accepted = await controls.play(
-            FitInput(slot, cell.key, _turnOf(slot)),
-          );
-          if (accepted && mounted) setState(() => _turns.remove(slot));
+          setState(() => _placing.add(slot));
+          try {
+            final accepted = await controls.play(
+              FitInput(slot, cell.key, _turnOf(slot)),
+            );
+            if (accepted && mounted) setState(() => _turns.remove(slot));
+          } finally {
+            if (mounted) setState(() => _placing.remove(slot));
+          }
         }
 
         await _guard('The piece could not be placed', place());
