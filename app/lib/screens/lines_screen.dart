@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
@@ -233,37 +234,29 @@ final class _LinesScreenState extends State<LinesScreen>
     },
   );
 
-  Widget _header(IMatchControls<LinesInput> controls) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Score: ${_shown.score}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text('Best: $_best', key: const Key('best')),
-          ],
+  /// The pause button, the best score and the score, in the look.
+  Widget _header(IMatchControls<LinesInput> controls) => MatchHeader(
+    look: widget.look,
+    buttons: [
+      switch (_shown.phase) {
+        PhaseView.playing => MatchHeader.squareButton(
+          key: const Key('pause'),
+          icon: Icons.pause,
+          tooltip: 'Pause',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The match could not pause', controls.pause()),
         ),
-        switch (_shown.phase) {
-          PhaseView.playing => IconButton(
-            key: const Key('pause'),
-            icon: const Icon(Icons.pause),
-            onPressed: () =>
-                _guard('The match could not pause', controls.pause()),
-          ),
-          PhaseView.paused => const SizedBox.shrink(),
-          _ => FilledButton(
-            key: const Key('new-game'),
-            onPressed: _newGame,
-            child: const Text('Game over: new game'),
-          ),
-        },
-      ],
-    ),
+        PhaseView.paused => const SizedBox(height: 52),
+        _ => FilledButton(
+          key: const Key('new-game'),
+          onPressed: _newGame,
+          child: const Text('Game over: new game'),
+        ),
+      },
+    ],
+    corner: MatchHeader.best(_best, widget.look),
+    headline: MatchHeader.score(_shown.score, widget.look),
   );
 
   /// The largest side, in pixels, of the square each tray piece is drawn in.

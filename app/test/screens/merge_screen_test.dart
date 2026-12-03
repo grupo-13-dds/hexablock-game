@@ -263,7 +263,7 @@ void main() {
         [
           find.byKey(const Key('board')).evaluate().length,
           _tileNumbers(tester).length,
-          find.text('Score: 0').evaluate().length,
+          find.byKey(const Key('score')).evaluate().length,
         ],
         [1, 2, 1],
       );

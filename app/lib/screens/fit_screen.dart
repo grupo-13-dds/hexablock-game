@@ -16,6 +16,7 @@ import '../widgets/pause_overlay.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
@@ -264,65 +265,64 @@ final class _FitScreenState extends State<FitScreen>
     },
   );
 
-  Widget _header(IUndoControls<FitInput> controls) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      children: [
-        // The counters take the room the buttons leave, and shrink on a
-        // narrow screen rather than push the buttons off it.
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Text(
-                  'Moves: ${_shown.moves}',
-                  key: const Key('moves'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(width: 16),
-                ValueListenableBuilder<Duration>(
-                  valueListenable: _time,
-                  builder: (context, elapsed, _) => Text(
-                    'Time: ${_clockText(elapsed)}',
-                    key: const Key('time'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
+  /// The pause, undo and redo buttons, and the moves and the time, in the
+  /// look.
+  Widget _header(IUndoControls<FitInput> controls) => MatchHeader(
+    look: widget.look,
+    buttons: switch (_shown.phase) {
+      PhaseView.playing => [
+        MatchHeader.squareButton(
+          key: const Key('pause'),
+          icon: Icons.pause,
+          tooltip: 'Pause',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The level could not pause', controls.pause()),
+        ),
+        MatchHeader.squareButton(
+          key: const Key('undo'),
+          icon: Icons.undo,
+          tooltip: 'Undo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The piece could not be taken back', controls.undo()),
+        ),
+        MatchHeader.squareButton(
+          key: const Key('redo'),
+          icon: Icons.redo,
+          tooltip: 'Redo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The piece could not be placed again', controls.redo()),
+        ),
+      ],
+      PhaseView.paused => [const SizedBox(height: 52)],
+      _ => [Text('Stars: ${_shown.stars}')],
+    },
+    // A level has no best: its counters take the corner, so the header is
+    // one row and the tray keeps its room; they shrink on a narrow screen.
+    headline: const SizedBox.shrink(),
+    corner: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Moves: ${_shown.moves}',
+            key: const Key('moves'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(width: 14),
+          ValueListenableBuilder<Duration>(
+            valueListenable: _time,
+            builder: (context, elapsed, _) => Text(
+              'Time: ${_clockText(elapsed)}',
+              key: const Key('time'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-        ),
-        ...switch (_shown.phase) {
-          PhaseView.playing => [
-            IconButton(
-              key: const Key('undo'),
-              icon: const Icon(Icons.undo),
-              tooltip: 'Undo',
-              onPressed: () =>
-                  _guard('The piece could not be taken back', controls.undo()),
-            ),
-            IconButton(
-              key: const Key('redo'),
-              icon: const Icon(Icons.redo),
-              tooltip: 'Redo',
-              onPressed: () => _guard(
-                'The piece could not be placed again',
-                controls.redo(),
-              ),
-            ),
-            IconButton(
-              key: const Key('pause'),
-              icon: const Icon(Icons.pause),
-              onPressed: () =>
-                  _guard('The level could not pause', controls.pause()),
-            ),
-          ],
-          PhaseView.paused => const [],
-          _ => [Text('Stars: ${_shown.stars}')],
-        },
-      ],
+        ],
+      ),
     ),
   );
 

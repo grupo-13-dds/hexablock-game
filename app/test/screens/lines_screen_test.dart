@@ -211,7 +211,7 @@ void main() {
         expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
         expect(find.byKey(const Key('tray-slot-1')), findsOneWidget);
         expect(find.byKey(const Key('tray-slot-2')), findsOneWidget);
-        expect(find.text('Score: 0'), findsOneWidget);
+        expect(tester.widget<Text>(find.byKey(const Key('score'))).data, '0');
       },
     );
 
@@ -379,7 +379,7 @@ void main() {
       await tester.pump();
 
       // Assert
-      expect(find.text('Best: 1200'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('best'))).data, '1,200');
     });
 
     testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (

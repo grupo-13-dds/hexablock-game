@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/match_header.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
 import 'defeat_screen.dart';
@@ -236,60 +237,48 @@ final class _MergeScreenState extends State<MergeScreen>
     },
   );
 
-  Widget _header(IUndoControls<MergeInput> controls) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Score: ${_shown.score}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text('Best: $_best', key: const Key('best')),
-          ],
+  /// The pause, undo and redo buttons, the best score and the score, in
+  /// the look.
+  Widget _header(IUndoControls<MergeInput> controls) => MatchHeader(
+    look: widget.look,
+    buttons: switch (_shown.phase) {
+      PhaseView.playing => [
+        MatchHeader.squareButton(
+          key: const Key('pause'),
+          icon: Icons.pause,
+          tooltip: 'Pause',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The match could not pause', controls.pause()),
         ),
-        switch (_shown.phase) {
-          PhaseView.playing => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: const Key('undo'),
-                icon: const Icon(Icons.undo),
-                tooltip: 'Undo',
-                onPressed: () => _guard(
-                  'The slide could not be taken back',
-                  controls.undo(),
-                ),
-              ),
-              IconButton(
-                key: const Key('redo'),
-                icon: const Icon(Icons.redo),
-                tooltip: 'Redo',
-                onPressed: () => _guard(
-                  'The slide could not be played again',
-                  controls.redo(),
-                ),
-              ),
-              IconButton(
-                key: const Key('pause'),
-                icon: const Icon(Icons.pause),
-                onPressed: () =>
-                    _guard('The match could not pause', controls.pause()),
-              ),
-            ],
-          ),
-          PhaseView.paused => const SizedBox.shrink(),
-          _ => FilledButton(
-            key: const Key('new-game'),
-            onPressed: _newGame,
-            child: const Text('New game'),
-          ),
-        },
+        MatchHeader.squareButton(
+          key: const Key('undo'),
+          icon: Icons.undo,
+          tooltip: 'Undo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The slide could not be taken back', controls.undo()),
+        ),
+        MatchHeader.squareButton(
+          key: const Key('redo'),
+          icon: Icons.redo,
+          tooltip: 'Redo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The slide could not be played again', controls.redo()),
+        ),
       ],
-    ),
+      PhaseView.paused => [const SizedBox(height: 52)],
+      _ => [
+        FilledButton(
+          key: const Key('new-game'),
+          onPressed: _newGame,
+          child: const Text('New game'),
+        ),
+      ],
+    },
+    corner: MatchHeader.best(_best, widget.look),
+    headline: MatchHeader.score(_shown.score, widget.look),
   );
 
   /// The number of the tile on [cell], or nothing on an empty cell.

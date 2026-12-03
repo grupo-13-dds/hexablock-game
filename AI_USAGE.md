@@ -2870,6 +2870,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member corrected the page six times, listed in the prompt. Claude's mistakes along the way: the first flows drew calls from caller to callee, so some arrows pointed outward, and the first map gave `SessionObservers` two outward arrows, both against the dependency rule the page explains; the small legend icons were stretched by the diagrams' sizing rule; and a request for UML arrows was read as a request for sequence diagrams.
 - **Lessons or limitations:** (draft) A diagram about layers has to draw dependencies, not calls: an outward call is drawn as the interface it goes through and the class that implements it.
 
+### 208. Home preview, tiles in place, the game header, and the load stutter (2026-12-02, César Sánchez)
+
+- **Task:** Three requests after the member tried the new home, plus the header they liked in the proposals.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "In the images on the UI artifact you showed a small kind of preview of a game, but you did not add it. Also do not switch the tiles, just make them a bit grayed out when they are selected, they do not lose their place. Also games seem to take a second to load, why? it seems like stuttering" and "Also liked this design for the buttons, scoring and best score" (a screenshot of the proposals' game screen), with the name `MatchHeader` chosen in Claude's question.
+- **Result:** Stutter: the phone's log showed the use cases are not the cause (a level starts in 5 ms, a match is read in 0 ms, the settings in 13 ms); the board, a blurred glow per cell, was repainted whole on every motion tick and on every frame of a screen's page transition. `BoardMotionPlayer.over` now paints the board once behind a repaint boundary and the motions on a layer of their own, the only one repainted on each tick; `BoardPainter` lost its overlay. Preview: `GameEntry` takes the cells of a small radius-3 board (and Merge's numbers) that `main` gives each game, drawn in the look inside the featured card. Tiles: every game keeps its tile in a fixed order; the featured one is greyed and says "Featured". Header: `MatchHeader` puts the buttons as rounded squares at the top left, a crown and the best score in the accent at the top right, and the score large in the middle (grouped "1,240"); Lines and Merge use all of it, Fit puts its moves and time in the corner, so its header stays one row.
+- **Verification:** A new test checks that a tile keeps its place when its game is featured; the screen tests now read the score and the best by key. `flutter analyze` and `flutter test` pass in `app` (95). Whether the stutter is gone is for the member to see on the phone: no frame timing was measured.
+- **Team changes:** The member asked for the preview, the fixed tiles and the header, and chose the name.
+- **Lessons or limitations:** (draft) Timing the use cases first ruled out the logic in a minute; painting cost is the next suspect when every cell draws a blur.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
