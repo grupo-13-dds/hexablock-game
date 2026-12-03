@@ -2881,6 +2881,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for the preview, the fixed tiles and the header, and chose the name.
 - **Lessons or limitations:** (draft) Timing the use cases first ruled out the logic in a minute; painting cost is the next suspect when every cell draws a blur.
 
+### 209. Previews that show each game's real board, and a best score that stays put (2026-12-02, César Sánchez)
+
+- **Task:** Two corrections from the phone.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Hexa merge menu image does not properly reflect the game, nor does Hexa Fit's" and "Also the best seems to move over to the left when there is no undo or redo option, fix that, it should stay in one place".
+- **Result:** The previews were invented: every game drew Lines' radius-3 hexagon. `GameEntry` now takes the preview's cells as `CellView`s, laid out by the same `HexBoardLayout` as the game's screen, and draws them with the same `BoardPainter`; `main` gives Lines its radius-4 board with a few pieces, Merge its radius-2 board with numbered tiles, and Fit level 6's real figure (`fit-06`) with three of its four pieces placed as its own pieces tile it (a tiling Claude found by a short search over the level's pieces and turns). The best score moved because the header split its free room evenly between a spacer and the corner; the corner now takes all the room and keeps to its right edge.
+- **Verification:** A new test shows a header with three buttons, then one, and checks the best's right edge does not move. `flutter analyze` and `flutter test` pass in `app` (96).
+- **Team changes:** None; the member reported both.
+- **Lessons or limitations:** (draft) A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

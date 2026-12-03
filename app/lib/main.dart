@@ -36,6 +36,9 @@ import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/polygon.dart';
+import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/leaderboard/high_score_result_label.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
 import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
@@ -111,6 +114,7 @@ import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:domain/geometry/hex_coord.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -801,18 +805,32 @@ Future<void> main() async {
           id: linesGame.gameId.value,
           title: 'Hexa Lines',
           color: look.linesPieces[4],
-          // A few placed pieces, in Lines' colors.
-          preview: {
-            7: look.linesPieces[1],
-            11: look.linesPieces[2],
-            12: look.linesPieces[2],
-            16: look.linesPieces[4],
-            17: look.linesPieces[4],
-            18: look.linesPieces[4],
-            22: look.linesPieces[0],
-            23: look.linesPieces[3],
-            29: look.linesPieces[3],
-            26: look.linesPieces[5],
+          // Lines' own board, radius 4, with a few pieces placed.
+          previewCells: _previewCells(layout, _hexagonOf(4)),
+          previewFills: {
+            for (final c in const [
+              HexCoord(0, 0),
+              HexCoord(1, 0),
+              HexCoord(2, 0),
+            ])
+              CellKey(c): look.linesPieces[4],
+            for (final c in const [HexCoord(-2, 1), HexCoord(-1, 1)])
+              CellKey(c): look.linesPieces[1],
+            for (final c in const [
+              HexCoord(1, -2),
+              HexCoord(2, -2),
+              HexCoord(1, -1),
+            ])
+              CellKey(c): look.linesPieces[3],
+            for (var q = -1; q <= 3; q++)
+              CellKey(HexCoord(q, -3)): look.linesPieces[5],
+            for (final c in const [
+              HexCoord(-3, 2),
+              HexCoord(-2, 2),
+              HexCoord(-3, 3),
+            ])
+              CellKey(c): look.linesPieces[2],
+            const CellKey(HexCoord(0, 3)): look.linesPieces[0],
           },
           open: (_) => music.play(
             linesTrack,
@@ -849,22 +867,23 @@ Future<void> main() async {
           id: mergeGame.gameId.value,
           title: 'Hexa Merge',
           color: look.mergeTiles[7],
-          // A few tiles with their numbers, in Merge's tile colors.
-          preview: {
-            10: look.mergeTiles[0],
-            16: look.mergeTiles[1],
-            18: look.mergeTiles[2],
-            23: look.mergeTiles[3],
-            25: look.mergeTiles[0],
-            31: look.mergeTiles[5],
+          // Merge's own board, radius 2, with a few numbered tiles.
+          previewCells: _previewCells(layout, _hexagonOf(2)),
+          previewFills: {
+            const CellKey(HexCoord(-1, 0)): look.mergeTiles[0],
+            const CellKey(HexCoord(1, -1)): look.mergeTiles[1],
+            const CellKey(HexCoord(0, 1)): look.mergeTiles[2],
+            const CellKey(HexCoord(1, 1)): look.mergeTiles[3],
+            const CellKey(HexCoord(-2, 2)): look.mergeTiles[0],
+            const CellKey(HexCoord(2, -2)): look.mergeTiles[5],
           },
-          previewLabels: const {
-            10: '2',
-            16: '4',
-            18: '8',
-            23: '16',
-            25: '2',
-            31: '64',
+          previewLabels: {
+            const CellKey(HexCoord(-1, 0)): '2',
+            const CellKey(HexCoord(1, -1)): '4',
+            const CellKey(HexCoord(0, 1)): '8',
+            const CellKey(HexCoord(1, 1)): '16',
+            const CellKey(HexCoord(-2, 2)): '2',
+            const CellKey(HexCoord(2, -2)): '64',
           },
           open: (_) => music.play(
             mergeTrack,
@@ -907,16 +926,16 @@ Future<void> main() async {
           id: fitGame.value,
           title: 'Hexa Fit',
           color: look.fitPieces[0],
-          // Three pieces fitted together, in Fit's piece colors.
-          preview: {
-            9: look.fitPieces[0],
-            10: look.fitPieces[0],
-            15: look.fitPieces[0],
-            16: look.fitPieces[2],
-            17: look.fitPieces[2],
-            22: look.fitPieces[5],
-            23: look.fitPieces[5],
-            24: look.fitPieces[5],
+          // Level 6's figure in play: three of its four pieces placed, as
+          // its own pieces tile it; the last piece's cells still empty.
+          previewCells: _previewCells(
+            layout,
+            _fitPreview.expand((piece) => piece),
+          ),
+          previewFills: {
+            for (var piece = 0; piece < 3; piece++)
+              for (final c in _fitPreview[piece])
+                CellKey(c): look.fitPieces[piece],
           },
           open: (_) => music.play(
             menuTrack,
@@ -972,3 +991,36 @@ const _apiBaseUrl = String.fromEnvironment(
   'HEXA_API_BASE_URL',
   defaultValue: 'http://localhost:3000',
 );
+
+/// The cells at [coords], laid out by [layout], for a home screen preview.
+List<CellView> _previewCells(
+  HexBoardLayout layout,
+  Iterable<HexCoord> coords,
+) => [
+  for (final coord in coords)
+    CellView(CellKey(coord), Polygon(layout.cornersOf(coord))),
+];
+
+/// Every cell of a hexagonal board of [radius].
+Iterable<HexCoord> _hexagonOf(int radius) sync* {
+  for (var r = -radius; r <= radius; r++) {
+    for (var q = -radius; q <= radius; q++) {
+      if ((q + r).abs() <= radius) yield HexCoord(q, r);
+    }
+  }
+}
+
+/// Fit level 6's figure (`fit-06` in `assets/levels/fit.json`) tiled by
+/// its four pieces, piece by piece.
+const List<List<HexCoord>> _fitPreview = [
+  [
+    HexCoord(-1, 1),
+    HexCoord(0, 0),
+    HexCoord(1, -1),
+    HexCoord(1, 0),
+    HexCoord(2, -1),
+  ],
+  [HexCoord(-2, 1), HexCoord(-1, 0)],
+  [HexCoord(2, 0), HexCoord(2, 1), HexCoord(1, 1)],
+  [HexCoord(0, -1), HexCoord(1, -2)],
+];

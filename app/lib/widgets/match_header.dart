@@ -109,8 +109,11 @@ final class MatchHeader extends StatelessWidget {
           children: [
             for (final button in buttons)
               Padding(padding: const EdgeInsets.only(right: 8), child: button),
-            const Spacer(),
-            Flexible(child: corner),
+            // The corner takes the room the buttons leave and keeps to its
+            // right edge, so it stays put whatever buttons show.
+            Expanded(
+              child: Align(alignment: Alignment.centerRight, child: corner),
+            ),
           ],
         ),
         headline,
