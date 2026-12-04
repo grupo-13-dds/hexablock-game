@@ -4,6 +4,7 @@ import 'package:domain/shared/i_progress_model.dart';
 import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
+import '../ports/access_token.dart';
 import '../ports/i_progress_repository.dart';
 import '../ports/i_progress_sync_gateway.dart';
 import '../ports/i_token_store.dart';
@@ -31,7 +32,9 @@ import 'current_progress.dart';
 ///    recording, so a match saved while the call was out is not lost.
 /// 4. When the backend refuses the token (expired, or not its own), it
 ///    forgets it, so the next calls stop sending a token the backend will
-///    refuse.
+///    refuse. It forgets it only when the token kept is still the one the
+///    call sent: a player who signed in again while the call was out keeps
+///    the new token.
 ///
 /// Any failure is given back as the [RemoteResult]'s failure, and the
 /// progress on the device stays as it was: playing offline goes on.
@@ -57,9 +60,13 @@ final class SyncProgressUseCase
   @override
   Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
     final token = await _tokens.read();
-    if (!token.isPresent) {
-      return RemoteResult.failure(const RemoteFailure.notSignedIn());
-    }
+    return token.fold(
+      some: _syncAs,
+      none: () async => RemoteResult.failure(const RemoteFailure.notSignedIn()),
+    );
+  }
+
+  Future<RemoteResult<Progress>> _syncAs(AccessToken token) async {
     final saved = await _repository.load(_gameId);
     final answer = await _gateway.sync(
       _gameId,
@@ -68,7 +75,7 @@ final class SyncProgressUseCase
     );
     return answer.fold(
       onSuccess: _keepServerBests,
-      onFailure: _forgetRefusedToken,
+      onFailure: (failure) => _forgetRefusedToken(failure, token),
     );
   }
 
@@ -87,10 +94,20 @@ final class SyncProgressUseCase
 
   Future<RemoteResult<Progress>> _forgetRefusedToken(
     RemoteFailure failure,
+    AccessToken sent,
   ) async {
     if (failure.kind == RemoteFailureKind.unauthenticated) {
-      await _tokens.clear();
+      await _forgetIfStill(sent);
     }
     return RemoteResult.failure(failure);
+  }
+
+  /// Forgets the token kept only when it is [sent], compared by value.
+  Future<void> _forgetIfStill(AccessToken sent) async {
+    final kept = await _tokens.read();
+    await kept.fold(
+      some: (token) => token == sent ? _tokens.clear() : Future<void>.value(),
+      none: () => Future<void>.value(),
+    );
   }
 }

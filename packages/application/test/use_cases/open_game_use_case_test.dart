@@ -14,6 +14,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_active_match.dart';
+import '../support/fake_logger.dart';
 import '../support/fake_saved_match_repository.dart';
 import '../support/merge_match.dart';
 
@@ -32,6 +33,11 @@ final class _FakeStart implements IUseCase<StartGameRequest, ActionResult> {
 /// cannot be rebuilt does, and that records every clear.
 final class _FakeBrokenSaves
     implements ISavedMatchRepository<SlideMove, MergeState> {
+  _FakeBrokenSaves({this.clearFails = false});
+
+  /// Whether forgetting the save fails too, as a locked file would.
+  final bool clearFails;
+
   int clears = 0;
 
   @override
@@ -42,7 +48,10 @@ final class _FakeBrokenSaves
   Future<void> save(MatchRecord<SlideMove, MergeState> record) async {}
 
   @override
-  Future<void> clear() async => clears++;
+  Future<void> clear() async {
+    clears++;
+    if (clearFails) throw StateError('the file is locked');
+  }
 }
 
 /// The use case opening Merge from [saves] into [match], or running [start].
@@ -51,7 +60,16 @@ _open(
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeActiveMatch<MergeSession> match,
   _FakeStart start,
-) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start);
+) => _openLogging(saves, match, start, FakeLogger());
+
+/// The same, logging into [logger].
+OpenGameUseCase<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
+_openLogging(
+  ISavedMatchRepository<SlideMove, MergeState> saves,
+  FakeActiveMatch<MergeSession> match,
+  _FakeStart start,
+  FakeLogger logger,
+) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start, logger);
 
 void main() {
   group('OpenGameUseCase', () {
@@ -152,5 +170,29 @@ void main() {
       // Assert
       expect(saves.clears, 1);
     });
+
+    test(
+      'should_start_a_new_match_when_forgetting_the_broken_save_fails',
+      () async {
+        // Rule: LIN-13, MRG-13.
+        // Arrange
+        final start = _FakeStart();
+        final logger = FakeLogger();
+        final open = _openLogging(
+          _FakeBrokenSaves(clearFails: true),
+          FakeActiveMatch<MergeSession>(),
+          start,
+          logger,
+        );
+
+        // Act
+        final result = await open.execute(const StartGameRequest(seed: 8));
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(start.seeds, [8]);
+        expect(logger.messages, hasLength(1));
+      },
+    );
   });
 }

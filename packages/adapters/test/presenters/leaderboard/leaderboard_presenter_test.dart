@@ -42,6 +42,16 @@ final class _FakeRead
   }
 }
 
+/// A leaderboard reader that fails with an error, as a bug would.
+final class _FakeFailingRead
+    implements IUseCase<LeaderboardRequest, RemoteResult<Leaderboard>> {
+  const _FakeFailingRead();
+
+  @override
+  Future<RemoteResult<Leaderboard>> execute(LeaderboardRequest input) async =>
+      throw StateError('unexpected');
+}
+
 /// A session that names [_player].
 final class _FakeSession implements IUseCase<CurrentSession, Optional<String>> {
   const _FakeSession(this._player);
@@ -86,7 +96,9 @@ _FakeRead _linesRead() => _FakeRead(
   ),
 );
 
-RankedGame _linesGame(_FakeRead read) => RankedGame(
+RankedGame _linesGame(
+  IUseCase<LeaderboardRequest, RemoteResult<Leaderboard>> read,
+) => RankedGame(
   title: 'Hexa Lines',
   gameId: const GameId('lines'),
   read: read,
@@ -267,6 +279,58 @@ void main() {
       expect(
         view.shown.last.message,
         'Cannot reach the server. Check the connection and try again.',
+      );
+    });
+  });
+
+  group('LeaderboardPresenter failures', () {
+    test('should_stop_being_busy_when_the_read_throws', () async {
+      // Rule: API-03.
+      // Arrange
+      final view = _FakeView();
+      final presenter = LeaderboardPresenter(
+        games: [_linesGame(const _FakeFailingRead())],
+        readSession: const _FakeSession(Optional.none()),
+        view: view,
+      );
+
+      // Act
+      await presenter.open();
+
+      // Assert
+      expect(view.shown.last.busy, isFalse);
+      expect(
+        view.shown.last.message,
+        'The ranking could not be read. Try again later.',
+      );
+    });
+
+    test('should_stop_being_busy_when_listing_the_levels_throws', () async {
+      // Rule: API-03.
+      // Arrange
+      final view = _FakeView();
+      final presenter = LeaderboardPresenter(
+        games: [
+          RankedGame(
+            title: 'Hexa Fit',
+            gameId: const GameId('fit'),
+            read: _fitRead(),
+            label: const LevelStarsResultLabel(),
+            levels: () async => throw StateError('unexpected'),
+          ),
+        ],
+        readSession: const _FakeSession(Optional.none()),
+        view: view,
+      );
+
+      // Act
+      await presenter.chooseGame(0);
+
+      // Assert
+      expect(view.shown.last.busy, isFalse);
+      expect(
+        view.shown.last.message,
+        'The ranking could not be read. Try again later.',
       );
     });
   });

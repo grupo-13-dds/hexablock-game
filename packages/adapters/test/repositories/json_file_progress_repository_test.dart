@@ -92,6 +92,7 @@ void main() {
     });
 
     test('should_throw_format_exception_when_the_file_is_unreadable', () async {
+      // Rule: APP-09.
       // Arrange
       final repository = JsonFileProgressRepository(folder.path);
       await repository.save(fit, _fitBest(stars: 1, milliseconds: 9000));
@@ -104,6 +105,56 @@ void main() {
 
       // Assert
       await expectLater(act, throwsFormatException);
+    });
+
+    test('should_keep_the_last_progress_when_saves_overlap', () async {
+      // Rule: APP-09.
+      // Arrange
+      final repository = JsonFileProgressRepository(folder.path);
+
+      // Act
+      await Future.wait([
+        for (var stars = 1; stars <= 3; stars++)
+          repository.save(fit, _fitBest(stars: stars, milliseconds: 9000)),
+      ]);
+
+      // Assert
+      expect((await repository.load(fit)).scoreFor(LevelId('fit-01')), 3);
+    });
+
+    test('should_read_after_the_pending_saves_when_loaded_at_once', () async {
+      // Rule: APP-09.
+      // Arrange
+      final repository = JsonFileProgressRepository(folder.path);
+
+      // Act
+      final results = await Future.wait([
+        repository.save(fit, _fitBest(stars: 2, milliseconds: 9000)),
+        repository.load(fit),
+      ]);
+
+      // Assert
+      expect((results.last as Progress).scoreFor(LevelId('fit-01')), 2);
+    });
+
+    test('should_go_on_saving_when_an_earlier_load_failed', () async {
+      // Rule: APP-09.
+      // Arrange
+      final repository = JsonFileProgressRepository(folder.path);
+      await repository.save(fit, _fitBest(stars: 1, milliseconds: 9000));
+      for (final file in folder.listSync().whereType<File>()) {
+        file.writeAsStringSync('{broken');
+      }
+      final failed = repository.load(fit).then<void>((_) {}, onError: (_) {});
+
+      // Act
+      await Future.wait([
+        failed,
+        repository.save(fit, _fitBest(stars: 3, milliseconds: 9000)),
+      ]);
+
+      // Assert
+      expect((await repository.load(fit)).scoreFor(LevelId('fit-01')), 3);
     });
   });
 }

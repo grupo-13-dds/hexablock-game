@@ -171,10 +171,11 @@ void main() {
         RemoteFailureKind.offline.name,
       );
       expect((await repository.load(_lines)).scoreFor(LevelId.none), 100);
-      expect(await tokens.read(), _token);
+      expect(await tokens.keptValue(), _token.value);
     });
 
     test('should_forget_the_token_when_the_server_refuses_it', () async {
+      // Rule: API-02.
       // Arrange
       gateway.answer = RemoteResult.failure(_expired);
       final tokens = FakeTokenStore.keeping(_token);
@@ -184,7 +185,26 @@ void main() {
       await sync.execute(const CurrentProgress());
 
       // Assert
-      expect((await tokens.read()).isPresent, isFalse);
+      expect(await tokens.keptValue(), 'none');
+    });
+
+    test('should_keep_the_newer_token_when_an_older_one_is_refused', () async {
+      // Rule: API-02.
+      // Arrange
+      final tokens = FakeTokenStore.keeping(_token);
+      final newer = AccessToken(
+        'token-after-signing-in-again',
+        _token.expiresAt,
+      );
+      gateway.onSync = () => tokens.keep(newer);
+      gateway.answer = RemoteResult.failure(_expired);
+      final sync = linesSync(tokens);
+
+      // Act
+      await sync.execute(const CurrentProgress());
+
+      // Assert
+      expect(await tokens.keptValue(), newer.value);
     });
   });
 }

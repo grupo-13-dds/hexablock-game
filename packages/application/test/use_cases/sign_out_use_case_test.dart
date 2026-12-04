@@ -23,7 +23,7 @@ void main() {
       await signOut.execute(const CurrentSession());
 
       // Assert
-      expect((await tokens.read()).isPresent, isFalse);
+      expect(await tokens.keptValue(), 'none');
     });
 
     test('should_forget_the_username_when_the_player_signs_out', () async {

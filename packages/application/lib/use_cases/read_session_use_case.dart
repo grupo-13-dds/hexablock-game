@@ -26,7 +26,9 @@ final class ReadSessionUseCase
   @override
   Future<Optional<String>> execute(CurrentSession input) async {
     final token = await _tokens.read();
-    if (!token.isPresent) return const Optional.none();
-    return _names.read();
+    return token.fold(
+      some: (_) => _names.read(),
+      none: () => const Optional.none(),
+    );
   }
 }

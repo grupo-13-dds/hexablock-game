@@ -1,6 +1,7 @@
 import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
+import '../ports/i_logger.dart';
 import '../ports/remote_result.dart';
 import '../ports/signed_in_player.dart';
 import '../use_case_decorator.dart';
@@ -16,29 +17,41 @@ import 'current_progress.dart';
 /// sign-in screen does not have to remember it. [TRequest] is the
 /// sign-in's request: `LoginRequest` or `RegisterPlayerRequest`. A refused
 /// sign-in runs no sync. A sync that fails is a [RemoteResult] failure this
-/// decorator lets go: the sign-in still succeeded, and the next save or
-/// launch sends everything again. `main` wraps the login and the
+/// decorator lets go, and one that throws (a corrupt progress file, for
+/// example) is logged: the sign-in still succeeded, no game's sync stops
+/// another's, and the next save or launch sends everything again. `main` wraps the login and the
 /// registration with it and one sync per game.
 final class SignInSyncingUseCase<TRequest>
     extends UseCaseDecorator<TRequest, RemoteResult<SignedInPlayer>> {
   /// Wraps [inner], a sign-in, following each successful one with every
-  /// use case of [syncs].
+  /// use case of [syncs], and logging into [_logger] a sync that throws.
   SignInSyncingUseCase(
     super.inner,
     List<IUseCase<CurrentProgress, RemoteResult<Progress>>> syncs,
+    this._logger,
   ) : _syncs = List.unmodifiable(syncs);
 
   final List<IUseCase<CurrentProgress, RemoteResult<Progress>>> _syncs;
+  final ILogger _logger;
 
   @override
   Future<RemoteResult<SignedInPlayer>> execute(TRequest input) async {
     final result = await inner.execute(input);
     await result.fold<Future<void>>(
-      onSuccess: (_) => Future.wait([
-        for (final sync in _syncs) sync.execute(const CurrentProgress()),
-      ]),
+      onSuccess: (_) =>
+          Future.wait([for (final sync in _syncs) _syncWithoutFailing(sync)]),
       onFailure: (_) async {},
     );
     return result;
+  }
+
+  Future<void> _syncWithoutFailing(
+    IUseCase<CurrentProgress, RemoteResult<Progress>> sync,
+  ) async {
+    try {
+      await sync.execute(const CurrentProgress());
+    } catch (error) {
+      _logger.log('The progress could not be synced: $error');
+    }
   }
 }
