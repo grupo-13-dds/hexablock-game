@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/music_track.dart';
 import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/high_score/i_high_score_view.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
@@ -168,6 +169,7 @@ _start(IMatchView<LinesViewModel> view) {
     view: view,
     beats: choreographer,
     audio: const SilentAudio(),
+    music: const MusicTrack('test'),
   );
 }
 

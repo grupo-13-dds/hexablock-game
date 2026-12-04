@@ -1,5 +1,6 @@
 import 'package:adapters/presenters/i_audio_facade.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
+import 'package:adapters/presenters/music_track.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/engine/events/match_paused.dart';
 import 'package:domain/engine/events/match_resumed.dart';
@@ -22,13 +23,19 @@ final class _FakeAudio implements IAudioFacade {
   void beatsOver() => log.add('beatsOver');
 
   @override
-  void startMusic() => log.add('start music');
+  void playMusic(MusicTrack track) => log.add('play ${track.name}');
 
   @override
-  void pauseMusic() => log.add('pause music');
+  void pauseMusic(MusicTrack track) => log.add('pause music');
 
   @override
-  void resumeMusic() => log.add('resume music');
+  void resumeMusic(MusicTrack track) => log.add('resume music');
+
+  @override
+  void mute() => log.add('mute');
+
+  @override
+  void unmute() => log.add('unmute');
 }
 
 void main() {
@@ -37,7 +44,7 @@ void main() {
       // Rule: PAT-10.
       // Arrange
       final audio = _FakeAudio();
-      final observer = MatchSoundObserver(audio);
+      final observer = MatchSoundObserver(audio, const MusicTrack('lines'));
 
       // Act
       observer
@@ -49,7 +56,7 @@ void main() {
 
       // Assert
       expect(audio.log, [
-        'start music',
+        'resume music',
         'pause music',
         'resume music',
         'rejected',

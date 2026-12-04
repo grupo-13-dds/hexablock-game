@@ -11,15 +11,16 @@ import '../widgets/game_entry.dart';
 /// from one card to the next, with the next card peeking in, and opens
 /// none by itself, so a new game needs a new entry in `main` and no change
 /// here. The games still being built follow as grey [comingSoon] cards,
-/// and settings stays disabled until there is a setting to change. The
+/// and the cogwheel opens the [settings] pop-up (APP-10). The
 /// [actions] `main` gives it (the leaderboard and account buttons) come before
 /// settings.
 final class HomeScreen extends StatelessWidget {
-  /// Creates the menu of [games], with [comingSoon] listed but disabled and
-  /// [actions] in the app bar.
+  /// Creates the menu of [games], with [comingSoon] listed but disabled,
+  /// [actions] in the app bar and the cogwheel opening [settings].
   const HomeScreen({
     super.key,
     required this.games,
+    required this.settings,
     this.comingSoon = const [],
     this.actions = const [],
   });
@@ -33,17 +34,21 @@ final class HomeScreen extends StatelessWidget {
   /// The app bar's buttons before settings, already wired by `main`.
   final List<Widget> actions;
 
+  /// Builds the settings pop-up the cogwheel opens, wired by `main`.
+  final WidgetBuilder settings;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('HexaBlock Suite'),
       actions: [
         ...actions,
-        const IconButton(
-          key: Key('settings'),
-          icon: Icon(Icons.settings),
+        IconButton(
+          key: const Key('settings'),
+          icon: const Icon(Icons.settings),
           tooltip: 'Settings',
-          onPressed: null,
+          onPressed: () =>
+              showDialog<void>(context: context, builder: settings),
         ),
       ],
     ),

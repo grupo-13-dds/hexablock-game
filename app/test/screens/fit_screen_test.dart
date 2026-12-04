@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/music_track.dart';
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/silent_audio.dart';
@@ -214,6 +215,7 @@ Future<IUndoControls<FitInput>> _openLevel(
               view: view,
               beats: FitChoreographer(),
               audio: const SilentAudio(),
+              music: const MusicTrack('test'),
             ),
             UndoMoveUseCase(match),
             RedoMoveUseCase(match),

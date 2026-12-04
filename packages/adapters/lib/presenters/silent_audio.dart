@@ -1,10 +1,11 @@
 import 'i_audio_facade.dart';
+import 'music_track.dart';
 import 'sound_cue.dart';
 
 /// Audio that plays nothing.
 ///
-/// Null Object pattern: `main` passes it until the app has sounds, so no
-/// presenter or observer checks whether there is audio.
+/// Null Object pattern: the tests, and any build without sounds, pass it,
+/// so no presenter or observer checks whether there is audio.
 final class SilentAudio implements IAudioFacade {
   /// Creates the silent audio.
   const SilentAudio();
@@ -19,11 +20,17 @@ final class SilentAudio implements IAudioFacade {
   void beatsOver() {}
 
   @override
-  void startMusic() {}
+  void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic() {}
+  void pauseMusic(MusicTrack track) {}
 
   @override
-  void resumeMusic() {}
+  void resumeMusic(MusicTrack track) {}
+
+  @override
+  void mute() {}
+
+  @override
+  void unmute() {}
 }

@@ -22,6 +22,7 @@ dependencies:
     path: ../packages/application
   domain:
     path: ../packages/domain
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -34,3 +35,5 @@ flutter:
   # backend (Q-4, HANDOFF.md section 3).
   assets:
     - assets/levels/fit.json
+    - assets/audio/sfx/
+    - assets/audio/music/
