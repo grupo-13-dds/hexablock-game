@@ -2655,6 +2655,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member rejected Claude's first proposal (one shared owner of the cell order) and approved coordinate keys after asking why it was the best and whether SOLID and Clean Architecture held. The member confirmed the names `CellKey`, `Polygon`, `SessionObservers`, `_PiecePainter` and the branch. An outside review the member ran on the plan suggested piece cells without keys and a `final class` instead of an `extension type`; both were taken.
 - **Lessons or limitations:** (draft) The first fix Claude proposed moved the fragile order into one place instead of removing it; the cause was the identity, not where it was computed. The drop point of a piece still relies on a footprint's "first" cell, a set's order again, which LIN-04 and FIT-05 name: left for a spec decision.
 
+### 189. A pause overlay over every match (2026-12-02, César Sánchez)
+
+- **Task:** Checklist 6.1: show a paused match under a see-through layer with resume, restart and back to the menu, in the layout the member picked from the first phone run.
+- **Branch / PR:** `feat/pause-overlay-cesar-sanchez`, stacked on `refactor/cell-key-identity-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Finish all of step 6 stop at 7, don't start 7. Make the branches, push them and then give a report back as an artifact", with the member's answer "Layout B".
+- **Result:** `PauseOverlay` (app): a see-through gray layer, the pause symbol in the middle with "Resume" under it, then Restart and Back to menu. Lines, Merge and Fit lay it over the whole match while it is paused, in place of the header's "Paused: resume" button. Restart deals a new match (Lines, Merge) or starts the level again (Fit); Back to menu leaves the screen with the match paused and kept, as the system's back does.
+- **Verification:** New widget tests: each overlay choice runs only its own action, and Lines' restart from the overlay deals a playing match; the Lines and Merge pause tests now find the overlay. `flutter analyze` no issues, `flutter test` 86 pass.
+- **Team changes:** The member chose layout B and delegated the names (`PauseOverlay`, the branch), to confirm in the step 6 report.
+- **Lessons or limitations:** (draft) Checked only in widget tests, not on a phone.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

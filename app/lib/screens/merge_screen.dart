@@ -9,6 +9,7 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/pause_overlay.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/pause_on_leave.dart';
@@ -125,7 +126,7 @@ final class _MergeScreenState extends State<MergeScreen>
       child: FutureBuilder(
         future: _match,
         builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _matchView(controls),
+          final controls? => _pausable(controls),
           null when snapshot.hasError => Center(
             child: Text('The match could not start: ${snapshot.error}'),
           ),
@@ -133,6 +134,22 @@ final class _MergeScreenState extends State<MergeScreen>
         },
       ),
     ),
+  );
+
+  /// The match, with the pause overlay over it while it is paused.
+  Widget _pausable(IUndoControls<MergeInput> controls) => Stack(
+    children: [
+      _matchView(controls),
+      if (_shown.phase == PhaseView.paused)
+        Positioned.fill(
+          child: PauseOverlay(
+            onResume: () =>
+                _guard('The match could not resume', controls.resume()),
+            onRestart: _newGame,
+            onMenu: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+    ],
   );
 
   Widget _matchView(IUndoControls<MergeInput> controls) => LayoutBuilder(
@@ -210,13 +227,7 @@ final class _MergeScreenState extends State<MergeScreen>
               ),
             ],
           ),
-          PhaseView.paused => TextButton.icon(
-            key: const Key('resume'),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Paused: resume'),
-            onPressed: () =>
-                _guard('The match could not resume', controls.resume()),
-          ),
+          PhaseView.paused => const SizedBox.shrink(),
           _ => FilledButton(
             key: const Key('new-game'),
             onPressed: _newGame,
