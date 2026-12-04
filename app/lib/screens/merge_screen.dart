@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/high_score/i_high_score_view.dart';
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/i_match_view.dart';
@@ -29,8 +30,13 @@ import 'victory_screen.dart';
 /// with the same spawned tile. When the match ends, it opens the victory or
 /// defeat screen its phase calls for (APP-07).
 final class MergeScreen extends StatefulWidget {
-  /// Creates the screen; [startMatch] starts each new match.
-  const MergeScreen({super.key, required this.startMatch});
+  /// Creates the screen; [startMatch] starts each new match and
+  /// [showBest] shows the game's best score.
+  const MergeScreen({
+    super.key,
+    required this.startMatch,
+    required this.showBest,
+  });
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls, undo and redo included; `main` builds it.
@@ -39,13 +45,17 @@ final class MergeScreen extends StatefulWidget {
   )
   startMatch;
 
+  /// Reads the game's best score and shows it on the view it is given;
+  /// `main` builds it (APP-04).
+  final Future<void> Function(IHighScoreView view) showBest;
+
   @override
   State<MergeScreen> createState() => _MergeScreenState();
 }
 
 final class _MergeScreenState extends State<MergeScreen>
     with SingleTickerProviderStateMixin
-    implements IMatchView<MergeViewModel> {
+    implements IMatchView<MergeViewModel>, IHighScoreView {
   /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
 
@@ -83,7 +93,21 @@ final class _MergeScreenState extends State<MergeScreen>
   void initState() {
     super.initState();
     _match = widget.startMatch(this);
+    _refreshBest();
   }
+
+  /// The best score kept for the game.
+  int _best = 0;
+
+  @override
+  void showBest(int score) {
+    if (!mounted) return;
+    setState(() => _best = score);
+  }
+
+  /// Reads the best score again. A best that cannot be read leaves the
+  /// label as it was: it never stops the match.
+  void _refreshBest() => widget.showBest(this).ignore();
 
   @override
   void dispose() {
@@ -104,6 +128,7 @@ final class _MergeScreenState extends State<MergeScreen>
       _phase = viewModel.phase;
     });
     if (changed) _openEndOf(viewModel.phase, viewModel.score);
+    if (changed) _refreshBest();
   }
 
   /// Opens the victory or defeat screen when [phase] ends the match.
@@ -193,9 +218,15 @@ final class _MergeScreenState extends State<MergeScreen>
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          'Score: ${_shown.score}',
-          style: Theme.of(context).textTheme.titleLarge,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Score: ${_shown.score}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Text('Best: $_best', key: const Key('best')),
+          ],
         ),
         switch (_shown.phase) {
           PhaseView.playing => Row(

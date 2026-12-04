@@ -12,7 +12,7 @@ flowchart TB
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView, HighScorePresenter, IHighScoreView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
