@@ -16,7 +16,7 @@ import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
-import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_elapsed_time_use_case.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -163,7 +163,7 @@ _start(IMatchView<LinesViewModel> view) {
     read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
       match,
     ),
-    elapsed: ReadElapsedUseCase(match),
+    elapsed: ReadElapsedTimeUseCase(match),
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,

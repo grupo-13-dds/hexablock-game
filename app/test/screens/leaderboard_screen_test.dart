@@ -3,7 +3,6 @@ import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
 import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
 import 'package:adapters/presenters/leaderboard/ranked_game.dart';
 import 'package:application/i_use_case.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/leaderboard.dart';
 import 'package:application/ports/leaderboard_entry.dart';
 import 'package:application/ports/remote_failure.dart';
@@ -19,14 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/leaderboard_screen.dart';
 import 'package:hexablock/widgets/leaderboard_button.dart';
-
-/// A logger that keeps every message, for a test to read.
-final class _FakeLogger implements ILogger {
-  final List<String> messages = [];
-
-  @override
-  void log(String message) => messages.add(message);
-}
 
 /// A leaderboard reader that answers what [_answer] gives for each request,
 /// and keeps the requests.
@@ -86,7 +77,6 @@ Future<void> _openScreen(
           games: games,
           readSession: _FakeSession(player),
           view: view,
-          logger: _FakeLogger(),
         ),
       ),
     ),

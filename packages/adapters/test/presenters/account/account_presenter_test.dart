@@ -4,25 +4,16 @@ import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:application/i_use_case.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/access_token.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
 import 'package:application/use_cases/current_session.dart';
-import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
-
-/// A logger that keeps every message, for a test to read.
-final class _FakeLogger implements ILogger {
-  final List<String> messages = [];
-
-  @override
-  void log(String message) => messages.add(message);
-}
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements IAccountView {
@@ -61,16 +52,15 @@ AccountPresenter _presenter(
   _FakeView view,
   RemoteResult<SignedInPlayer> answer, {
   Optional<String> session = const Optional.none(),
-  IUseCase<CurrentSession, void> signOut = const _FakeNoSignOut(),
+  IUseCase<CurrentSession, Optional<String>> signOut = const _FakeNoSignOut(),
 }) => AccountPresenter(
   readSession: _FakeUseCase<CurrentSession, Optional<String>>(session),
-  login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(answer),
+  login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(answer),
   register: _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
     answer,
   ),
   signOut: signOut,
   view: view,
-  logger: _FakeLogger(),
 );
 
 /// A use case that fails with a storage error, as a full disk would.
@@ -84,11 +74,13 @@ final class _FakeFailingUseCase<TInput, TOutput>
 }
 
 /// A sign-out that does nothing, for the tests that never sign out.
-final class _FakeNoSignOut implements IUseCase<CurrentSession, void> {
+final class _FakeNoSignOut
+    implements IUseCase<CurrentSession, Optional<String>> {
   const _FakeNoSignOut();
 
   @override
-  Future<void> execute(CurrentSession input) async {}
+  Future<Optional<String>> execute(CurrentSession input) async =>
+      const Optional.none();
 }
 
 void main() {
@@ -263,13 +255,12 @@ void main() {
         readSession: _FakeUseCase<CurrentSession, Optional<String>>(
           const Optional.none(),
         ),
-        login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(
+        login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(
           RemoteResult.success(_ana),
         ),
         register: register,
         signOut: const _FakeNoSignOut(),
         view: _FakeView(),
-        logger: _FakeLogger(),
       );
 
       // Act
@@ -291,7 +282,9 @@ void main() {
       // Rule: API-01.
       // Arrange
       final view = _FakeView();
-      final signOut = _FakeUseCase<CurrentSession, void>(null);
+      final signOut = _FakeUseCase<CurrentSession, Optional<String>>(
+        const Optional.none(),
+      );
       final presenter = _presenter(
         view,
         RemoteResult.success(_ana),
@@ -311,6 +304,28 @@ void main() {
       );
     });
 
+    test(
+      'should_still_show_the_player_when_the_sign_out_did_not_forget_them',
+      () async {
+        // Rule: API-01.
+        // Arrange: the stores still hold the player after the sign-out.
+        final view = _FakeView();
+        final presenter = _presenter(
+          view,
+          RemoteResult.success(_ana),
+          signOut: _FakeUseCase<CurrentSession, Optional<String>>(
+            const Optional.of('ana'),
+          ),
+        );
+
+        // Act
+        await presenter.signOut();
+
+        // Assert
+        expect(view.shown.last.signedIn, isTrue);
+      },
+    );
+
     test('should_stop_being_busy_when_the_sign_in_throws', () async {
       // Rule: API-01.
       // Arrange
@@ -321,7 +336,7 @@ void main() {
         ),
         login:
             const _FakeFailingUseCase<
-              LoginRequest,
+              LogInRequest,
               RemoteResult<SignedInPlayer>
             >(),
         register:
@@ -330,7 +345,6 @@ void main() {
             ),
         signOut: const _FakeNoSignOut(),
         view: view,
-        logger: _FakeLogger(),
       );
 
       // Act
@@ -341,42 +355,6 @@ void main() {
       expect(view.shown.last.message, 'Something went wrong. Try again.');
     });
 
-    test(
-      'should_log_the_failure_kind_without_its_text_when_the_sign_in_throws',
-      () async {
-        // Rule: API-01.
-        // Arrange
-        final logger = _FakeLogger();
-        final presenter = AccountPresenter(
-          readSession: _FakeUseCase<CurrentSession, Optional<String>>(
-            const Optional.none(),
-          ),
-          login:
-              const _FakeFailingUseCase<
-                LoginRequest,
-                RemoteResult<SignedInPlayer>
-              >(),
-          register:
-              _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
-                RemoteResult.success(_ana),
-              ),
-          signOut: const _FakeNoSignOut(),
-          view: _FakeView(),
-          logger: logger,
-        );
-
-        // Act
-        await presenter.signIn(
-          email: 'ana@example.com',
-          password: 'secret-123',
-        );
-
-        // Assert
-        expect(logger.messages.single, contains('FileSystemException'));
-        expect(logger.messages.single, isNot(contains('disk full')));
-      },
-    );
-
     test('should_stop_being_busy_when_the_sign_out_throws', () async {
       // Rule: API-01.
       // Arrange
@@ -384,7 +362,7 @@ void main() {
       final presenter = _presenter(
         view,
         RemoteResult.success(_ana),
-        signOut: const _FakeFailingUseCase<CurrentSession, void>(),
+        signOut: const _FakeFailingUseCase<CurrentSession, Optional<String>>(),
       );
 
       // Act
@@ -402,7 +380,7 @@ void main() {
       final presenter = AccountPresenter(
         readSession:
             const _FakeFailingUseCase<CurrentSession, Optional<String>>(),
-        login: _FakeUseCase<LoginRequest, RemoteResult<SignedInPlayer>>(
+        login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(
           RemoteResult.success(_ana),
         ),
         register:
@@ -411,7 +389,6 @@ void main() {
             ),
         signOut: const _FakeNoSignOut(),
         view: view,
-        logger: _FakeLogger(),
       );
 
       // Act

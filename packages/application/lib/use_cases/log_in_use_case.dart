@@ -2,7 +2,7 @@ import '../i_use_case.dart';
 import '../ports/i_auth_gateway.dart';
 import '../ports/remote_result.dart';
 import '../ports/signed_in_player.dart';
-import 'login_request.dart';
+import 'log_in_request.dart';
 import 'sign_in_keeper.dart';
 
 /// Signs in a registered player and keeps their token and username on the
@@ -13,17 +13,17 @@ import 'sign_in_keeper.dart';
 /// refusal (a wrong password, no connection) is given back as the
 /// [RemoteResult]'s failure and keeps the token kept before. When the username cannot be kept, the token
 /// kept before comes back (`SignInKeeper`).
-final class LoginUseCase
-    implements IUseCase<LoginRequest, RemoteResult<SignedInPlayer>> {
+final class LogInUseCase
+    implements IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> {
   /// Creates the use case, signing in through [_gateway] and keeping the
   /// player through [_keeper].
-  const LoginUseCase(this._gateway, this._keeper);
+  const LogInUseCase(this._gateway, this._keeper);
 
   final IAuthGateway _gateway;
   final SignInKeeper _keeper;
 
   @override
-  Future<RemoteResult<SignedInPlayer>> execute(LoginRequest input) async {
+  Future<RemoteResult<SignedInPlayer>> execute(LogInRequest input) async {
     final result = await _gateway.login(
       email: input.email,
       password: input.password,

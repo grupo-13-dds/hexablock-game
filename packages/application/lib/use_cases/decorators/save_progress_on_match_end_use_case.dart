@@ -4,8 +4,8 @@ import 'package:domain/engine/i_match_end_listener.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 
-import '../i_use_case.dart';
-import '../use_case_decorator.dart';
+import '../../i_use_case.dart';
+import '../../use_case_decorator.dart';
 
 /// Runs an action on a match and, when the action ended the match, saves
 /// its result as progress before giving back the action's answer (APP-09).
@@ -17,11 +17,11 @@ import '../use_case_decorator.dart';
 /// cross-cutting concern like logging. `main` wraps each game's actions with
 /// it and that game's save; since the actions are generic, one class covers
 /// every variant. The save it is given decides what a failing save does: in
-/// `main` it is a `RetryingProgressSaveUseCase`, which never throws.
-final class ProgressSavingUseCase<TInput>
+/// `main` it is a `RetryProgressSaveUseCase`, which never throws.
+final class SaveProgressOnMatchEndUseCase<TInput>
     extends UseCaseDecorator<TInput, ActionResult> {
   /// Wraps [inner], saving each ending it reports through [_save].
-  ProgressSavingUseCase(super.inner, this._save);
+  SaveProgressOnMatchEndUseCase(super.inner, this._save);
 
   final IUseCase<GameResult, Optional<Progress>> _save;
 

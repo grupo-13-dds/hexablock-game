@@ -38,6 +38,10 @@ final class _Some<T> implements Optional<T> {
     required TResult Function(T value) some,
     required TResult Function() none,
   }) => some(_value);
+
+  /// A short line for the log: `some(` and the value's own line `)`.
+  @override
+  String toString() => 'some($_value)';
 }
 
 /// The optional that holds nothing.
@@ -52,4 +56,8 @@ final class _None<T> implements Optional<T> {
     required TResult Function(T value) some,
     required TResult Function() none,
   }) => none();
+
+  /// A short line for the log: `none`.
+  @override
+  String toString() => 'none';
 }

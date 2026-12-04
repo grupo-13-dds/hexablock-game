@@ -3,7 +3,7 @@ import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
-import 'package:application/use_cases/read_elapsed_use_case.dart';
+import 'package:application/use_cases/read_elapsed_time_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
@@ -51,7 +51,7 @@ _startFit(IClock clock) async {
 }
 
 void main() {
-  group('ReadElapsedUseCase', () {
+  group('ReadElapsedTimeUseCase', () {
     test('should_give_the_playing_time_when_read', () async {
       // Rule: FIT-11.
       // Arrange: 5 s on the clock.
@@ -60,7 +60,7 @@ void main() {
       clock.time = const Duration(seconds: 5);
 
       // Act
-      final elapsed = await ReadElapsedUseCase(
+      final elapsed = await ReadElapsedTimeUseCase(
         match,
       ).execute(const CurrentMatch());
 
@@ -78,7 +78,7 @@ void main() {
       clock.time = const Duration(seconds: 12);
 
       // Act
-      final elapsed = await ReadElapsedUseCase(
+      final elapsed = await ReadElapsedTimeUseCase(
         match,
       ).execute(const CurrentMatch());
 

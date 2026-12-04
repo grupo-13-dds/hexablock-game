@@ -104,6 +104,18 @@ void main() {
       );
     });
 
+    test('should_refuse_to_read_a_mark_when_it_has_no_level', () {
+      // Rule: API-02, FIT-14.
+      // Act and Assert: a best with no level never reaches the progress.
+      expect(
+        () => const LevelStarsMarkMapper().fromMetrics(LevelId.none, {
+          'stars': 3,
+          'elapsedMs': 100,
+        }),
+        throwsFormatException,
+      );
+    });
+
     test('should_refuse_to_write_a_mark_when_the_play_has_no_level', () {
       // Rule: FIT-14.
       // Arrange

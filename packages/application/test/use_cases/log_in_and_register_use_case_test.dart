@@ -3,9 +3,9 @@ import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
-import 'package:application/use_cases/login_request.dart';
+import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/sign_in_keeper.dart';
-import 'package:application/use_cases/login_use_case.dart';
+import 'package:application/use_cases/log_in_use_case.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/ports/i_player_name_store.dart';
@@ -15,7 +15,6 @@ import 'package:test/test.dart';
 import '../support/fake_auth_gateway.dart';
 import '../support/fake_player_name_store.dart';
 import '../support/fake_token_store.dart';
-import '../support/fake_logger.dart';
 
 final _token = AccessToken('token-for-player-1', DateTime.utc(2026, 11, 21));
 final _ana = SignedInPlayer(
@@ -28,7 +27,7 @@ const _wrongPassword = RemoteFailure(
   code: 'INVALID_CREDENTIALS',
   message: 'The email or the password is wrong.',
 );
-const _login = LoginRequest(email: 'ana@example.com', password: 'secret-123');
+const _login = LogInRequest(email: 'ana@example.com', password: 'secret-123');
 const _register = RegisterPlayerRequest(
   email: 'ana@example.com',
   username: 'ana',
@@ -48,14 +47,14 @@ final class _FakeNameStoreThatFails implements IPlayerNameStore {
 }
 
 void main() {
-  group('LoginUseCase', () {
+  group('LogInUseCase', () {
     test('should_keep_the_token_when_the_login_succeeds', () async {
       // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore();
-      final login = LoginUseCase(
+      final login = LogInUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
+        SignInKeeper(tokens, FakePlayerNameStore()),
       );
 
       // Act
@@ -70,9 +69,9 @@ void main() {
       // Arrange
       final old = AccessToken('old-token', DateTime.utc(2026, 11, 30));
       final tokens = FakeTokenStore.keeping(old);
-      final login = LoginUseCase(
+      final login = LogInUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
+        SignInKeeper(tokens, FakePlayerNameStore()),
       );
 
       // Act
@@ -86,9 +85,9 @@ void main() {
     test('should_give_back_the_failure_when_the_password_is_wrong', () async {
       // Rule: API-01.
       // Arrange
-      final login = LoginUseCase(
+      final login = LogInUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        SignInKeeper(FakeTokenStore(), FakePlayerNameStore(), FakeLogger()),
+        SignInKeeper(FakeTokenStore(), FakePlayerNameStore()),
       );
 
       // Act
@@ -110,7 +109,7 @@ void main() {
       final gateway = FakeAuthGateway(RemoteResult.success(_ana));
       final register = RegisterPlayerUseCase(
         gateway,
-        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
+        SignInKeeper(tokens, FakePlayerNameStore()),
       );
 
       // Act
@@ -142,7 +141,7 @@ void main() {
             ),
           ),
         ),
-        SignInKeeper(tokens, FakePlayerNameStore(), FakeLogger()),
+        SignInKeeper(tokens, FakePlayerNameStore()),
       );
 
       // Act
@@ -153,14 +152,14 @@ void main() {
     });
   });
 
-  group('LoginUseCase and RegisterPlayerUseCase', () {
+  group('LogInUseCase and RegisterPlayerUseCase', () {
     test('should_keep_the_username_when_the_login_succeeds', () async {
       // Rule: API-01.
       // Arrange
       final names = FakePlayerNameStore();
-      final login = LoginUseCase(
+      final login = LogInUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
+        SignInKeeper(FakeTokenStore(), names),
       );
 
       // Act
@@ -174,9 +173,9 @@ void main() {
       // Rule: API-01.
       // Arrange
       final names = FakePlayerNameStore.keeping('ben');
-      final login = LoginUseCase(
+      final login = LogInUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
-        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
+        SignInKeeper(FakeTokenStore(), names),
       );
 
       // Act
@@ -192,7 +191,7 @@ void main() {
       final names = FakePlayerNameStore();
       final register = RegisterPlayerUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        SignInKeeper(FakeTokenStore(), names, FakeLogger()),
+        SignInKeeper(FakeTokenStore(), names),
       );
 
       // Act
@@ -209,9 +208,9 @@ void main() {
         // Arrange
         final old = AccessToken('old-token', DateTime.utc(2026, 11, 30));
         final tokens = FakeTokenStore.keeping(old);
-        final login = LoginUseCase(
+        final login = LogInUseCase(
           FakeAuthGateway(RemoteResult.success(_ana)),
-          SignInKeeper(tokens, _FakeNameStoreThatFails(), FakeLogger()),
+          SignInKeeper(tokens, _FakeNameStoreThatFails()),
         );
 
         // Act
@@ -228,7 +227,7 @@ void main() {
       final tokens = FakeTokenStore();
       final register = RegisterPlayerUseCase(
         FakeAuthGateway(RemoteResult.success(_ana)),
-        SignInKeeper(tokens, _FakeNameStoreThatFails(), FakeLogger()),
+        SignInKeeper(tokens, _FakeNameStoreThatFails()),
       );
 
       // Act

@@ -40,6 +40,14 @@ final class _FakeClock implements IClock {
   Duration now() => Duration.zero;
 }
 
+/// A clock that moves 5 ms forward each time it is read.
+final class _FakeSteppingClock implements IClock {
+  Duration _now = Duration.zero;
+
+  @override
+  Duration now() => _now += const Duration(milliseconds: 5);
+}
+
 void main() {
   group('LoggedUseCase', () {
     test(
@@ -49,15 +57,24 @@ void main() {
         // Arrange
         final inner = _FakeDoubling();
         final logger = FakeLogger();
-        final logged = LoggedUseCase(inner, logger, name: 'Double');
+        final logged = LoggedUseCase(
+          inner,
+          logger,
+          _FakeSteppingClock(),
+          name: 'Double',
+        );
 
         // Act
         final output = await logged.execute(21);
 
-        // Assert: the same output, one call, and the two log lines.
+        // Assert: the same output, one call, and the two log lines, the
+        // second with the time taken and the result.
         expect(output, 42);
         expect(inner.calls, 1);
-        expect(logger.messages, ['Double started', 'Double finished']);
+        expect(logger.messages, [
+          'Double started',
+          'Double finished in 5 ms: 42',
+        ]);
       },
     );
 
@@ -70,17 +87,19 @@ void main() {
         final logged = LoggedUseCase(
           _FakeDoubling(fails: true),
           logger,
+          _FakeSteppingClock(),
           name: 'Double',
         );
 
         // Act
         Future<int> run() => logged.execute(21);
 
-        // Assert: the error still reaches the caller, and it is logged.
+        // Assert: the error still reaches the caller, and its type is logged,
+        // never its text.
         await expectLater(run, throwsStateError);
         expect(logger.messages, [
           'Double started',
-          'Double failed: Bad state: broken',
+          'Double failed in 5 ms: StateError',
         ]);
       },
     );
@@ -106,6 +125,7 @@ void main() {
       final applyMove = LoggedUseCase(
         ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match),
         logger,
+        _FakeClock(),
         name: 'ApplyMove',
       );
 
@@ -115,7 +135,10 @@ void main() {
       // Assert: the move was played, and the aspect logged it.
       expect(result.accepted, isTrue);
       expect(match.current.moves, 1);
-      expect(logger.messages, ['ApplyMove started', 'ApplyMove finished']);
+      expect(logger.messages, [
+        'ApplyMove started',
+        'ApplyMove finished in 0 ms: accepted',
+      ]);
     });
   });
 }

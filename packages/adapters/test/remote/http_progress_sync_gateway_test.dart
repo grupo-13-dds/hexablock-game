@@ -4,7 +4,6 @@ import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:application/ports/access_token.dart';
-import 'package:application/ports/i_logger.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
@@ -40,7 +39,6 @@ void main() {
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
-          _FakeLogger(),
         );
 
         // Act
@@ -83,7 +81,6 @@ void main() {
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
-          _FakeLogger(),
         );
 
         // Act
@@ -104,37 +101,34 @@ void main() {
     );
 
     test(
-      'should_leave_out_a_best_with_no_level_when_the_game_needs_one',
+      'should_throw_when_a_best_has_no_level_and_the_game_needs_one',
       () async {
         // Rule: API-02.
         // Arrange
         final sent = <Object?>[];
         final api = BackendApi(
           MockClient((request) async {
-            sent.add((jsonDecode(request.body) as Map)['marks']);
+            sent.add(request.body);
             return http.Response(jsonEncode({'bests': <Object>[]}), 200);
           }),
           Uri.parse('http://backend.test'),
         );
-        final logger = _FakeLogger();
         final gateway = HttpProgressSyncGateway(
           api,
           const LevelStarsMarkMapper(),
-          logger,
         );
         const noLevel = GameResult(3, true, Duration(seconds: 30));
 
         // Act
-        final answer = await gateway.sync(const GameId('fit'), [
+        final syncing = gateway.sync(const GameId('fit'), [
           noLevel,
           _level(1),
         ], _token);
 
-        // Assert
-        expect(answer.succeeded, isTrue);
-        expect(sent.single, hasLength(1));
-        expect((sent.single as List).single['levelId'], 'fit-1');
-        expect(logger.messages.single, contains('left out of the sync'));
+        // Assert: a best with no level is a bug, so the sync fails and the
+        // LoggedUseCase around it logs it; nothing is sent.
+        await expectLater(syncing, throwsArgumentError);
+        expect(sent, isEmpty);
       },
     );
 
@@ -153,7 +147,6 @@ void main() {
       final gateway = HttpProgressSyncGateway(
         api,
         const LevelStarsMarkMapper(),
-        _FakeLogger(),
       );
 
       // Act
@@ -166,13 +159,4 @@ void main() {
       expect(calls, 2);
     });
   });
-}
-
-/// Keeps what is logged, so a test can read it.
-final class _FakeLogger implements ILogger {
-  /// The messages logged so far.
-  final List<String> messages = [];
-
-  @override
-  void log(String message) => messages.add(message);
 }

@@ -28,6 +28,9 @@ final class RemoteFailure {
   /// A message for a log or a developer; screens show their own text.
   final String message;
 
+  /// A short line for the log: the kind and the code only. The [message]
+  /// is left out, since the backend's or the network's text can name an
+  /// email or a host, and `LoggedUseCase` logs every result.
   @override
-  String toString() => 'RemoteFailure(${kind.name}, $code: $message)';
+  String toString() => 'RemoteFailure(${kind.name}, $code)';
 }

@@ -5,7 +5,7 @@ flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
         Screens["Screens and widgets: HexaBlockApp, HomeScreen, LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, VictoryScreen, DefeatScreen,<br/>BoardPainter, DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu), SettingsDialog,<br/>AudioPlayersOutput, ScreenMusic (each screen's music),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
-        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with ProgressSavingUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and MatchSavingUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
+        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a MatchRecorder, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder;<br/>audioplayers, the sounds and music"]
         OtherScreens["Hexa Sort's screen<br/>planned"]
 
@@ -24,9 +24,9 @@ flowchart TB
                 direction TB
                 StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match;<br/>LoadSettings, SaveSettings over ISettingsRepository"]
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
-                Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end;<br/>MatchSavingUseCase, saves the match after each accepted action, clears it on a win"]
+                Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>SaveProgressOnMatchEndUseCase, saves a match's end;<br/>KeepMatchAfterActionUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
-                Sync["For the backend: Login, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard; ProgressSyncingUseCase follows<br/>each save with a sync, SignInSyncingUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
+                Sync["For the backend: Login, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard; SyncProgressAfterSaveUseCase follows<br/>each save with a sync, SyncProgressAfterSignInUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>answering RemoteResult"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
@@ -61,7 +61,7 @@ flowchart TB
     Presenters -->|signs in, registers and out,<br/>reads the leaderboards through| Sync
     Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
     Layouts -->|ICoord| Board
-    Repos -->|implements; JsonLevelCatalog logs through ILogger| Ports
+    Repos -->|implements| Ports
     Repos --> Mappers
     Repos -->|MatchRecord, MatchPhase| Engine
     Mappers -->|Progress, GameResult| Shared

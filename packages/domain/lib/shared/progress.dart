@@ -39,4 +39,9 @@ final class Progress {
   /// a play that scored nothing never does.
   GameResult _bestFor(LevelId stage) =>
       bests[stage] ?? GameResult(0, false, Duration.zero, levelId: stage);
+
+  /// A short line for the log: how many stages hold a best, such as
+  /// `3 bests`.
+  @override
+  String toString() => '${bests.length} bests';
 }

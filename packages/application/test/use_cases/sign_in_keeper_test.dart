@@ -6,8 +6,6 @@ import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_logger.dart';
-
 import '../support/fake_token_store.dart';
 
 final _older = AccessToken('older-token', DateTime.utc(2026, 11, 21));
@@ -62,11 +60,7 @@ void main() {
       // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore.keeping(_older);
-      final keeper = SignInKeeper(
-        tokens,
-        _FakeNameStoreThatFails(),
-        FakeLogger(),
-      );
+      final keeper = SignInKeeper(tokens, _FakeNameStoreThatFails());
 
       // Act
       final keeping = keeper.keep(_ana);
@@ -77,32 +71,30 @@ void main() {
     });
 
     test(
-      'should_rethrow_the_name_failure_when_the_old_token_cannot_come_back',
+      'should_throw_the_restore_failure_when_the_old_token_cannot_come_back',
       () async {
         // Rule: API-01.
         // Arrange
-        final logger = FakeLogger();
         final keeper = SignInKeeper(
           _FakeTokenStoreThatBreaksAfterOneKeep(_older),
           _FakeNameStoreThatFails(),
-          logger,
         );
 
         // Act
         final keeping = keeper.keep(_ana);
 
-        // Assert
+        // Assert: the token state is the worse problem, so its failure is
+        // the one that goes on, for the LoggedUseCase around the sign-in.
         await expectLater(
           keeping,
           throwsA(
             isA<StateError>().having(
               (error) => error.message,
               'message',
-              'the name cannot be kept',
+              'the old token cannot come back',
             ),
           ),
         );
-        expect(logger.messages.single, contains('could not come back'));
       },
     );
   });

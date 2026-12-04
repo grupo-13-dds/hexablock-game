@@ -21,9 +21,9 @@ import 'i_match_view.dart';
 /// and the presenter holds no domain session: the use cases find the match
 /// through their active-match slot, and the presenter learns what to draw
 /// by reading the match (`ReadMatchUseCase`); its clock reads only the
-/// playing time (`ReadElapsedUseCase`), so a tick copies no state. Saving the progress when a
+/// playing time (`ReadElapsedTimeUseCase`), so a tick copies no state. Saving the progress when a
 /// match ends is the application's policy, so it belongs to the use cases
-/// `main` gives it (`ProgressSavingUseCase`), not to the presenter. The two
+/// `main` gives it (`SaveProgressOnMatchEndUseCase`), not to the presenter. The two
 /// parts that differ per game come from the mappers `main` gives it: the
 /// [IInputMapper] turns the screen's input into the game's move, and the
 /// [IViewModelMapper] turns the match into the view model. So one class

@@ -3,7 +3,7 @@ import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
 import 'current_progress.dart';
-import 'i_pending_saves.dart';
+import '../ports/i_pending_saves.dart';
 
 /// Saves the results a game could not save before, giving back the progress
 /// after the save, or nothing yet (APP-09).

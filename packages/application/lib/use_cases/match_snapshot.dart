@@ -37,4 +37,9 @@ final class MatchSnapshot<TState> {
 
   /// The playing time so far, paused time excluded (FIT-11 for Fit).
   final Duration elapsed;
+
+  /// A short line for the log, such as `playing, 12 moves`; the state is
+  /// left out, since a board is too long for one line.
+  @override
+  String toString() => '${phase.name}, $moves moves';
 }
