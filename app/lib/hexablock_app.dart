@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'audio/screen_music.dart';
 import 'screens/home_screen.dart';
+import 'theme/game_theme.dart';
 import 'widgets/game_entry.dart';
 
 /// The HexaBlock Suite app. It opens on the home screen, whose games,
@@ -12,9 +13,10 @@ final class HexaBlockApp extends StatelessWidget {
   /// Creates the app with the [games] it can play, the [comingSoon] titles
   /// of those still being built, the home screen's [homeActions] and
   /// [settings] pop-up, and the [music] of its screens, the home screen's
-  /// being [menuTrack].
+  /// being [menuTrack], all in [look].
   const HexaBlockApp({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.games,
     required this.settings,
     required this.music,
@@ -22,6 +24,9 @@ final class HexaBlockApp extends StatelessWidget {
     this.comingSoon = const [],
     this.homeActions = const [],
   });
+
+  /// The colors and display font of every screen.
+  final GameTheme look;
 
   /// The games that can be played, in menu order.
   final List<GameEntry> games;
@@ -45,7 +50,7 @@ final class HexaBlockApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'HexaBlock Suite',
-    theme: ThemeData(colorSchemeSeed: Colors.teal),
+    theme: look.materialTheme(),
     navigatorObservers: [music.routes],
     home: music.play(
       menuTrack,

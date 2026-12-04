@@ -110,6 +110,7 @@ import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -121,6 +122,7 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'theme/game_theme.dart';
 import 'audio/audio_players_output.dart';
 import 'audio/screen_music.dart';
 import 'widgets/account_button.dart';
@@ -149,6 +151,13 @@ import 'widgets/settings_dialog.dart';
 /// Fit, its levels.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The bundled font's license joins the packages' on the settings
+  // pop-up's license page, as the SIL Open Font License asks.
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Fredoka'], text);
+  });
+  const look = GameTheme.neonArcade;
   final appFolder = await getApplicationSupportDirectory();
   final progress = JsonFileProgressRepository(
     '${appFolder.path}${Platform.pathSeparator}progress',
@@ -762,6 +771,7 @@ Future<void> main() async {
 
   runApp(
     HexaBlockApp(
+      look: look,
       settings: (_) => SettingsDialog(
         presenterFor: (view) =>
             SettingsPresenter(loadSettings, saveSettings, audio, view),
@@ -789,6 +799,7 @@ Future<void> main() async {
           open: (_) => music.play(
             linesTrack,
             LinesScreen(
+              look: look,
               showBest: (view) => HighScorePresenter(
                 loadProgress,
                 linesGame.gameId,
@@ -821,6 +832,7 @@ Future<void> main() async {
           open: (_) => music.play(
             mergeTrack,
             MergeScreen(
+              look: look,
               showBest: (view) => HighScorePresenter(
                 loadProgress,
                 mergeGame.gameId,
@@ -865,6 +877,7 @@ Future<void> main() async {
               levelScreen: (level, nextLabel, onNext) => music.play(
                 fitTrack,
                 FitScreen(
+                  look: look,
                   title: 'Level ${level.number}',
                   startMatch: (view) async => UndoControls(
                     await MatchPresenter.start(

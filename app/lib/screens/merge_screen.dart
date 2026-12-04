@@ -10,10 +10,11 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets/pause_overlay.dart';
+import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/pause_on_leave.dart';
+import '../widgets/pause_overlay.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
@@ -34,9 +35,13 @@ final class MergeScreen extends StatefulWidget {
   /// [showBest] shows the game's best score.
   const MergeScreen({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
   });
+
+  /// The colors the screen draws with, given by `main`.
+  final GameTheme look;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls, undo and redo included; `main` builds it.
@@ -57,7 +62,13 @@ final class _MergeScreenState extends State<MergeScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<MergeViewModel>, IHighScoreView {
   /// Plays the board's motions, drawn over the board.
-  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(
+    this,
+    empty: widget.look.emptyCell,
+    // A Merge swipe plays three beats (slide, merge, new tile), so each is
+    // quicker than a placement's.
+    length: const Duration(milliseconds: 150),
+  );
 
   late Future<IUndoControls<MergeInput>> _match;
 
@@ -73,21 +84,6 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// The shortest movement, in pixels, that counts as a swipe.
   static const double _minimumSwipe = 24;
-
-  /// The tile colors, from 2 upward; past the last, they start again.
-  static final List<Color> _tileColors = [
-    Colors.lightBlue.shade100,
-    Colors.lightBlue.shade300,
-    Colors.teal.shade200,
-    Colors.teal.shade400,
-    Colors.green.shade400,
-    Colors.lime.shade500,
-    Colors.amber.shade400,
-    Colors.orange.shade400,
-    Colors.deepOrange.shade400,
-    Colors.pink.shade300,
-    Colors.purple.shade300,
-  ];
 
   @override
   void initState() {
@@ -144,19 +140,22 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hexa Merge')),
-    body: PauseOnLeave(
-      onLeave: _pause,
-      child: FutureBuilder(
-        future: _match,
-        builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _pausable(controls),
-          null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
-          ),
-          null => const Center(child: CircularProgressIndicator()),
-        },
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Hexa Merge')),
+      body: PauseOnLeave(
+        onLeave: _pause,
+        child: FutureBuilder(
+          future: _match,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            final controls? => _pausable(controls),
+            null when snapshot.hasError => Center(
+              child: Text('The match could not start: ${snapshot.error}'),
+            ),
+            null => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     ),
   );
@@ -180,9 +179,15 @@ final class _MergeScreenState extends State<MergeScreen>
   Widget _matchView(IUndoControls<MergeInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
-      final scale = min(
-        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
-        constraints.maxHeight * 0.7 / bounds.height,
+      // A screen too short for the frame draws no board rather than a
+      // mirrored one.
+      final scale = max(
+        0.0,
+        min(
+          (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+              bounds.width,
+          (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
+        ),
       );
       return Column(
         children: [
@@ -195,22 +200,25 @@ final class _MergeScreenState extends State<MergeScreen>
             // The numbers are painted, so a screen reader hears them here.
             child: Semantics(
               label: 'Tiles: ${_shown.tiles.values.join(', ')}',
-              child: CustomPaint(
-                painter: BoardPainter(
-                  cells: _shown.cells,
-                  fillOf: _fillOf,
-                  labelOf: _labelOf,
-                  scale: scale,
-                  topLeft: bounds.topLeft,
-                  overlay: (canvas, board) => _motion.paintOn(
-                    canvas,
-                    board,
-                    _colorOfTile,
-                    labelOf: (value) => '$value',
+              child: widget.look.framed(
+                CustomPaint(
+                  painter: BoardPainter(
+                    cells: _shown.cells,
+                    fillOf: _fillOf,
+                    style: widget.look.cellStyle,
+                    labelOf: _labelOf,
+                    scale: scale,
+                    topLeft: bounds.topLeft,
+                    overlay: (canvas, board) => _motion.paintOn(
+                      canvas,
+                      board,
+                      _colorOfTile,
+                      labelOf: (value) => '$value',
+                    ),
+                    repaint: _motion,
                   ),
-                  repaint: _motion,
+                  size: bounds.size * scale,
                 ),
-                size: bounds.size * scale,
               ),
             ),
           ),
@@ -283,12 +291,14 @@ final class _MergeScreenState extends State<MergeScreen>
 
   Color _fillOf(CellKey cell) => switch (_shown.tiles[cell]) {
     final value? => _colorOfTile(value),
-    null => Colors.grey.shade300,
+    null => widget.look.emptyCell,
   };
 
   /// The color of a tile showing [value].
-  static Color _colorOfTile(int value) =>
-      _tileColors[(_log2(value) - 1) % _tileColors.length];
+  Color _colorOfTile(int value) {
+    final colors = widget.look.mergeTiles;
+    return colors[(_log2(value) - 1) % colors.length];
+  }
 
   /// The power of two [value] is: 1 for 2, 2 for 4, and so on.
   static int _log2(int value) => value.bitLength - 1;

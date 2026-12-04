@@ -20,6 +20,7 @@ import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
+import '../theme/game_theme.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause.
 ///
@@ -37,11 +38,15 @@ final class FitScreen extends StatefulWidget {
   /// the victory button, labelled [nextLabel], runs [onNext].
   const FitScreen({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.title,
     required this.startMatch,
     required this.nextLabel,
     required this.onNext,
   });
+
+  /// The colors the screen draws with, given by `main`.
+  final GameTheme look;
 
   /// The level's name, shown on top.
   final String title;
@@ -65,7 +70,10 @@ final class _FitScreenState extends State<FitScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<FitViewModel> {
   /// Plays the board's motions, drawn over the board.
-  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(
+    this,
+    empty: widget.look.emptyCell,
+  );
 
   late Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
 
@@ -89,18 +97,6 @@ final class _FitScreenState extends State<FitScreen>
   /// The playing time on the clock. Only the clock's text listens to it,
   /// so a tick redraws that text and nothing else.
   final ValueNotifier<Duration> _time = ValueNotifier(Duration.zero);
-
-  /// The pieces' colors, by piece number; past the last, they start again.
-  static const List<Color> _pieceColors = [
-    Colors.teal,
-    Colors.orange,
-    Colors.indigo,
-    Colors.pink,
-    Colors.lightGreen,
-    Colors.amber,
-    Colors.cyan,
-    Colors.deepPurple,
-  ];
 
   @override
   void initState() {
@@ -167,20 +163,23 @@ final class _FitScreenState extends State<FitScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
-    // Time spent away from the level never counts (FIT-11).
-    body: PauseOnLeave(
-      onLeave: _pause,
-      child: FutureBuilder(
-        future: _match,
-        builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _pausable(controls),
-          null when snapshot.hasError => Center(
-            child: Text('The level could not start: ${snapshot.error}'),
-          ),
-          null => const Center(child: CircularProgressIndicator()),
-        },
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(widget.title)),
+      // Time spent away from the level never counts (FIT-11).
+      body: PauseOnLeave(
+        onLeave: _pause,
+        child: FutureBuilder(
+          future: _match,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            final controls? => _pausable(controls),
+            null when snapshot.hasError => Center(
+              child: Text('The level could not start: ${snapshot.error}'),
+            ),
+            null => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     ),
   );
@@ -204,9 +203,15 @@ final class _FitScreenState extends State<FitScreen>
   Widget _matchView(IUndoControls<FitInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
-      final scale = min(
-        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
-        constraints.maxHeight * 0.5 / bounds.height,
+      // A screen too short for the frame draws no board rather than a
+      // mirrored one.
+      final scale = max(
+        0.0,
+        min(
+          (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+              bounds.width,
+          (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
+        ),
       );
       // A turned piece can be taller than the room under the board, so the
       // screen scrolls rather than overflow.
@@ -218,22 +223,25 @@ final class _FitScreenState extends State<FitScreen>
               key: const Key('board'),
               onAcceptWithDetails: (details) =>
                   _drop(controls, details, bounds, scale),
-              builder: (context, _, _) => CustomPaint(
-                painter: BoardPainter(
-                  cells: _shown.cells,
-                  fillOf: _fillOf,
-                  scale: scale,
-                  topLeft: bounds.topLeft,
-                  overlay: (canvas, board) =>
-                      _motion.paintOn(canvas, board, _colorOf),
-                  repaint: _motion,
-                ),
-                child: SizedBox.fromSize(
-                  size: bounds.size * scale,
-                  // Marks the board's box, so a drop can be measured from it.
-                  child: KeyedSubtree(
-                    key: _boardKey,
-                    child: const SizedBox.expand(),
+              builder: (context, _, _) => widget.look.framed(
+                CustomPaint(
+                  painter: BoardPainter(
+                    cells: _shown.cells,
+                    fillOf: _fillOf,
+                    style: widget.look.cellStyle,
+                    scale: scale,
+                    topLeft: bounds.topLeft,
+                    overlay: (canvas, board) =>
+                        _motion.paintOn(canvas, board, _colorOf),
+                    repaint: _motion,
+                  ),
+                  child: SizedBox.fromSize(
+                    size: bounds.size * scale,
+                    // Marks the board's box, so a drop can be measured from it.
+                    child: KeyedSubtree(
+                      key: _boardKey,
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
@@ -347,6 +355,7 @@ final class _FitScreenState extends State<FitScreen>
                         key: Key('tray-slot-$slot'),
                         piece: _turned(slot),
                         slot: slot,
+                        style: widget.look.cellStyle,
                         color: _colorOf(_turned(slot).fill),
                         traySize: boardScale * 0.5,
                         boardScale: boardScale,
@@ -401,11 +410,14 @@ final class _FitScreenState extends State<FitScreen>
     _match = widget.startMatch(this);
   });
 
-  Color _colorOf(int piece) => _pieceColors[piece % _pieceColors.length];
+  Color _colorOf(int piece) {
+    final colors = widget.look.fitPieces;
+    return colors[piece % colors.length];
+  }
 
   Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final piece? => _colorOf(piece),
-    null => Colors.grey.shade300,
+    null => widget.look.emptyCell,
   };
 
   /// Places the dropped piece, turned as shown, where its first footprint

@@ -38,7 +38,7 @@ void main() {
         );
         expect(player.log, [
           'move ${CellKey(a)}>${CellKey(b)}',
-          'pulse ${CellKey(b)}',
+          'appear ${CellKey(b)}:4',
           'appear ${CellKey(HexCoord.origin)}:2',
         ]);
       },

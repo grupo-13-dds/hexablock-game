@@ -43,33 +43,41 @@ void main() {
       expect(toggle.value, isFalse);
     });
 
-    testWidgets('should_say_where_the_sounds_come_from_when_settings_open', (
-      tester,
-    ) async {
-      // Rule: APP-10.
-      // Arrange
-      final store = _FakeSettingsStore();
+    testWidgets(
+      'should_credit_the_sounds_the_look_and_the_font_when_settings_open',
+      (tester) async {
+        // Rule: APP-10.
+        // Arrange
+        final store = _FakeSettingsStore();
 
-      // Act
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SettingsDialog(
-              presenterFor: (view) => SettingsPresenter(
-                store.load,
-                store.save,
-                const SilentAudio(),
-                view,
+        // Act
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SettingsDialog(
+                presenterFor: (view) => SettingsPresenter(
+                  store.load,
+                  store.save,
+                  const SilentAudio(),
+                  view,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      // Assert
-      expect(find.textContaining('tools/generate_audio.py'), findsOneWidget);
-    });
+        // Assert
+        expect(
+          [
+            find.textContaining('tools/generate_audio.py'),
+            find.textContaining('Block Blast'),
+            find.textContaining('Fredoka'),
+          ].map((credit) => credit.evaluate().length),
+          [1, 1, 1],
+        );
+      },
+    );
   });
 }
 

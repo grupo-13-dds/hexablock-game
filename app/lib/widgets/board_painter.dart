@@ -5,12 +5,16 @@ import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/polygon.dart';
 import 'package:flutter/material.dart';
 
-/// Paints a board's cells as filled polygons, whatever the grid's shape.
+import '../theme/game_theme.dart';
+import 'i_cell_style.dart';
+
+/// Paints a board's cells, whatever the grid's shape.
 ///
-/// It draws the polygon each `CellView` carries, so hexagons, squares or
-/// triangles paint the same way; the board's shape comes from the layout
-/// `main` chose. Cells are in layout units: [scale] turns one unit into
-/// pixels, and [topLeft] is the layout point drawn at the canvas' corner.
+/// It draws the polygon each `CellView` carries through the look's
+/// [ICellStyle], so hexagons, squares or triangles paint the same way; the
+/// board's shape comes from the layout `main` chose. Cells are in layout
+/// units: [scale] turns one unit into pixels, and [topLeft] is the layout
+/// point drawn at the canvas' corner.
 /// A motion drawn over the board finds a cell by its key ([outlineOf],
 /// [centerOf]). A cell may also carry a label, such as a Merge tile's
 /// number, drawn on its center by [paintLabel], so a motion that moves the
@@ -25,6 +29,7 @@ final class BoardPainter extends CustomPainter {
   BoardPainter({
     required this.cells,
     required this.fillOf,
+    required this.style,
     required this.scale,
     required this.topLeft,
     this.labelOf = _noLabel,
@@ -37,6 +42,9 @@ final class BoardPainter extends CustomPainter {
 
   /// The color of the cell named by a key.
   final Color Function(CellKey cell) fillOf;
+
+  /// How each cell is drawn; motions draw with it too.
+  final ICellStyle style;
 
   /// The text drawn on the cell named by a key; an empty text draws
   /// nothing, as every cell has by default.
@@ -93,19 +101,14 @@ final class BoardPainter extends CustomPainter {
       for (final corner in polygon.corners) toPixels(corner, scale, topLeft),
     ], true);
 
-  /// The thin line every drawn cell is edged with.
-  static final Paint edge = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1
-    ..color = Colors.black26;
-
   @override
   void paint(Canvas canvas, Size size) {
     for (final cell in cells) {
-      final outline = pathOf(cell.polygon, scale, topLeft);
-      canvas
-        ..drawPath(outline, Paint()..color = fillOf(cell.key))
-        ..drawPath(outline, edge);
+      style.paintCell(
+        canvas,
+        pathOf(cell.polygon, scale, topLeft),
+        fillOf(cell.key),
+      );
       paintLabel(
         canvas,
         labelOf(cell.key),
@@ -115,8 +118,8 @@ final class BoardPainter extends CustomPainter {
     overlay(canvas, this);
   }
 
-  /// Draws [label] centred on [at], in bold, shrunk to fit a cell; an empty
-  /// label draws nothing.
+  /// Draws [label] centred on [at], in white display type, shrunk to fit a
+  /// cell; an empty label draws nothing.
   void paintLabel(Canvas canvas, String label, Offset at) {
     if (label.isEmpty) return;
     final side = scale * 1.2;
@@ -124,9 +127,11 @@ final class BoardPainter extends CustomPainter {
       text: TextSpan(
         text: label,
         style: TextStyle(
-          color: Colors.black87,
-          fontWeight: FontWeight.bold,
+          color: Colors.white,
+          fontFamily: GameTheme.displayFont,
+          fontVariations: const [FontVariation.weight(600)],
           fontSize: side * 0.6,
+          shadows: const [Shadow(blurRadius: 4)],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -159,6 +164,7 @@ final class BoardPainter extends CustomPainter {
   bool shouldRepaint(BoardPainter oldDelegate) =>
       oldDelegate.cells != cells ||
       oldDelegate.fillOf != fillOf ||
+      oldDelegate.style != style ||
       oldDelegate.scale != scale ||
       oldDelegate.topLeft != topLeft ||
       oldDelegate.labelOf != labelOf ||

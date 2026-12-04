@@ -3,12 +3,19 @@ import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/polygon.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/board_painter.dart';
+import 'package:hexablock/widgets/glow_cell_style.dart';
+import 'package:hexablock/widgets/i_cell_style.dart';
 
 /// A board of two cells, (0, 0) and (1, 0), drawn with the hex layout.
-BoardPainter _board() => BoardPainter(
+BoardPainter _board({
+  ICellStyle style = const GlowCellStyle(ground: Colors.black),
+}) => BoardPainter(
+  style: style,
   cells: [
     for (var q = 0; q < 2; q++)
       CellView(
@@ -52,5 +59,27 @@ void main() {
       // Assert
       expect(find, throwsStateError);
     });
+
+    test('should_draw_every_cell_through_its_style_when_painted', () {
+      // Rule: GEN-08.
+      // Arrange
+      final style = _FakeCellStyle();
+      final recorder = PictureRecorder();
+
+      // Act
+      _board(style: style).paint(Canvas(recorder), const Size(40, 20));
+      recorder.endRecording().dispose();
+
+      // Assert
+      expect(style.colors, [Colors.white, Colors.white]);
+    });
   });
+}
+
+/// Writes down the color of each cell it is asked to draw.
+final class _FakeCellStyle implements ICellStyle {
+  final List<Color> colors = [];
+
+  @override
+  void paintCell(Canvas canvas, Path outline, Color color) => colors.add(color);
 }

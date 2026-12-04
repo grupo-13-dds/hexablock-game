@@ -19,6 +19,7 @@ import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
 import 'victory_screen.dart';
+import '../theme/game_theme.dart';
 
 /// The Lines screen: the board, the tray, the score, pause and a new game.
 ///
@@ -33,9 +34,13 @@ final class LinesScreen extends StatefulWidget {
   /// [showBest] shows the game's best score.
   const LinesScreen({
     super.key,
+    this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
   });
+
+  /// The colors the screen draws with, given by `main`.
+  final GameTheme look;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls; `main` builds it.
@@ -56,7 +61,10 @@ final class _LinesScreenState extends State<LinesScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<LinesViewModel>, IHighScoreView {
   /// Plays the board's motions, drawn over the board.
-  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(
+    this,
+    empty: widget.look.emptyCell,
+  );
 
   late Future<IMatchControls<LinesInput>> _match;
 
@@ -69,19 +77,13 @@ final class _LinesScreenState extends State<LinesScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
-  /// The pieces' colors, in the order of the game's colors: red, orange,
-  /// yellow, green, blue, purple. A view model names a color by its index
-  /// here.
-  static const List<Color> _palette = [
-    Colors.red,
-    Colors.orange,
-    Colors.amber,
-    Colors.green,
-    Colors.blue,
-    Colors.purple,
-  ];
-
-  static Color _colorOf(int fill) => _palette[fill % _palette.length];
+  /// The color a view model names by its index in the look's Lines
+  /// colors, which keep LIN-03's order: red, orange, yellow, green, blue,
+  /// purple.
+  Color _colorOf(int fill) {
+    final colors = widget.look.linesPieces;
+    return colors[fill % colors.length];
+  }
 
   @override
   void initState() {
@@ -138,19 +140,22 @@ final class _LinesScreenState extends State<LinesScreen>
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hexa Lines')),
-    body: PauseOnLeave(
-      onLeave: _pause,
-      child: FutureBuilder(
-        future: _match,
-        builder: (context, snapshot) => switch (snapshot.data) {
-          final controls? => _pausable(controls),
-          null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
-          ),
-          null => const Center(child: CircularProgressIndicator()),
-        },
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Hexa Lines')),
+      body: PauseOnLeave(
+        onLeave: _pause,
+        child: FutureBuilder(
+          future: _match,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            final controls? => _pausable(controls),
+            null when snapshot.hasError => Center(
+              child: Text('The match could not start: ${snapshot.error}'),
+            ),
+            null => const Center(child: CircularProgressIndicator()),
+          },
+        ),
       ),
     ),
   );
@@ -174,9 +179,15 @@ final class _LinesScreenState extends State<LinesScreen>
   Widget _matchView(IMatchControls<LinesInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
-      final scale = min(
-        constraints.maxWidth * BoardPainter.widthShare / bounds.width,
-        constraints.maxHeight * 0.6 / bounds.height,
+      // A screen too short for the frame draws no board rather than a
+      // mirrored one.
+      final scale = max(
+        0.0,
+        min(
+          (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
+              bounds.width,
+          (constraints.maxHeight * 0.6 - GameTheme.framing) / bounds.height,
+        ),
       );
       return Column(
         children: [
@@ -185,22 +196,25 @@ final class _LinesScreenState extends State<LinesScreen>
             key: const Key('board'),
             onAcceptWithDetails: (details) =>
                 _drop(controls, details, bounds, scale),
-            builder: (context, _, _) => CustomPaint(
-              painter: BoardPainter(
-                cells: _shown.cells,
-                fillOf: _fillOf,
-                scale: scale,
-                topLeft: bounds.topLeft,
-                overlay: (canvas, board) =>
-                    _motion.paintOn(canvas, board, _colorOf),
-                repaint: _motion,
-              ),
-              child: SizedBox.fromSize(
-                size: bounds.size * scale,
-                // Marks the board's box, so a drop can be measured from it.
-                child: KeyedSubtree(
-                  key: _boardKey,
-                  child: const SizedBox.expand(),
+            builder: (context, _, _) => widget.look.framed(
+              CustomPaint(
+                painter: BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  style: widget.look.cellStyle,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                  overlay: (canvas, board) =>
+                      _motion.paintOn(canvas, board, _colorOf),
+                  repaint: _motion,
+                ),
+                child: SizedBox.fromSize(
+                  size: bounds.size * scale,
+                  // Marks the board's box, so a drop can be measured from it.
+                  child: KeyedSubtree(
+                    key: _boardKey,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),
@@ -270,6 +284,7 @@ final class _LinesScreenState extends State<LinesScreen>
                         key: Key('tray-slot-$slot'),
                         piece: _shown.tray[slot],
                         slot: slot,
+                        style: widget.look.cellStyle,
                         color: _colorOf(_shown.tray[slot].fill),
                         traySize: boardScale * 0.5,
                         boardScale: boardScale,
@@ -283,7 +298,7 @@ final class _LinesScreenState extends State<LinesScreen>
 
   Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
-    null => Colors.grey.shade300,
+    null => widget.look.emptyCell,
   };
 
   /// Plays the dropped piece where its first footprint cell landed. A drop

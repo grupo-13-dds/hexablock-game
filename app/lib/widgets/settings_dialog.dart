@@ -49,7 +49,10 @@ final class _SettingsDialogState extends State<SettingsDialog>
 
   /// Where each asset from outside the code comes from, one line each.
   static const List<String> _credits = [
+    'Look: our own, inspired by casual block-puzzle games such as Block '
+        'Blast; nothing copied.',
     'Sounds and music: our own, made with tools/generate_audio.py.',
+    'Font: Fredoka, SIL Open Font License.',
   ];
 
   @override

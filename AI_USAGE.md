@@ -2767,6 +2767,51 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** `flutter analyze` and `flutter test` pass in `app` (90). The focus cause was read in the package's source, not seen in the phone's log: the phone disconnected before the log could be read, so the music fix waits for the member's check on the phone.
 - **Team changes:** The member asked for shorter credits.
 - **Lessons or limitations:** (draft) A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
+- *Note (2026-12-02):* the member checked the build on the phone: "It held".
+
+### 199. The Neon Arcade look, step 1: one theme, the Fredoka font, credits (2026-12-02, César Sánchez)
+
+- **Task:** Task T1 of `odd/tasks/neon-arcade-look.md`: move every screen's colors into one theme object built in `main`, bundle the display font, and credit both.
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`, stacked on `fix/phone-test-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Did you not add the neon arcade design yet?", then the names chosen in Claude's question (`GameTheme`, `ICellStyle` / `GlowCellStyle`, `FeaturedGameCard`, `GameTile`, `HomeDock`) and the featured game: "I'd say whichever tile is selected with the last selected one remaining at startup".
+- **Result:** `GameTheme` (`app/lib/theme/game_theme.dart`) holds the Neon Arcade colors: the screen's gradient, the board, empty cells, edges, each game's piece or tile colors (Lines' in LIN-03's order), accent, card and text; its `materialTheme()` builds the dark Material theme with display text in Fredoka. `main` gives it to the app and to the Lines, Merge and Fit screens, which lost their own color lists; `BoardMotionPlayer` takes the empty-cell color. Fredoka (`Fredoka.ttf`, from the Google Fonts repository) and its `OFL.txt` are in `app/assets/fonts/`, and `main` adds the license to the license page. The settings Credits gained the look and font lines; the README says the same.
+- **Verification:** `flutter analyze` and `flutter test` pass in `app` (90); the credits test checks the sounds, look and font lines.
+- **Team changes:** The member chose the names and the featured-game rule. Claude first wrote `GameTheme` as a Flutter `ThemeExtension` and changed it before committing: its `lerp` needs a `covariant` override and the lookup returns a nullable value, both against rule 7, so `main` hands the theme to each screen instead.
+- **Lessons or limitations:** (draft) A framework's idiomatic extension point can still break a project rule; constructor injection from the composition root kept the theme explicit.
+
+### 200. The Neon Arcade look, step 2: glass cells on the dark ground, faster Merge (2026-12-02, César Sánchez)
+
+- **Task:** Task T2 of `odd/tasks/neon-arcade-look.md`, plus the member's request while it was built: "Animations on merge should be a bit faster".
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "It held" (the phone check of entry 198, which let the look go on) and "Animations on merge should be a bit faster".
+- **Result:** `ICellStyle` (Strategy) draws one cell from its outline and color; `GlowCellStyle` draws it as opaque dark glass tinted with the color, a bright core, and a lit outline with a soft glow, shrunk a little so neighbours never touch, so any cell shape works. `BoardPainter`, `BoardMotionPlayer` and the tray's `DraggablePiece` draw every cell through the style `GameTheme` carries, and the painter's `edge` is gone. Tile numbers are white Fredoka with a shadow. The Lines, Merge and Fit screens sit on the look's gradient with a see-through app bar, and each board sits in a framed tray (`GameTheme.framed`); the board's size leaves room for the frame (`GameTheme.framing`), which two Fit tests caught when the frame first pushed the rotate buttons off their small test screen. `BoardMotionPlayer` takes each motion's length, and Merge's are 150 ms instead of 220 ms.
+- **Verification:** A new test checks that the board draws every cell through its style. `flutter analyze` and `flutter test` pass in `app` (91).
+- **Team changes:** The member asked for faster Merge animations.
+- **Lessons or limitations:** (draft) A translucent style breaks painting a cell again during a motion, since the old cell shows through; the glass is laid on the board's color so it stays opaque.
+
+### 201. What the phone showed of the glass cells (2026-12-02, César Sánchez)
+
+- **Task:** Fix what the member saw on the phone after step 2 of the look.
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Some merge merges don't produce sounds, there is a delay from the addition, the old value overlaps or is seen for a moment before it updates, also every moved cell leaves their glowing outline, similar to the other light gray issue on the borders. Also menu could also use the new font right?"
+- **Result:** Sounds: `audioplayers`' low-latency player stays marked as playing after a sound ends, so a second play of the same cue was ignored (read in `audioplayers_android` 5.3.0, `WrappedPlayer.play` and `SoundPoolPlayer.start`); `AudioPlayersOutput.playSound` now stops the cue's player before playing it. Old value: `MergeChoreographer` turns `TilesMerged` into an `AppearMotion` of the merged tiles with their new values instead of a `PulseMotion` outline, and `BoardMotionPlayer` lands a new cell 15% large in full color, settling to its size, instead of growing it from nothing, so the new number covers the old one at once (Lines' placed pieces land the same way, part of step 3). Glow trails: `GlowCellStyle` lays the whole cell in the board's color first and keeps its glow inside the cell's outline, so a cell painted again hides its old glow. Font: the whole app's text is Fredoka now, display text heavier.
+- **Verification:** The Merge choreographer test now expects the merged tile to appear with its value. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (232, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (91). The phone was not connected, so these wait for the member's check.
+- **Team changes:** None; the member reported the problems.
+- **Lessons or limitations:** (draft) The kept "old number for half a second" finding of entry 197 was visible enough to fix; a glow drawn outside a cell needs the cell to own the space it glows in.
+
+### 202. The look's branch checked before its pull request (2026-12-02, César Sánchez)
+
+- **Task:** Close `feat/neon-arcade-look-cesar-sanchez` as its own pull request: the member accepted it ("If these changes belong on another branch like the one coming next then this branch is accepted and fix on the other one") and asked to "Keep following the conventions on code-review".
+- **Branch / PR:** `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram; the `verifier` and `extensibility-reviewer` subagents on `claude-sonnet-5-5`.
+- **Prompt:** "Liked most of it, but found a few caveats […] If these changes belong on another branch like the one coming next then this branch is accepted and fix on the other one. […] Keep following the conventions on code-review"
+- **Result:** The README's Strategy row and the layer diagram (re-rendered) name `ICellStyle`, `GlowCellStyle` and `GameTheme`. Fixed from the review: a cleared Lines cell faded again (the empty cell is drawn on a layer whose opacity follows the motion, since a style draws opaque colors only, now stated on `ICellStyle`); a landing cell is clipped to its own cell, so it no longer covers its neighbours' edges; a board's scale never goes below zero on a screen too short for its frame; the Material text theme merges a heavier weight instead of a helper with a nullable parameter (rule 8); tile numbers use `GameTheme.displayFont` instead of the literal; the board's color is written once for the board and its glass; `PulseMotion`'s doc no longer claims merged tiles; the new painter test cites GEN-08 (a new look is a new class), the closest requirement; import order and a long doc line.
+- **Verification:** `verifier`: every CI command passes (`domain` 613, `application` 125, `adapters` 232 with 5 skipped, `app` 91). `extensibility-reviewer`: no blockers; the engine was not touched. Import checker: no violation in 321 files. `/code-review medium`: ten points; seven fixed as above, three kept and listed in the pull request (the whole board repaints its blurred glow on every motion frame; each sound waits for its player's stop before playing; one color list per game in `GameTheme`).
+- **Team changes:** The member accepted the branch and sent the new caveats to the next one, `feat/neon-arcade-screens-cesar-sanchez`.
+- **Lessons or limitations:** (draft) A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
 
 ## Critical evaluation
 
