@@ -66,7 +66,12 @@ final class FakeState implements IGameState<FakeCell, FakeState> {
   int _score;
 
   @override
-  void addPoints(int points) => _score += points;
+  void addPoints(int points) {
+    if (points < 0) {
+      throw ArgumentError.value(points, 'points', 'must not be negative');
+    }
+    _score += points;
+  }
 
   @override
   final Board<FakeCell> board;

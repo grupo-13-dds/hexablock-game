@@ -42,6 +42,7 @@ void main() {
     test(
       'should_ask_the_overall_top_20_when_the_request_names_only_the_game',
       () async {
+        // Rule: API-03.
         // Arrange
         final reader = _FakeReader();
         final read = ReadLeaderboardUseCase(reader);
@@ -55,6 +56,7 @@ void main() {
     );
 
     test('should_ask_one_level_when_the_request_names_a_level', () async {
+      // Rule: API-03.
       // Arrange
       final reader = _FakeReader();
       final read = ReadLeaderboardUseCase(reader);
@@ -73,6 +75,7 @@ void main() {
     });
 
     test('should_give_back_the_rows_when_the_service_answers', () async {
+      // Rule: API-03.
       // Arrange
       final read = ReadLeaderboardUseCase(_FakeReader());
 

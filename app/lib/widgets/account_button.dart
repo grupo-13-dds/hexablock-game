@@ -52,7 +52,7 @@ final class _AccountButtonState extends State<AccountButton>
   Widget build(BuildContext context) => TextButton.icon(
     key: const Key('account'),
     icon: const Icon(Icons.account_circle),
-    label: Text(_label),
+    label: Text(_label, overflow: TextOverflow.ellipsis),
     onPressed: _openAccount,
   );
 

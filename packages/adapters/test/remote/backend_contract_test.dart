@@ -37,6 +37,7 @@ void main() {
     test(
       'should_sign_in_the_new_player_when_registering_as_example_01',
       () async {
+        // Rule: API-01.
         // Arrange
         final example = ApiExample.named('01-register');
         final gateway = HttpAuthGateway(_api(example));
@@ -60,6 +61,7 @@ void main() {
     );
 
     test('should_sign_in_the_player_when_logging_in_as_example_02', () async {
+      // Rule: API-01.
       // Arrange
       final example = ApiExample.named('02-login');
       final gateway = HttpAuthGateway(_api(example));
@@ -77,6 +79,7 @@ void main() {
     test(
       'should_be_rejected_with_the_backend_code_when_the_email_is_taken',
       () async {
+        // Rule: API-01.
         // Arrange
         final example = ApiExample.named('13-error-conflict');
         final gateway = HttpAuthGateway(_api(example));
@@ -96,6 +99,7 @@ void main() {
     );
 
     test('should_be_rejected_when_the_backend_refuses_the_input', () async {
+      // Rule: API-01.
       // Arrange: example 09 sends a number as the email, which this client
       // cannot, so only its answer is replayed.
       final example = ApiExample.named('09-error-validation');
@@ -141,6 +145,7 @@ void main() {
     );
 
     test('should_read_the_saved_bests_when_there_is_nothing_to_send', () async {
+      // Rule: API-02.
       // Arrange
       final example = ApiExample.named('04-get-progress');
       final gateway = HttpProgressSyncGateway(
@@ -162,6 +167,7 @@ void main() {
     test(
       'should_be_unauthenticated_when_the_backend_needs_a_session',
       () async {
+        // Rule: API-06.
         // Arrange: example 10 sends no token, which this gateway never does,
         // so only its answer is replayed.
         final example = ApiExample.named('10-error-unauthenticated');
@@ -187,6 +193,7 @@ void main() {
 
   group('HttpLeaderboardReader against the backend examples', () {
     test('should_read_the_overall_rows_when_asking_as_example_07', () async {
+      // Rule: API-03.
       // Arrange
       final example = ApiExample.named('07-leaderboard');
       final reader = HttpLeaderboardReader(

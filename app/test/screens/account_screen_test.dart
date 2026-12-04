@@ -92,6 +92,43 @@ Future<void> _fillAndSubmit(WidgetTester tester) async {
 
 void main() {
   group('AccountScreen', () {
+    testWidgets('should_clear_the_password_when_the_player_signs_out', (
+      tester,
+    ) async {
+      // Rule: API-01.
+      // Arrange
+      final account = _FakeAccount(_ana);
+      await _openScreen(tester, account);
+      await _fillAndSubmit(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('sign-out')));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final password = tester.widget<TextField>(
+        find.byKey(const Key('password')),
+      );
+      expect(password.controller!.text, isEmpty);
+    });
+
+    testWidgets('should_not_suggest_or_correct_when_the_password_is_typed', (
+      tester,
+    ) async {
+      // Rule: API-01.
+      // Arrange
+      await _openScreen(tester, _FakeAccount(_ana));
+
+      // Act
+      final password = tester.widget<TextField>(
+        find.byKey(const Key('password')),
+      );
+
+      // Assert
+      expect(password.autocorrect, isFalse);
+      expect(password.enableSuggestions, isFalse);
+    });
+
     testWidgets('should_show_the_sign_in_form_when_nobody_is_signed_in', (
       tester,
     ) async {
@@ -200,6 +237,43 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+
+    testWidgets('should_cut_the_name_short_when_the_username_is_long', (
+      tester,
+    ) async {
+      // Rule: API-01.
+      // Arrange
+      final account = _FakeAccount(
+        _ana,
+        signedIn: Optional.of('a-very-long-username-that-does-not-fit-the-bar'),
+      );
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 120,
+              child: AccountButton(
+                presenterFor: account.presenterFor,
+                open: (_) => AccountScreen(presenterFor: account.presenterFor),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert
+      final label = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('account')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(label.overflow, TextOverflow.ellipsis);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('should_say_sign_in_when_nobody_is_signed_in', (tester) async {
       // Rule: API-01.

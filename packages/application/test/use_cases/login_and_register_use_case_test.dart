@@ -7,6 +7,8 @@ import 'package:application/use_cases/login_request.dart';
 import 'package:application/use_cases/login_use_case.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
+import 'package:application/ports/i_player_name_store.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_auth_gateway.dart';
@@ -31,9 +33,22 @@ const _register = RegisterPlayerRequest(
   password: 'secret-123',
 );
 
+final class _FakeNameStoreThatFails implements IPlayerNameStore {
+  @override
+  Future<Optional<String>> read() async => const Optional.none();
+
+  @override
+  Future<void> keep(String username) async =>
+      throw StateError('the name cannot be kept');
+
+  @override
+  Future<void> clear() async {}
+}
+
 void main() {
   group('LoginUseCase', () {
     test('should_keep_the_token_when_the_login_succeeds', () async {
+      // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore();
       final login = LoginUseCase(
@@ -50,6 +65,7 @@ void main() {
     });
 
     test('should_keep_the_old_token_when_the_login_fails', () async {
+      // Rule: API-01.
       // Arrange
       final old = AccessToken('old-token', DateTime.utc(2026, 11, 30));
       final tokens = FakeTokenStore.keeping(old);
@@ -68,6 +84,7 @@ void main() {
     });
 
     test('should_give_back_the_failure_when_the_password_is_wrong', () async {
+      // Rule: API-01.
       // Arrange
       final login = LoginUseCase(
         FakeAuthGateway(RemoteResult.failure(_wrongPassword)),
@@ -88,6 +105,7 @@ void main() {
 
   group('RegisterPlayerUseCase', () {
     test('should_keep_the_token_when_the_registration_succeeds', () async {
+      // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore();
       final gateway = FakeAuthGateway(RemoteResult.success(_ana));
@@ -113,6 +131,7 @@ void main() {
     });
 
     test('should_keep_no_token_when_the_email_is_taken', () async {
+      // Rule: API-01.
       // Arrange
       final tokens = FakeTokenStore();
       final register = RegisterPlayerUseCase(
@@ -187,6 +206,44 @@ void main() {
 
       // Assert
       expect(names.kept, 'ana');
+    });
+
+    test(
+      'should_keep_the_old_token_when_the_username_cannot_be_kept',
+      () async {
+        // Rule: API-01.
+        // Arrange
+        final old = AccessToken('old-token', DateTime.utc(2026, 11, 30));
+        final tokens = FakeTokenStore.keeping(old);
+        final login = LoginUseCase(
+          FakeAuthGateway(RemoteResult.success(_ana)),
+          tokens,
+          _FakeNameStoreThatFails(),
+        );
+
+        // Act
+        await expectLater(login.execute(_login), throwsStateError);
+
+        // Assert
+        expect(await tokens.keptValue(), old.value);
+      },
+    );
+
+    test('should_keep_no_token_when_the_name_of_a_new_player_fails', () async {
+      // Rule: API-01.
+      // Arrange
+      final tokens = FakeTokenStore();
+      final register = RegisterPlayerUseCase(
+        FakeAuthGateway(RemoteResult.success(_ana)),
+        tokens,
+        _FakeNameStoreThatFails(),
+      );
+
+      // Act
+      await expectLater(register.execute(_register), throwsStateError);
+
+      // Assert
+      expect(await tokens.keptValue(), 'none');
     });
   });
 }

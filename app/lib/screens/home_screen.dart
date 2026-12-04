@@ -12,7 +12,8 @@ import '../widgets/game_entry.dart';
 /// none by itself, so a new game needs a new entry in `main` and no change
 /// here. The games still being built follow as grey [comingSoon] cards,
 /// and settings stays disabled until there is a setting to change. The
-/// [actions] `main` gives it (the account button) come before settings.
+/// [actions] `main` gives it (the leaderboard and account buttons) come before
+/// settings.
 final class HomeScreen extends StatelessWidget {
   /// Creates the menu of [games], with [comingSoon] listed but disabled and
   /// [actions] in the app bar.

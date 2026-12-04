@@ -165,13 +165,15 @@ final class _LinesScreenState extends State<LinesScreen>
           PhaseView.playing => IconButton(
             key: const Key('pause'),
             icon: const Icon(Icons.pause),
-            onPressed: controls.pause,
+            onPressed: () =>
+                _guard('The match could not pause', controls.pause()),
           ),
           PhaseView.paused => TextButton.icon(
             key: const Key('resume'),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Paused: resume'),
-            onPressed: controls.resume,
+            onPressed: () =>
+                _guard('The match could not resume', controls.resume()),
           ),
           _ => FilledButton(
             key: const Key('new-game'),
@@ -241,7 +243,10 @@ final class _LinesScreenState extends State<LinesScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.contains(point)) {
-        controls.play(LinesInput(slot, cell.index));
+        _guard(
+          'The piece could not be placed',
+          controls.play(LinesInput(slot, cell.index)),
+        );
         return;
       }
     }
@@ -264,6 +269,13 @@ final class _LinesScreenState extends State<LinesScreen>
       (Object error) => _showFailure('The match could not pause', error),
     ),
     onError: (Object _) {},
+  );
+
+  /// Waits for [action], a call on the match's controls, and tells the player
+  /// if it fails, so a failing save never ends as an unhandled error.
+  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
+    (_) {},
+    onError: (Object error) => _showFailure(what, error),
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.
