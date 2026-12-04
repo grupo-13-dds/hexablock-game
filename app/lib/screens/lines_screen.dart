@@ -12,6 +12,7 @@ import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/pause_overlay.dart';
+import '../widgets/board_fill.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/match_header.dart';
@@ -60,7 +61,7 @@ final class LinesScreen extends StatefulWidget {
 }
 
 final class _LinesScreenState extends State<LinesScreen>
-    with SingleTickerProviderStateMixin
+    with TickerProviderStateMixin
     implements IMatchView<LinesViewModel>, IHighScoreView {
   /// Whether the phone asks for less motion, read before the first build.
   bool _reduceMotion = false;
@@ -78,6 +79,25 @@ final class _LinesScreenState extends State<LinesScreen>
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
+
+  /// How long the board takes to fill when the match is lost.
+  static const Duration _fillLength = Duration(milliseconds: 1200);
+
+  /// Runs the losing fill, from 0 (the board as it was) to 1 (every row
+  /// filled); the defeat pop-up waits for it to end.
+  late final AnimationController _fill =
+      AnimationController(vsync: this, duration: _fillLength)
+        ..addStatusListener((_) {
+          if (mounted) setState(() {});
+        });
+
+  /// The board's rows, found when the match is lost.
+  BoardFill _rows = const BoardFill.none();
+
+  /// Whether this screen showed the current match being played, so a match
+  /// lost under the player's eyes fills, and a kept match that reopens lost
+  /// shows full at once.
+  bool _played = false;
 
   late Future<IMatchControls<LinesInput>> _match;
 
@@ -131,6 +151,7 @@ final class _LinesScreenState extends State<LinesScreen>
   @override
   void dispose() {
     _motion.dispose();
+    _fill.dispose();
     super.dispose();
   }
 
@@ -146,7 +167,30 @@ final class _LinesScreenState extends State<LinesScreen>
       _shown = viewModel;
       _phase = viewModel.phase;
     });
+    if (changed) _fillFor(viewModel);
     if (changed) _refreshBest();
+  }
+
+  /// Starts the losing fill when [viewModel] shows the match lost, and
+  /// clears it otherwise. A match lost while played fills row by row, then
+  /// shows its pop-up; a kept match reopened lost, or a phone set to reduce
+  /// motion, shows the board full and the pop-up at once.
+  void _fillFor(LinesViewModel viewModel) {
+    switch (viewModel.phase) {
+      case PhaseView.lost:
+        _rows = BoardFill(viewModel.cells);
+        if (_played && !_reduceMotion) {
+          _fill.forward(from: 0);
+        } else {
+          _fill.value = 1;
+        }
+        _played = false;
+      case PhaseView.playing:
+        _played = true;
+        _fill.value = 0;
+      case PhaseView.busy || PhaseView.paused || PhaseView.won:
+        _fill.value = 0;
+    }
   }
 
   /// The victory or defeat pop-up, over the board, while the match is over.
@@ -191,7 +235,8 @@ final class _LinesScreenState extends State<LinesScreen>
   Widget _pausable(IMatchControls<LinesInput> controls) => Stack(
     children: [
       _matchView(controls),
-      Positioned.fill(child: _end()),
+      // A lost match shows its pop-up once the board has filled.
+      if (!_fill.isAnimating) Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
@@ -225,23 +270,28 @@ final class _LinesScreenState extends State<LinesScreen>
             key: const Key('board'),
             onAcceptWithDetails: (details) =>
                 _drop(controls, details, bounds, scale),
-            builder: (context, _, _) => widget.look.framed(
-              _motion.over(
-                BoardPainter(
-                  cells: _shown.cells,
-                  fillOf: _fillOf,
-                  style: widget.look.cellStyle,
-                  scale: scale,
-                  topLeft: bounds.topLeft,
-                ),
-                _colorOf,
-                child: SizedBox.fromSize(
-                  size: bounds.size * scale,
-                  // Marks the board's box, so a drop can be measured from it.
-                  child: KeyedSubtree(
-                    key: _boardKey,
-                    child: const SizedBox.expand(),
+            // The losing fill repaints the board on each of its frames.
+            builder: (context, _, _) => AnimatedBuilder(
+              animation: _fill,
+              builder: (context, child) => widget.look.framed(
+                _motion.over(
+                  BoardPainter(
+                    cells: _shown.cells,
+                    fillOf: _fillOf,
+                    style: widget.look.cellStyle,
+                    scale: scale,
+                    topLeft: bounds.topLeft,
                   ),
+                  _colorOf,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+              child: SizedBox.fromSize(
+                size: bounds.size * scale,
+                // Marks the board's box, so a drop can be measured from it.
+                child: KeyedSubtree(
+                  key: _boardKey,
+                  child: const SizedBox.expand(),
                 ),
               ),
             ),
@@ -324,10 +374,16 @@ final class _LinesScreenState extends State<LinesScreen>
     ],
   );
 
+  /// A cell's color: its piece's, or, on a lost board, its row's once the
+  /// losing fill reaches it, or empty.
   Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
+    null when _isFilledOnLoss(cell) => _colorOf(_rows.rowOf(cell)),
     null => widget.look.emptyCell,
   };
+
+  bool _isFilledOnLoss(CellKey cell) =>
+      _shown.phase == PhaseView.lost && _rows.covers(cell, _fill.value);
 
   /// Plays the dropped piece where its first footprint cell landed. A drop
   /// before the board has been laid out lands nowhere and plays nothing.

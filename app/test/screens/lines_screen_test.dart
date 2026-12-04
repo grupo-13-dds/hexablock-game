@@ -187,6 +187,40 @@ Future<bool> _playFirstLegalMove(
   return false;
 }
 
+/// Opens the screen, phone set to reduce motion or not, and plays its match
+/// until it is lost, without drawing a frame.
+Future<void> _loseMatch(
+  WidgetTester tester, {
+  bool reduceMotion = false,
+}) async {
+  late _FakeRecordingView recorder;
+  late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+  presenter;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: LinesScreen(
+          showBest: _noBest,
+          startMatch: (view) async {
+            recorder = _FakeRecordingView(view);
+            return presenter = await _start(recorder);
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  for (
+    var played = 0;
+    recorder.last.phase == PhaseView.playing && played < _moveLimit;
+    played++
+  ) {
+    if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+  }
+}
+
 Future<void> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -436,6 +470,47 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'should_fill_the_board_before_the_popup_when_the_match_is_lost',
+      (tester) async {
+        // Rule: LIN-09.
+        // Arrange
+        await _loseMatch(tester);
+
+        // Act: a quarter of the fill.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final duringFill = find
+            .byKey(const Key('defeat-overlay'))
+            .evaluate()
+            .length;
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          [
+            duringFill,
+            find.byKey(const Key('defeat-overlay')).evaluate().length,
+          ],
+          [0, 1],
+        );
+      },
+    );
+
+    testWidgets('should_show_the_popup_at_once_when_reduce_motion_is_on', (
+      tester,
+    ) async {
+      // Rule: LIN-09.
+      // Arrange
+      await _loseMatch(tester, reduceMotion: true);
+
+      // Act
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('defeat-overlay')), findsOneWidget);
+    });
 
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
       tester,
