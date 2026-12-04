@@ -1,3 +1,4 @@
+import 'target_reached.dart';
 import 'tile_spawned.dart';
 import 'tiles_merged.dart';
 import 'tiles_slid.dart';
@@ -16,4 +17,7 @@ abstract interface class IMergeEventVisitor {
 
   /// Reacts to a new tile.
   void visitSpawned(TileSpawned event);
+
+  /// Reacts to a merge that made the target tile (MRG-08).
+  void visitTargetReached(TargetReached event);
 }

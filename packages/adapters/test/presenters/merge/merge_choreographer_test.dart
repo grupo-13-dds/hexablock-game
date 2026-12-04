@@ -2,6 +2,7 @@ import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:domain/variants/merge/events/target_reached.dart';
 import 'package:domain/variants/merge/events/tile_spawned.dart';
 import 'package:domain/variants/merge/events/tiles_merged.dart';
 import 'package:domain/variants/merge/events/tiles_slid.dart';
@@ -43,5 +44,24 @@ void main() {
         ]);
       },
     );
+
+    test('should_celebrate_the_tile_when_the_target_is_reached', () async {
+      // Rule: MRG-08.
+      // Arrange
+      const at = HexCoord(1, 0);
+      final choreographer = MergeChoreographer()
+        ..onEvent(TargetReached(at, MergeTile(2048)));
+      final player = FakeMotionPlayer();
+
+      // Act
+      final beats = choreographer.takeBeats();
+      for (final beat in beats) {
+        await beat.motion.playOn(player);
+      }
+
+      // Assert
+      expect([for (final beat in beats) beat.sound], [SoundCue.victory]);
+      expect(player.log, ['celebrate ${CellKey(at)} 2048!']);
+    });
   });
 }

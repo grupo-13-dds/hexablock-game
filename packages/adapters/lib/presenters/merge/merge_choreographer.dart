@@ -1,12 +1,14 @@
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/variants/merge/events/i_merge_event_visitor.dart';
+import 'package:domain/variants/merge/events/target_reached.dart';
 import 'package:domain/variants/merge/events/tile_spawned.dart';
 import 'package:domain/variants/merge/events/tiles_merged.dart';
 import 'package:domain/variants/merge/events/tiles_slid.dart';
 
 import '../appear_motion.dart';
 import '../beat.dart';
+import '../celebrate_motion.dart';
 import '../cell_fill.dart';
 import '../cell_key.dart';
 import '../cell_transfer.dart';
@@ -19,8 +21,9 @@ import '../sound_cue.dart';
 /// Observer pattern: an observer of the session's turn channel, which
 /// `main` gives the use cases that create a match; it only keeps each
 /// event. `MatchPresenter` then takes the steps ([takeBeats]); each names
-/// its cells by their coordinates' keys, so it needs nothing else. Visitor pattern: the events are read through
-/// [IMergeEventVisitor], so nothing asks an event its class.
+/// its cells by their coordinates' keys, so it needs nothing else. Visitor
+/// pattern: the events are read through [IMergeEventVisitor], so nothing
+/// asks an event its class.
 final class MergeChoreographer implements IObserver<IMergeEvent>, IBeatSource {
   final List<IMergeEvent> _pending = [];
 
@@ -69,6 +72,16 @@ final class _MergeBeats implements IMergeEventVisitor {
     Beat(
       AppearMotion([CellFill(CellKey(event.at), event.tile.value)]),
       SoundCue.spawn,
+    ),
+  );
+
+  /// The target tile is celebrated over its cell; the match goes on
+  /// (MRG-08).
+  @override
+  void visitTargetReached(TargetReached event) => list.add(
+    Beat(
+      CelebrateMotion(CellKey(event.at), '${event.tile.value}!'),
+      SoundCue.victory,
     ),
   );
 }

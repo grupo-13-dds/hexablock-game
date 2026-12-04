@@ -59,6 +59,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   @override
   Future<void> vanish(List<CellKey> cells, int lines) => _run(() {
     _vanishing = cells;
+    _worded = cells;
     _combo = _comboWordOf(lines);
   }, stretch: 2);
 
@@ -70,8 +71,10 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _ => 'Superb!',
   };
 
-  /// The word the running clear shows, empty for none.
+  /// The word the running motion shows, empty for none, and the cells it
+  /// shows over.
   String _combo = '';
+  List<CellKey> _worded = const [];
 
   @override
   Future<void> move(List<CellTransfer> transfers) =>
@@ -79,6 +82,14 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   @override
   Future<void> pulse(List<CellKey> cells) => _run(() => _pulsing = cells);
+
+  /// A milestone's word pops over its cell and rises for four motions'
+  /// length, long enough to read; the board is left as it is.
+  @override
+  Future<void> celebrate(CellKey cell, String word) => _run(() {
+    _worded = [cell];
+    _combo = word;
+  }, stretch: 4);
 
   /// [board] with the motions over it and [child] on top.
   ///
@@ -129,7 +140,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _paintFills(canvas, board, colorOf, labelOf, _appearing, t);
     _paintVanished(canvas, board, colorOf, _vanished, 1);
     _paintVanished(canvas, board, colorOf, _vanishing, t);
-    _paintCombo(canvas, board, _vanishing, t);
+    _paintCombo(canvas, board, _worded, t);
     for (final cell in _pulsing) {
       canvas.drawPath(
         board.outlineOf(cell),
@@ -354,8 +365,8 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     return board.fillOf(cell);
   }
 
-  /// The running clear's combo word over [cells], popping in and rising
-  /// as [progress] goes to 1.
+  /// The running motion's word (a clear's combo or a milestone) over
+  /// [cells], popping in and rising as [progress] goes to 1.
   void _paintCombo(
     Canvas canvas,
     BoardPainter board,
@@ -478,6 +489,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       _appearing = const [];
       _vanishing = const [];
       _combo = '';
+      _worded = const [];
       _moving = const [];
       _pulsing = const [];
     }

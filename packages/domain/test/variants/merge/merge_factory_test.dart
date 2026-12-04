@@ -15,6 +15,7 @@ import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:domain/variants/merge/events/target_reached.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
@@ -201,7 +202,8 @@ void main() {
       final afterFourth = session.state;
 
       // Act 5: slide right. Row 0 is 8,8,2 -> [16,2] (+16); row 1 is 8,8 ->
-      // [16] (+16); total 24 + 32 = 56. 16 is the target: victory.
+      // [16] (+16); total 24 + 32 = 56. 16 is the target: announced, and the
+      // game goes on.
       session.play(_right);
       final afterFifth = session.state;
 
@@ -241,8 +243,8 @@ void main() {
       expect(afterFifth.board.at(const HexCoord(1, 0)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 1)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 0)), MergeTile(2));
-      expect(session.phase, MatchPhase.victory);
-      expect(recorder.events, anyElement(isA<MatchWon>()));
+      expect(session.phase, MatchPhase.playing);
+      expect(recorder.events, anyElement(isA<TargetReached>()));
     });
 
     test('should_play_the_same_game_when_the_seed_is_the_same', () {
@@ -384,7 +386,7 @@ void main() {
       expect(numbersOn(redone.state.board), numbersOn(straight.state.board));
     });
 
-    test('should_end_in_victory_when_the_target_tile_appears', () {
+    test('should_keep_playing_when_the_target_tile_appears', () {
       // Rule: MRG-08.
       // Arrange: target 8; 4 + 4 -> 8
       final session = _smallEngine(target: 8, {
@@ -402,10 +404,9 @@ void main() {
       // Assert: the 8 sits at the edge (1,0) and scores 8
       expect(session.state.board.at(const HexCoord(1, 0)), MergeTile(8));
       expect(session.state.score, 8);
-      expect(session.phase, MatchPhase.victory);
-      final result = recorder.events.whereType<MatchWon>().single.result;
-      expect(result.score, 8);
-      expect(result.won, isTrue);
+      expect(session.phase, MatchPhase.playing);
+      expect(recorder.events.whereType<MatchWon>(), isEmpty);
+      expect(recorder.events.whereType<TargetReached>(), hasLength(1));
     });
 
     test('should_end_in_game_over_when_no_move_changes_the_board', () {

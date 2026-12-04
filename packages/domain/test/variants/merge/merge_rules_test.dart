@@ -2,7 +2,6 @@ import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/engine/lost.dart';
 import 'package:domain/engine/still_playing.dart';
-import 'package:domain/engine/won.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
@@ -14,6 +13,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:domain/variants/merge/events/tile_spawned.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/events/i_merge_event_visitor.dart';
+import 'package:domain/variants/merge/events/target_reached.dart';
 import 'package:domain/variants/merge/events/tiles_merged.dart';
 import 'package:domain/variants/merge/events/tiles_slid.dart';
 import 'package:test/test.dart';
@@ -24,7 +24,7 @@ import '../../support/fake_repeating_piece_source.dart';
 
 // Rules protected: the assignment's Hexa Merge rules (section 1.4): slide to
 // the edge, equal tiles merge into their double, a new tile after each valid
-// move, win on the target, loss when no move changes the board, score is the
+// move, announce the target and go on, loss when no move changes the board, score is the
 // sum of the values produced by the merges.
 
 const _right = SlideMove(HexDirection.east);
@@ -339,7 +339,7 @@ void main() {
   });
 
   group('MergeRules outcome', () {
-    test('should_win_when_a_tile_equals_the_target', () {
+    test('should_keep_playing_when_a_merge_makes_the_target', () {
       // Rule: MRG-08.
       // Arrange
       final rules = rulesWithTarget(8);
@@ -352,7 +352,37 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(rules.evaluate(result.state), isA<Won>());
+      expect(rules.evaluate(result.state), isA<StillPlaying>());
+    });
+
+    test('should_announce_the_target_when_a_merge_makes_it', () {
+      // Rule: MRG-08.
+      // Arrange
+      final rules = rulesWithTarget(8);
+      final state = stateOf({
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      final reached = result.events.whereType<TargetReached>().single;
+      expect([reached.at, reached.tile.value], [const HexCoord(2, 0), 8]);
+    });
+
+    test('should_announce_nothing_when_no_merge_makes_the_target', () {
+      // Rule: MRG-08.
+      // Arrange: an 8 already on the board, slid without merging.
+      final rules = rulesWithTarget(8);
+      final state = stateOf({const HexCoord(-1, 0): 8});
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.events.whereType<TargetReached>(), isEmpty);
     });
 
     test('should_keep_playing_when_the_target_has_not_appeared', () {
@@ -626,7 +656,7 @@ void main() {
       expect(result.points, 0);
     });
 
-    test('should_win_when_two_tiles_merge_into_the_target', () {
+    test('should_go_on_when_two_tiles_merge_into_the_target', () {
       // Rule: MRG-08.
       // Arrange
       final state = squareState({
@@ -643,7 +673,7 @@ void main() {
       // Assert
       expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 2048);
       expect(result.points, 2048);
-      expect(result.outcome, isA<Won>());
+      expect(result.outcome, isA<StillPlaying>());
     });
 
     test('should_lose_when_no_direction_changes_the_board', () {
@@ -706,4 +736,7 @@ final class FakeMergeEventVisitor implements IMergeEventVisitor {
 
   @override
   void visitSpawned(TileSpawned event) => visited.add('spawned');
+
+  @override
+  void visitTargetReached(TargetReached event) => visited.add('target');
 }
