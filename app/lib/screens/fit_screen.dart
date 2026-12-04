@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/fit/fit_input.dart';
 import 'package:adapters/presenters/fit/fit_view_model.dart';
@@ -185,7 +186,7 @@ final class _FitScreenState extends State<FitScreen>
 
   Widget _matchView(IUndoControls<FitInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
-      final bounds = BoardPainter.boundsOf(_shown.cells);
+      final bounds = BoardPainter.boundsOfCells(_shown.cells);
       final scale = min(
         constraints.maxWidth * BoardPainter.widthShare / bounds.width,
         constraints.maxHeight * 0.5 / bounds.height,
@@ -393,7 +394,7 @@ final class _FitScreenState extends State<FitScreen>
 
   Color _colorOf(int piece) => _pieceColors[piece % _pieceColors.length];
 
-  Color _fillOf(int cell) => switch (_shown.fills[cell]) {
+  Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final piece? => _colorOf(piece),
     null => Colors.grey.shade300,
   };
@@ -416,10 +417,10 @@ final class _FitScreenState extends State<FitScreen>
     );
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
-      if (cell.contains(point)) {
+      if (cell.polygon.contains(point)) {
         Future<void> place() async {
           final accepted = await controls.play(
-            FitInput(slot, cell.index, _turnOf(slot)),
+            FitInput(slot, cell.key, _turnOf(slot)),
           );
           if (accepted && mounted) setState(() => _turns.remove(slot));
         }

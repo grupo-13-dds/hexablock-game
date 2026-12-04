@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -49,9 +50,11 @@ void main() {
           const LinesFactory(HexGeometry()),
           _FakeClock(),
           match,
-          turnObservers: [turns],
-          matchObservers: [matchEvents],
-          failureObservers: const [],
+          SessionObservers(
+            turns: [turns],
+            match: [matchEvents],
+            failures: const [],
+          ),
         );
 
         // Act
@@ -78,9 +81,11 @@ void main() {
         const LinesFactory(HexGeometry()),
         _FakeClock(),
         match,
-        turnObservers: const <IObserver<ILinesEvent>>[],
-        matchObservers: [failing],
-        failureObservers: [failures],
+        SessionObservers(
+          turns: const <IObserver<ILinesEvent>>[],
+          match: [failing],
+          failures: [failures],
+        ),
       );
 
       // Act
@@ -104,9 +109,11 @@ void main() {
           const LinesFactory(HexGeometry()),
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<ILinesEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<ILinesEvent>>[],
+            match: const [],
+            failures: const [],
+          ),
         );
 
         // Act
@@ -132,9 +139,11 @@ void main() {
           const LinesFactory(HexGeometry()),
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<ILinesEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<ILinesEvent>>[],
+            match: const [],
+            failures: const [],
+          ),
         );
 
         // Act
@@ -159,9 +168,11 @@ void main() {
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
-        turnObservers: const <IObserver<IFitEvent>>[],
-        matchObservers: const [],
-        failureObservers: const [],
+        SessionObservers(
+          turns: const <IObserver<IFitEvent>>[],
+          match: const [],
+          failures: const [],
+        ),
       );
 
       // Act
@@ -183,9 +194,11 @@ void main() {
         const LinesFactory(HexGeometry()),
         _FakeClock(),
         match,
-        turnObservers: const <IObserver<ILinesEvent>>[],
-        matchObservers: const [],
-        failureObservers: const [],
+        SessionObservers(
+          turns: const <IObserver<ILinesEvent>>[],
+          match: const [],
+          failures: const [],
+        ),
       );
 
       // Act

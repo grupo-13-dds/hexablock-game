@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/state_restored.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/events/match_started.dart';
@@ -134,9 +135,11 @@ void main() {
           factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<ILinesEvent>>[],
-          matchObservers: [ends],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<ILinesEvent>>[],
+            match: [ends],
+            failures: const [],
+          ),
         ).execute(const StartGameRequest(seed: 3));
         await _playLinesToTheEnd(match);
         final result = ends.results.single;
@@ -172,9 +175,11 @@ void main() {
           factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<IMergeEvent>>[],
-          matchObservers: [ends],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<IMergeEvent>>[],
+            match: [ends],
+            failures: const [],
+          ),
         ).execute(const StartGameRequest(seed: 3));
         await _playMergeToTheEnd(match);
         final result = ends.results.single;
@@ -220,9 +225,11 @@ void main() {
             factory,
             _FakeClock(),
             match,
-            turnObservers: const <IObserver<IFitEvent>>[],
-            matchObservers: [ends],
-            failureObservers: const [],
+            SessionObservers(
+              turns: const <IObserver<IFitEvent>>[],
+              match: [ends],
+              failures: const [],
+            ),
           ),
         ).execute(level);
         final applyMove =

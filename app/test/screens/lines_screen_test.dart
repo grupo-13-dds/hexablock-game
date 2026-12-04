@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -135,17 +136,21 @@ _start(IMatchView<LinesViewModel> view) {
       _game,
       _FakeClock(),
       match,
-      turnObservers: [choreographer],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: [choreographer],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
-      turnObservers: [choreographer],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: [choreographer],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
       match,
@@ -172,7 +177,7 @@ Future<bool> _playFirstLegalMove(
   for (var slot = 0; slot < shown.tray.length; slot++) {
     if (shown.usedSlots.contains(slot)) continue;
     for (final cell in shown.cells) {
-      if (await presenter.play(LinesInput(slot, cell.index))) return true;
+      if (await presenter.play(LinesInput(slot, cell.key))) return true;
     }
   }
   return false;

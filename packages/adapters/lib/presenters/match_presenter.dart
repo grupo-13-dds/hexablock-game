@@ -100,7 +100,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required IInputMapper<TState, TInput, TMove> inputMapper,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
-    required IBeatSource<TState> beats,
+    required IBeatSource beats,
     required IAudioFacade audio,
   }) async {
     _refusalOf(await open());
@@ -130,7 +130,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   final IInputMapper<TState, TInput, TMove> _inputMapper;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
-  final IBeatSource<TState> _beats;
+  final IBeatSource _beats;
   final IAudioFacade _audio;
 
   /// Whether a move, an undo, a redo or a restart is being shown.
@@ -235,8 +235,7 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// over (a pause may have come meanwhile) and tells the audio the beats
   /// are over.
   Future<void> _show() async {
-    final changed = await _read.execute(const CurrentMatch());
-    for (final beat in _beats.takeBeats(changed.state)) {
+    for (final beat in _beats.takeBeats()) {
       _audio.play(beat.sound);
       await _view.play(beat.motion);
     }

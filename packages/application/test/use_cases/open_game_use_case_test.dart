@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
@@ -75,9 +76,7 @@ _open(
   mergeRecorder(FakeClock()),
   match,
   start,
-  turnObservers: const [],
-  matchObservers: const [],
-  failureObservers: const [],
+  SessionObservers(turns: const [], match: const [], failures: const []),
 );
 
 void main() {
@@ -139,9 +138,11 @@ void main() {
         mergeRecorder(FakeClock()),
         match,
         _FakeStart(),
-        turnObservers: const <IObserver<IMergeEvent>>[],
-        matchObservers: [matchEvents],
-        failureObservers: const [],
+        SessionObservers(
+          turns: const <IObserver<IMergeEvent>>[],
+          match: [matchEvents],
+          failures: const [],
+        ),
       );
 
       // Act

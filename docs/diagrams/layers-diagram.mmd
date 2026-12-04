@@ -12,7 +12,7 @@ flowchart TB
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
+            Presenters["MatchPresenter, IMatchView, IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
             Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonLevelCatalog"]
@@ -22,7 +22,7 @@ flowchart TB
 
             subgraph AP["Application - packages/application"]
                 direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it"]
+                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match"]
                 UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>ProgressSavingUseCase, saves a match's end;<br/>MatchSavingUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchHolder,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]

@@ -1,3 +1,4 @@
+import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:adapters/presenters/i_audio_facade.dart';
@@ -340,17 +341,21 @@ void main() {
           _factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<ILinesEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<ILinesEvent>>[],
+            match: const [],
+            failures: const [],
+          ),
         ).execute(const StartGameRequest(seed: 3)),
         restart: () => StartGameUseCase(
           _factory,
           _FakeClock(),
           match,
-          turnObservers: const <IObserver<ILinesEvent>>[],
-          matchObservers: const [],
-          failureObservers: const [],
+          SessionObservers(
+            turns: const <IObserver<ILinesEvent>>[],
+            match: const [],
+            failures: const [],
+          ),
         ).execute(const StartGameRequest(seed: 3)),
         play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(
           match,
@@ -555,17 +560,21 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
       _factory,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<ILinesEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<ILinesEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     // Wired as `main` wires it: the move saves the progress when it ends the
     // match.
@@ -606,7 +615,7 @@ Future<bool> _playFirstLegalMove(
   for (var slot = 0; slot < shown.tray.length; slot++) {
     if (shown.usedSlots.contains(slot)) continue;
     for (final cell in shown.cells) {
-      if (await presenter.play(LinesInput(slot, cell.index))) return true;
+      if (await presenter.play(LinesInput(slot, cell.key))) return true;
     }
   }
   return false;
@@ -624,17 +633,21 @@ _startMerge(
     _mergeFactory,
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<IMergeEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<IMergeEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 3)),
   restart: () => StartGameUseCase(
     _mergeFactory,
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<IMergeEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<IMergeEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   ).execute(const StartGameRequest(seed: 3)),
   play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match),
   pause: PauseGameUseCase(match),
@@ -672,17 +685,21 @@ _startSnapshots(IMatchView<MatchSnapshot<LinesState>> view) {
       _factory,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<ILinesEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _factory,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
-      matchObservers: const [],
-      failureObservers: const [],
+      SessionObservers(
+        turns: const <IObserver<ILinesEvent>>[],
+        match: const [],
+        failures: const [],
+      ),
     ).execute(const StartGameRequest(seed: 3)),
     play: ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match),
     pause: PauseGameUseCase(match),
@@ -714,9 +731,11 @@ _presenterOver(
     _factory,
     _FakeClock(),
     match,
-    turnObservers: const <IObserver<ILinesEvent>>[],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: const <IObserver<ILinesEvent>>[],
+      match: const [],
+      failures: const [],
+    ),
   );
   return MatchPresenter.start(
     open: () {
@@ -800,9 +819,11 @@ _startWithBeats(_FakeGatedView view, IAudioFacade audio) {
     _factory,
     _FakeClock(),
     match,
-    turnObservers: [choreographer],
-    matchObservers: const [],
-    failureObservers: const [],
+    SessionObservers(
+      turns: [choreographer],
+      match: const [],
+      failures: const [],
+    ),
   );
   return MatchPresenter.start(
     open: () => start.execute(const StartGameRequest(seed: 3)),

@@ -1,14 +1,16 @@
-/// What sits on one board cell moving to another, by index.
+import 'cell_key.dart';
+
+/// What sits on one board cell moving to another.
 ///
-/// A value object of the presentation: [from] and [to] are indexes in the
-/// view model's cells.
+/// A value object of the presentation: [from] and [to] name board cells, as
+/// the view model's cells do.
 final class CellTransfer {
-  /// Creates the move from the cell at [from] to the cell at [to].
+  /// Creates the move from the cell named [from] to the cell named [to].
   const CellTransfer(this.from, this.to);
 
-  /// The index of the cell left.
-  final int from;
+  /// The cell left.
+  final CellKey from;
 
-  /// The index of the cell reached.
-  final int to;
+  /// The cell reached.
+  final CellKey to;
 }

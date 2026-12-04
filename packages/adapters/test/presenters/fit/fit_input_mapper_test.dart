@@ -1,3 +1,4 @@
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/fit/fit_input.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model.dart';
@@ -80,7 +81,10 @@ void main() {
         const mapper = FitInputMapper();
 
         // Act: turned once, its first cell is (1, -1); dropped on (2, 0).
-        final move = mapper.toMove(const FitInput(0, 2, 1), _state());
+        final move = mapper.toMove(
+          const FitInput(0, CellKey(HexCoord(2, 0)), 1),
+          _state(),
+        );
 
         // Assert
         expect(move, FitPlacement(0, const HexCoord(1, 1), rotation: 1));
@@ -88,7 +92,7 @@ void main() {
     );
 
     test(
-      'should_land_the_first_cell_on_the_cell_drawn_at_the_index_when_mapped',
+      'should_land_the_first_cell_on_the_cell_its_key_names_when_mapped',
       () {
         // Rule: FIT-05, FIT-06.
         // Arrange
@@ -101,7 +105,7 @@ void main() {
           for (var turns = 0; turns < view.tray[0].length; turns++)
             for (final cell in view.cells)
               _landing(
-                mapper.toMove(FitInput(0, cell.index, turns), state),
+                mapper.toMove(FitInput(0, cell.key, turns), state),
                 state,
               ),
         ];
@@ -111,7 +115,7 @@ void main() {
           [for (final coord in landed) _layout.cornersOf(coord)],
           [
             for (var turns = 0; turns < view.tray[0].length; turns++)
-              for (final cell in view.cells) cell.corners,
+              for (final cell in view.cells) cell.polygon.corners,
           ],
         );
       },
@@ -128,8 +132,13 @@ void main() {
       // first board cell.
       final firstCells = [
         for (var turns = 0; turns < view.tray[0].length; turns++)
-          _landing(mapper.toMove(FitInput(0, 0, turns), state), state) -
-              mapper.toMove(FitInput(0, 0, turns), state).anchor,
+          _landing(
+                mapper.toMove(FitInput(0, view.cells.first.key, turns), state),
+                state,
+              ) -
+              mapper
+                  .toMove(FitInput(0, view.cells.first.key, turns), state)
+                  .anchor,
       ];
 
       // Assert: each is the first cell the tray draws for that turn.

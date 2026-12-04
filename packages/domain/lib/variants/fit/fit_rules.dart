@@ -60,7 +60,7 @@ final class FitRules
       state.board.place(coord, piece.fill);
     }
     state.tray.use(move.slot);
-    events.add(FitPiecePlaced(move.slot, cells));
+    events.add(FitPiecePlaced(move.slot, cells, piece.fill));
   }
 
   /// Refills each played slot with the level's next piece, while the level

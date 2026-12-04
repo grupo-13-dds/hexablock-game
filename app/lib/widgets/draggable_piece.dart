@@ -1,4 +1,5 @@
 import 'package:adapters/presenters/piece_view.dart';
+import 'package:adapters/presenters/polygon.dart';
 import 'package:flutter/material.dart';
 
 import 'board_painter.dart';
@@ -91,12 +92,52 @@ final class DraggablePiece extends StatelessWidget {
     final bounds = BoardPainter.boundsOf(piece.cells);
     return CustomPaint(
       size: bounds.size * scale,
-      painter: BoardPainter(
+      painter: _PiecePainter(
         cells: piece.cells,
-        fillOf: (_) => color,
+        color: color,
         scale: scale,
         topLeft: bounds.topLeft,
       ),
     );
   }
+}
+
+/// Paints a piece's cells, every one in the piece's color.
+final class _PiecePainter extends CustomPainter {
+  _PiecePainter({
+    required this.cells,
+    required this.color,
+    required this.scale,
+    required this.topLeft,
+  });
+
+  /// The piece's cells, in layout units.
+  final List<Polygon> cells;
+
+  /// The color of every cell.
+  final Color color;
+
+  /// Pixels per layout unit.
+  final double scale;
+
+  /// The layout point at the canvas' top-left corner.
+  final Offset topLeft;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = color;
+    for (final cell in cells) {
+      final outline = BoardPainter.pathOf(cell, scale, topLeft);
+      canvas
+        ..drawPath(outline, fill)
+        ..drawPath(outline, BoardPainter.edge);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PiecePainter oldDelegate) =>
+      oldDelegate.cells != cells ||
+      oldDelegate.color != color ||
+      oldDelegate.scale != scale ||
+      oldDelegate.topLeft != topLeft;
 }

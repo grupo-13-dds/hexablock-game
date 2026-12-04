@@ -1,11 +1,10 @@
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/geometry/hex_coord.dart';
-import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/variants/merge/events/tile_spawned.dart';
 import 'package:domain/variants/merge/events/tiles_merged.dart';
 import 'package:domain/variants/merge/events/tiles_slid.dart';
-import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:test/test.dart';
 
@@ -18,13 +17,6 @@ void main() {
       () async {
         // Rule: PAT-10.
         // Arrange
-        const factory = MergeFactory(HexGeometry());
-        final state = factory.createInitialState(
-          factory.createBoardBuilder().build(),
-          factory.createPieceSource(),
-          1,
-        );
-        final cells = state.board.outline.cells.toList();
         const a = HexCoord(-1, 0);
         const b = HexCoord(1, 0);
         final choreographer = MergeChoreographer()
@@ -34,7 +26,7 @@ void main() {
         final player = FakeMotionPlayer();
 
         // Act
-        final beats = choreographer.takeBeats(state);
+        final beats = choreographer.takeBeats();
         for (final beat in beats) {
           await beat.motion.playOn(player);
         }
@@ -45,9 +37,9 @@ void main() {
           [SoundCue.slide, SoundCue.merge, SoundCue.spawn],
         );
         expect(player.log, [
-          'move ${cells.indexOf(a)}>${cells.indexOf(b)}',
-          'pulse ${cells.indexOf(b)}',
-          'appear ${cells.indexOf(HexCoord.origin)}:2',
+          'move ${CellKey(a)}>${CellKey(b)}',
+          'pulse ${CellKey(b)}',
+          'appear ${CellKey(HexCoord.origin)}:2',
         ]);
       },
     );

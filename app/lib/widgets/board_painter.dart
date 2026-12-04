@@ -1,20 +1,24 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/polygon.dart';
 import 'package:flutter/material.dart';
 
-/// Paints cells as filled polygons, whatever the grid's shape.
+/// Paints a board's cells as filled polygons, whatever the grid's shape.
 ///
-/// It draws the corners each `CellView` carries, so hexagons, squares or
+/// It draws the polygon each `CellView` carries, so hexagons, squares or
 /// triangles paint the same way; the board's shape comes from the layout
 /// `main` chose. Cells are in layout units: [scale] turns one unit into
 /// pixels, and [topLeft] is the layout point drawn at the canvas' corner.
+/// A motion drawn over the board finds a cell by its key ([outlineOf],
+/// [centerOf]).
 final class BoardPainter extends CustomPainter {
   /// The share of the screen's width a board may take: the rest is an equal
   /// margin on each side, so the board never touches the screen's edges.
   static const double widthShare = 0.92;
 
-  /// Creates the painter of [cells], each filled with [fillOf] its index.
+  /// Creates the painter of [cells], each filled with [fillOf] its key.
   BoardPainter({
     required this.cells,
     required this.fillOf,
@@ -27,8 +31,8 @@ final class BoardPainter extends CustomPainter {
   /// The cells to paint.
   final List<CellView> cells;
 
-  /// The color of the cell at an index of [cells].
-  final Color Function(int cell) fillOf;
+  /// The color of the cell named by a key.
+  final Color Function(CellKey cell) fillOf;
 
   /// Pixels per layout unit.
   final double scale;
@@ -40,12 +44,17 @@ final class BoardPainter extends CustomPainter {
   /// nothing by default.
   final void Function(Canvas canvas, BoardPainter painter) overlay;
 
+  /// Each cell's polygon by its key, built once for this painter.
+  late final Map<CellKey, Polygon> _polygons = {
+    for (final cell in cells) cell.key: cell.polygon,
+  };
+
   static void _noOverlay(Canvas canvas, BoardPainter painter) {}
 
   /// The smallest rectangle, in layout units, around every corner of
-  /// [cells].
-  static Rect boundsOf(List<CellView> cells) {
-    final corners = [for (final cell in cells) ...cell.corners];
+  /// [polygons].
+  static Rect boundsOf(Iterable<Polygon> polygons) {
+    final corners = [for (final polygon in polygons) ...polygon.corners];
     return Rect.fromLTRB(
       corners.map((c) => c.x).reduce(min),
       corners.map((c) => c.y).reduce(min),
@@ -53,6 +62,10 @@ final class BoardPainter extends CustomPainter {
       corners.map((c) => c.y).reduce(max),
     );
   }
+
+  /// The smallest rectangle, in layout units, around every cell of [cells].
+  static Rect boundsOfCells(List<CellView> cells) =>
+      boundsOf([for (final cell in cells) cell.polygon]);
 
   /// The pixel, on a canvas painted with [scale] and [topLeft], of the
   /// layout point [point].
@@ -64,31 +77,42 @@ final class BoardPainter extends CustomPainter {
   static Point<double> toLayout(Offset pixel, double scale, Offset topLeft) =>
       Point(pixel.dx / scale + topLeft.dx, pixel.dy / scale + topLeft.dy);
 
+  /// The outline, in pixels, of [polygon] drawn with [scale] and [topLeft].
+  static Path pathOf(Polygon polygon, double scale, Offset topLeft) => Path()
+    ..addPolygon([
+      for (final corner in polygon.corners) toPixels(corner, scale, topLeft),
+    ], true);
+
+  /// The thin line every drawn cell is edged with.
+  static final Paint edge = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1
+    ..color = Colors.black26;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final border = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.black26;
     for (final cell in cells) {
-      final outline = _outlineOf(cell);
+      final outline = pathOf(cell.polygon, scale, topLeft);
       canvas
-        ..drawPath(outline, Paint()..color = fillOf(cell.index))
-        ..drawPath(outline, border);
+        ..drawPath(outline, Paint()..color = fillOf(cell.key))
+        ..drawPath(outline, edge);
     }
     overlay(canvas, this);
   }
 
-  /// The outline, in pixels, of the cell at [index] of [cells].
-  Path outlineOf(int index) => _outlineOf(cells[index]);
+  /// The outline, in pixels, of the cell named [cell].
+  ///
+  /// Throws [StateError] when no cell of the board is named [cell]: every
+  /// key a motion names comes from this board, so another is a bug.
+  Path outlineOf(CellKey cell) => pathOf(_polygonOf(cell), scale, topLeft);
 
-  /// The center, in pixels, of the cell at [index] of [cells].
-  Offset centerOf(int index) => toPixels(cells[index].center, scale, topLeft);
+  /// The center, in pixels, of the cell named [cell]; throws [StateError]
+  /// as [outlineOf] does.
+  Offset centerOf(CellKey cell) =>
+      toPixels(_polygonOf(cell).center, scale, topLeft);
 
-  Path _outlineOf(CellView cell) => Path()
-    ..addPolygon([
-      for (final corner in cell.corners) toPixels(corner, scale, topLeft),
-    ], true);
+  Polygon _polygonOf(CellKey cell) =>
+      _polygons[cell] ?? (throw StateError('No cell of the board is $cell'));
 
   @override
   bool shouldRepaint(BoardPainter oldDelegate) =>

@@ -1,3 +1,4 @@
+import '../cell_key.dart';
 import '../cell_view.dart';
 import '../phase_view.dart';
 import '../piece_view.dart';
@@ -6,7 +7,7 @@ import '../piece_view.dart';
 /// tray with every turn of each piece, the moves and the time that decide
 /// the stars, the stars and the match's phase.
 ///
-/// Immutable data, ready to draw: the cells are polygons named by index,
+/// Immutable data, ready to draw: the cells are polygons named by key,
 /// the fills are palette indexes and each tray piece comes already turned,
 /// so the screen needs no grid math to rotate a piece (FIT-06) and no
 /// domain type.
@@ -14,7 +15,7 @@ final class FitViewModel {
   /// Creates the view model; the collections are copied.
   FitViewModel({
     required List<CellView> cells,
-    required Map<int, int> fills,
+    required Map<CellKey, int> fills,
     required List<List<PieceView>> tray,
     required Set<int> usedSlots,
     required this.moves,
@@ -28,13 +29,12 @@ final class FitViewModel {
        ]),
        usedSlots = Set.unmodifiable(usedSlots);
 
-  /// Every cell of the figure, filled or not; each cell's index is its
-  /// place in this list.
+  /// Every cell of the figure, filled or not.
   final List<CellView> cells;
 
-  /// The piece that covers each filled cell, by cell index: the piece's
+  /// The piece that covers each filled cell, by cell key: the piece's
   /// number, which the screen's palette turns into a color.
-  final Map<int, int> fills;
+  final Map<CellKey, int> fills;
 
   /// The tray, by slot: each slot's piece in every turn, the unturned piece
   /// first; turn `n` is the piece rotated `n` steps, the rotation a

@@ -1,4 +1,5 @@
 import 'cell_fill.dart';
+import 'cell_key.dart';
 import 'cell_transfer.dart';
 
 /// What a screen can animate on its board, one motion at a time.
@@ -11,12 +12,12 @@ abstract interface class IMotionPlayer {
   /// Fills [cells], growing from each cell's center.
   Future<void> appear(List<CellFill> cells);
 
-  /// Empties the cells at the indexes [cells].
-  Future<void> vanish(List<int> cells);
+  /// Empties the cells named [cells].
+  Future<void> vanish(List<CellKey> cells);
 
   /// Moves what each transfer's first cell holds to its second cell.
   Future<void> move(List<CellTransfer> transfers);
 
-  /// Marks the cells at the indexes [cells] with a short pulse.
-  Future<void> pulse(List<int> cells);
+  /// Marks the cells named [cells] with a short pulse.
+  Future<void> pulse(List<CellKey> cells);
 }
