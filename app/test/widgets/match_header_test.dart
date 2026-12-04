@@ -19,7 +19,7 @@ Future<void> _openHeader(WidgetTester tester, int buttons) => tester.pumpWidget(
               onPressed: () {},
             ),
         ],
-        corner: MatchHeader.best(4820, GameTheme.neonArcade),
+        corner: MatchHeader.best(4820, GameTheme.neonArcade.accent),
         headline: MatchHeader.score(1240, GameTheme.neonArcade),
       ),
     ),
@@ -42,5 +42,31 @@ void main() {
       // Assert
       expect(tester.getTopRight(find.byKey(const Key('best'))), withThree);
     });
+
+    testWidgets('should_show_the_points_gained_when_the_score_goes_up', (
+      tester,
+    ) async {
+      // Rule: APP-06.
+      // Arrange
+      await tester.pumpWidget(_scored(1240));
+
+      // Act
+      await tester.pumpWidget(_scored(1420));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Assert
+      expect(find.text('+180'), findsOneWidget);
+    });
   });
 }
+
+/// A header whose score is [score].
+Widget _scored(int score) => MaterialApp(
+  home: Scaffold(
+    body: MatchHeader(
+      look: GameTheme.neonArcade,
+      buttons: const [],
+      headline: MatchHeader.score(score, GameTheme.neonArcade),
+    ),
+  ),
+);

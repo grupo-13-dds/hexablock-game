@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 
-/// What a paused match shows over its board: a see-through gray layer, the
-/// pause symbol in the middle with "Resume" under it, then restarting and
-/// going back to the menu.
+import '../theme/game_theme.dart';
+
+/// What a paused match shows over its board: the board darkened behind a
+/// card with "Paused", a big Resume button, then Restart and Back to menu.
 ///
-/// Layout B of the pause screen, chosen by the team: an empty top, the
-/// symbol and its word in the middle, the other two choices below. Shared by
-/// every match screen, which passes what each choice does. Back to the menu
-/// leaves the match paused and kept, as the system's back does.
+/// Layout B of the pause screen, chosen by the team, drawn as a card in the
+/// look. Shared by every match screen, which passes what each choice does.
+/// Back to the menu leaves the match paused and kept, as the system's back
+/// does.
 final class PauseOverlay extends StatelessWidget {
-  /// Creates the overlay; [onResume], [onRestart] and [onMenu] run when the
-  /// player picks each choice.
+  /// Creates the overlay in [look]; [onResume], [onRestart] and [onMenu]
+  /// run when the player picks each choice.
   const PauseOverlay({
     super.key,
     required this.onResume,
     required this.onRestart,
     required this.onMenu,
+    this.look = GameTheme.neonArcade,
   });
 
   /// Plays on from where the match was paused.
@@ -27,57 +29,70 @@ final class PauseOverlay extends StatelessWidget {
   /// Leaves the screen; the match stays paused and kept.
   final VoidCallback onMenu;
 
-  /// The see-through gray laid over the board.
-  static final Color _veil = Colors.grey.shade900.withValues(alpha: 0.6);
+  /// The colors it is drawn in.
+  final GameTheme look;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    // A plain veil, not a blur: a backdrop blur over the board re-blurs it
+    // on every frame of the screen's opening, and a kept match opens
+    // paused.
     return ColoredBox(
       key: const Key('pause-overlay'),
-      color: _veil,
-      child: Column(
-        children: [
-          const Spacer(flex: 2),
-          InkWell(
-            key: const Key('resume'),
-            onTap: onResume,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.pause_circle_outline,
-                    size: 112,
-                    color: Colors.white,
-                  ),
-                  const Text(
-                    'Resume',
-                    style: TextStyle(fontSize: 28, color: Colors.white),
-                  ),
-                ],
+      color: look.board.withValues(alpha: 0.8),
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: look.card,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: look.boardRim, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: look.accent.withValues(alpha: 0.2),
+                blurRadius: 30,
               ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(36, 28, 36, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Paused', style: text.headlineMedium),
+                const SizedBox(height: 22),
+                FilledButton.icon(
+                  key: const Key('resume'),
+                  onPressed: onResume,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: look.accent,
+                    foregroundColor: look.board,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 36,
+                      vertical: 16,
+                    ),
+                    textStyle: text.titleLarge,
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 30),
+                  label: const Text('Resume'),
+                ),
+                const SizedBox(height: 14),
+                TextButton.icon(
+                  key: const Key('restart'),
+                  onPressed: onRestart,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Restart'),
+                ),
+                TextButton.icon(
+                  key: const Key('back-to-menu'),
+                  onPressed: onMenu,
+                  icon: const Icon(Icons.home_outlined),
+                  label: const Text('Back to menu'),
+                ),
+              ],
             ),
           ),
-          const Spacer(),
-          TextButton.icon(
-            key: const Key('restart'),
-            onPressed: onRestart,
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            label: const Text('Restart', style: TextStyle(color: Colors.white)),
-          ),
-          TextButton.icon(
-            key: const Key('back-to-menu'),
-            onPressed: onMenu,
-            icon: const Icon(Icons.home_outlined, color: Colors.white),
-            label: const Text(
-              'Back to menu',
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-          const Spacer(),
-        ],
+        ),
       ),
     );
   }

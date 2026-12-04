@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -2892,6 +2892,41 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** None; the member reported both.
 - **Lessons or limitations:** (draft) A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
 
+### 210. Point 7 of the checklist: the pause card, the other screens, the line clear and the score pop (2026-12-02, César Sánchez)
+
+- **Task:** Answer whether the project asks for endless modes, list what to check on the phone, and work through checklist point 7 (the look's remaining steps).
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Does the project mention anything about infinite modes? Also give a list of what to check in this build. And while we are at it let's handle point 7. And the \"still to do\" or are those things basically point 7", then "I do really like the cleared line animation in the artifact, that would be nice".
+- **Result:** The assignment asks for Lines and Merge "en modo partida sin fin" with a high score (APP-04); Merge's spec ends the game at 2048 (MRG-08), so whether Merge should go on after a win is left to the team. `PauseOverlay` became a card over the blurred board: "Paused", a big accent Resume, then Restart and Back to menu (its keys kept). The level grid, account and leaderboard screens sit on the look's ground. A cleared line now empties as a bar of light sweeps across it, each cell flaring white and throwing five sparks as the bar passes, the clear taking twice a motion's length, as on the proposals page. The score shows the points gained rising as "+N" (`MatchHeader`). A phone set to reduce motion shows every board change at once and no rise; the setting is read in `didChangeDependencies`, because a level that never started is disposed before its first build, which an existing test caught.
+- **Verification:** A new test checks the "+N" appears when the score goes up; it also guards a first version that would have thrown at run time (a `Positioned` wrapped in an `AnimatedBuilder` instead of being the `Stack`'s own child), which Claude found reading its own code before any test reached it. `flutter analyze` and `flutter test` pass in `app` (97).
+- **Team changes:** The member asked for the clear animation of the proposals page. Left: combo words for two or more lines (the screen does not know how many lines a move cleared), Merge after 2048, and points 7.2 (screen sizes) and 7.4 (tuning Fit's levels).
+- **Lessons or limitations:** (draft) Reading a framework value in a lazily built field ties it to whenever the field is first touched, which can be during disposal.
+
+### 211. Faster boards, combo words, any screen size (2026-12-02, César Sánchez)
+
+- **Task:** The member's next requests: performance in long Merge games and on entering Lines, combo words, checklist 7.2, and the Merge endless option.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "when there are many things, like in a long merge game, the game lags a bit, is there any way to improve performance? and yes, add an option to go infinite on merge that just waits until loss, how expensive is the change? Eh combo words are nice, just simple ones. 7.2 should be possible but it will be tested on phone only, move 7.4 to later", "on this build entering a hexalines game slows the game down a lot for a solid second", and for Merge, "Option 2, but then move this decision to later, there are enough PRs for now".
+- **Result:** Performance: Merge's saved match does not grow (one move of history), so the cost was drawing. The pause card's backdrop blur re-blurred the whole board on every frame of a screen's opening, and a kept match opens paused, which is why entering Lines slowed; the card now sits on a plain veil. Each cell's glow is two faint wide strokes instead of a blur. Combo words: `VanishMotion` carries how many lines a clear made (`IMotionPlayer.vanish` gained a `lines` parameter, an adapters interface), `LinesChoreographer` passes `LinesCleared.lineCount`, and the screen shows "Nice!", "Great!" or "Superb!" over a clear of two, three or more lines. 7.2: the app stays in portrait, system text grows up to 1.3 times, and the win and defeat screens scroll on short screens. Merge endless: Claude priced three designs (a Classic/Endless toggle, keeping playing after 2048, endless only); the member picked keeping playing after 2048, an engine change, and moved it to a later branch.
+- **Verification:** The Lines choreographer test now checks the clear carries two lines. `dart test` passes in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97). Screen sizes and the performance are for the member to check on the phone.
+- **Team changes:** The member chose simple combo words, testing 7.2 on the phone only, moving 7.4 and Merge endless to later.
+- **Lessons or limitations:** (draft) A backdrop blur is cheap to write and costly to draw: under a page transition it runs on every frame.
+- *Note (2026-12-02):* the member found the clear "not too similar to the one in the artifact" and that "diagonal clears are still horizontal": the bar always swept left to right across the screen. It now runs along the cleared line's own axis (between its two farthest cells), and each cell brightens in its own color, swells and dissolves into sparks as the bar passes, instead of fading under a white glow (7dd3fc2).
+- *Note (2026-12-02):* the member found that two adjacent lines cleared together, or lines on different axes, shared one bar. The cleared cells are now grouped into the lines they make (rows of at least three cells along one of the axes found between neighbouring cells), lines on the same axis lying side by side merge into one wide sweep, and each sweep has its own bar; cells in no line get a sweep of their own. Not yet seen on the phone.
+
+### 212. Pre-PR checks of J1 and J2, and the review's fixes (2026-12-03, César Sánchez)
+
+- **Task:** Run the four pre-PR checks of AGENTS.md on the J1 and J2 pull requests (#49, #50), fix what they confirmed, and write a comment for the pull request.
+- **Branch / PR:** `feat/neon-arcade-match-screens-cesar-sanchez` (#50)
+- **Tool:** Claude Code, `claude-opus-5-5`, with the `verifier` and `extensibility-reviewer` subagents (`sonnet`, effort medium) and Engram.
+- **Prompt:** "Run them and give me a comment to add to the PR to note the update."
+- **Result:** The verifier, the import checker (no violations in 329 files) and the extensibility reviewer (no blockers) passed. `/code-review medium` confirmed four bugs, fixed here: the clear grouped any row of three or more cleared cells into a line, so three side-by-side lines also drew bars across them (a row now counts only when it fills a whole row of the board, LIN-05); a screen left while its match was still opening no longer paused it (only a won, lost or already paused screen skips the pause now); Merge's swipe area covered the header, so a drag on its buttons slid the board (it now covers only the area below the header); and the featured game showed before its save, so a failed save showed a choice that was not kept (it shows after the save, or the kept one on failure). Nits: the motion length is a field instead of being read back from the controller, the stars' stagger follows their count, `MatchHeader.best` takes only the accent color (rule 8), two doc comments went back above `_motion`, and the credits say "Sounds and music".
+- **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97); the import checker finds no violations. The clears are for the member to check on the phone.
+- **Team changes:** None yet.
+- **Lessons or limitations:** (draft) A threshold that "looks like a line" fails on the case it was not tried on; comparing against the board's own rows needs no threshold.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3061,6 +3096,7 @@ Each result was found by one of these:
 | 173 | Mark mappers that accepted a negative score, stars or time from the backend, a sign-in that kept a token when the name could not be kept, a password field that kept its text and suggested words, screens that left a failed play, pause, undo or redo as an uncaught error, a Fit clock that raised an error every second when a level failed to start, a `setState` after the screen closed, and `stageFrom` not trimming a level id as the catalog does | The post-merge audit (I-11 to I-18) and the code review run for entry 170's session | Fixed in entry 173, each fix with a test that failed on the old code |
 | 188 | A cell on screen named by its place in an unordered set, rebuilt by three kinds of classes, which made `takeBeats` take the whole state (rule 8); Claude's first fix only moved that order into one shared owner | The `/code-review medium` of entry 187, and the member, who rejected the first fix | Cells named by `CellKey`, their coordinate, so no class depends on the order (entry 188) |
 | 191 | Music paused by "whatever plays": a match's late pause, after the player left it, silenced the menu; and the device output resumed the music after the background on its own, under the pause overlay | The `/code-review medium` of the step 6 stack | Pause and resume name their game's track, and only the mixer decides what plays again (entry 191) |
+| 212 | A clear grouped any row of three or more cleared cells into a line, so side-by-side lines also drew bars across them; Merge's swipe area covered the header; a screen left while opening skipped its pause | The `/code-review medium` of the J2 pull request | A line is a whole row of the board; the swipe area starts below the header; only a settled screen skips its pause (entry 212) |
 
 Lessons the member drew from this log:
 

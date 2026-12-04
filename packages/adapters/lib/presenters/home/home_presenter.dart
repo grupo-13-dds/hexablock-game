@@ -25,11 +25,17 @@ final class HomePresenter {
   Future<void> refresh() async =>
       _show(await _load.execute(const CurrentSettings()));
 
-  /// Features the game whose id is [game], shows it at once, and keeps it.
+  /// Features the game whose id is [game] and shows it once it is kept. If
+  /// it cannot be kept, the screen goes on showing the game kept before,
+  /// so the player sees the choice did not take; the failure itself is
+  /// logged by the save's `LoggedUseCase`.
   Future<void> feature(String game) async {
-    _view.show(HomeViewModel(featured: game));
     final settings = await _load.execute(const CurrentSettings());
-    _show(await _save.execute(settings.withFeatured(featured: GameId(game))));
+    try {
+      _show(await _save.execute(settings.withFeatured(featured: GameId(game))));
+    } on Object {
+      _show(settings);
+    }
   }
 
   void _show(AppSettings settings) =>

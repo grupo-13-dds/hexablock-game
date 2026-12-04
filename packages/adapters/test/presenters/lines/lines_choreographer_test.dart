@@ -30,13 +30,16 @@ void main() {
           await beat.motion.playOn(player);
         }
 
-        // Assert: the fill is the piece's, two lines are a combo, and the
-        // refill only sounds; the events are taken once.
+        // Assert: the fill is the piece's, two lines are a combo the clear
+        // carries, and the refill only sounds; the events are taken once.
         expect(
           [for (final b in beats) b.sound],
           [SoundCue.place, SoundCue.combo, SoundCue.refill],
         );
-        expect(player.log, ['appear $at:${Color.blue.index}', 'vanish $at']);
+        expect(player.log, [
+          'appear $at:${Color.blue.index}',
+          'vanish $at lines:2',
+        ]);
         expect(choreographer.takeBeats(), isEmpty);
       },
     );

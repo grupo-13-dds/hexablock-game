@@ -62,13 +62,23 @@ final class MergeScreen extends StatefulWidget {
 final class _MergeScreenState extends State<MergeScreen>
     with SingleTickerProviderStateMixin
     implements IMatchView<MergeViewModel>, IHighScoreView {
+  /// Whether the phone asks for less motion, read before the first build.
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+  }
+
   /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
     // A Merge swipe plays three beats (slide, merge, new tile), so each is
     // quicker than a placement's.
-    length: const Duration(milliseconds: 150),
+    // A phone set to reduce motion shows each change at once.
+    length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
   );
 
   late Future<IUndoControls<MergeInput>> _match;
@@ -170,6 +180,7 @@ final class _MergeScreenState extends State<MergeScreen>
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
+            look: widget.look,
             onResume: () =>
                 _guard('The match could not resume', controls.resume()),
             onRestart: _newGame,
@@ -193,17 +204,17 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
       );
       // The board sits under the header, where it always was; the swipe
-      // area runs on down to the bottom of the screen, so a swipe below the
-      // board slides too.
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: (_) => _swipe = Offset.zero,
-        onPanUpdate: (details) => _swipe += details.delta,
-        onPanEnd: (_) => _slide(controls),
-        child: Column(
-          children: [
-            _header(controls),
-            Expanded(
+      // area is everything below the header, so a swipe below the board
+      // slides too and a drag on the header's buttons does not.
+      return Column(
+        children: [
+          _header(controls),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (_) => _swipe = Offset.zero,
+              onPanUpdate: (details) => _swipe += details.delta,
+              onPanEnd: (_) => _slide(controls),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: KeyedSubtree(
@@ -231,8 +242,8 @@ final class _MergeScreenState extends State<MergeScreen>
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
     },
   );
@@ -277,7 +288,7 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
       ],
     },
-    corner: MatchHeader.best(_best, widget.look),
+    corner: MatchHeader.best(_best, widget.look.accent),
     headline: MatchHeader.score(_shown.score, widget.look),
   );
 
@@ -326,12 +337,20 @@ final class _MergeScreenState extends State<MergeScreen>
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
   /// has nothing to pause; a pause that fails is told to the player.
   ///
-  /// Only a match this screen shows as playing is paused. Every match of a
-  /// game shares one slot, and a screen closes a moment after the next one
-  /// opens (Fit's "Next level"), so a won, lost or already paused screen
-  /// that asked for a pause would pause the newer match instead.
+  /// A screen that shows its match won, lost or already paused asks for
+  /// no pause: every match of a game shares one slot, and a screen closes
+  /// a moment after the next one opens (Fit's "Next level"), so its pause
+  /// would land on the newer match. A screen still opening its match does
+  /// pause it once it is open, as before.
+  /// The phases with nothing to pause.
+  static const Set<PhaseView> _settled = {
+    PhaseView.won,
+    PhaseView.lost,
+    PhaseView.paused,
+  };
+
   void _pause() {
-    if (_phase != PhaseView.playing) return;
+    if (_settled.contains(_phase)) return;
     _match.then(
       (controls) => controls.pause().catchError(
         (Object error) => _showFailure('The match could not pause', error),

@@ -58,6 +58,12 @@ final class HexaBlockApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'HexaBlock Suite',
     theme: look.materialTheme(),
+    // Large system text still grows, up to 1.3 times, so no screen's layout
+    // breaks on a phone set to its largest text.
+    builder: (context, child) => MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: child ?? const SizedBox.shrink(),
+    ),
     navigatorObservers: [music.routes],
     home: music.play(
       menuTrack,

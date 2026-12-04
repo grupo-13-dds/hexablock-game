@@ -2,6 +2,7 @@ import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:flutter/material.dart';
+import '../theme/game_theme.dart';
 
 /// The account screen: sign in, register or sign out (API-01).
 ///
@@ -14,7 +15,14 @@ import 'package:flutter/material.dart';
 final class AccountScreen extends StatefulWidget {
   /// Creates the screen whose actions run on the presenter [presenterFor]
   /// builds.
-  const AccountScreen({super.key, required this.presenterFor});
+  const AccountScreen({
+    super.key,
+    required this.presenterFor,
+    this.look = GameTheme.neonArcade,
+  });
+
+  /// The colors the screen is drawn in.
+  final GameTheme look;
 
   /// Creates the presenter that shows the account on the view it is given;
   /// `main` builds it.
@@ -64,25 +72,28 @@ final class _AccountScreenState extends State<AccountScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Account')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ...(_shown.signedIn ? _signedIn() : _form()),
-        if (_shown.busy) ...[
-          const SizedBox(height: 16),
-          const Center(child: CircularProgressIndicator()),
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Account')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ...(_shown.signedIn ? _signedIn() : _form()),
+          if (_shown.busy) ...[
+            const SizedBox(height: 16),
+            const Center(child: CircularProgressIndicator()),
+          ],
+          if (_shown.message.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              _shown.message,
+              key: const Key('account-message'),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ],
-        if (_shown.message.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(
-            _shown.message,
-            key: const Key('account-message'),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ],
+      ),
     ),
   );
 

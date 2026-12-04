@@ -55,10 +55,10 @@ final class _StarRatingState extends State<StarRating>
     super.dispose();
   }
 
-  /// How far star [index] has popped in: each starts a quarter of the way
-  /// after the one before and overshoots a little.
+  /// How far star [index] has popped in: the stars start evenly spread over
+  /// the animation, each taking 0.45 of it, and overshoot a little.
   double _scaleOf(int index) {
-    final start = index * 0.22;
+    final start = index * (1 - 0.45) / max(1, widget.of - 1);
     final t = ((_pop.value - start) / 0.45).clamp(0.0, 1.0);
     return Curves.easeOutBack.transform(t);
   }

@@ -9,11 +9,12 @@ import 'cell_transfer.dart';
 /// `BoardMotionPlayer`), so the adapters name no widget. Each method's
 /// future completes when the motion is over.
 abstract interface class IMotionPlayer {
-  /// Fills [cells], growing from each cell's center.
+  /// Fills [cells], landing on each cell.
   Future<void> appear(List<CellFill> cells);
 
-  /// Empties the cells named [cells].
-  Future<void> vanish(List<CellKey> cells);
+  /// Empties the cells named [cells], which made up [lines] lines (one or
+  /// more), so a clear of several lines can be celebrated.
+  Future<void> vanish(List<CellKey> cells, int lines);
 
   /// Moves what each transfer's first cell holds to its second cell.
   Future<void> move(List<CellTransfer> transfers);

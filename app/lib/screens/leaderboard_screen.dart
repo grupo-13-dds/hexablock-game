@@ -3,6 +3,7 @@ import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_row_view.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_view_model.dart';
 import 'package:flutter/material.dart';
+import '../theme/game_theme.dart';
 
 /// The leaderboard screen: pick a game, and a level for a level-based
 /// game, and see each player's position, username and best play, with the
@@ -14,7 +15,14 @@ import 'package:flutter/material.dart';
 final class LeaderboardScreen extends StatefulWidget {
   /// Creates the screen whose rankings the presenter [presenterFor] builds
   /// reads.
-  const LeaderboardScreen({super.key, required this.presenterFor});
+  const LeaderboardScreen({
+    super.key,
+    required this.presenterFor,
+    this.look = GameTheme.neonArcade,
+  });
+
+  /// The colors the screen is drawn in.
+  final GameTheme look;
 
   /// Creates the presenter that shows the rankings on the view it is given;
   /// `main` builds it.
@@ -52,67 +60,75 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Leaderboard'),
-      actions: [
-        IconButton(
-          key: const Key('reload'),
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Reload',
-          onPressed: _shown.busy
-              ? null
-              : () => _presenter.chooseBoard(_shown.board),
-        ),
-      ],
-    ),
-    body: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: Wrap(
-            spacing: 16,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (_shown.games.isNotEmpty)
-                DropdownButton<int>(
-                  key: const Key('game'),
-                  value: _shown.game,
-                  items: [
-                    for (var index = 0; index < _shown.games.length; index++)
-                      DropdownMenuItem(
-                        value: index,
-                        child: Text(_shown.games[index]),
-                      ),
-                  ],
-                  onChanged: _shown.busy ? null : _chooseGame,
-                ),
-              if (_shown.boards.length > 1)
-                DropdownButton<int>(
-                  key: const Key('board'),
-                  value: _shown.board,
-                  items: [
-                    for (var index = 0; index < _shown.boards.length; index++)
-                      DropdownMenuItem(
-                        value: index,
-                        child: Text(_shown.boards[index]),
-                      ),
-                  ],
-                  onChanged: _shown.busy ? null : _chooseBoard,
-                ),
-            ],
+  Widget build(BuildContext context) => widget.look.onGround(
+    Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Leaderboard'),
+        actions: [
+          IconButton(
+            key: const Key('reload'),
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Reload',
+            onPressed: _shown.busy
+                ? null
+                : () => _presenter.chooseBoard(_shown.board),
           ),
-        ),
-        if (_shown.busy) const LinearProgressIndicator(),
-        if (_shown.message.isNotEmpty)
+        ],
+      ),
+      body: Column(
+        children: [
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(_shown.message, key: const Key('leaderboard-message')),
+            padding: const EdgeInsets.all(8),
+            child: Wrap(
+              spacing: 16,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (_shown.games.isNotEmpty)
+                  DropdownButton<int>(
+                    key: const Key('game'),
+                    value: _shown.game,
+                    items: [
+                      for (var index = 0; index < _shown.games.length; index++)
+                        DropdownMenuItem(
+                          value: index,
+                          child: Text(_shown.games[index]),
+                        ),
+                    ],
+                    onChanged: _shown.busy ? null : _chooseGame,
+                  ),
+                if (_shown.boards.length > 1)
+                  DropdownButton<int>(
+                    key: const Key('board'),
+                    value: _shown.board,
+                    items: [
+                      for (var index = 0; index < _shown.boards.length; index++)
+                        DropdownMenuItem(
+                          value: index,
+                          child: Text(_shown.boards[index]),
+                        ),
+                    ],
+                    onChanged: _shown.busy ? null : _chooseBoard,
+                  ),
+              ],
+            ),
           ),
-        Expanded(
-          child: ListView(children: [for (final row in _shown.rows) _row(row)]),
-        ),
-      ],
+          if (_shown.busy) const LinearProgressIndicator(),
+          if (_shown.message.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _shown.message,
+                key: const Key('leaderboard-message'),
+              ),
+            ),
+          Expanded(
+            child: ListView(
+              children: [for (final row in _shown.rows) _row(row)],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 

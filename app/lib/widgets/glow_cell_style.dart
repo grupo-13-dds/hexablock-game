@@ -5,7 +5,8 @@ import 'package:flutter/painting.dart';
 import 'i_cell_style.dart';
 
 /// The Neon Arcade cell: dark glass tinted with the cell's color, a lit
-/// outline in that color with a soft glow, and a brighter core.
+/// outline in that color with a soft glow (two faint wide strokes, cheap
+/// to draw), and a brighter core.
 ///
 /// Everything is built from the outline, shrunk a little toward its
 /// center so neighbours' outlines never touch, so any cell shape works.
@@ -50,13 +51,21 @@ final class GlowCellStyle implements ICellStyle {
         _shrunk(outline, bounds.center, _core),
         Paint()..color = light.withValues(alpha: 0.45),
       )
+      // The glow is two wide, faint strokes rather than a blur: a blur on
+      // every cell made each frame of a busy board costly.
       ..drawPath(
         shape,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = line * 1.6
-          ..color = color.withValues(alpha: 0.7)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, line),
+          ..strokeWidth = line * 3.2
+          ..color = color.withValues(alpha: 0.16),
+      )
+      ..drawPath(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = line * 2
+          ..color = color.withValues(alpha: 0.32),
       )
       ..drawPath(
         shape,

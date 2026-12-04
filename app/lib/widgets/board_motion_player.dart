@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:adapters/presenters/cell_fill.dart';
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_transfer.dart';
 import 'package:adapters/presenters/i_motion_player.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/game_theme.dart';
 import 'board_painter.dart';
 
 /// Plays a board's motions, one at a time, over the board as it is drawn.
@@ -25,11 +28,15 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     required Color empty,
     Duration length = const Duration(milliseconds: 220),
   }) : _empty = empty,
+       _length = length,
        _controller = AnimationController(vsync: vsync, duration: length) {
     _controller.addListener(notifyListeners);
   }
 
   final Color _empty;
+
+  /// One motion's length; a clear stretches it for its own run only.
+  final Duration _length;
 
   final AnimationController _controller;
   bool _disposed = false;
@@ -48,8 +55,23 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   @override
   Future<void> appear(List<CellFill> cells) => _run(() => _appearing = cells);
 
+  /// A clear takes twice a motion's length, so its sweep can be followed.
   @override
-  Future<void> vanish(List<CellKey> cells) => _run(() => _vanishing = cells);
+  Future<void> vanish(List<CellKey> cells, int lines) => _run(() {
+    _vanishing = cells;
+    _combo = _comboWordOf(lines);
+  }, stretch: 2);
+
+  /// The word a clear of [lines] lines shows: none for one line.
+  static String _comboWordOf(int lines) => switch (lines) {
+    <= 1 => '',
+    2 => 'Nice!',
+    3 => 'Great!',
+    _ => 'Superb!',
+  };
+
+  /// The word the running clear shows, empty for none.
+  String _combo = '';
 
   @override
   Future<void> move(List<CellTransfer> transfers) =>
@@ -105,8 +127,9 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _paintMoves(canvas, board, _moving, t);
     _paintFills(canvas, board, colorOf, labelOf, _appeared, 1);
     _paintFills(canvas, board, colorOf, labelOf, _appearing, t);
-    _paintVanished(canvas, board, _vanished, 1);
-    _paintVanished(canvas, board, _vanishing, t);
+    _paintVanished(canvas, board, colorOf, _vanished, 1);
+    _paintVanished(canvas, board, colorOf, _vanishing, t);
+    _paintCombo(canvas, board, _vanishing, t);
     for (final cell in _pulsing) {
       canvas.drawPath(
         board.outlineOf(cell),
@@ -153,22 +176,263 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
-  /// Draws [cells] emptied [progress] of the way: the empty cell on a
-  /// layer [progress] opaque, since a style draws opaque colors only.
+  /// Draws [cells] cleared by bars of light, [progress] of the way, as on
+  /// the look's proposal: the cells are grouped into the lines they make,
+  /// each along its own axis, and lines on the same axis lying side by side
+  /// make one wide sweep; each sweep has its own bar. As a bar reaches a
+  /// cell, the cell brightens in its own color, swells and dissolves into
+  /// sparks, leaving it empty. [colorOf] gives a just-landed cell's color.
   void _paintVanished(
+    Canvas canvas,
+    BoardPainter board,
+    Color Function(int fill) colorOf,
+    List<CellKey> cells,
+    double progress,
+  ) {
+    if (cells.isEmpty) return;
+    final centers = [for (final cell in cells) board.centerOf(cell)];
+    final cell = board.outlineOf(cells.first).getBounds().shortestSide;
+    final sweeps = _sweepsOf(centers, [
+      for (final view in board.cells) board.centerOf(view.key),
+    ]);
+    final phases = List<double>.filled(cells.length, 0);
+    for (final sweep in sweeps) {
+      final bar = sweep.start - cell + (sweep.length + 2 * cell) * progress;
+      for (final i in sweep.members) {
+        final along = _dot(centers[i], sweep.axis);
+        phases[i] = max(
+          phases[i],
+          ((bar - along + cell / 2) / cell).clamp(0.0, 1.0),
+        );
+      }
+    }
+    for (var i = 0; i < cells.length; i++) {
+      if (phases[i] == 0) continue;
+      final outline = board.outlineOf(cells[i]);
+      board.style.paintCell(canvas, outline, _empty);
+      if (phases[i] < 1) {
+        _flare(
+          canvas,
+          board,
+          outline,
+          _colorOf(board, colorOf, cells[i]),
+          phases[i],
+        );
+      }
+    }
+    if (progress <= 0 || progress >= 1) return;
+    for (final sweep in sweeps) {
+      final bar = sweep.start - cell + (sweep.length + 2 * cell) * progress;
+      final across = Offset(-sweep.axis.dy, sweep.axis.dx);
+      final at = sweep.axis * bar + across * sweep.middle;
+      final height = sweep.width + cell * 1.3;
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..rotate(atan2(sweep.axis.dy, sweep.axis.dx))
+        ..drawRect(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: 14,
+            height: height + cell * 0.3,
+          ),
+          Paint()..color = Colors.white.withValues(alpha: 0.25),
+        )
+        ..drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 5, height: height),
+          Paint()..color = Colors.white.withValues(alpha: 0.95),
+        )
+        ..restore();
+    }
+  }
+
+  static double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+
+  /// The sweeps that clear the cells at [centers]: every full line of the
+  /// board, whose cells are all at [boardCenters], along one axis, with the
+  /// lines on the same axis that lie side by side merged; cells in no such
+  /// line make one sweep of their own along their longest span.
+  static List<_Sweep> _sweepsOf(
+    List<Offset> centers,
+    List<Offset> boardCenters,
+  ) {
+    var spacing = double.infinity;
+    for (var a = 0; a < centers.length; a++) {
+      for (var b = a + 1; b < centers.length; b++) {
+        spacing = min(spacing, (centers[b] - centers[a]).distance);
+      }
+    }
+    if (centers.length < 2 || spacing == 0) {
+      return [
+        _Sweep(const Offset(1, 0), [
+          for (var i = 0; i < centers.length; i++) i,
+        ], centers),
+      ];
+    }
+    // The axes: directions between neighbouring cells, each kept once.
+    final axes = <Offset>[];
+    for (var a = 0; a < centers.length; a++) {
+      for (var b = a + 1; b < centers.length; b++) {
+        final step = centers[b] - centers[a];
+        if (step.distance > spacing * 1.2) continue;
+        var axis = step / step.distance;
+        if (axis.dx < -1e-6 || (axis.dx.abs() < 1e-6 && axis.dy < 0)) {
+          axis = -axis;
+        }
+        if (axes.every((known) => _dot(known, axis) < 0.99)) axes.add(axis);
+      }
+    }
+    final sweeps = <_Sweep>[];
+    final covered = <int>{};
+    for (final axis in axes) {
+      final across = Offset(-axis.dy, axis.dx);
+      // Cells on one line share their distance across the axis; parallel
+      // lines next to each other are one row apart.
+      int rowOf(Offset center) =>
+          (_dot(center, across) / (spacing * 0.5)).round();
+      final rows = <int, List<int>>{};
+      for (var i = 0; i < centers.length; i++) {
+        rows.putIfAbsent(rowOf(centers[i]), () => []).add(i);
+      }
+      final boardRows = <int, int>{};
+      for (final center in boardCenters) {
+        boardRows.update(
+          rowOf(center),
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+      // A cleared line is a whole row of the board; side-by-side lines on
+      // another axis cross this one in rows they only partly fill, so those
+      // rows never count as lines here.
+      final lines =
+          rows.entries
+              .where(
+                (row) =>
+                    row.value.length >= 2 &&
+                    row.value.length == boardRows[row.key],
+              )
+              .toList()
+            ..sort((a, b) => a.key.compareTo(b.key));
+      var group = <int>[];
+      var last = 0;
+      for (final line in lines) {
+        if (group.isNotEmpty && line.key - last > 2) {
+          sweeps.add(_Sweep(axis, group, centers));
+          group = <int>[];
+        }
+        group = [...group, ...line.value];
+        last = line.key;
+      }
+      if (group.isNotEmpty) sweeps.add(_Sweep(axis, group, centers));
+    }
+    for (final sweep in sweeps) {
+      covered.addAll(sweep.members);
+    }
+    final rest = [
+      for (var i = 0; i < centers.length; i++)
+        if (!covered.contains(i)) i,
+    ];
+    if (rest.isNotEmpty) {
+      sweeps.add(
+        _Sweep(axes.isEmpty ? const Offset(1, 0) : axes.first, rest, centers),
+      );
+    }
+    return sweeps;
+  }
+
+  /// The color [cell] shows before it is cleared: the one it just landed
+  /// with, or the board's.
+  Color _colorOf(
+    BoardPainter board,
+    Color Function(int fill) colorOf,
+    CellKey cell,
+  ) {
+    for (final fill in _appeared.reversed) {
+      if (fill.cell == cell) return colorOf(fill.fill);
+    }
+    return board.fillOf(cell);
+  }
+
+  /// The running clear's combo word over [cells], popping in and rising
+  /// as [progress] goes to 1.
+  void _paintCombo(
     Canvas canvas,
     BoardPainter board,
     List<CellKey> cells,
     double progress,
   ) {
-    for (final cell in cells) {
-      final outline = board.outlineOf(cell);
-      canvas.saveLayer(
-        outline.getBounds(),
-        Paint()..color = Color.fromRGBO(0, 0, 0, progress),
-      );
-      board.style.paintCell(canvas, outline, _empty);
-      canvas.restore();
+    if (_combo.isEmpty || cells.isEmpty) return;
+    final bounds = [
+      for (final cell in cells) board.outlineOf(cell).getBounds(),
+    ].reduce((a, b) => a.expandToInclude(b));
+    final pop = Curves.easeOutBack.transform(min(1, progress * 2.5));
+    final text = TextPainter(
+      text: TextSpan(
+        text: _combo,
+        style: TextStyle(
+          color: Colors.white,
+          fontFamily: GameTheme.displayFont,
+          fontVariations: const [FontVariation.weight(700)],
+          fontSize: board.scale * 2.2,
+          shadows: const [Shadow(color: Color(0xFF3DFFD0), blurRadius: 12)],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final at = Offset(
+      bounds.center.dx,
+      bounds.top - text.height * 0.6 - board.scale * 2 * progress,
+    );
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy)
+      ..scale(pop)
+      ..translate(-text.width / 2, -text.height / 2);
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
+    text.dispose();
+  }
+
+  /// The cell [outline] in [color] as the light passes it, [phase] of the
+  /// way: it brightens, swells by a third and fades, while five sparks fly
+  /// out of it.
+  void _flare(
+    Canvas canvas,
+    BoardPainter board,
+    Path outline,
+    Color color,
+    double phase,
+  ) {
+    final box = outline.getBounds();
+    final center = box.center;
+    final fade = 1 - phase;
+    canvas
+      ..saveLayer(
+        box.inflate(box.width),
+        Paint()..color = Color.fromRGBO(0, 0, 0, fade),
+      )
+      ..translate(center.dx, center.dy)
+      ..scale(1 + 0.35 * phase)
+      ..translate(-center.dx, -center.dy);
+    board.style.paintCell(canvas, outline, color);
+    canvas
+      ..drawPath(
+        outline,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.7 * min(1, phase * 2.8)),
+      )
+      ..restore();
+    final glow = Paint()..color = Colors.white.withValues(alpha: 0.3 * fade);
+    final spark = Paint()..color = Colors.white.withValues(alpha: fade);
+    for (var i = 0; i < 5; i++) {
+      final angle = 2 * pi * i / 5 + 0.6;
+      final at =
+          center +
+          Offset(cos(angle), sin(angle)) * box.width * (0.5 + 0.6 * phase);
+      canvas
+        ..drawCircle(at, box.width * 0.11, glow)
+        ..drawCircle(at, box.width * 0.05, spark);
     }
   }
 
@@ -198,19 +462,22 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   /// Runs one motion: [start] sets what it animates, the controller runs
   /// once, and the motion is kept drawn at its end. On a closed screen it
   /// does nothing.
-  Future<void> _run(void Function() start) async {
+  Future<void> _run(void Function() start, {int stretch = 1}) async {
     if (_disposed) return;
     start();
+    _controller.duration = _length * stretch;
     try {
       await _controller.forward(from: 0).orCancel;
     } on TickerCanceled {
       // The screen closed during the motion: nothing is left to draw.
     } finally {
+      if (!_disposed) _controller.duration = _length;
       _appeared = [..._appeared, ..._appearing];
       _vanished = [..._vanished, ..._vanishing];
       _moved = [..._moved, ..._moving];
       _appearing = const [];
       _vanishing = const [];
+      _combo = '';
       _moving = const [];
       _pulsing = const [];
     }
@@ -244,4 +511,38 @@ final class _MotionLayer extends CustomPainter {
       oldDelegate._board != _board ||
       oldDelegate._colorOf != _colorOf ||
       oldDelegate._labelOf != _labelOf;
+}
+
+/// One light bar's run: the cells it clears, along [axis].
+final class _Sweep {
+  _Sweep(this.axis, this.members, List<Offset> centers) {
+    final across = Offset(-axis.dy, axis.dx);
+    final along = [
+      for (final i in members)
+        centers[i].dx * axis.dx + centers[i].dy * axis.dy,
+    ];
+    final side = [
+      for (final i in members)
+        centers[i].dx * across.dx + centers[i].dy * across.dy,
+    ];
+    start = along.reduce(min);
+    length = along.reduce(max) - start;
+    final low = side.reduce(min);
+    width = side.reduce(max) - low;
+    middle = low + width / 2;
+  }
+
+  /// The direction the bar runs.
+  final Offset axis;
+
+  /// The places, in the cleared cells, of the cells it clears.
+  final List<int> members;
+
+  /// Where along the axis its first cell is, and how far its last is.
+  late final double start;
+  late final double length;
+
+  /// How wide its cells spread across the axis, and the middle of that.
+  late final double width;
+  late final double middle;
 }

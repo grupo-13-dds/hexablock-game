@@ -14,8 +14,8 @@ final class FakeMotionPlayer implements IMotionPlayer {
   );
 
   @override
-  Future<void> vanish(List<CellKey> cells) async =>
-      log.add(['vanish', ...cells].join(' '));
+  Future<void> vanish(List<CellKey> cells, int lines) async =>
+      log.add(['vanish', ...cells, if (lines > 1) 'lines:$lines'].join(' '));
 
   @override
   Future<void> move(List<CellTransfer> transfers) async => log.add(

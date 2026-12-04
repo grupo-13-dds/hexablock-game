@@ -61,7 +61,7 @@ final class _LinesBeats implements ILinesEventVisitor {
   @override
   void visitCleared(LinesCleared event) => list.add(
     Beat(
-      VanishMotion(_keysOf(event.cells)),
+      VanishMotion(_keysOf(event.cells), lines: event.lineCount),
       event.lineCount > 1 ? SoundCue.combo : SoundCue.clear,
     ),
   );
