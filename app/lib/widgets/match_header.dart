@@ -69,6 +69,16 @@ final class MatchHeader extends StatelessWidget {
     ),
   );
 
+  /// The best score, as [best] draws it, and the playing [time] beside it,
+  /// shrunk together on a narrow screen.
+  static Widget bestAndTime(int score, Color accent, Widget time) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [best(score, accent), const SizedBox(width: 14), time],
+    ),
+  );
+
   /// [score] large, as the headline; when it goes up, the points gained
   /// rise from it as "+N" and fade.
   static Widget score(int score, GameTheme look) =>

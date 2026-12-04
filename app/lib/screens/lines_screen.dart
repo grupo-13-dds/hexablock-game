@@ -16,6 +16,7 @@ import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
+import '../widgets/elapsed_time.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
@@ -251,7 +252,7 @@ final class _LinesScreenState extends State<LinesScreen>
     },
   );
 
-  /// The pause button, the best score and the score, in the look.
+  /// The pause button, the best score, the time and the score, in the look.
   Widget _header(IMatchControls<LinesInput> controls) => MatchHeader(
     look: widget.look,
     buttons: [
@@ -272,7 +273,15 @@ final class _LinesScreenState extends State<LinesScreen>
         ),
       },
     ],
-    corner: MatchHeader.best(_best, widget.look.accent),
+    corner: MatchHeader.bestAndTime(
+      _best,
+      widget.look.accent,
+      ElapsedTime(
+        shown: _shown.elapsed,
+        running: _shown.phase == PhaseView.playing,
+        read: controls.elapsed,
+      ),
+    ),
     headline: MatchHeader.score(_shown.score, widget.look),
   );
 

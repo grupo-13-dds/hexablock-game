@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/elapsed_time.dart';
 import '../widgets/match_header.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
@@ -253,8 +254,8 @@ final class _MergeScreenState extends State<MergeScreen>
     },
   );
 
-  /// The pause, undo and redo buttons, the best score and the score, in
-  /// the look.
+  /// The pause, undo and redo buttons, the best score, the time and the
+  /// score, in the look.
   Widget _header(IUndoControls<MergeInput> controls) => MatchHeader(
     look: widget.look,
     buttons: switch (_shown.phase) {
@@ -293,7 +294,15 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
       ],
     },
-    corner: MatchHeader.best(_best, widget.look.accent),
+    corner: MatchHeader.bestAndTime(
+      _best,
+      widget.look.accent,
+      ElapsedTime(
+        shown: _shown.elapsed,
+        running: _shown.phase == PhaseView.playing,
+        read: controls.elapsed,
+      ),
+    ),
     headline: MatchHeader.score(_shown.score, widget.look),
   );
 

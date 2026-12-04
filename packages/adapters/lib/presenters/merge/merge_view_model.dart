@@ -6,7 +6,8 @@ import '../direction_view.dart';
 import '../phase_view.dart';
 
 /// What the Merge screen draws: the board, the number on each tile, the
-/// directions a swipe can play, the score and the match's phase.
+/// directions a swipe can play, the score, the playing time and the
+/// match's phase.
 ///
 /// Immutable data, ready to draw: the cells are polygons and the directions
 /// are screen vectors, each named by index, so the screen needs no grid
@@ -21,6 +22,7 @@ final class MergeViewModel {
     required Map<CellKey, int> tiles,
     required List<DirectionView> directions,
     required this.score,
+    required this.elapsed,
     required this.phase,
   }) : cells = List.unmodifiable(cells),
        tiles = Map.unmodifiable(tiles),
@@ -43,6 +45,9 @@ final class MergeViewModel {
 
   /// The score so far.
   final int score;
+
+  /// The playing time so far, paused time excluded.
+  final Duration elapsed;
 
   /// Where the match is: playing, paused, won or lost.
   final PhaseView phase;

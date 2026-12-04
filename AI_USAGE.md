@@ -2962,6 +2962,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for the fixes instead of a follow-up and asked for the reasoning behind the request queue.
 - **Lessons or limitations:** (draft) A widget test that only waits two frames passed on the code it was meant to catch; checking it on the old code first showed that.
 
+### 216. The team's match feedback, built in one unattended night (2026-12-03, César Sánchez)
+
+- **Task:** Build the team's requests: the time in Lines and Merge, the end of a match as a pop-up, a losing animation for Lines, every Fit piece in view, and an endless mode for Merge. The member planned it, made the main choices, and left Claude to run it alone overnight.
+- **Branch / PR:** `feat/match-feedback-cesar-sanchez` (local, not pushed)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "también añade el timer al lines y merge" with the team's list, then "no vas a correr PR, no vas a subir nada… corre council para todas las decisiones que toquen el dominio".
+- **Result:** (1) The Fit clock became a shared `ElapsedTime` widget, and the Lines and Merge view models carry the playing time their headers now show.
+- **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `adapters`; `flutter analyze` and `flutter test` pass in `app`.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

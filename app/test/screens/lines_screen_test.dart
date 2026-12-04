@@ -215,6 +215,18 @@ void main() {
       },
     );
 
+    testWidgets('should_show_the_playing_time_when_the_match_starts', (
+      tester,
+    ) async {
+      // Rule: TST-06.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert
+      expect(find.text('Time: 0:00'), findsOneWidget);
+    });
+
     testWidgets('should_use_the_slot_when_its_piece_is_dropped_on_the_board', (
       tester,
     ) async {

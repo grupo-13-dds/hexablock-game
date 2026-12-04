@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_key.dart';
@@ -18,6 +17,7 @@ import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
+import '../widgets/elapsed_time.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
 import 'match_end.dart';
@@ -112,46 +112,10 @@ final class _FitScreenState extends State<FitScreen>
   /// over, and come back if the move is refused.
   final Set<int> _placing = {};
 
-  /// Reads the playing time every second, so the clock ticks between
-  /// moves; stopped for good when the level fails to start. A restart keeps
-  /// it running: the restarted level's first show puts its time back.
-  late final Timer _clock;
-
-  /// The playing time on the clock. Only the clock's text listens to it,
-  /// so a tick redraws that text and nothing else.
-  final ValueNotifier<Duration> _time = ValueNotifier(Duration.zero);
-
-  @override
-  void initState() {
-    super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-  }
-
   @override
   void dispose() {
     _motion.dispose();
-    _clock.cancel();
-    _time.dispose();
     super.dispose();
-  }
-
-  /// Puts the match's playing time on the clock while the level is being
-  /// played; a paused or won level's time does not move (FIT-11). When the
-  /// level failed to start, which the screen already says, the clock stops
-  /// instead of failing every second.
-  Future<void> _tick() async {
-    final IUndoControls<FitInput> controls;
-    try {
-      controls = await _match;
-    } on Object {
-      _clock.cancel();
-      return;
-    }
-    if (!mounted || _shown.phase != PhaseView.playing) return;
-    final elapsed = await controls.elapsed();
-    // The level may have closed, been paused or been won while the time was
-    // read; then the clock keeps what it shows.
-    if (mounted && _shown.phase == PhaseView.playing) _time.value = elapsed;
   }
 
   @override
@@ -166,7 +130,6 @@ final class _FitScreenState extends State<FitScreen>
       _shown = viewModel;
       _phase = viewModel.phase;
     });
-    _time.value = viewModel.elapsed;
     if (changed) {
       openMatchEnd(
         context,
@@ -327,22 +290,16 @@ final class _FitScreenState extends State<FitScreen>
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(width: 14),
-          ValueListenableBuilder<Duration>(
-            valueListenable: _time,
-            builder: (context, elapsed, _) => Text(
-              'Time: ${_clockText(elapsed)}',
-              key: const Key('time'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+          // A paused or won level's time does not move (FIT-11).
+          ElapsedTime(
+            shown: _shown.elapsed,
+            running: _shown.phase == PhaseView.playing,
+            read: controls.elapsed,
           ),
         ],
       ),
     ),
   );
-
-  /// [elapsed] as minutes and seconds: "1:05".
-  static String _clockText(Duration elapsed) =>
-      '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
 
   /// The largest side, in pixels, of the square each tray piece is drawn in.
   static const double _slotSide = 140;

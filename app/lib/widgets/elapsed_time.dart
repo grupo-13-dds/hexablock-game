@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+/// A match's playing time as "Time: m:ss", ticking every second while the
+/// match is played.
+///
+/// Shared by the Lines, Merge and Fit screens: each passes the time its
+/// last view model showed, whether the match is being played, and how to
+/// read the time again; the widget knows no game. Between two moves it
+/// asks [read] every second, so the clock ticks; a paused, won or lost
+/// match's time does not move, and a time that cannot be read leaves the
+/// clock as it was.
+final class ElapsedTime extends StatefulWidget {
+  /// Creates the clock showing [shown], read again with [read] every second
+  /// while [running].
+  const ElapsedTime({
+    super.key,
+    required this.shown,
+    required this.running,
+    required this.read,
+  });
+
+  /// The playing time the last view model showed.
+  final Duration shown;
+
+  /// Whether the match is being played, so its time moves.
+  final bool running;
+
+  /// Reads the match's playing time now.
+  final Future<Duration> Function() read;
+
+  /// [elapsed] as minutes and seconds: "1:05".
+  static String text(Duration elapsed) =>
+      '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  State<ElapsedTime> createState() => _ElapsedTimeState();
+}
+
+final class _ElapsedTimeState extends State<ElapsedTime> {
+  late Duration _time = widget.shown;
+
+  late final Timer _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  @override
+  void didUpdateWidget(ElapsedTime oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new view model puts its time back, a restarted match's included.
+    if (widget.shown != oldWidget.shown) _time = widget.shown;
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    super.dispose();
+  }
+
+  Future<void> _tick() async {
+    if (!widget.running) return;
+    final Duration elapsed;
+    try {
+      elapsed = await widget.read();
+    } on Object {
+      return;
+    }
+    // The match may have closed, been paused or ended while the time was
+    // read; then the clock keeps what it shows.
+    if (mounted && widget.running) setState(() => _time = elapsed);
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Time: ${ElapsedTime.text(_time)}',
+    key: const Key('time'),
+    style: Theme.of(context).textTheme.titleMedium,
+  );
+}

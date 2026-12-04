@@ -269,6 +269,18 @@ void main() {
       );
     });
 
+    testWidgets('should_show_the_playing_time_when_the_match_starts', (
+      tester,
+    ) async {
+      // Rule: TST-06.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert
+      expect(find.text('Time: 0:00'), findsOneWidget);
+    });
+
     testWidgets('should_play_a_slide_when_the_board_is_swiped', (tester) async {
       // Rule: MRG-03.
       // Arrange
