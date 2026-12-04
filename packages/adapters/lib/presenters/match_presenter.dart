@@ -5,6 +5,8 @@ import 'package:domain/engine/action_result.dart';
 
 import '../mappers/i_input_mapper.dart';
 import '../mappers/i_view_model_mapper.dart';
+import 'i_audio_facade.dart';
+import 'i_beat_source.dart';
 import 'i_match_controls.dart';
 import 'i_match_presenter.dart';
 import 'i_match_view.dart';
@@ -27,6 +29,15 @@ import 'i_match_view.dart';
 /// [IMatchControls], names no domain type. The controls built on it hold
 /// it as its [IMatchPresenter].
 ///
+/// After each change it shows what happened step by step: it takes the
+/// beats of the change from the game's choreographer ([IBeatSource]),
+/// starts each beat's sound on the [IAudioFacade] and waits for the
+/// screen to play its motion, then shows the new view model and tells the
+/// audio the beats are over. While a move, an undo, a redo or a restart is
+/// being shown, another of them is ignored: a tap cannot start a move on a
+/// board the screen has not finished drawing. Pause and resume are never
+/// ignored, so leaving the app always pauses the match.
+///
 /// What only some games can do (undo and redo) reaches it as a use case of
 /// the active match, through [apply], which `UndoControls` calls. `main`
 /// builds those use cases over the game's slot, and the undo use cases
@@ -45,6 +56,8 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     this._inputMapper,
     this._mapper,
     this._view,
+    this._beats,
+    this._audio,
   );
 
   /// Opens a match with [open], shows it on [view], and gives back the
@@ -67,7 +80,9 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// match as it is now, and [elapsed], which gives only its playing time.
   /// [inputMapper] turns the screen's input into the
   /// move [play] is given; [mapper] turns the match into [view]'s view
-  /// model.
+  /// model. [beats] gives the steps of each change, the game's
+  /// choreographer that `main` also gives the use cases creating the match,
+  /// and [audio] plays their sounds.
   ///
   /// Throws [StateError], with the match's reason, when the match refuses
   /// the start; nothing is shown then. No game refuses a start today, and
@@ -85,6 +100,8 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     required IInputMapper<TState, TInput, TMove> inputMapper,
     required IViewModelMapper<TState, TViewModel> mapper,
     required IMatchView<TViewModel> view,
+    required IBeatSource<TState> beats,
+    required IAudioFacade audio,
   }) async {
     _refusalOf(await open());
     final presenter = MatchPresenter<TInput, TMove, TState, TViewModel>._(
@@ -97,6 +114,8 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       inputMapper,
       mapper,
       view,
+      beats,
+      audio,
     );
     await presenter._show();
     return presenter;
@@ -111,15 +130,25 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   final IInputMapper<TState, TInput, TMove> _inputMapper;
   final IViewModelMapper<TState, TViewModel> _mapper;
   final IMatchView<TViewModel> _view;
+  final IBeatSource<TState> _beats;
+  final IAudioFacade _audio;
+
+  /// Whether a move, an undo, a redo or a restart is being shown.
+  bool _busy = false;
 
   /// Plays the move [input] stands for in the match as it is now. When the
-  /// match accepts it, shows the new view model; a refused move shows
-  /// nothing new. Gives back whether the match accepted it.
+  /// match accepts it, shows its beats and the new view model; a refused
+  /// move shows nothing new. Gives back whether the match accepted it; a
+  /// move asked for while another change is being shown is ignored, and
+  /// gives back false.
   @override
   Future<bool> play(TInput input) async {
-    final match = await _read.execute(const CurrentMatch());
-    final move = _inputMapper.toMove(input, match.state);
-    final result = await _showIfAccepted(_play.execute(move));
+    if (_busy) return false;
+    final result = await _whileBusy(() async {
+      final match = await _read.execute(const CurrentMatch());
+      final move = _inputMapper.toMove(input, match.state);
+      return _showIfAccepted(_play.execute(move));
+    });
     return result.accepted;
   }
 
@@ -131,8 +160,11 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// Fit's `UndoControls` their undo and redo use cases, which run them
   /// here. It can only be given a use case, never the session itself.
   @override
-  Future<ActionResult> apply(IUseCase<CurrentMatch, ActionResult> action) =>
-      _showIfAccepted(action.execute(const CurrentMatch()));
+  Future<ActionResult> apply(
+    IUseCase<CurrentMatch, ActionResult> action,
+  ) async => _busy
+      ? const ActionResult.rejected('a change is being shown')
+      : _whileBusy(() => _showIfAccepted(action.execute(const CurrentMatch())));
 
   /// Pauses the match and shows it paused; the paused time is not counted.
   @override
@@ -148,8 +180,12 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// refuses its start; nothing new is shown then.
   @override
   Future<void> restart() async {
-    _refusalOf(await _restart());
-    await _show();
+    if (_busy) return;
+    await _whileBusy(() async {
+      _refusalOf(await _restart());
+      await _show();
+      return const ActionResult.accepted();
+    });
   }
 
   /// The match's playing time now, paused time excluded.
@@ -174,12 +210,37 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     return result;
   }
 
+  /// Runs a pause or a resume, then shows the match as it is, without
+  /// taking the beats: a move being shown keeps its own.
   Future<void> _showAfter(Future<ActionResult> action) async {
     await action;
-    await _show();
+    _view.show(_mapper.toViewModel(await _read.execute(const CurrentMatch())));
   }
 
-  Future<void> _show() async => _view.show(
-    _mapper.toViewModel(await _read.execute(const CurrentMatch())),
-  );
+  /// Runs [change] as the one change being shown, so a board-changing
+  /// request made meanwhile is ignored.
+  Future<ActionResult> _whileBusy(
+    Future<ActionResult> Function() change,
+  ) async {
+    _busy = true;
+    try {
+      return await change();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Plays the beats of what happened since the last show, each beat's
+  /// sound with its motion, then shows the match as it is once they are
+  /// over (a pause may have come meanwhile) and tells the audio the beats
+  /// are over.
+  Future<void> _show() async {
+    final changed = await _read.execute(const CurrentMatch());
+    for (final beat in _beats.takeBeats(changed.state)) {
+      _audio.play(beat.sound);
+      await _view.play(beat.motion);
+    }
+    _view.show(_mapper.toViewModel(await _read.execute(const CurrentMatch())));
+    _audio.beatsOver();
+  }
 }

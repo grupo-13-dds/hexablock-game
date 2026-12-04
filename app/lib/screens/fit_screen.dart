@@ -4,12 +4,14 @@ import 'dart:math';
 import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/fit/fit_input.dart';
 import 'package:adapters/presenters/fit/fit_view_model.dart';
+import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/i_undo_controls.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/piece_view.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/pause_on_leave.dart';
@@ -58,7 +60,11 @@ final class FitScreen extends StatefulWidget {
 }
 
 final class _FitScreenState extends State<FitScreen>
+    with SingleTickerProviderStateMixin
     implements IMatchView<FitViewModel> {
+  /// Plays the board's motions, drawn over the board.
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+
   late Future<IUndoControls<FitInput>> _match = widget.startMatch(this);
 
   /// The last view model the presenter showed; set before [_match]
@@ -105,6 +111,7 @@ final class _FitScreenState extends State<FitScreen>
 
   @override
   void dispose() {
+    _motion.dispose();
     _clock.cancel();
     _time.dispose();
     super.dispose();
@@ -130,8 +137,12 @@ final class _FitScreenState extends State<FitScreen>
   }
 
   @override
+  Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
+
+  @override
   void show(FitViewModel viewModel) {
     if (!mounted) return;
+    _motion.clear();
     final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;
@@ -195,6 +206,9 @@ final class _FitScreenState extends State<FitScreen>
                   fillOf: _fillOf,
                   scale: scale,
                   topLeft: bounds.topLeft,
+                  overlay: (canvas, board) =>
+                      _motion.paintOn(canvas, board, _colorOf),
+                  repaint: _motion,
                 ),
                 child: SizedBox.fromSize(
                   size: bounds.size * scale,

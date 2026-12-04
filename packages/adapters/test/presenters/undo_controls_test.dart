@@ -1,3 +1,6 @@
+import 'package:adapters/presenters/i_board_motion.dart';
+import 'package:adapters/presenters/silent_audio.dart';
+import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -36,6 +39,11 @@ final class _FakeClock implements IClock {
 
 /// Keeps every Merge view model the controls show.
 final class _FakeMergeView implements IMatchView<MergeViewModel> {
+  final List<IBoardMotion> played = [];
+
+  @override
+  Future<void> play(IBoardMotion motion) async => played.add(motion);
+
   final List<MergeViewModel> shown = [];
 
   @override
@@ -145,6 +153,8 @@ Future<IUndoControls<MergeInput>> _start(
     inputMapper: MergeInputMapper(_geometry.directions),
     mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
     view: view,
+    beats: MergeChoreographer(),
+    audio: const SilentAudio(),
   );
   return UndoControls(
     presenter,

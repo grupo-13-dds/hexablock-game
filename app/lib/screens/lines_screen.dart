@@ -2,12 +2,14 @@ import 'dart:math';
 
 import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/i_match_controls.dart';
+import 'package:adapters/presenters/i_board_motion.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/lines/lines_input.dart';
 import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/pause_on_leave.dart';
@@ -39,7 +41,11 @@ final class LinesScreen extends StatefulWidget {
 }
 
 final class _LinesScreenState extends State<LinesScreen>
+    with SingleTickerProviderStateMixin
     implements IMatchView<LinesViewModel> {
+  /// Plays the board's motions, drawn over the board.
+  late final BoardMotionPlayer _motion = BoardMotionPlayer(this);
+
   late Future<IMatchControls<LinesInput>> _match;
 
   /// The last view model the presenter showed; set before [_match]
@@ -72,8 +78,18 @@ final class _LinesScreenState extends State<LinesScreen>
   }
 
   @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
+
+  @override
   void show(LinesViewModel viewModel) {
     if (!mounted) return;
+    _motion.clear();
     final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;
@@ -132,6 +148,9 @@ final class _LinesScreenState extends State<LinesScreen>
                 fillOf: _fillOf,
                 scale: scale,
                 topLeft: bounds.topLeft,
+                overlay: (canvas, board) =>
+                    _motion.paintOn(canvas, board, _colorOf),
+                repaint: _motion,
               ),
               child: SizedBox.fromSize(
                 size: bounds.size * scale,

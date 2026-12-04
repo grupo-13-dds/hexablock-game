@@ -1,4 +1,6 @@
-import 'package:domain/engine/events/i_observer.dart';
+import 'package:adapters/presenters/i_board_motion.dart';
+import 'package:adapters/presenters/silent_audio.dart';
+import 'package:adapters/presenters/lines/lines_choreographer.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_controls.dart';
 import 'package:adapters/presenters/i_match_view.dart';
@@ -37,6 +39,11 @@ final class _FakeClock implements IClock {
 /// Shows each view model on the screen and keeps the last one, so a test
 /// can pick its next move from what the screen was shown.
 final class _FakeRecordingView implements IMatchView<LinesViewModel> {
+  final List<IBoardMotion> played = [];
+
+  @override
+  Future<void> play(IBoardMotion motion) async => played.add(motion);
+
   _FakeRecordingView(this._screen);
 
   final IMatchView<LinesViewModel> _screen;
@@ -121,12 +128,14 @@ _start(IMatchView<LinesViewModel> view) {
       InMemoryActiveMatch<
         GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
       >();
+  // Wired as main wires it: the choreographer hears every move.
+  final choreographer = LinesChoreographer();
   return MatchPresenter.start(
     open: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
+      turnObservers: [choreographer],
       matchObservers: const [],
       failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
@@ -134,7 +143,7 @@ _start(IMatchView<LinesViewModel> view) {
       _game,
       _FakeClock(),
       match,
-      turnObservers: const <IObserver<ILinesEvent>>[],
+      turnObservers: [choreographer],
       matchObservers: const [],
       failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
@@ -150,6 +159,8 @@ _start(IMatchView<LinesViewModel> view) {
     inputMapper: const LinesInputMapper(),
     mapper: const LinesViewModelMapper(HexBoardLayout()),
     view: view,
+    beats: choreographer,
+    audio: const SilentAudio(),
   );
 }
 
@@ -208,7 +219,7 @@ void main() {
       await tester.pump();
       await gesture.up();
       await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // Assert
       expect(find.byKey(const Key('tray-slot-0-unavailable')), findsOneWidget);
