@@ -41,7 +41,7 @@ void main() {
       expect(output.log, ['music menu', 'music lines']);
     });
 
-    test('should_send_nothing_to_the_device_when_muted', () {
+    test('should_play_nothing_on_the_device_when_muted', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
@@ -52,8 +52,7 @@ void main() {
         ..playMusic(_menu)
         ..play(SoundCue.place)
         ..afterBeats(SoundCue.defeat)
-        ..beatsOver()
-        ..resumeMusic(_menu);
+        ..beatsOver();
 
       // Assert
       expect(output.log, isEmpty);
@@ -72,21 +71,50 @@ void main() {
       expect(output.log, ['music lines']);
     });
 
-    test('should_keep_the_music_paused_when_unmuted_during_a_pause', () {
+    test('should_lower_the_music_to_a_third_when_its_match_pauses', () {
+      // Rule: APP-10.
+      // Arrange
+      final output = _FakeSoundOutput();
+      final mixer = AudioMixer(output)..playMusic(_lines);
+
+      // Act
+      mixer.lowerMusic(_lines);
+
+      // Assert
+      expect(output.log, ['music lines', 'volume 0.33']);
+    });
+
+    test('should_play_the_next_track_at_full_volume_after_a_lowered_one', () {
+      // Rule: APP-10.
+      // Arrange: a paused match is left for the menu.
+      final output = _FakeSoundOutput();
+      final mixer = AudioMixer(output)
+        ..playMusic(_lines)
+        ..lowerMusic(_lines);
+      output.log.clear();
+
+      // Act
+      mixer.playMusic(_menu);
+
+      // Assert
+      expect(output.log, ['volume 1.00', 'music menu']);
+    });
+
+    test('should_play_the_music_lowered_when_unmuted_during_a_pause', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)
         ..playMusic(_lines)
-        ..pauseMusic(_lines)
-        ..mute();
+        ..mute()
+        ..lowerMusic(_lines);
       output.log.clear();
 
       // Act
       mixer.unmute();
 
       // Assert
-      expect(output.log, isEmpty);
+      expect(output.log, ['music lines']);
     });
 
     test('should_ignore_a_pause_of_another_track_when_the_menu_plays', () {
@@ -99,7 +127,7 @@ void main() {
       output.log.clear();
 
       // Act
-      mixer.pauseMusic(_lines);
+      mixer.lowerMusic(_lines);
 
       // Assert
       expect(output.log, isEmpty);
@@ -131,8 +159,9 @@ final class _FakeSoundOutput implements ISoundOutput {
   void playMusic(MusicTrack track) => log.add('music ${track.name}');
 
   @override
-  void pauseMusic() => log.add('pause');
+  void setMusicVolume(double volume) =>
+      log.add('volume ${volume.toStringAsFixed(2)}');
 
   @override
-  void resumeMusic() => log.add('resume');
+  void pauseMusic() => log.add('pause');
 }

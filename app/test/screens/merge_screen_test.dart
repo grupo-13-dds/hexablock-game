@@ -36,6 +36,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/merge_screen.dart';
+import 'package:hexablock/widgets/board_painter.dart';
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -229,13 +230,20 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   return counter;
 }
 
-/// The numbers written on the board's tiles.
-Finder _tileNumbers() => find.descendant(
-  of: find.byKey(const Key('board')),
-  matching: find.byWidgetPredicate(
-    (widget) => widget is Text && RegExp(r'^\d+$').hasMatch(widget.data ?? ''),
-  ),
-);
+/// The numbers the board paints on its tiles, one per tile, unsorted.
+List<String> _tileNumbers(WidgetTester tester) {
+  final board = tester.widget<CustomPaint>(
+    find.descendant(
+      of: find.byKey(const Key('board')),
+      matching: find.byType(CustomPaint),
+    ),
+  );
+  final painter = board.painter as BoardPainter;
+  return [
+    for (final cell in painter.cells)
+      if (painter.labelOf(cell.key).isNotEmpty) painter.labelOf(cell.key),
+  ];
+}
 
 void main() {
   group('MergeScreen', () {
@@ -251,7 +259,7 @@ void main() {
       expect(
         [
           find.byKey(const Key('board')).evaluate().length,
-          _tileNumbers().evaluate().length,
+          _tileNumbers(tester).length,
           find.text('Score: 0').evaluate().length,
         ],
         [1, 2, 1],
@@ -487,12 +495,7 @@ void main() {
 }
 
 /// The board's tile numbers, sorted, so two boards can be compared.
-List<String> _numbersShown(WidgetTester tester) =>
-    tester
-        .widgetList<Text>(_tileNumbers())
-        .map((text) => text.data ?? '')
-        .toList()
-      ..sort();
+List<String> _numbersShown(WidgetTester tester) => _tileNumbers(tester)..sort();
 
 /// Shows no best score: these tests are about the match.
 Future<void> _noBest(IHighScoreView view) async {}

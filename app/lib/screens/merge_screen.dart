@@ -192,19 +192,25 @@ final class _MergeScreenState extends State<MergeScreen>
             onPanStart: (_) => _swipe = Offset.zero,
             onPanUpdate: (details) => _swipe += details.delta,
             onPanEnd: (_) => _slide(controls),
-            child: CustomPaint(
-              painter: BoardPainter(
-                cells: _shown.cells,
-                fillOf: _fillOf,
-                scale: scale,
-                topLeft: bounds.topLeft,
-                overlay: (canvas, board) =>
-                    _motion.paintOn(canvas, board, _colorOfTile),
-                repaint: _motion,
-              ),
-              child: SizedBox.fromSize(
+            // The numbers are painted, so a screen reader hears them here.
+            child: Semantics(
+              label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+              child: CustomPaint(
+                painter: BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  labelOf: _labelOf,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                  overlay: (canvas, board) => _motion.paintOn(
+                    canvas,
+                    board,
+                    _colorOfTile,
+                    labelOf: (value) => '$value',
+                  ),
+                  repaint: _motion,
+                ),
                 size: bounds.size * scale,
-                child: Stack(children: _tileNumbers(scale, bounds.topLeft)),
               ),
             ),
           ),
@@ -269,31 +275,11 @@ final class _MergeScreenState extends State<MergeScreen>
     ),
   );
 
-  /// The number of each tile, centred on its cell.
-  List<Widget> _tileNumbers(double scale, Offset topLeft) {
-    final side = scale * 1.2;
-    return [
-      for (final cell in _shown.cells)
-        if (_shown.tiles[cell.key] case final value?)
-          Positioned.fromRect(
-            rect: Rect.fromCenter(
-              center: BoardPainter.toPixels(
-                cell.polygon.center,
-                scale,
-                topLeft,
-              ),
-              width: side,
-              height: side,
-            ),
-            child: FittedBox(
-              child: Text(
-                '$value',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-    ];
-  }
+  /// The number of the tile on [cell], or nothing on an empty cell.
+  String _labelOf(CellKey cell) => switch (_shown.tiles[cell]) {
+    final value? => '$value',
+    null => '',
+  };
 
   Color _fillOf(CellKey cell) => switch (_shown.tiles[cell]) {
     final value? => _colorOfTile(value),

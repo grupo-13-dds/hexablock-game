@@ -517,7 +517,7 @@ void main() {
       },
     );
 
-    test('should_pause_the_music_when_the_match_opens_paused', () async {
+    test('should_lower_the_music_when_the_match_opens_paused', () async {
       // Rule: APP-10.
       // Arrange
       final audio = _FakeAudio();
@@ -526,7 +526,7 @@ void main() {
       await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
 
       // Assert
-      expect(audio.log.last, 'pause music');
+      expect(audio.log.last, 'lower music');
     });
 
     test('should_leave_the_music_alone_when_the_match_opens_playing', () async {
@@ -538,7 +538,7 @@ void main() {
       await _startWithBeats(_FakeGatedView(), audio);
 
       // Assert
-      expect(audio.log, isNot(contains('pause music')));
+      expect(audio.log, isNot(contains('lower music')));
     });
 
     test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
@@ -824,10 +824,10 @@ final class _FakeAudio implements IAudioFacade {
   void playMusic(MusicTrack track) {}
 
   @override
-  void pauseMusic(MusicTrack track) => log.add('pause music');
+  void lowerMusic(MusicTrack track) => log.add('lower music');
 
   @override
-  void resumeMusic(MusicTrack track) {}
+  void raiseMusic(MusicTrack track) {}
 
   @override
   void mute() {}

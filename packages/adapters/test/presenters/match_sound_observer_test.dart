@@ -26,10 +26,10 @@ final class _FakeAudio implements IAudioFacade {
   void playMusic(MusicTrack track) => log.add('play ${track.name}');
 
   @override
-  void pauseMusic(MusicTrack track) => log.add('pause music');
+  void lowerMusic(MusicTrack track) => log.add('lower music');
 
   @override
-  void resumeMusic(MusicTrack track) => log.add('resume music');
+  void raiseMusic(MusicTrack track) => log.add('raise music');
 
   @override
   void mute() => log.add('mute');
@@ -56,9 +56,9 @@ void main() {
 
       // Assert
       expect(audio.log, [
-        'resume music',
-        'pause music',
-        'resume music',
+        'raise music',
+        'lower music',
+        'raise music',
         'rejected',
         'restore',
       ]);

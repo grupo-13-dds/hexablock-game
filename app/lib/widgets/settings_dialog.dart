@@ -7,7 +7,10 @@ import 'package:flutter/material.dart';
 ///
 /// The [ISettingsView] of [SettingsPresenter]: it shows the sound toggle
 /// (APP-10), and the language toggle (APP-11) will join it. A change is
-/// kept and heard at once; the pop-up only closes.
+/// kept and heard at once; the pop-up only closes. Under the toggle, the
+/// credits say where every asset from outside the code comes from, and
+/// "Licenses" opens the license of every package the app is built with.
+/// An asset taken from elsewhere gets its line here before it ships.
 final class SettingsDialog extends StatefulWidget {
   /// Creates the pop-up; [presenterFor] gives the presenter that shows on
   /// the view it is given, which `main` builds.
@@ -44,23 +47,54 @@ final class _SettingsDialogState extends State<SettingsDialog>
     });
   }
 
+  /// Where each asset from outside the code comes from, one line each.
+  static const List<String> _credits = [
+    'Sounds and music: our own, made with tools/generate_audio.py.',
+  ];
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Settings'),
-    content: SwitchListTile(
-      key: const Key('sound'),
-      title: const Text('Sound and music'),
-      value: !_shown.muted,
-      onChanged: _read
-          ? (on) => _presenter.setMuted(muted: !on).ignore()
-          : null,
-    ),
-    actions: [
-      TextButton(
-        key: const Key('close-settings'),
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Close'),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      title: const Text('Settings'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              key: const Key('sound'),
+              title: const Text('Sound and music'),
+              value: !_shown.muted,
+              onChanged: _read
+                  ? (on) => _presenter.setMuted(muted: !on).ignore()
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            Text('Credits', key: const Key('credits'), style: text.titleSmall),
+            for (final credit in _credits)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(credit, style: text.bodySmall),
+              ),
+          ],
+        ),
       ),
-    ],
-  );
+      actions: [
+        TextButton(
+          key: const Key('licenses'),
+          onPressed: () => showLicensePage(
+            context: context,
+            applicationName: 'HexaBlock Suite',
+          ),
+          child: const Text('Licenses'),
+        ),
+        TextButton(
+          key: const Key('close-settings'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
 }

@@ -10,10 +10,12 @@ import 'board_painter.dart';
 ///
 /// The frameworks layer's [IMotionPlayer]: each motion runs one short
 /// animation, and `BoardPainter` repaints on every tick and draws the
-/// motions on top of the cells through [paintOn]. A finished motion stays
-/// drawn at its end, so the board does not fall back to the position
-/// before the move between beats, until the screen shows the new match and
-/// calls [clear]. Once the screen is closed, a motion completes at once.
+/// motions on top of the cells through [paintOn]. A moved cell carries its
+/// fill and its label, so a Merge tile slides with its number. A finished
+/// motion stays drawn at its end, so the board does not fall back to the
+/// position before the move between beats, until the screen shows the new
+/// match and calls [clear]. Once the screen is closed, a motion completes
+/// at once.
 final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   /// Creates the player, ticking with [vsync].
   BoardMotionPlayer(TickerProvider vsync)
@@ -64,17 +66,18 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   }
 
   /// Draws the motions on [canvas], over the cells [board] drew; [colorOf]
-  /// gives a palette fill's color.
+  /// gives a palette fill's color and [labelOf] its label, none by default.
   void paintOn(
     Canvas canvas,
     BoardPainter board,
-    Color Function(int fill) colorOf,
-  ) {
+    Color Function(int fill) colorOf, {
+    String Function(int fill) labelOf = _noLabel,
+  }) {
     final t = Curves.easeOut.transform(_controller.value);
     _paintMoves(canvas, board, _moved, 1);
     _paintMoves(canvas, board, _moving, t);
-    _paintFills(canvas, board, colorOf, _appeared, 1);
-    _paintFills(canvas, board, colorOf, _appearing, t);
+    _paintFills(canvas, board, colorOf, labelOf, _appeared, 1);
+    _paintFills(canvas, board, colorOf, labelOf, _appearing, t);
     _paintVanished(canvas, board, _vanished, 1);
     _paintVanished(canvas, board, _vanishing, t);
     for (final cell in _pulsing) {
@@ -88,11 +91,14 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
   }
 
+  static String _noLabel(int fill) => '';
+
   /// Draws [fills], each grown to [progress] around its cell's center.
   void _paintFills(
     Canvas canvas,
     BoardPainter board,
     Color Function(int fill) colorOf,
+    String Function(int fill) labelOf,
     List<CellFill> fills,
     double progress,
   ) {
@@ -107,7 +113,9 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
           board.outlineOf(fill.cell),
           Paint()..color = colorOf(fill.fill),
         )
-        ..restore();
+        ..drawPath(board.outlineOf(fill.cell), BoardPainter.edge);
+      board.paintLabel(canvas, labelOf(fill.fill), center);
+      canvas.restore();
     }
   }
 
@@ -119,32 +127,36 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     double progress,
   ) {
     for (final cell in cells) {
-      canvas.drawPath(
-        board.outlineOf(cell),
-        Paint()..color = _empty.withValues(alpha: progress),
-      );
+      final outline = board.outlineOf(cell);
+      canvas
+        ..drawPath(outline, Paint()..color = _empty.withValues(alpha: progress))
+        ..drawPath(outline, BoardPainter.edge);
     }
   }
 
-  /// Draws what each transfer moves [progress] of the way, its first cell
-  /// already empty.
+  /// Draws each transfer's cell, its fill and its label, moved [progress]
+  /// of the way, its first cell already empty.
   void _paintMoves(
     Canvas canvas,
     BoardPainter board,
     List<CellTransfer> transfers,
     double progress,
   ) {
+    // An emptied cell keeps its edge, as the board draws every cell.
     for (final transfer in transfers) {
-      canvas.drawPath(board.outlineOf(transfer.from), Paint()..color = _empty);
+      final outline = board.outlineOf(transfer.from);
+      canvas
+        ..drawPath(outline, Paint()..color = _empty)
+        ..drawPath(outline, BoardPainter.edge);
     }
     for (final transfer in transfers) {
       final from = board.centerOf(transfer.from);
-      final to = board.centerOf(transfer.to);
-      canvas.drawCircle(
-        from + (to - from) * progress,
-        board.outlineOf(transfer.from).getBounds().shortestSide / 3,
-        Paint()..color = board.fillOf(transfer.from),
-      );
+      final shift = (board.centerOf(transfer.to) - from) * progress;
+      final outline = board.outlineOf(transfer.from).shift(shift);
+      canvas
+        ..drawPath(outline, Paint()..color = board.fillOf(transfer.from))
+        ..drawPath(outline, BoardPainter.edge);
+      board.paintLabel(canvas, board.labelOf(transfer.from), from + shift);
     }
   }
 

@@ -19,12 +19,12 @@ import 'sound_cue.dart';
 /// `main` gives the use cases that create a match. Visitor pattern: it
 /// reacts to each kind of match event through [IMatchEventVisitor], so it
 /// asks no event its class. The screen picks the music; a match's start
-/// and resume play it, and its pause pauses it. A move's own sounds come with its beats, from
+/// and resume play it, and its pause lowers it. A move's own sounds come with its beats, from
 /// the game's choreographer; an undo or a redo only clicks.
 final class MatchSoundObserver
     implements IObserver<IMatchEvent>, IMatchEventVisitor {
   /// Creates the observer that plays its sounds on [_audio]; [_music] is
-  /// its game's track, the one its match pauses and resumes.
+  /// its game's track, the one its match lowers and raises.
   const MatchSoundObserver(this._audio, this._music);
 
   final IAudioFacade _audio;
@@ -34,13 +34,13 @@ final class MatchSoundObserver
   void onEvent(IMatchEvent event) => event.accept(this);
 
   @override
-  void visitStarted(MatchStarted event) => _audio.resumeMusic(_music);
+  void visitStarted(MatchStarted event) => _audio.raiseMusic(_music);
 
   @override
-  void visitPaused(MatchPaused event) => _audio.pauseMusic(_music);
+  void visitPaused(MatchPaused event) => _audio.lowerMusic(_music);
 
   @override
-  void visitResumed(MatchResumed event) => _audio.resumeMusic(_music);
+  void visitResumed(MatchResumed event) => _audio.raiseMusic(_music);
 
   @override
   void visitRejected(MoveRejected event) => _audio.play(SoundCue.rejected);
