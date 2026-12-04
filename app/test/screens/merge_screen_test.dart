@@ -232,12 +232,15 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
 
 /// The numbers the board paints on its tiles, one per tile, unsorted.
 List<String> _tileNumbers(WidgetTester tester) {
-  final board = tester.widget<CustomPaint>(
-    find.descendant(
-      of: find.byKey(const Key('board')),
-      matching: find.byType(CustomPaint),
-    ),
-  );
+  // The board's own layer comes first; the motions' layer is inside it.
+  final board = tester
+      .widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byKey(const Key('board')),
+          matching: find.byType(CustomPaint),
+        ),
+      )
+      .first;
   final painter = board.painter as BoardPainter;
   return [
     for (final cell in painter.cells)
@@ -260,7 +263,7 @@ void main() {
         [
           find.byKey(const Key('board')).evaluate().length,
           _tileNumbers(tester).length,
-          find.text('Score: 0').evaluate().length,
+          find.byKey(const Key('score')).evaluate().length,
         ],
         [1, 2, 1],
       );
@@ -273,6 +276,26 @@ void main() {
 
       // Act: seed 3's two starting tiles can slide left (west).
       await tester.drag(find.byKey(const Key('board')), const Offset(-200, 0));
+      await tester.pump();
+      await tester.pump();
+
+      // Assert
+      expect(counter.shown, 2);
+    });
+
+    testWidgets('should_play_a_slide_when_swiped_below_the_board', (
+      tester,
+    ) async {
+      // Rule: MRG-03.
+      // Arrange
+      final counter = await _openScreen(tester);
+      final board = tester.getRect(find.byKey(const Key('board')));
+
+      // Act: start the swipe under the board, still on the screen.
+      await tester.dragFrom(
+        Offset(board.center.dx, board.bottom + 20),
+        const Offset(-200, 0),
+      );
       await tester.pump();
       await tester.pump();
 

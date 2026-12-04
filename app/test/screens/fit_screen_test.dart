@@ -150,6 +150,38 @@ final class _FakeFailingPlayControls implements IUndoControls<FitInput> {
   Future<bool> redo() => _inner.redo();
 }
 
+/// The controls of [_inner], counting the pauses asked of them.
+final class _FakePauseCountingControls implements IUndoControls<FitInput> {
+  _FakePauseCountingControls(this._inner);
+
+  final IUndoControls<FitInput> _inner;
+  int pauses = 0;
+
+  @override
+  Future<bool> play(FitInput input) => _inner.play(input);
+
+  @override
+  Future<void> pause() {
+    pauses++;
+    return _inner.pause();
+  }
+
+  @override
+  Future<void> resume() => _inner.resume();
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<void> restart() => _inner.restart();
+
+  @override
+  Future<bool> undo() => _inner.undo();
+
+  @override
+  Future<bool> redo() => _inner.redo();
+}
+
 IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
     controls;
 
@@ -401,6 +433,30 @@ void main() {
       expect(find.text('Next level'), findsOneWidget);
     });
 
+    testWidgets('should_pause_nothing_when_a_won_level_closes', (tester) async {
+      // Rule: FIT-11.
+      // Arrange: the next level shares the match slot, so a pause from the
+      // won level's closing screen would pause it.
+      late _FakePauseCountingControls counter;
+      await _openLevel(
+        tester,
+        _uprightLevel,
+        _FakeClock(),
+        wrap: (controls) => counter = _FakePauseCountingControls(controls),
+      );
+      await tester.tap(find.byKey(const Key('turn-right-0')));
+      await tester.pump();
+      await _dropOnUpperCell(tester);
+      await tester.pumpAndSettle();
+
+      // Act: the level's screen closes, as "Next level" closes it.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+
+      // Assert
+      expect(counter.pauses, 0);
+    });
+
     testWidgets('should_refuse_the_unturned_piece_when_it_does_not_fit', (
       tester,
     ) async {
@@ -539,13 +595,15 @@ void main() {
       // match, so the same painter means the board was not rebuilt.
       final clock = _FakeManualClock();
       await _openLevel(tester, _level, clock);
+      // The board's own layer comes first; the motions' layer is inside it.
       CustomPainter? boardPainter() => tester
-          .widget<CustomPaint>(
+          .widgetList<CustomPaint>(
             find.descendant(
               of: find.byKey(const Key('board')),
               matching: find.byType(CustomPaint),
             ),
           )
+          .first
           .painter;
       final before = boardPainter();
 

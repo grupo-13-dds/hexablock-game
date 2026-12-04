@@ -1,3 +1,5 @@
+import 'package:adapters/presenters/home/home_presenter.dart';
+import 'package:adapters/presenters/home/i_home_view.dart';
 import 'package:adapters/presenters/music_track.dart';
 import 'package:flutter/material.dart';
 
@@ -12,13 +14,15 @@ import 'widgets/game_entry.dart';
 final class HexaBlockApp extends StatelessWidget {
   /// Creates the app with the [games] it can play, the [comingSoon] titles
   /// of those still being built, the home screen's [homeActions] and
-  /// [settings] pop-up, and the [music] of its screens, the home screen's
-  /// being [menuTrack], all in [look].
+  /// [settings] pop-up, the presenter of its featured game
+  /// ([homePresenterFor]), and the [music] of its screens, the home
+  /// screen's being [menuTrack], all in [look].
   const HexaBlockApp({
     super.key,
     this.look = GameTheme.neonArcade,
     required this.games,
     required this.settings,
+    required this.homePresenterFor,
     required this.music,
     required this.menuTrack,
     this.comingSoon = const [],
@@ -33,6 +37,9 @@ final class HexaBlockApp extends StatelessWidget {
 
   /// Builds the settings pop-up the home screen's cogwheel opens.
   final WidgetBuilder settings;
+
+  /// The presenter of the home screen's featured game.
+  final HomePresenter Function(IHomeView view) homePresenterFor;
 
   /// Plays each screen's music while it is shown.
   final ScreenMusic music;
@@ -55,6 +62,8 @@ final class HexaBlockApp extends StatelessWidget {
     home: music.play(
       menuTrack,
       HomeScreen(
+        look: look,
+        presenterFor: homePresenterFor,
         games: games,
         settings: settings,
         comingSoon: comingSoon,

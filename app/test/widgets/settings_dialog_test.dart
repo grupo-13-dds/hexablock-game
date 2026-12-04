@@ -70,7 +70,7 @@ void main() {
         // Assert
         expect(
           [
-            find.textContaining('tools/generate_audio.py'),
+            find.textContaining('Sounds'),
             find.textContaining('Block Blast'),
             find.textContaining('Fredoka'),
           ].map((credit) => credit.evaluate().length),
@@ -78,6 +78,40 @@ void main() {
         );
       },
     );
+
+    testWidgets('should_show_the_language_greyed_out_when_settings_open', (
+      tester,
+    ) async {
+      // Rule: APP-11.
+      // Arrange
+      final store = _FakeSettingsStore();
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SettingsDialog(
+              presenterFor: (view) => SettingsPresenter(
+                store.load,
+                store.save,
+                const SilentAudio(),
+                view,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Assert
+      final choice = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const Key('language')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect([choice.value, choice.onChanged], ['English', null]);
+    });
   });
 }
 

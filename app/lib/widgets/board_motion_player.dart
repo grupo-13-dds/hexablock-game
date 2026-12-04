@@ -9,8 +9,8 @@ import 'board_painter.dart';
 /// Plays a board's motions, one at a time, over the board as it is drawn.
 ///
 /// The frameworks layer's [IMotionPlayer]: each motion runs one short
-/// animation, and `BoardPainter` repaints on every tick and draws the
-/// motions on top of the cells through [paintOn]. A moved cell carries its
+/// animation; [over] paints the board once and the motions on a layer of
+/// their own above it, repainted on every tick through [paintOn]. A moved cell carries its
 /// fill and its label, so a Merge tile slides with its number. A finished
 /// motion stays drawn at its end, so the board does not fall back to the
 /// position before the move between beats, until the screen shows the new
@@ -57,6 +57,31 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
 
   @override
   Future<void> pulse(List<CellKey> cells) => _run(() => _pulsing = cells);
+
+  /// [board] with the motions over it and [child] on top.
+  ///
+  /// The board is painted once and kept (its glow is the costly part); the
+  /// motions are painted on a layer of their own, the only one repainted on
+  /// each tick, and opening a screen does not repaint the board on every
+  /// frame of its page transition. [colorOf] gives a palette fill's color
+  /// and [labelOf] its label, none by default.
+  Widget over(
+    BoardPainter board,
+    Color Function(int fill) colorOf, {
+    String Function(int fill) labelOf = _noLabel,
+    required Widget child,
+  }) => RepaintBoundary(
+    child: CustomPaint(
+      painter: board,
+      isComplex: true,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          foregroundPainter: _MotionLayer(this, board, colorOf, labelOf),
+          child: child,
+        ),
+      ),
+    ),
+  );
 
   /// Forgets every finished motion: the screen now shows the match they led
   /// to.
@@ -197,4 +222,26 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     _controller.dispose();
     super.dispose();
   }
+}
+
+/// The motions of [_player] over [_board], repainted on each of its ticks.
+final class _MotionLayer extends CustomPainter {
+  _MotionLayer(this._player, this._board, this._colorOf, this._labelOf)
+    : super(repaint: _player);
+
+  final BoardMotionPlayer _player;
+  final BoardPainter _board;
+  final Color Function(int fill) _colorOf;
+  final String Function(int fill) _labelOf;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      _player.paintOn(canvas, _board, _colorOf, labelOf: _labelOf);
+
+  @override
+  bool shouldRepaint(_MotionLayer oldDelegate) =>
+      oldDelegate._player != _player ||
+      oldDelegate._board != _board ||
+      oldDelegate._colorOf != _colorOf ||
+      oldDelegate._labelOf != _labelOf;
 }

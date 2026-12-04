@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/pause_on_leave.dart';
 import 'defeat_screen.dart';
@@ -77,6 +78,11 @@ final class _LinesScreenState extends State<LinesScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
+  /// The tray slots whose piece was dropped on the board and is being
+  /// played: they show empty at once, not only once the move's motions are
+  /// over, and come back if the move is refused.
+  final Set<int> _placing = {};
+
   /// The color a view model names by its index in the look's Lines
   /// colors, which keep LIN-03's order: red, orange, yellow, green, blue,
   /// purple.
@@ -132,11 +138,13 @@ final class _LinesScreenState extends State<LinesScreen>
     context,
     phase,
     victory: (_) => VictoryScreen(
+      look: widget.look,
       result: 'Score: $score',
       actionLabel: 'New game',
       onAction: _newGame,
     ),
-    defeat: (_) => DefeatScreen(score: score, onRetry: _newGame),
+    defeat: (_) =>
+        DefeatScreen(look: widget.look, score: score, onRetry: _newGame),
   );
 
   @override
@@ -197,17 +205,15 @@ final class _LinesScreenState extends State<LinesScreen>
             onAcceptWithDetails: (details) =>
                 _drop(controls, details, bounds, scale),
             builder: (context, _, _) => widget.look.framed(
-              CustomPaint(
-                painter: BoardPainter(
+              _motion.over(
+                BoardPainter(
                   cells: _shown.cells,
                   fillOf: _fillOf,
                   style: widget.look.cellStyle,
                   scale: scale,
                   topLeft: bounds.topLeft,
-                  overlay: (canvas, board) =>
-                      _motion.paintOn(canvas, board, _colorOf),
-                  repaint: _motion,
                 ),
+                _colorOf,
                 child: SizedBox.fromSize(
                   size: bounds.size * scale,
                   // Marks the board's box, so a drop can be measured from it.
@@ -228,37 +234,29 @@ final class _LinesScreenState extends State<LinesScreen>
     },
   );
 
-  Widget _header(IMatchControls<LinesInput> controls) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Score: ${_shown.score}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text('Best: $_best', key: const Key('best')),
-          ],
+  /// The pause button, the best score and the score, in the look.
+  Widget _header(IMatchControls<LinesInput> controls) => MatchHeader(
+    look: widget.look,
+    buttons: [
+      switch (_shown.phase) {
+        PhaseView.playing => MatchHeader.squareButton(
+          key: const Key('pause'),
+          icon: Icons.pause,
+          tooltip: 'Pause',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The match could not pause', controls.pause()),
         ),
-        switch (_shown.phase) {
-          PhaseView.playing => IconButton(
-            key: const Key('pause'),
-            icon: const Icon(Icons.pause),
-            onPressed: () =>
-                _guard('The match could not pause', controls.pause()),
-          ),
-          PhaseView.paused => const SizedBox.shrink(),
-          _ => FilledButton(
-            key: const Key('new-game'),
-            onPressed: _newGame,
-            child: const Text('Game over: new game'),
-          ),
-        },
-      ],
-    ),
+        PhaseView.paused => const SizedBox(height: 52),
+        _ => FilledButton(
+          key: const Key('new-game'),
+          onPressed: _newGame,
+          child: const Text('Game over: new game'),
+        ),
+      },
+    ],
+    corner: MatchHeader.best(_best, widget.look),
+    headline: MatchHeader.score(_shown.score, widget.look),
   );
 
   /// The largest side, in pixels, of the square each tray piece is drawn in.
@@ -278,6 +276,7 @@ final class _LinesScreenState extends State<LinesScreen>
                 aspectRatio: 1,
                 child:
                     _shown.usedSlots.contains(slot) ||
+                        _placing.contains(slot) ||
                         _shown.phase != PhaseView.playing
                     ? SizedBox(key: Key('tray-slot-$slot-unavailable'))
                     : DraggablePiece(
@@ -320,13 +319,21 @@ final class _LinesScreenState extends State<LinesScreen>
     final point = BoardPainter.toLayout(pixel, scale, bounds.topLeft);
     for (final CellView cell in _shown.cells) {
       if (cell.polygon.contains(point)) {
+        setState(() => _placing.add(slot));
         _guard(
           'The piece could not be placed',
-          controls.play(LinesInput(slot, cell.key)),
+          controls
+              .play(LinesInput(slot, cell.key))
+              .whenComplete(() => _placed(slot)),
         );
         return;
       }
     }
+  }
+
+  /// Shows [slot] as the match has it again, once its move is over.
+  void _placed(int slot) {
+    if (mounted) setState(() => _placing.remove(slot));
   }
 
   /// Deals a new match in place of this one, which also replaces the kept
@@ -341,12 +348,20 @@ final class _LinesScreenState extends State<LinesScreen>
   /// Pauses the match when the player leaves or the app is hidden, so the
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
   /// has nothing to pause; a pause that fails is told to the player.
-  void _pause() => _match.then(
-    (controls) => controls.pause().catchError(
-      (Object error) => _showFailure('The match could not pause', error),
-    ),
-    onError: (Object _) {},
-  );
+  ///
+  /// Only a match this screen shows as playing is paused. Every match of a
+  /// game shares one slot, and a screen closes a moment after the next one
+  /// opens (Fit's "Next level"), so a won, lost or already paused screen
+  /// that asked for a pause would pause the newer match instead.
+  void _pause() {
+    if (_phase != PhaseView.playing) return;
+    _match.then(
+      (controls) => controls.pause().catchError(
+        (Object error) => _showFailure('The match could not pause', error),
+      ),
+      onError: (Object _) {},
+    );
+  }
 
   /// Waits for [action], a call on the match's controls, and tells the player
   /// if it fails, so a failing save never ends as an unhandled error.

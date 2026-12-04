@@ -2813,6 +2813,85 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member accepted the branch and sent the new caveats to the next one, `feat/neon-arcade-screens-cesar-sanchez`.
 - **Lessons or limitations:** (draft) A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
 
+### 203. The look's screens, first caveats: tray, Merge swipes, language placeholder, credits (2026-12-02, César Sánchez)
+
+- **Task:** Start `feat/neon-arcade-screens-cesar-sanchez` with the caveats the member found on the phone.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`, stacked on `feat/neon-arcade-look-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "both on fit and lines once a piece is used it takes a while before being removed from the tray, […] remember to also add the place-holder for language in the options and summarize the credits. Also inputs made under the board on merge should count, or the board goes in the middle or something."
+- **Result:** Lines and Fit empty a tray slot as soon as its piece is dropped on a board cell, instead of when the move's motions end, and show it again if the move is refused. Merge's swipe area is the whole screen under the app bar, with the board centred in the room under the header. The settings pop-up shows a "Language" row with a dropdown greyed out on English, "Spanish coming soon" (APP-11's placeholder, changing nothing), and three short credits: "Look: ours, inspired by Block Blast-style games.", "Sounds: made by the team.", "Font: Fredoka (Open Font License)."
+- **Verification:** New tests: a swipe below Merge's board slides (seen failing on the old screen first), and the language choice shows English and is disabled. `flutter analyze` and `flutter test` pass in `app` (93).
+- **Team changes:** None yet; the home screen, the win screen, the pause card and the line-clear light bar follow on this branch.
+- **Lessons or limitations:** (draft) The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
+- *Note (2026-12-02):* the member found the centred Merge board too low ("either put it back where it was and just let it accept inputs from outside of it, like the thouch sscreen is extended down, or find a way to center it"); the board is back under the header, and the swipe area still runs to the bottom of the screen.
+
+### 204. Fit's next level stuck paused (2026-12-02, César Sánchez)
+
+- **Task:** Fix a bug the member found on the phone in Fit.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Found an issue on Fit, when going to another level from the \"Next level\" button, the timer does not work, and th pieces cannot be placed"
+- **Result:** "Next level" pops the won level's screen and opens the next one at once; the old screen is disposed a moment later, after its exit animation, and its `PauseOnLeave` paused "the current match". Every Fit level shares one match slot, so the pause landed on the new level, whose screen was never told: the clock stood still and every drop was refused. Each match screen (Lines, Merge, Fit) now pauses on leaving only a match it shows as playing (its own `_phase`), so a won, lost, paused or not yet shown screen never touches a newer match.
+- **Verification:** A new Fit test wins a level, closes its screen and checks that no pause was asked (it failed first, with one pause). A first try read the view model, which a level that never started does not have; an existing test caught it. `flutter analyze` and `flutter test` pass in `app` (94).
+- **Team changes:** None; the member reported the bug.
+- **Lessons or limitations:** (draft) A shared slot makes "the current match" ambiguous for a screen on its way out; the screen's own phase is the narrowest guard that needs no new type. Leaving a playing level by Back and opening another within the exit animation could still race; no one has seen it.
+- *Note (2026-12-02):* the member tried that case by hand and found it cannot happen ("there seems to be an input buffer or delay"): a screen takes no touches while its page transition runs, and the old screen is disposed when it ends.
+
+### 205. The Featured + tiles home screen (2026-12-02, César Sánchez)
+
+- **Task:** Replace the carousel with the chosen home layout: a featured game in a big card, the other games as tiles, and a dock.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Is the Menu done yet?", then the member's answers to Claude's questions: the featured game saved "In the settings file", the names "HomePresenter, IHomeView, HomeViewModel", and earlier "whichever tile is selected with the last selected one remaining at startup".
+- **Result:** `AppSettings` gained `featured` (a `GameId`, Lines by default) with `withFeatured`; `SettingsJsonMapper` writes it and reads a file without it as Lines (high-risk item 1: the settings file's format). `HomePresenter` (adapters) shows the featured game and, when a tile is tapped, shows the new one at once and saves it through the settings use cases; `IHomeView` and `HomeViewModel` carry the game's id as text. In the app, `GameEntry` became a plain description of a game (id, title, color, the screen it opens, and its emblem: four hexagons drawn through the look's cell style); `HomeScreen` shows the suite's name, a `FeaturedGameCard` (emblem, name, Play), a `GameTile` per other game and greyed tiles for the games still being built, and a `HomeDock` with the leaderboard, account and settings buttons. `main` gives each entry its game's own id and a color from the look. APP-01 is done; the layer diagram names the new classes.
+- **Verification:** New tests: the settings file keeps the featured game and an older file reads as Lines (adapters), the presenter keeps and shows a picked game, and the home screen opens on the kept game, features and keeps a tapped tile, opens the featured game on Play, ignores a coming-soon tile and opens the settings; the carousel's tests were removed with it. `dart analyze --fatal-infos` and `dart test` pass in `application` (125) and `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (93); the import checker finds no violation in 327 files.
+- **Team changes:** The member chose where the choice is saved and the names. Not done yet: each tile showing the game's best, which the first proposal mentioned.
+- **Lessons or limitations:** (draft) Keeping the screen's game id as text let the home screen stay free of domain types while the id still matches the one each game's progress is kept under.
+
+### 206. Win and defeat screens in the look, with Fit's stars drawn (2026-12-02, César Sánchez)
+
+- **Task:** "make winning screen a bit better once you change the menu" and "when winning a fit level i think there should be the stars visually not just text".
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Also when winning a fit level i think there should be the stars visually not just text", then the member's choices in Claude's questions: "Three stars that pop in" and the name `StarRating`.
+- **Result:** `StarRating` draws a level's three stars, the earned ones lit in the look's accent with a glow, the others dim outlines; they pop in one after another (an overshooting scale), show at once when the phone asks for less motion, and read "2 of 3 stars" to a screen reader. `VictoryScreen` is drawn in the look (the gradient, a glowing "You win!", an accent Play button) and takes an optional `badge` above the result, which Fit fills with its `StarRating`; `DefeatScreen` sits on the same ground. The three match screens pass their look to both. The stars play no sound of their own: the win jingle already plays as the screen opens.
+- **Verification:** A new test checks the stars' label. `flutter analyze` and `flutter test` pass in `app` (94).
+- **Team changes:** The member chose the popping stars and the name.
+- **Lessons or limitations:** (draft) A badge slot kept the victory screen game-agnostic: only Fit knows it has stars.
+
+### 207. The UI and Sound Map report (2026-12-02, César Sánchez)
+
+- **Task:** "give a report in the form of an artifact about the how the whole UI/Sound works in order to undestand it, only include as far as the use cases in terms of layers", following the team's earlier Layer Map page.
+- **Branch / PR:** None (a private page, "HexaBlock UI and Sound Map"; no repository file changed)
+- **Tool:** Claude Code, `claude-opus-5-5`, with the Artifact tool and Engram.
+- **Prompt:** The request above, then the member's corrections: "Change […] lines to properly reflect UML, and do add the applications to domain after the other one", "There is a visual bug on the artifact, after each small diagram on top there is a huge empty gap, i also meant to add the UML arrows also to the flow", "I do not like those diagrams, i lked them before, i did not mean sequence diagram, just that the arrows used should be UML to see the direction of dependency", "Use proper use, inheritance and implements arrows please, am i seeing classes in application that depend on adapters?? and adapters that depend on framework???", "Fix readability" (with two screenshots) and "Also include a map for all the widgets and general flutter work".
+- **Result:** One page with every phone-test finding (P1 to P12) with its cause, fix and commit, and the points kept on purpose; two flow diagrams (a Lines move with its sounds and motions; music, pause and mute) with numbered steps; the three outer layers as they are; and three clickable class maps (frameworks to application, 85 classes; application and domain, 73, read from each application file's imports; the Flutter app's widgets with the Flutter classes and adapter interfaces they use, with notes on how the Flutter side is built). Every arrow is one of three UML arrows (use, implements, inheritance) pointing from the class that depends to the type it depends on; where a call goes outward, the diagram shows the inner layer's interface and the outer class implementing it.
+- **Verification:** A script checks that no map arrow points outward across a layer and that every arrow names a class on its map; the page's script passes a syntax check after each revision.
+- **Team changes:** The member corrected the page six times, listed in the prompt. Claude's mistakes along the way: the first flows drew calls from caller to callee, so some arrows pointed outward, and the first map gave `SessionObservers` two outward arrows, both against the dependency rule the page explains; the small legend icons were stretched by the diagrams' sizing rule; and a request for UML arrows was read as a request for sequence diagrams.
+- **Lessons or limitations:** (draft) A diagram about layers has to draw dependencies, not calls: an outward call is drawn as the interface it goes through and the class that implements it.
+
+### 208. Home preview, tiles in place, the game header, and the load stutter (2026-12-02, César Sánchez)
+
+- **Task:** Three requests after the member tried the new home, plus the header they liked in the proposals.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "In the images on the UI artifact you showed a small kind of preview of a game, but you did not add it. Also do not switch the tiles, just make them a bit grayed out when they are selected, they do not lose their place. Also games seem to take a second to load, why? it seems like stuttering" and "Also liked this design for the buttons, scoring and best score" (a screenshot of the proposals' game screen), with the name `MatchHeader` chosen in Claude's question.
+- **Result:** Stutter: the phone's log showed the use cases are not the cause (a level starts in 5 ms, a match is read in 0 ms, the settings in 13 ms); the board, a blurred glow per cell, was repainted whole on every motion tick and on every frame of a screen's page transition. `BoardMotionPlayer.over` now paints the board once behind a repaint boundary and the motions on a layer of their own, the only one repainted on each tick; `BoardPainter` lost its overlay. Preview: `GameEntry` takes the cells of a small radius-3 board (and Merge's numbers) that `main` gives each game, drawn in the look inside the featured card. Tiles: every game keeps its tile in a fixed order; the featured one is greyed and says "Featured". Header: `MatchHeader` puts the buttons as rounded squares at the top left, a crown and the best score in the accent at the top right, and the score large in the middle (grouped "1,240"); Lines and Merge use all of it, Fit puts its moves and time in the corner, so its header stays one row.
+- **Verification:** A new test checks that a tile keeps its place when its game is featured; the screen tests now read the score and the best by key. `flutter analyze` and `flutter test` pass in `app` (95). Whether the stutter is gone is for the member to see on the phone: no frame timing was measured.
+- **Team changes:** The member asked for the preview, the fixed tiles and the header, and chose the name.
+- **Lessons or limitations:** (draft) Timing the use cases first ruled out the logic in a minute; painting cost is the next suspect when every cell draws a blur.
+
+### 209. Previews that show each game's real board, and a best score that stays put (2026-12-02, César Sánchez)
+
+- **Task:** Two corrections from the phone.
+- **Branch / PR:** `feat/neon-arcade-screens-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`, with Engram.
+- **Prompt:** "Hexa merge menu image does not properly reflect the game, nor does Hexa Fit's" and "Also the best seems to move over to the left when there is no undo or redo option, fix that, it should stay in one place".
+- **Result:** The previews were invented: every game drew Lines' radius-3 hexagon. `GameEntry` now takes the preview's cells as `CellView`s, laid out by the same `HexBoardLayout` as the game's screen, and draws them with the same `BoardPainter`; `main` gives Lines its radius-4 board with a few pieces, Merge its radius-2 board with numbered tiles, and Fit level 6's real figure (`fit-06`) with three of its four pieces placed as its own pieces tile it (a tiling Claude found by a short search over the level's pieces and turns). The best score moved because the header split its free room evenly between a spacer and the corner; the corner now takes all the room and keeps to its right edge.
+- **Verification:** A new test shows a header with three buttons, then one, and checks the best's right edge does not move. `flutter analyze` and `flutter test` pass in `app` (96).
+- **Team changes:** None; the member reported both.
+- **Lessons or limitations:** (draft) A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -2975,6 +3054,7 @@ Each result was found by one of these:
 | 165 | A level catalog whose repeated-id check let ids that differ only in spaces through, a malformed record's log that never named the failing field, and an entry (158) that credited #27 with work from #29 | The member's code review of PR #27 | Ids trimmed before the check, the log names the field, and a dated note on entry 158 (entry 165) |
 | 166 | `LinesState.clearedNothing` kept the last turn's line count, `addPoints` accepted negative points while the docs said the score only grows, and the name `canContinue` read as "play can resume" for a lost match | The member's code review of PR #29 | Each turn records its own lines, `addPoints` refuses a negative, and the name became `isKept` (entry 166) |
 | 169 | The subagent that drafted entries 160 to 168 named the member who had asked for the overnight run as their author, not the one whose session ran | The member, reading the entries | Entries 160 to 168 credited to the member who wrote them (entry 169) |
+| 207 | A layer report whose flows drew calls (some arrows pointing outward) and whose map gave `SessionObservers` two outward arrows | The member ("am i seeing classes in application that depend on adapters??") | Flows redrawn with use, implements and inheritance arrows through the inner layer's interfaces; a script checks that no map arrow points outward |
 | 170 | A per-commit review that can approve code whose bug shows only across the whole pull request, the lesson drawn after the code review of the branch diff found the problems fixed in entries 172 and 173 | The code review of the branch diff, run for entry 170's session | The per-commit review was dropped; the four checks run on the whole branch diff before every pull request (entry 170) |
 | 171 | `AccessToken.none` with `isPresent`, written for the account work (entry 167): a nullable under another name, against AGENTS.md rule 7, although the domain's `Optional` was importable | The post-merge audit's rule-7 finding | The token store gives back an `Optional<AccessToken>` and the use cases use `fold` (entry 171) |
 | 172 | Sync and store code with gaps found in the audit: a `clear()` that failed on a file already gone, unawaited launch syncs with no error handler, a progress file written by overlapping saves, a refused token forgotten even when a newer one was kept, no deadline on HTTP calls, and a presenter left busy when an action threw; and `ProgressSyncingUseCase` made a move that ends a match wait for the HTTP sync, up to about 20 seconds | The post-merge audit (I-02 to I-10), and the code review run for entry 170's session for the wait; the per-commit reviews had approved the earlier commits | Fixed in entry 172, each fix with a test that failed on the old code |

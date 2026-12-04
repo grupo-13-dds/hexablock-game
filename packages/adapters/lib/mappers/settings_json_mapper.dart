@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:application/use_cases/app_settings.dart';
+import 'package:domain/shared/game_id.dart';
 
 /// Turns the app's settings into JSON and back, for the settings file.
 ///
@@ -11,13 +12,21 @@ final class SettingsJsonMapper {
   const SettingsJsonMapper();
 
   /// The JSON text of [settings].
-  String toJson(AppSettings settings) => jsonEncode({'muted': settings.muted});
+  String toJson(AppSettings settings) => jsonEncode({
+    'muted': settings.muted,
+    'featured': settings.featured.value,
+  });
 
   /// The settings [json] holds; the defaults for what it does not.
   AppSettings fromJson(String json) {
     final decoded = jsonDecode(json);
+    if (decoded is! Map<String, Object?>) return const AppSettings();
     return AppSettings(
-      muted: decoded is Map<String, Object?> && decoded['muted'] == true,
+      muted: decoded['muted'] == true,
+      featured: switch (decoded['featured']) {
+        final String game => GameId(game),
+        _ => const AppSettings().featured,
+      },
     );
   }
 }

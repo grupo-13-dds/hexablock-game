@@ -17,6 +17,7 @@ import 'package:application/use_cases/current_settings.dart';
 import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
+import 'package:adapters/presenters/home/home_presenter.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -35,6 +36,9 @@ import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
 import 'package:adapters/presenters/fit/fit_view_model_mapper.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
+import 'package:adapters/presenters/polygon.dart';
+import 'package:adapters/presenters/cell_view.dart';
+import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/leaderboard/high_score_result_label.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
 import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
@@ -110,6 +114,7 @@ import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
+import 'package:domain/geometry/hex_coord.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -772,6 +777,8 @@ Future<void> main() async {
   runApp(
     HexaBlockApp(
       look: look,
+      homePresenterFor: (view) =>
+          HomePresenter(loadSettings, saveSettings, view),
       settings: (_) => SettingsDialog(
         presenterFor: (view) =>
             SettingsPresenter(loadSettings, saveSettings, audio, view),
@@ -795,7 +802,36 @@ Future<void> main() async {
       ],
       games: [
         GameEntry(
+          id: linesGame.gameId.value,
           title: 'Hexa Lines',
+          color: look.linesPieces[4],
+          // Lines' own board, radius 4, with a few pieces placed.
+          previewCells: _previewCells(layout, _hexagonOf(4)),
+          previewFills: {
+            for (final c in const [
+              HexCoord(0, 0),
+              HexCoord(1, 0),
+              HexCoord(2, 0),
+            ])
+              CellKey(c): look.linesPieces[4],
+            for (final c in const [HexCoord(-2, 1), HexCoord(-1, 1)])
+              CellKey(c): look.linesPieces[1],
+            for (final c in const [
+              HexCoord(1, -2),
+              HexCoord(2, -2),
+              HexCoord(1, -1),
+            ])
+              CellKey(c): look.linesPieces[3],
+            for (var q = -1; q <= 3; q++)
+              CellKey(HexCoord(q, -3)): look.linesPieces[5],
+            for (final c in const [
+              HexCoord(-3, 2),
+              HexCoord(-2, 2),
+              HexCoord(-3, 3),
+            ])
+              CellKey(c): look.linesPieces[2],
+            const CellKey(HexCoord(0, 3)): look.linesPieces[0],
+          },
           open: (_) => music.play(
             linesTrack,
             LinesScreen(
@@ -828,7 +864,27 @@ Future<void> main() async {
           ),
         ),
         GameEntry(
+          id: mergeGame.gameId.value,
           title: 'Hexa Merge',
+          color: look.mergeTiles[7],
+          // Merge's own board, radius 2, with a few numbered tiles.
+          previewCells: _previewCells(layout, _hexagonOf(2)),
+          previewFills: {
+            const CellKey(HexCoord(-1, 0)): look.mergeTiles[0],
+            const CellKey(HexCoord(1, -1)): look.mergeTiles[1],
+            const CellKey(HexCoord(0, 1)): look.mergeTiles[2],
+            const CellKey(HexCoord(1, 1)): look.mergeTiles[3],
+            const CellKey(HexCoord(-2, 2)): look.mergeTiles[0],
+            const CellKey(HexCoord(2, -2)): look.mergeTiles[5],
+          },
+          previewLabels: {
+            const CellKey(HexCoord(-1, 0)): '2',
+            const CellKey(HexCoord(1, -1)): '4',
+            const CellKey(HexCoord(0, 1)): '8',
+            const CellKey(HexCoord(1, 1)): '16',
+            const CellKey(HexCoord(-2, 2)): '2',
+            const CellKey(HexCoord(2, -2)): '64',
+          },
           open: (_) => music.play(
             mergeTrack,
             MergeScreen(
@@ -867,7 +923,20 @@ Future<void> main() async {
           ),
         ),
         GameEntry(
+          id: fitGame.value,
           title: 'Hexa Fit',
+          color: look.fitPieces[0],
+          // Level 6's figure in play: three of its four pieces placed, as
+          // its own pieces tile it; the last piece's cells still empty.
+          previewCells: _previewCells(
+            layout,
+            _fitPreview.expand((piece) => piece),
+          ),
+          previewFills: {
+            for (var piece = 0; piece < 3; piece++)
+              for (final c in _fitPreview[piece])
+                CellKey(c): look.fitPieces[piece],
+          },
           open: (_) => music.play(
             menuTrack,
             LevelGridScreen(
@@ -922,3 +991,36 @@ const _apiBaseUrl = String.fromEnvironment(
   'HEXA_API_BASE_URL',
   defaultValue: 'http://localhost:3000',
 );
+
+/// The cells at [coords], laid out by [layout], for a home screen preview.
+List<CellView> _previewCells(
+  HexBoardLayout layout,
+  Iterable<HexCoord> coords,
+) => [
+  for (final coord in coords)
+    CellView(CellKey(coord), Polygon(layout.cornersOf(coord))),
+];
+
+/// Every cell of a hexagonal board of [radius].
+Iterable<HexCoord> _hexagonOf(int radius) sync* {
+  for (var r = -radius; r <= radius; r++) {
+    for (var q = -radius; q <= radius; q++) {
+      if ((q + r).abs() <= radius) yield HexCoord(q, r);
+    }
+  }
+}
+
+/// Fit level 6's figure (`fit-06` in `assets/levels/fit.json`) tiled by
+/// its four pieces, piece by piece.
+const List<List<HexCoord>> _fitPreview = [
+  [
+    HexCoord(-1, 1),
+    HexCoord(0, 0),
+    HexCoord(1, -1),
+    HexCoord(1, 0),
+    HexCoord(2, -1),
+  ],
+  [HexCoord(-2, 1), HexCoord(-1, 0)],
+  [HexCoord(2, 0), HexCoord(2, 1), HexCoord(1, 1)],
+  [HexCoord(0, -1), HexCoord(1, -2)],
+];

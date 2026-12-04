@@ -1,21 +1,46 @@
+import 'package:adapters/presenters/home/home_presenter.dart';
+import 'package:application/i_use_case.dart';
+import 'package:application/use_cases/app_settings.dart';
+import 'package:application/use_cases/current_settings.dart';
+import 'package:domain/shared/game_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/home_screen.dart';
 import 'package:hexablock/widgets/game_entry.dart';
 
-Future<void> _openHome(WidgetTester tester) => tester.pumpWidget(
-  MaterialApp(
-    home: HomeScreen(
-      games: [
-        GameEntry(
-          title: 'Hexa Lines',
-          open: (context) => const Text('Lines opened'),
-        ),
-      ],
-      comingSoon: const ['Hexa Fit'],
-      settings: (_) => const Text('Settings opened'),
+/// Opens the home screen on two games and one still being built, with its
+/// settings kept in [store].
+Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: HomeScreen(
+        presenterFor: (view) => HomePresenter(store.load, store.save, view),
+        games: [
+          GameEntry(
+            id: 'lines',
+            title: 'Hexa Lines',
+            color: Colors.blue,
+            open: (context) => const Text('Lines opened'),
+          ),
+          GameEntry(
+            id: 'merge',
+            title: 'Hexa Merge',
+            color: Colors.orange,
+            open: (context) => const Text('Merge opened'),
+          ),
+        ],
+        comingSoon: const ['Hexa Sort'],
+        settings: (_) => const Text('Settings opened'),
+      ),
     ),
-  ),
+  );
+  await tester.pump();
+}
+
+/// The featured card's header, which names the game in capitals.
+Finder _featuredTitle(String title) => find.descendant(
+  of: find.byKey(const Key('featured')),
+  matching: find.textContaining(title.toUpperCase()),
 );
 
 void main() {
@@ -23,105 +48,79 @@ void main() {
     testWidgets('should_show_the_suite_name_and_every_game_when_it_opens', (
       tester,
     ) async {
+      // Rule: APP-01.
       // Arrange
       // Act
-      await _openHome(tester);
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
       // Assert
-      expect(find.text('HexaBlock Suite'), findsOneWidget);
-      expect(find.text('Hexa Lines'), findsOneWidget);
-      expect(find.text('Hexa Fit'), findsOneWidget);
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(
+        [
+          find.text('HexaBlock Suite'),
+          find.byKey(const Key('tile-lines')),
+          find.byKey(const Key('tile-merge')),
+          find.text('Hexa Sort'),
+        ].map((found) => found.evaluate().length),
+        [1, 1, 1, 1],
+      );
     });
 
-    testWidgets('should_show_the_games_in_a_carousel_when_it_opens', (
+    testWidgets('should_feature_the_kept_game_when_it_opens', (tester) async {
+      // Rule: APP-01.
+      // Arrange
+      final store = _FakeSettingsStore(const AppSettings(featured: _merge));
+
+      // Act
+      await _openHome(tester, store);
+
+      // Assert
+      expect(_featuredTitle('Hexa Merge'), findsOneWidget);
+    });
+
+    testWidgets('should_feature_and_keep_a_game_when_its_tile_is_tapped', (
       tester,
     ) async {
       // Rule: APP-01.
       // Arrange
+      final store = _FakeSettingsStore(const AppSettings());
+      await _openHome(tester, store);
+
       // Act
-      await _openHome(tester);
+      await tester.tap(find.byKey(const Key('tile-merge')));
+      await tester.pump();
 
       // Assert
       expect(
-        find.descendant(
-          of: find.byType(CarouselView),
-          matching: find.text('Hexa Lines'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(CarouselView),
-          matching: find.text('Hexa Fit'),
-        ),
-        findsOneWidget,
+        [_featuredTitle('Hexa Merge').evaluate().length, store.kept.featured],
+        [1, _merge],
       );
     });
 
-    testWidgets(
-      'should_draw_each_game_card_apart_from_the_page_when_it_opens',
-      (tester) async {
-        // Rule: APP-01.
-        // Arrange
-        await _openHome(tester);
-
-        // Act
-        final card = tester.widget<Material>(
-          find
-              .ancestor(
-                of: find.text('Hexa Lines'),
-                matching: find.byType(Material),
-              )
-              .first,
-        );
-
-        // Assert
-        expect(
-          card.color,
-          isNot(
-            Theme.of(
-              tester.element(find.text('Hexa Lines')),
-            ).scaffoldBackgroundColor,
-          ),
-        );
-      },
-    );
-
-    testWidgets('should_grey_out_the_title_when_a_game_is_coming_soon', (
+    testWidgets('should_keep_every_tile_in_place_when_a_game_is_featured', (
       tester,
     ) async {
       // Rule: APP-01.
       // Arrange
-      await _openHome(tester);
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
+      final before = tester.getCenter(find.byKey(const Key('tile-merge')));
 
       // Act
-      final title = tester.widget<RichText>(
-        find.descendant(
-          of: find.text('Hexa Fit'),
-          matching: find.byType(RichText),
-        ),
-      );
+      await tester.tap(find.byKey(const Key('tile-merge')));
+      await tester.pump();
 
       // Assert
-      expect(
-        title.text.style,
-        isA<TextStyle>().having(
-          (style) => style.color,
-          'color',
-          Theme.of(tester.element(find.text('Hexa Fit'))).disabledColor,
-        ),
-      );
+      expect(tester.getCenter(find.byKey(const Key('tile-merge'))), before);
     });
 
-    testWidgets('should_open_the_game_when_its_entry_is_tapped', (
+    testWidgets('should_open_the_featured_game_when_play_is_pressed', (
       tester,
     ) async {
+      // Rule: APP-01.
       // Arrange
-      await _openHome(tester);
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
       // Act
-      await tester.tap(find.text('Hexa Lines'));
+      await tester.tap(find.byKey(const Key('play')));
       await tester.pumpAndSettle();
 
       // Assert
@@ -131,15 +130,16 @@ void main() {
     testWidgets('should_stay_on_the_menu_when_a_coming_soon_game_is_tapped', (
       tester,
     ) async {
+      // Rule: APP-01.
       // Arrange
-      await _openHome(tester);
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
       // Act
-      await tester.tap(find.text('Hexa Fit'));
+      await tester.tap(find.text('Hexa Sort'));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.text('HexaBlock Suite'), findsOneWidget);
+      expect(_featuredTitle('Hexa Lines'), findsOneWidget);
     });
 
     testWidgets(
@@ -147,7 +147,7 @@ void main() {
       (tester) async {
         // Rule: APP-10.
         // Arrange
-        await _openHome(tester);
+        await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
         // Act
         await tester.tap(find.byKey(const Key('settings')));
@@ -158,4 +158,36 @@ void main() {
       },
     );
   });
+}
+
+const _merge = GameId('merge');
+
+/// The settings kept in memory, behind the load and save use cases.
+final class _FakeSettingsStore {
+  _FakeSettingsStore(this.kept);
+
+  AppSettings kept;
+
+  late final IUseCase<CurrentSettings, AppSettings> load = _FakeLoad(this);
+  late final IUseCase<AppSettings, AppSettings> save = _FakeSave(this);
+}
+
+/// Reads the store's settings.
+final class _FakeLoad implements IUseCase<CurrentSettings, AppSettings> {
+  _FakeLoad(this._store);
+
+  final _FakeSettingsStore _store;
+
+  @override
+  Future<AppSettings> execute(CurrentSettings input) async => _store.kept;
+}
+
+/// Writes the store's settings.
+final class _FakeSave implements IUseCase<AppSettings, AppSettings> {
+  _FakeSave(this._store);
+
+  final _FakeSettingsStore _store;
+
+  @override
+  Future<AppSettings> execute(AppSettings input) async => _store.kept = input;
 }

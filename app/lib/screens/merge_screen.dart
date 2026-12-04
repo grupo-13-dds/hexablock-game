@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/match_header.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
 import 'defeat_screen.dart';
@@ -132,11 +133,13 @@ final class _MergeScreenState extends State<MergeScreen>
     context,
     phase,
     victory: (_) => VictoryScreen(
+      look: widget.look,
       result: 'Score: $score',
       actionLabel: 'New game',
       onAction: _newGame,
     ),
-    defeat: (_) => DefeatScreen(score: score, onRetry: _newGame),
+    defeat: (_) =>
+        DefeatScreen(look: widget.look, score: score, onRetry: _newGame),
   );
 
   @override
@@ -189,98 +192,93 @@ final class _MergeScreenState extends State<MergeScreen>
           (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
         ),
       );
-      return Column(
-        children: [
-          _header(controls),
-          GestureDetector(
-            key: const Key('board'),
-            onPanStart: (_) => _swipe = Offset.zero,
-            onPanUpdate: (details) => _swipe += details.delta,
-            onPanEnd: (_) => _slide(controls),
-            // The numbers are painted, so a screen reader hears them here.
-            child: Semantics(
-              label: 'Tiles: ${_shown.tiles.values.join(', ')}',
-              child: widget.look.framed(
-                CustomPaint(
-                  painter: BoardPainter(
-                    cells: _shown.cells,
-                    fillOf: _fillOf,
-                    style: widget.look.cellStyle,
-                    labelOf: _labelOf,
-                    scale: scale,
-                    topLeft: bounds.topLeft,
-                    overlay: (canvas, board) => _motion.paintOn(
-                      canvas,
-                      board,
-                      _colorOfTile,
-                      labelOf: (value) => '$value',
+      // The board sits under the header, where it always was; the swipe
+      // area runs on down to the bottom of the screen, so a swipe below the
+      // board slides too.
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => _swipe = Offset.zero,
+        onPanUpdate: (details) => _swipe += details.delta,
+        onPanEnd: (_) => _slide(controls),
+        child: Column(
+          children: [
+            _header(controls),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: KeyedSubtree(
+                  key: const Key('board'),
+                  // The numbers are painted, so a screen reader hears them
+                  // here.
+                  child: Semantics(
+                    label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+                    child: widget.look.framed(
+                      _motion.over(
+                        BoardPainter(
+                          cells: _shown.cells,
+                          fillOf: _fillOf,
+                          style: widget.look.cellStyle,
+                          labelOf: _labelOf,
+                          scale: scale,
+                          topLeft: bounds.topLeft,
+                        ),
+                        _colorOfTile,
+                        labelOf: (value) => '$value',
+                        child: SizedBox.fromSize(size: bounds.size * scale),
+                      ),
                     ),
-                    repaint: _motion,
                   ),
-                  size: bounds.size * scale,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );
 
-  Widget _header(IUndoControls<MergeInput> controls) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Score: ${_shown.score}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text('Best: $_best', key: const Key('best')),
-          ],
+  /// The pause, undo and redo buttons, the best score and the score, in
+  /// the look.
+  Widget _header(IUndoControls<MergeInput> controls) => MatchHeader(
+    look: widget.look,
+    buttons: switch (_shown.phase) {
+      PhaseView.playing => [
+        MatchHeader.squareButton(
+          key: const Key('pause'),
+          icon: Icons.pause,
+          tooltip: 'Pause',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The match could not pause', controls.pause()),
         ),
-        switch (_shown.phase) {
-          PhaseView.playing => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: const Key('undo'),
-                icon: const Icon(Icons.undo),
-                tooltip: 'Undo',
-                onPressed: () => _guard(
-                  'The slide could not be taken back',
-                  controls.undo(),
-                ),
-              ),
-              IconButton(
-                key: const Key('redo'),
-                icon: const Icon(Icons.redo),
-                tooltip: 'Redo',
-                onPressed: () => _guard(
-                  'The slide could not be played again',
-                  controls.redo(),
-                ),
-              ),
-              IconButton(
-                key: const Key('pause'),
-                icon: const Icon(Icons.pause),
-                onPressed: () =>
-                    _guard('The match could not pause', controls.pause()),
-              ),
-            ],
-          ),
-          PhaseView.paused => const SizedBox.shrink(),
-          _ => FilledButton(
-            key: const Key('new-game'),
-            onPressed: _newGame,
-            child: const Text('New game'),
-          ),
-        },
+        MatchHeader.squareButton(
+          key: const Key('undo'),
+          icon: Icons.undo,
+          tooltip: 'Undo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The slide could not be taken back', controls.undo()),
+        ),
+        MatchHeader.squareButton(
+          key: const Key('redo'),
+          icon: Icons.redo,
+          tooltip: 'Redo',
+          look: widget.look,
+          onPressed: () =>
+              _guard('The slide could not be played again', controls.redo()),
+        ),
       ],
-    ),
+      PhaseView.paused => [const SizedBox(height: 52)],
+      _ => [
+        FilledButton(
+          key: const Key('new-game'),
+          onPressed: _newGame,
+          child: const Text('New game'),
+        ),
+      ],
+    },
+    corner: MatchHeader.best(_best, widget.look),
+    headline: MatchHeader.score(_shown.score, widget.look),
   );
 
   /// The number of the tile on [cell], or nothing on an empty cell.
@@ -327,12 +325,20 @@ final class _MergeScreenState extends State<MergeScreen>
   /// Pauses the match when the player leaves or the app is hidden, so the
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
   /// has nothing to pause; a pause that fails is told to the player.
-  void _pause() => _match.then(
-    (controls) => controls.pause().catchError(
-      (Object error) => _showFailure('The match could not pause', error),
-    ),
-    onError: (Object _) {},
-  );
+  ///
+  /// Only a match this screen shows as playing is paused. Every match of a
+  /// game shares one slot, and a screen closes a moment after the next one
+  /// opens (Fit's "Next level"), so a won, lost or already paused screen
+  /// that asked for a pause would pause the newer match instead.
+  void _pause() {
+    if (_phase != PhaseView.playing) return;
+    _match.then(
+      (controls) => controls.pause().catchError(
+        (Object error) => _showFailure('The match could not pause', error),
+      ),
+      onError: (Object _) {},
+    );
+  }
 
   /// Waits for [action], a call on the match's controls, and tells the player
   /// if it fails, so a failing save never ends as an unhandled error.
