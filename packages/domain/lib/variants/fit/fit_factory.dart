@@ -94,8 +94,8 @@ final class FitFactory
     ITimed time,
   ) => FitRules(scoring, level.id);
 
-  /// The figure, [board], empty, with the first pieces offered from
-  /// [pieces]. Fit has no randomness (FIT-03): it ignores [seed] and gives
+  /// The figure, [board], empty, with every piece of the level offered
+  /// from [pieces] (FIT-04). Fit has no randomness (FIT-03): it ignores [seed] and gives
   /// its match a `NoRandom`, from which the fixed source draws nothing.
   ///
   /// Throws [ArgumentError] when the level's pieces do not cover exactly as
@@ -120,7 +120,8 @@ final class FitFactory
     return FitState.initial(
       board: board,
       pieces: pieces,
-      traySize: FitRules.traySize,
+      // Every piece is offered at once (FIT-04).
+      traySize: level.pieces.length,
       random: const NoRandom(),
     );
   }

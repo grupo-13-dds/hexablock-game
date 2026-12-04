@@ -64,7 +64,7 @@ The combo and the streak are scored by a [Strategy](#strategy), `LinesScoring`, 
 
 | Rule | Value |
 |---|---|
-| Pieces | the level's own list, in a fixed order, three offered at a time; a placed piece's slot is refilled at once |
+| Pieces | the level's own list, every piece offered at once, placed in any order; a placed piece leaves its slot empty |
 | Placement | every cell of the piece on an empty cell of the figure; a piece can be turned 60° either way before it is placed, never mirrored |
 | End | victory when every piece is placed, which fills the figure; a level cannot be lost |
 | Undo | unlimited undo and redo |

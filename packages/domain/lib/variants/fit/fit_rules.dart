@@ -23,9 +23,6 @@ import 'piece_id.dart';
 /// a concrete `IGameRules`, with the scoring policy injected.
 final class FitRules
     extends TurnTemplate<PieceId, FitPlacement, FitState, IFitEvent> {
-  /// How many pieces are offered at once (FIT-04).
-  static const int traySize = 3;
-
   /// Creates the rules of the level [_levelId], scoring with `scoring`. The
   /// tray refills from the state's own piece source.
   FitRules(super.scoring, this._levelId);
@@ -64,7 +61,9 @@ final class FitRules
   }
 
   /// Refills each played slot with the level's next piece, while the level
-  /// has pieces left (FIT-04); a slot with nothing to refill it stays empty.
+  /// has pieces left; a slot with nothing to refill it stays empty. A level
+  /// offers its whole set at once (FIT-04), so its slots stay empty: this
+  /// only refills a tray smaller than its piece list.
   @override
   void replenish(FitState state, List<IFitEvent> events) {
     for (final slot in state.tray.usedSlots.toList()..sort()) {

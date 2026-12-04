@@ -304,67 +304,90 @@ final class _FitScreenState extends State<FitScreen>
   /// The largest side, in pixels, of the square each tray piece is drawn in.
   static const double _slotSide = 140;
 
-  /// The height of a slot's row of turn buttons, Material's touch size.
-  static const double _turnButtonsHeight = 48;
+  /// The height of a slot's row of turn buttons.
+  static const double _turnButtonsHeight = 40;
 
-  /// The tray: each slot takes an equal share of the width and draws its
-  /// piece in a fixed square, shrunk to fit when it is too big. A turned
-  /// piece keeps its square, and an emptied slot keeps its square and its
-  /// buttons' height, so turning or placing a piece never moves the others,
-  /// and the tray never overflows. The whole square is the piece's handle.
-  Widget _tray(double boardScale) => Row(
-    children: [
-      for (var slot = 0; slot < _shown.tray.length; slot++)
-        Expanded(
-          child:
-              _shown.usedSlots.contains(slot) ||
-                  _placing.contains(slot) ||
-                  _shown.phase != PhaseView.playing
-              ? Column(
+  /// The most slots in one row of the tray. A level offers every piece at
+  /// once (FIT-04), so a level with more pieces wraps them onto another row
+  /// instead of shrinking them all.
+  static const int _slotsPerRow = 4;
+
+  /// The tray: every piece of the level, at most [_slotsPerRow] to a row,
+  /// each slot an equal share of the width with its piece drawn in a fixed
+  /// square, shrunk to fit when it is too big. A turned piece keeps its
+  /// square, and an emptied slot keeps its square and its buttons' height,
+  /// so turning or placing a piece never moves the others, and the tray
+  /// never overflows. The whole square is the piece's handle.
+  Widget _tray(double boardScale) => LayoutBuilder(
+    builder: (context, constraints) {
+      final perRow = max(1, min(_shown.tray.length, _slotsPerRow));
+      final width = min(_slotSide, constraints.maxWidth / perRow);
+      return Wrap(
+        alignment: WrapAlignment.center,
+        runSpacing: 8,
+        children: [
+          for (var slot = 0; slot < _shown.tray.length; slot++)
+            SizedBox(width: width, child: _slot(slot, boardScale)),
+        ],
+      );
+    },
+  );
+
+  /// One tray slot: its piece and its turn buttons, or the same room left
+  /// empty once the piece is placed.
+  Widget _slot(int slot, double boardScale) =>
+      _shown.usedSlots.contains(slot) ||
+          _placing.contains(slot) ||
+          _shown.phase != PhaseView.playing
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _slotSquare(SizedBox(key: Key('tray-slot-$slot-unavailable'))),
+            const SizedBox(height: _turnButtonsHeight),
+          ],
+        )
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _slotSquare(
+              DraggablePiece(
+                key: Key('tray-slot-$slot'),
+                piece: _turned(slot),
+                slot: slot,
+                style: widget.look.cellStyle,
+                color: _colorOf(_turned(slot).fill),
+                traySize: boardScale * 0.5,
+                boardScale: boardScale,
+              ),
+            ),
+            // A narrow slot shrinks its buttons rather than overflow.
+            SizedBox(
+              height: _turnButtonsHeight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _slotSquare(
-                      SizedBox(key: Key('tray-slot-$slot-unavailable')),
+                    IconButton(
+                      key: Key('turn-left-$slot'),
+                      icon: const Icon(Icons.rotate_left),
+                      tooltip: 'Turn left',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _turn(slot, 1),
                     ),
-                    const SizedBox(height: _turnButtonsHeight),
-                  ],
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _slotSquare(
-                      DraggablePiece(
-                        key: Key('tray-slot-$slot'),
-                        piece: _turned(slot),
-                        slot: slot,
-                        style: widget.look.cellStyle,
-                        color: _colorOf(_turned(slot).fill),
-                        traySize: boardScale * 0.5,
-                        boardScale: boardScale,
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          key: Key('turn-left-$slot'),
-                          icon: const Icon(Icons.rotate_left),
-                          tooltip: 'Turn left',
-                          onPressed: () => _turn(slot, 1),
-                        ),
-                        IconButton(
-                          key: Key('turn-right-$slot'),
-                          icon: const Icon(Icons.rotate_right),
-                          tooltip: 'Turn right',
-                          onPressed: () => _turn(slot, -1),
-                        ),
-                      ],
+                    IconButton(
+                      key: Key('turn-right-$slot'),
+                      icon: const Icon(Icons.rotate_right),
+                      tooltip: 'Turn right',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _turn(slot, -1),
                     ),
                   ],
                 ),
-        ),
-    ],
-  );
+              ),
+            ),
+          ],
+        );
 
   /// [child] in a slot's square, at most [_slotSide] wide.
   static Widget _slotSquare(Widget child) => ConstrainedBox(

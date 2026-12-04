@@ -102,7 +102,7 @@ void main() {
       expect(view.cells, hasLength(8));
     });
 
-    test('should_offer_three_pieces_when_the_level_starts', () async {
+    test('should_offer_every_piece_when_the_level_starts', () async {
       // Rule: FIT-04.
       // Arrange
       final session = await _start();
@@ -118,7 +118,7 @@ void main() {
       );
 
       // Assert
-      expect(view.tray, hasLength(3));
+      expect(view.tray, hasLength(4));
     });
 
     test(

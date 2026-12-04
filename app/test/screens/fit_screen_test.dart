@@ -289,6 +289,20 @@ final _uprightLevel = FitLevel(
   ),
 );
 
+/// A row of seven cells, filled by seven single cells: as many pieces as
+/// the largest bundled level has.
+final _sevenPieceLevel = FitLevel(
+  id: LevelId('seven-test'),
+  figure: [for (var q = 0; q < 7; q++) HexCoord(q, 0)],
+  pieces: [for (var id = 0; id < 7; id++) _line(id, 1)],
+  brackets: StarBrackets(
+    minimumMoves: 7,
+    secondMoveLimit: 9,
+    firstTimeLimit: const Duration(seconds: 30),
+    secondTimeLimit: const Duration(seconds: 60),
+  ),
+);
+
 /// Drags tray slot 0 and drops it with the finger on the center of the
 /// upper cell of [_uprightLevel]'s board.
 Future<void> _dropOnUpperCell(WidgetTester tester) async {
@@ -380,6 +394,27 @@ void main() {
       // Assert
       expect(find.byKey(const Key('tray-slot-0')), findsOneWidget);
     });
+
+    testWidgets(
+      'should_offer_every_piece_without_overflow_when_a_narrow_level_has_seven',
+      (tester) async {
+        // Rule: FIT-04.
+        // Arrange: a narrow phone, 320 by 640.
+        tester.view.physicalSize = const Size(960, 1920);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+
+        // Act
+        await _openLevel(tester, _sevenPieceLevel, _FakeClock());
+
+        // Assert
+        expect([
+          for (var slot = 0; slot < 7; slot++)
+            find.byKey(Key('tray-slot-$slot')).evaluate().length,
+        ], everyElement(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('should_offer_the_next_level_with_the_stars_when_it_is_won', (
       tester,
