@@ -321,7 +321,12 @@ final class _FitScreenState extends State<FitScreen>
   Widget _tray(double boardScale) => LayoutBuilder(
     builder: (context, constraints) {
       final perRow = max(1, min(_shown.tray.length, _slotsPerRow));
-      final width = min(_slotSide, constraints.maxWidth / perRow);
+      // Rounded down, so a full row's widths never add up past the tray's
+      // and push its last slot onto a row of its own.
+      final width = min(
+        _slotSide,
+        (constraints.maxWidth / perRow).floorToDouble(),
+      );
       return Wrap(
         alignment: WrapAlignment.center,
         runSpacing: 8,

@@ -1,5 +1,6 @@
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_view.dart';
+import 'package:flutter/painting.dart';
 
 /// The rows of a board, counted from the bottom, for the losing fill: as a
 /// block game stacks its blocks to the top when the player loses, the
@@ -35,10 +36,23 @@ final class BoardFill {
 
   /// Whether [cell] is filled once the fill has gone [progress] of the way,
   /// from 0 (nothing) to 1 (every row); a cell not on the board never is.
-  bool covers(CellKey cell, double progress) =>
-      _rowOf.containsKey(cell) && rowOf(cell) < (progress * rows).ceil();
+  bool covers(CellKey cell, double progress) => switch (_rowOf[cell]) {
+    final row? => _reached(row, progress),
+    null => false,
+  };
 
-  /// The row of [cell], counted from the bottom; 0 for a cell not on the
-  /// board. The fill colors each row by it.
-  int rowOf(CellKey cell) => _rowOf[cell] ?? 0;
+  /// The color [cell] shows once the fill has gone [progress] of the way:
+  /// [rowColor] of its row, counted from the bottom, once the fill covers
+  /// it, and [unfilled] before that or for a cell not on the board.
+  Color colorOf(
+    CellKey cell,
+    double progress, {
+    required Color unfilled,
+    required Color Function(int row) rowColor,
+  }) => switch (_rowOf[cell]) {
+    final row? when _reached(row, progress) => rowColor(row),
+    _ => unfilled,
+  };
+
+  bool _reached(int row, double progress) => row < (progress * rows).ceil();
 }

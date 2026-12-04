@@ -49,7 +49,8 @@ final class MergeViewModel {
   /// The playing time so far, paused time excluded.
   final Duration elapsed;
 
-  /// Where the match is: playing, paused, won or lost.
+  /// Where the match is: playing, paused or lost. Merge is endless
+  /// (MRG-08), so its rules never win a match.
   final PhaseView phase;
 
   /// The index of the direction that points most nearly along [swipe], a

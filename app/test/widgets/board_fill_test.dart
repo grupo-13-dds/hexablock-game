@@ -4,6 +4,7 @@ import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/polygon.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/board_fill.dart';
 
@@ -57,6 +58,43 @@ void main() {
 
       // Assert
       expect(covered, isFalse);
+    });
+
+    test('should_color_each_cell_by_its_row_when_the_fill_covers_it', () {
+      // Rule: LIN-09.
+      // Arrange
+      final fill = BoardFill([_cellAt(_top, 0), _cellAt(_bottom, 10)]);
+      const rowColors = [Color(0xFF000001), Color(0xFF000002)];
+      Color colorAt(CellKey cell) => fill.colorOf(
+        cell,
+        1,
+        unfilled: const Color(0xFFFFFFFF),
+        rowColor: (row) => rowColors[row],
+      );
+
+      // Act
+      final colors = [colorAt(_bottom), colorAt(_top)];
+
+      // Assert
+      expect(colors, rowColors);
+    });
+
+    test('should_leave_a_cell_unfilled_when_it_is_not_on_the_board', () {
+      // Rule: LIN-09.
+      // Arrange
+      final fill = BoardFill([_cellAt(_bottom, 10)]);
+      const unfilled = Color(0xFFFFFFFF);
+
+      // Act
+      final color = fill.colorOf(
+        _top,
+        1,
+        unfilled: unfilled,
+        rowColor: (row) => const Color(0xFF000001),
+      );
+
+      // Assert
+      expect(color, unfilled);
     });
   });
 }

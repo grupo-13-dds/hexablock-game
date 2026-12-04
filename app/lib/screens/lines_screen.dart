@@ -277,7 +277,12 @@ final class _LinesScreenState extends State<LinesScreen>
                 _motion.over(
                   BoardPainter(
                     cells: _shown.cells,
-                    fillOf: _fillOf,
+                    // Two tear-offs of one method are equal, so the painter
+                    // would never repaint; while the fill runs, a new
+                    // function each frame makes it repaint.
+                    fillOf: _fill.isAnimating
+                        ? (cell) => _fillOf(cell)
+                        : _fillOf,
                     style: widget.look.cellStyle,
                     scale: scale,
                     topLeft: bounds.topLeft,
@@ -378,12 +383,14 @@ final class _LinesScreenState extends State<LinesScreen>
   /// losing fill reaches it, or empty.
   Color _fillOf(CellKey cell) => switch (_shown.fills[cell]) {
     final color? => _colorOf(color),
-    null when _isFilledOnLoss(cell) => _colorOf(_rows.rowOf(cell)),
+    null when _shown.phase == PhaseView.lost => _rows.colorOf(
+      cell,
+      _fill.value,
+      unfilled: widget.look.emptyCell,
+      rowColor: _colorOf,
+    ),
     null => widget.look.emptyCell,
   };
-
-  bool _isFilledOnLoss(CellKey cell) =>
-      _shown.phase == PhaseView.lost && _rows.covers(cell, _fill.value);
 
   /// Plays the dropped piece where its first footprint cell landed. A drop
   /// before the board has been laid out lands nowhere and plays nothing.

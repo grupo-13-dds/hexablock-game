@@ -52,9 +52,19 @@ final class _ElapsedTimeState extends State<ElapsedTime> {
   @override
   void didUpdateWidget(ElapsedTime oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A new view model puts its time back, a restarted match's included.
-    if (widget.shown != oldWidget.shown) _time = widget.shown;
+    // A new view model puts its time back, a restarted match's included: a
+    // restart passes through a phase that is not running, so a restart
+    // that shows the same time as before is put back too.
+    if (widget.shown != oldWidget.shown ||
+        widget.running != oldWidget.running) {
+      _time = widget.shown;
+      _shownAt++;
+    }
   }
+
+  /// Counts the times a view model put its time back, so a read that was
+  /// running meanwhile is dropped instead of showing an older time.
+  int _shownAt = 0;
 
   @override
   void dispose() {
@@ -64,15 +74,18 @@ final class _ElapsedTimeState extends State<ElapsedTime> {
 
   Future<void> _tick() async {
     if (!widget.running) return;
+    final asked = _shownAt;
     final Duration elapsed;
     try {
       elapsed = await widget.read();
     } on Object {
       return;
     }
-    // The match may have closed, been paused or ended while the time was
-    // read; then the clock keeps what it shows.
-    if (mounted && widget.running) setState(() => _time = elapsed);
+    // The match may have closed, been paused, ended or shown a new time
+    // while the time was read; then the clock keeps what it shows.
+    if (mounted && widget.running && asked == _shownAt) {
+      setState(() => _time = elapsed);
+    }
   }
 
   @override

@@ -32,6 +32,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/lines_screen.dart';
+import 'package:hexablock/widgets/board_painter.dart';
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -497,6 +498,30 @@ void main() {
         );
       },
     );
+
+    testWidgets('should_repaint_the_board_on_each_frame_when_the_fill_runs', (
+      tester,
+    ) async {
+      // Rule: LIN-09.
+      // Arrange
+      await _loseMatch(tester);
+      BoardPainter board() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<BoardPainter>()
+          .single;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final early = board();
+
+      // Act
+      await tester.pump(const Duration(milliseconds: 300));
+      final later = board();
+
+      // Assert
+      expect(later.shouldRepaint(early), isTrue);
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('should_show_the_popup_at_once_when_reduce_motion_is_on', (
       tester,
