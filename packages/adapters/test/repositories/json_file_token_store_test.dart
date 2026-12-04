@@ -67,7 +67,6 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('not json');
 
-      // Rule: API-01.
       // Act
       final token = await JsonFileTokenStore(path).read();
 

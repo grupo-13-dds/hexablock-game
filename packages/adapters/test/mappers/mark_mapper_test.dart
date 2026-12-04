@@ -2,6 +2,7 @@ import 'package:adapters/mappers/high_score_mark_mapper.dart';
 import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -12,7 +13,7 @@ void main() {
       const best = GameResult(900, true, Duration(minutes: 3));
 
       // Act
-      final mark = const HighScoreMarkMapper().toMark(best);
+      final mark = _written(const HighScoreMarkMapper().toMark(best));
 
       // Assert
       expect(mark, {
@@ -55,7 +56,7 @@ void main() {
       );
 
       // Act
-      final mark = const LevelStarsMarkMapper().toMark(best);
+      final mark = _written(const LevelStarsMarkMapper().toMark(best));
 
       // Assert
       expect(mark, {
@@ -78,7 +79,7 @@ void main() {
       // Act
       final read = mapper.fromMetrics(
         best.levelId,
-        mapper.toMark(best)['metrics'],
+        _written(mapper.toMark(best))['metrics'],
       );
 
       // Assert
@@ -116,16 +117,22 @@ void main() {
       );
     });
 
-    test('should_refuse_to_write_a_mark_when_the_play_has_no_level', () {
+    test('should_write_no_mark_when_the_play_has_no_level', () {
       // Rule: FIT-14.
       // Arrange
       const best = GameResult(2, true, Duration(seconds: 5));
 
-      // Act and Assert
-      expect(
-        () => const LevelStarsMarkMapper().toMark(best),
-        throwsArgumentError,
-      );
+      // Act
+      final mark = const LevelStarsMarkMapper().toMark(best);
+
+      // Assert
+      mark.fold(some: (_) => fail('a mark was written'), none: () {});
     });
   });
 }
+
+/// The mark [mark] holds; fails the test when the mapper wrote none.
+Map<String, Object> _written(Optional<Map<String, Object>> mark) => mark.fold(
+  some: (written) => written,
+  none: () => fail('the mapper wrote no mark'),
+);

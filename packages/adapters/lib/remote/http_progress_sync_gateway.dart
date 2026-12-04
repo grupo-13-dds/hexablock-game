@@ -18,9 +18,9 @@ import 'stage_json.dart';
 ///
 /// - at most [maxMarksPerSync] marks per call, so more bests go in several
 ///   calls, in order, and the last answer holds every best;
-/// - a best the mapper cannot write (a Fit best with no level, which only a
-///   bug makes) fails the sync with the mapper's [ArgumentError], so the
-///   `LoggedUseCase` around the sync logs the bug;
+/// - a best the mapper cannot write (a Fit best with no level, which an
+///   older build may have kept) is left out, so it never stops the sync of
+///   the rest;
 /// - with no best to send it reads `GET /games/:gameId/progress` instead,
 ///   so a new device still gets the bests played elsewhere;
 /// - a best the mapper cannot read (one sent by an older client) is left
@@ -42,7 +42,10 @@ final class HttpProgressSyncGateway implements IProgressSyncGateway {
     AccessToken token,
   ) async {
     final path = ['games', gameId.value, 'progress'];
-    final marks = [for (final best in bests) _mapper.toMark(best)];
+    final marks = <Map<String, Object>>[];
+    for (final best in bests) {
+      _mapper.toMark(best).fold(some: marks.add, none: () {});
+    }
     if (marks.isEmpty) return _bestsFrom(await _api.getAs(token, path));
     var answer = await _syncBatch(token, path, marks.take(maxMarksPerSync));
     for (

@@ -643,7 +643,7 @@ namespace adapters {
     +pause() Future~void~
     +resume() Future~void~
     +elapsed() Future~Duration~
-    +restart() Future~void~
+    +restart() Future~bool~
   }
   class IUndoControls~TInput~ {
     <<interface>>
@@ -656,11 +656,11 @@ namespace adapters {
   }
   class MatchPresenter~TInput, TMove, TState, TViewModel~ {
     +start(open, restart, play, pause, resume, read, elapsed, inputMapper, mapper, view)$ Future~MatchPresenter~
-    +restart() Future~void~
+    +restart() Future~bool~
   }
   class UndoControls~TInput~ {
     +UndoControls(IMatchPresenter presenter, undo, redo)
-    +restart() Future~void~
+    +restart() Future~bool~
   }
 }
 

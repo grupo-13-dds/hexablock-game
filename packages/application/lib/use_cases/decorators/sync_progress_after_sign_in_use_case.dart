@@ -11,8 +11,8 @@ import '../current_progress_request.dart';
 /// sign-in gave (API-01, API-02).
 ///
 /// Decorator pattern: a concrete decorator over the sign-in, like
-/// `SyncProgressAfterSaveUseCase` over a save. It applies the application's sync
-/// policy, "a player who signs in gets their progress synced", so the
+/// `SyncProgressAfterSaveUseCase` over a save. It applies the application's
+/// sync policy, "a player who signs in gets their progress synced", so the
 /// sign-in screen does not have to remember it. [TRequest] is the
 /// sign-in's request: `LogInRequest` or `RegisterPlayerRequest`. A refused
 /// sign-in runs no sync. A sync that fails is a [RemoteResult] failure this

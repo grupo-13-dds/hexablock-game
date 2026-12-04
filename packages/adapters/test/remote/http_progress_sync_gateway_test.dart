@@ -52,6 +52,41 @@ void main() {
     );
 
     test(
+      'should_send_the_other_bests_when_a_saved_fit_best_has_no_level',
+      () async {
+        // Rule: FIT-14.
+        // Arrange: an older build kept a Fit best with no level.
+        final sent = <Object?>[];
+        final api = BackendApi(
+          MockClient((request) async {
+            sent.addAll((jsonDecode(request.body) as Map)['marks'] as List);
+            return http.Response(jsonEncode({'bests': <Object>[]}), 200);
+          }),
+          Uri.parse('http://backend.test'),
+        );
+        final gateway = HttpProgressSyncGateway(
+          api,
+          const LevelStarsMarkMapper(),
+        );
+
+        // Act
+        final answer = await gateway.sync(const GameId('fit'), [
+          const GameResult(2, true, Duration(seconds: 9)),
+          _level(1),
+        ], _token);
+
+        // Assert
+        expect(answer.succeeded, isTrue);
+        expect(sent, [
+          {
+            'levelId': 'fit-1',
+            'metrics': {'stars': 3, 'elapsedMs': 30000},
+          },
+        ]);
+      },
+    );
+
+    test(
       'should_leave_out_a_best_it_cannot_read_when_the_others_are_fine',
       () async {
         // Rule: FIT-14.
@@ -97,38 +132,6 @@ void main() {
           ),
           ['fit-1'],
         );
-      },
-    );
-
-    test(
-      'should_throw_when_a_best_has_no_level_and_the_game_needs_one',
-      () async {
-        // Rule: API-02.
-        // Arrange
-        final sent = <Object?>[];
-        final api = BackendApi(
-          MockClient((request) async {
-            sent.add(request.body);
-            return http.Response(jsonEncode({'bests': <Object>[]}), 200);
-          }),
-          Uri.parse('http://backend.test'),
-        );
-        final gateway = HttpProgressSyncGateway(
-          api,
-          const LevelStarsMarkMapper(),
-        );
-        const noLevel = GameResult(3, true, Duration(seconds: 30));
-
-        // Act
-        final syncing = gateway.sync(const GameId('fit'), [
-          noLevel,
-          _level(1),
-        ], _token);
-
-        // Assert: a best with no level is a bug, so the sync fails and the
-        // LoggedUseCase around it logs it; nothing is sent.
-        await expectLater(syncing, throwsArgumentError);
-        expect(sent, isEmpty);
       },
     );
 

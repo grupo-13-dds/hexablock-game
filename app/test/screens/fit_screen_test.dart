@@ -112,7 +112,7 @@ final class _FakeLateControls implements IUndoControls<FitInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() => _inner.restart();
+  Future<bool> restart() => _inner.restart();
 
   @override
   Future<bool> undo() => _inner.undo();
@@ -141,7 +141,7 @@ final class _FakeFailingPlayControls implements IUndoControls<FitInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() => _inner.restart();
+  Future<bool> restart() => _inner.restart();
 
   @override
   Future<bool> undo() => _inner.undo();
@@ -173,7 +173,7 @@ final class _FakePauseCountingControls implements IUndoControls<FitInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() => _inner.restart();
+  Future<bool> restart() => _inner.restart();
 
   @override
   Future<bool> undo() => _inner.undo();
@@ -187,13 +187,15 @@ IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
 
 /// Opens the screen on [level] and gives back its controls, to play
 /// placements as a drop would; [wrap] gives the screen other controls than
-/// the match's own.
+/// the match's own, and a restart deals the level again only once
+/// [beforeDeal] completes, as when the device is slow to keep the match.
 Future<IUndoControls<FitInput>> _openLevel(
   WidgetTester tester,
   FitLevel level,
   IClock clock, {
   IUndoControls<FitInput> Function(IUndoControls<FitInput> controls) wrap =
       _unchanged,
+  Future<void> Function() beforeDeal = _atOnce,
 }) async {
   late IUndoControls<FitInput> controls;
   final factory = FitFactory(level, _geometry);
@@ -218,16 +220,19 @@ Future<IUndoControls<FitInput>> _openLevel(
                   failures: const [],
                 ),
               ).execute(const StartGameRequest(seed: 0)),
-              restart: () => StartGameUseCase(
-                factory,
-                clock,
-                match,
-                SessionObservers(
-                  turns: const <IObserver<IFitEvent>>[],
-                  match: const [],
-                  failures: const [],
-                ),
-              ).execute(const StartGameRequest(seed: 0)),
+              restart: () async {
+                await beforeDeal();
+                return StartGameUseCase(
+                  factory,
+                  clock,
+                  match,
+                  SessionObservers(
+                    turns: const <IObserver<IFitEvent>>[],
+                    match: const [],
+                    failures: const [],
+                  ),
+                ).execute(const StartGameRequest(seed: 0));
+              },
               play:
                   ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
                     match,
@@ -262,6 +267,9 @@ Future<IUndoControls<FitInput>> _openLevel(
   await tester.pump();
   return controls;
 }
+
+/// Waits for nothing.
+Future<void> _atOnce() async {}
 
 /// Opens the screen on [_level].
 Future<IUndoControls<FitInput>> _openScreen(WidgetTester tester) =>
@@ -545,6 +553,75 @@ void main() {
 
         // Assert
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'should_play_the_level_from_the_start_when_restart_is_pressed',
+      (tester) async {
+        // Rule: FIT-10, FIT-11.
+        // Arrange: a paused level with one piece placed.
+        final controls = await _openScreen(tester);
+        await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('pause')));
+        await tester.pump();
+
+        // Act
+        await tester.tap(find.byKey(const Key('restart')));
+        await tester.pump();
+        await tester.pump();
+
+        // Assert: the level shown starts again, and is being played.
+        expect(
+          [
+            find.text('Moves: 0').evaluate().length,
+            find.byKey(const Key('pause')).evaluate().length,
+          ],
+          [1, 1],
+        );
+      },
+    );
+
+    testWidgets(
+      'should_pause_the_restarted_level_when_the_app_is_hidden_meanwhile',
+      (tester) async {
+        // Rule: FIT-11.
+        // Arrange: a paused level with one piece placed, whose restart the
+        // player asks for.
+        final dealing = Completer<void>();
+        final controls = await _openLevel(
+          tester,
+          _level,
+          _FakeClock(),
+          beforeDeal: () => dealing.future,
+        );
+        await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('pause')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('restart')));
+        addTearDown(
+          () => tester.binding
+            ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+            ..handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+        );
+
+        // Act: the app is hidden before the level is dealt again.
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        dealing.complete();
+        await tester.pumpAndSettle();
+
+        // Assert: the restarted level is shown, and paused.
+        expect(
+          [
+            find.text('Moves: 0').evaluate().length,
+            find.byKey(const Key('resume')).evaluate().length,
+          ],
+          [1, 1],
+        );
       },
     );
 

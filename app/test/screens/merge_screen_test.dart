@@ -90,7 +90,7 @@ final class _FakeFailingControls implements IUndoControls<MergeInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() => _inner.restart();
+  Future<bool> restart() => _inner.restart();
 
   @override
   Future<bool> undo() => _inner.undo();
@@ -122,7 +122,7 @@ final class _FakeFailingMoveControls implements IUndoControls<MergeInput> {
   Future<Duration> elapsed() => _inner.elapsed();
 
   @override
-  Future<void> restart() async => throw StateError('disk full');
+  Future<bool> restart() async => throw StateError('disk full');
 
   @override
   Future<bool> undo() async => throw StateError('disk full');

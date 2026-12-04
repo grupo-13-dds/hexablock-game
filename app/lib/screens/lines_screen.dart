@@ -87,6 +87,11 @@ final class _LinesScreenState extends State<LinesScreen>
   /// The phase last shown, so the end of a match opens its screen once.
   PhaseView _phase = PhaseView.busy;
 
+  /// How many restarts are under way. While one is, a pause is sent even
+  /// though the screen shows the old match paused or over: it waits for the
+  /// deal, so it reaches the new match (see [_pause]).
+  int _restartsUnderway = 0;
+
   final GlobalKey _boardKey = GlobalKey();
 
   /// The tray slots whose piece was dropped on the board and is being
@@ -350,12 +355,27 @@ final class _LinesScreenState extends State<LinesScreen>
 
   /// Deals a new match in place of this one, which also replaces the kept
   /// match (new game, retry). If it fails, the player is told why and the
-  /// screen keeps its "new game" button, so they can try again.
-  void _newGame() => _match
-      .then((controls) => controls.restart())
-      .catchError(
-        (Object error) => _showFailure('A new game could not start', error),
-      );
+  /// screen keeps its "new game" button, so they can try again. Leaving the
+  /// screen or the app while it is dealt pauses the new match (see
+  /// [_pause]), so it reopens paused (LIN-13, MRG-13).
+  void _newGame() {
+    _restartsUnderway++;
+    _match
+        .then((controls) => controls.restart())
+        .whenComplete(() => _restartsUnderway--)
+        .then<void>(
+          (_) {},
+          onError: (Object error) =>
+              _showFailure('A new game could not start', error),
+        );
+  }
+
+  /// The phases with nothing to pause.
+  static const Set<PhaseView> _settled = {
+    PhaseView.won,
+    PhaseView.lost,
+    PhaseView.paused,
+  };
 
   /// Pauses the match when the player leaves or the app is hidden, so the
   /// kept match reopens paused (LIN-13, MRG-13). A match that never started
@@ -365,16 +385,11 @@ final class _LinesScreenState extends State<LinesScreen>
   /// no pause: every match of a game shares one slot, and a screen closes
   /// a moment after the next one opens (Fit's "Next level"), so its pause
   /// would land on the newer match. A screen still opening its match does
-  /// pause it once it is open, as before.
-  /// The phases with nothing to pause.
-  static const Set<PhaseView> _settled = {
-    PhaseView.won,
-    PhaseView.lost,
-    PhaseView.paused,
-  };
-
+  /// pause it once it is open, as before. While a restart is under way the
+  /// pause is sent all the same: the match waits for the deal, so it pauses
+  /// the new match, or keeps the old one as it was if the deal fails.
   void _pause() {
-    if (_settled.contains(_phase)) return;
+    if (_restartsUnderway == 0 && _settled.contains(_phase)) return;
     _match.then(
       (controls) => controls.pause().catchError(
         (Object error) => _showFailure('The match could not pause', error),
