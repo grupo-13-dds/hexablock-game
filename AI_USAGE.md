@@ -2968,7 +2968,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Branch / PR:** `feat/match-feedback-cesar-sanchez` (local, not pushed)
 - **Tool:** Claude Code, `claude-opus-5-5`.
 - **Prompt:** "también añade el timer al lines y merge" with the team's list, then "no vas a correr PR, no vas a subir nada… corre council para todas las decisiones que toquen el dominio".
-- **Result:** (1) The Fit clock became a shared `ElapsedTime` widget, and the Lines and Merge view models carry the playing time their headers now show.
+- **Result:** (1) The Fit clock became a shared `ElapsedTime` widget, and the Lines and Merge view models carry the playing time their headers now show. (2) Victory and defeat are pop-ups over the board (`VictoryOverlay`, `DefeatOverlay`), drawn as the pause's card, now the shared `MatchCard`; `MatchEndOverlay` picks one by phase, in place of the pushed screens of `openMatchEnd`.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `adapters`; `flutter analyze` and `flutter test` pass in `app`.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE

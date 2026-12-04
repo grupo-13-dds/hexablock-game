@@ -17,9 +17,9 @@ import '../widgets/elapsed_time.dart';
 import '../widgets/match_header.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
-import 'defeat_screen.dart';
-import 'match_end.dart';
-import 'victory_screen.dart';
+import '../widgets/defeat_overlay.dart';
+import '../widgets/match_end_overlay.dart';
+import '../widgets/victory_overlay.dart';
 
 /// The Merge screen: the board with its numbered tiles, the score, pause
 /// and a new game.
@@ -30,8 +30,8 @@ import 'victory_screen.dart';
 /// slide and the rules decide it (AGENTS.md, rule 9). A swipe plays the
 /// direction its view model finds nearest to it, so the screen holds no
 /// grid math. Undo and redo take back or replay the last slide (MRG-10),
-/// with the same spawned tile. When the match ends, it opens the victory or
-/// defeat screen its phase calls for (APP-07).
+/// with the same spawned tile. When the match ends, it shows the victory or
+/// defeat pop-up its phase calls for over the board (APP-07).
 final class MergeScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match and
   /// [showBest] shows the game's best score.
@@ -140,22 +140,23 @@ final class _MergeScreenState extends State<MergeScreen>
       _shown = viewModel;
       _phase = viewModel.phase;
     });
-    if (changed) _openEndOf(viewModel.phase, viewModel.score);
     if (changed) _refreshBest();
   }
 
-  /// Opens the victory or defeat screen when [phase] ends the match.
-  void _openEndOf(PhaseView phase, int score) => openMatchEnd(
-    context,
-    phase,
-    victory: (_) => VictoryScreen(
+  /// The victory or defeat pop-up, over the board, while the match is over.
+  Widget _end() => MatchEndOverlay(
+    phase: _shown.phase,
+    victory: (_) => VictoryOverlay(
       look: widget.look,
-      result: 'Score: $score',
+      result: 'Score: ${_shown.score}',
       actionLabel: 'New game',
       onAction: _newGame,
     ),
-    defeat: (_) =>
-        DefeatScreen(look: widget.look, score: score, onRetry: _newGame),
+    defeat: (_) => DefeatOverlay(
+      look: widget.look,
+      score: _shown.score,
+      onRetry: _newGame,
+    ),
   );
 
   @override
@@ -179,10 +180,12 @@ final class _MergeScreenState extends State<MergeScreen>
     ),
   );
 
-  /// The match, with the pause overlay over it while it is paused.
+  /// The match, with the pause pop-up over it while it is paused, and the
+  /// victory or defeat pop-up once it is over.
   Widget _pausable(IUndoControls<MergeInput> controls) => Stack(
     children: [
       _matchView(controls),
+      Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(

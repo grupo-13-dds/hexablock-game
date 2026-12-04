@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import 'match_card.dart';
 
 /// What a paused match shows over its board: the board darkened behind a
 /// card with "Paused", a big Resume button, then Restart and Back to menu.
 ///
-/// Layout B of the pause screen, chosen by the team, drawn as a card in the
-/// look. Shared by every match screen, which passes what each choice does.
-/// Back to the menu leaves the match paused and kept, as the system's back
-/// does.
+/// Layout B of the pause screen, chosen by the team, drawn as a
+/// [MatchCard] in the look. Shared by every match screen, which passes what
+/// each choice does. Back to the menu leaves the match paused and kept, as
+/// the system's back does.
 final class PauseOverlay extends StatelessWidget {
   /// Creates the overlay in [look]; [onResume], [onRestart] and [onMenu]
   /// run when the player picks each choice.
@@ -35,65 +36,38 @@ final class PauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    // A plain veil, not a blur: a backdrop blur over the board re-blurs it
-    // on every frame of the screen's opening, and a kept match opens
-    // paused.
-    return ColoredBox(
+    return MatchCard(
       key: const Key('pause-overlay'),
-      color: look.board.withValues(alpha: 0.8),
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: look.card,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: look.boardRim, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: look.accent.withValues(alpha: 0.2),
-                blurRadius: 30,
-              ),
-            ],
+      look: look,
+      children: [
+        Text('Paused', style: text.headlineMedium),
+        const SizedBox(height: 22),
+        FilledButton.icon(
+          key: const Key('resume'),
+          onPressed: onResume,
+          style: FilledButton.styleFrom(
+            backgroundColor: look.accent,
+            foregroundColor: look.board,
+            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 16),
+            textStyle: text.titleLarge,
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(36, 28, 36, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Paused', style: text.headlineMedium),
-                const SizedBox(height: 22),
-                FilledButton.icon(
-                  key: const Key('resume'),
-                  onPressed: onResume,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: look.accent,
-                    foregroundColor: look.board,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 36,
-                      vertical: 16,
-                    ),
-                    textStyle: text.titleLarge,
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 30),
-                  label: const Text('Resume'),
-                ),
-                const SizedBox(height: 14),
-                TextButton.icon(
-                  key: const Key('restart'),
-                  onPressed: onRestart,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Restart'),
-                ),
-                TextButton.icon(
-                  key: const Key('back-to-menu'),
-                  onPressed: onMenu,
-                  icon: const Icon(Icons.home_outlined),
-                  label: const Text('Back to menu'),
-                ),
-              ],
-            ),
-          ),
+          icon: const Icon(Icons.play_arrow_rounded, size: 30),
+          label: const Text('Resume'),
         ),
-      ),
+        const SizedBox(height: 14),
+        TextButton.icon(
+          key: const Key('restart'),
+          onPressed: onRestart,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Restart'),
+        ),
+        TextButton.icon(
+          key: const Key('back-to-menu'),
+          onPressed: onMenu,
+          icon: const Icon(Icons.home_outlined),
+          label: const Text('Back to menu'),
+        ),
+      ],
     );
   }
 }

@@ -441,7 +441,7 @@ void main() {
 
     testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
       // Rule: MRG-14.
-      // Arrange: a lost match on its defeat screen, whose restart fails.
+      // Arrange: a lost match on its defeat pop-up, whose restart fails.
       late IUndoControls<MergeInput> controls;
       final counter = await _openFailingScreen(
         tester,
@@ -460,9 +460,9 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      // Assert: the player is told, and can try again from the board.
+      // Assert: the player is told, and can try again from the pop-up.
       expect(find.textContaining('disk full'), findsOneWidget);
-      expect(find.byKey(const Key('new-game')), findsOneWidget);
+      expect(find.byKey(const Key('retry')), findsOneWidget);
     });
 
     testWidgets('should_say_why_when_a_slide_cannot_be_played', (tester) async {

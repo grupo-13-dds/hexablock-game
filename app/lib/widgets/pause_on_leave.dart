@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// It wraps a match screen's body and calls [onLeave] when the screen goes
 /// away (back to the menu) and each time the app is hidden (the home
-/// button, another app, the phone locking). A victory or defeat screen
-/// opened on top leaves it in place, so it does not pause. The match
+/// button, another app, the phone locking). The victory or defeat pop-up
+/// shows inside the screen, so it does not pause. The match
 /// screens pass their controls' `pause`; the pause is saved like any other
 /// action, so closing the app keeps the time the player really played. A
 /// pause the match refuses (it is already paused, or over) changes nothing.

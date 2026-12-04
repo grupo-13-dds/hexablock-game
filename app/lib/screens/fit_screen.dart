@@ -18,10 +18,10 @@ import '../widgets/board_painter.dart';
 import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
+import '../widgets/defeat_overlay.dart';
+import '../widgets/match_end_overlay.dart';
 import '../widgets/pause_on_leave.dart';
-import 'defeat_screen.dart';
-import 'match_end.dart';
-import 'victory_screen.dart';
+import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause.
@@ -33,7 +33,7 @@ import '../theme/game_theme.dart';
 /// player turns a tray piece 60° either way before placing it (FIT-06;
 /// turning is not a move, FIT-10), then drags it onto the figure. Undo and
 /// redo take back or place again the last piece (FIT-09). When the level
-/// is won, the victory screen shows its stars and offers [nextLabel]
+/// is won, the victory pop-up shows its stars and offers [nextLabel]
 /// (APP-07).
 final class FitScreen extends StatefulWidget {
   /// Creates the screen titled [title]; [startMatch] starts the level, and
@@ -58,10 +58,10 @@ final class FitScreen extends StatefulWidget {
   final Future<IUndoControls<FitInput>> Function(IMatchView<FitViewModel> view)
   startMatch;
 
-  /// What the victory screen's main button says.
+  /// What the victory pop-up's main button says.
   final String nextLabel;
 
-  /// What the victory screen's main button does.
+  /// What the victory pop-up's main button does.
   final VoidCallback onNext;
 
   @override
@@ -125,31 +125,29 @@ final class _FitScreenState extends State<FitScreen>
   void show(FitViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();
-    final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;
       _phase = viewModel.phase;
     });
-    if (changed) {
-      openMatchEnd(
-        context,
-        viewModel.phase,
-        victory: (_) => VictoryScreen(
-          look: widget.look,
-          badge: StarRating(earned: viewModel.stars, look: widget.look),
-          result: 'Stars: ${viewModel.stars}',
-          actionLabel: widget.nextLabel,
-          onAction: widget.onNext,
-        ),
-        // A level cannot be lost (FIT-08); a defeat would replay the level.
-        defeat: (_) => DefeatScreen(
-          look: widget.look,
-          score: viewModel.stars,
-          onRetry: _restart,
-        ),
-      );
-    }
   }
+
+  /// The victory pop-up, over the figure, once the level is won.
+  Widget _end() => MatchEndOverlay(
+    phase: _shown.phase,
+    victory: (_) => VictoryOverlay(
+      look: widget.look,
+      badge: StarRating(earned: _shown.stars, look: widget.look),
+      result: 'Stars: ${_shown.stars}',
+      actionLabel: widget.nextLabel,
+      onAction: widget.onNext,
+    ),
+    // A level cannot be lost (FIT-08); a defeat would replay the level.
+    defeat: (_) => DefeatOverlay(
+      look: widget.look,
+      score: _shown.stars,
+      onRetry: _restart,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => widget.look.onGround(
@@ -173,10 +171,12 @@ final class _FitScreenState extends State<FitScreen>
     ),
   );
 
-  /// The match, with the pause overlay over it while it is paused.
+  /// The level, with the pause pop-up over it while it is paused, and the
+  /// victory pop-up once it is won.
   Widget _pausable(IUndoControls<FitInput> controls) => Stack(
     children: [
       _matchView(controls),
+      Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(

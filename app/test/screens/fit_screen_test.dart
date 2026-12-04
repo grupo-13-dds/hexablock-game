@@ -393,11 +393,18 @@ void main() {
       await controls.play(FitInput(1, _cellOf(const HexCoord(0, 1)), 0));
       await tester.pumpAndSettle();
 
-      // Assert
+      // Assert: the pop-up, over the figure, offers both.
+      final popup = find.byKey(const Key('victory-overlay'));
       expect(
         [
-          find.text('Next level').evaluate().length,
-          find.text('Stars: 3').evaluate().length,
+          find
+              .descendant(of: popup, matching: find.text('Next level'))
+              .evaluate()
+              .length,
+          find
+              .descendant(of: popup, matching: find.text('Stars: 3'))
+              .evaluate()
+              .length,
         ],
         [1, 1],
       );

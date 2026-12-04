@@ -303,7 +303,7 @@ void main() {
       tester,
     ) async {
       // Rule: LIN-14.
-      // Arrange: a lost match on its defeat screen.
+      // Arrange: a lost match on its defeat pop-up.
       late _FakeRecordingView recorder;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
@@ -394,41 +394,48 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('best'))).data, '1,200');
     });
 
-    testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (
-      tester,
-    ) async {
-      // Rule: LIN-09.
-      // Arrange
-      late _FakeRecordingView recorder;
-      late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
-      presenter;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: LinesScreen(
-            showBest: _noBest,
-            startMatch: (view) async {
-              recorder = _FakeRecordingView(view);
-              return presenter = await _start(recorder);
-            },
+    testWidgets(
+      'should_show_the_defeat_popup_over_the_board_when_the_match_is_lost',
+      (tester) async {
+        // Rule: LIN-09.
+        // Arrange
+        late _FakeRecordingView recorder;
+        late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+        presenter;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LinesScreen(
+              showBest: _noBest,
+              startMatch: (view) async {
+                recorder = _FakeRecordingView(view);
+                return presenter = await _start(recorder);
+              },
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
+        );
+        await tester.pump();
+        await tester.pump();
 
-      // Act
-      for (
-        var played = 0;
-        recorder.last.phase == PhaseView.playing && played < _moveLimit;
-        played++
-      ) {
-        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
-      }
-      await tester.pumpAndSettle();
+        // Act
+        for (
+          var played = 0;
+          recorder.last.phase == PhaseView.playing && played < _moveLimit;
+          played++
+        ) {
+          if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+        }
+        await tester.pumpAndSettle();
 
-      // Assert
-      expect(find.text('Retry'), findsOneWidget);
-    });
+        // Assert: the pop-up is over the board, on the same screen.
+        expect(
+          [
+            find.byKey(const Key('defeat-overlay')).evaluate().length,
+            find.byKey(const Key('board')).evaluate().length,
+          ],
+          [1, 1],
+        );
+      },
+    );
 
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
       tester,
@@ -448,7 +455,7 @@ void main() {
 
     testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
       // Rule: LIN-14.
-      // Arrange: a lost match on its defeat screen, whose restart fails.
+      // Arrange: a lost match on its defeat pop-up, whose restart fails.
       late _FakeRecordingView recorder;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
@@ -479,9 +486,9 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      // Assert: the player is told, and can try again from the board.
+      // Assert: the player is told, and can try again from the pop-up.
       expect(find.textContaining('disk full'), findsOneWidget);
-      expect(find.byKey(const Key('new-game')), findsOneWidget);
+      expect(find.byKey(const Key('retry')), findsOneWidget);
     });
 
     testWidgets('should_say_why_when_a_piece_cannot_be_placed', (tester) async {
