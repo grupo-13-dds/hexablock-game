@@ -6,7 +6,7 @@ import 'package:domain/shared/progress.dart';
 import '../../i_use_case.dart';
 import '../../ports/remote_result.dart';
 import '../../use_case_decorator.dart';
-import '../current_progress.dart';
+import '../current_progress_request.dart';
 
 /// Saves a play on the device and then syncs the game's progress with the
 /// backend, giving back the progress the save gave (API-02).
@@ -29,7 +29,7 @@ final class SyncProgressAfterSaveUseCase
   /// Wraps [inner], a save, following each save with [_sync].
   SyncProgressAfterSaveUseCase(super.inner, this._sync);
 
-  final IUseCase<CurrentProgress, RemoteResult<Progress>> _sync;
+  final IUseCase<CurrentProgressRequest, RemoteResult<Progress>> _sync;
 
   @override
   Future<Progress> execute(GameResult input) async {
@@ -41,7 +41,7 @@ final class SyncProgressAfterSaveUseCase
 
   Future<void> _syncSilently() async {
     try {
-      await _sync.execute(const CurrentProgress());
+      await _sync.execute(const CurrentProgressRequest());
     } catch (_) {
       // Logged by the LoggedUseCase around the sync, and offline play must
       // not fail a save, so the error stops here.

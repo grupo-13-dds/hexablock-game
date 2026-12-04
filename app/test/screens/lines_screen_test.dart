@@ -25,7 +25,7 @@ import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
-import 'package:domain/variants/lines/color.dart' as lines;
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -130,7 +130,7 @@ Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view) {
   final match =
       InMemoryActiveMatch<
-        GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
+        GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
       >();
   // Wired as main wires it: the choreographer hears every move.
   final choreographer = LinesChoreographer();
@@ -155,12 +155,12 @@ _start(IMatchView<LinesViewModel> view) {
         failures: const [],
       ),
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+    play: ApplyMoveUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
       match,
     ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+    read: ReadMatchUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
       match,
     ),
     elapsed: ReadElapsedTimeUseCase(match),

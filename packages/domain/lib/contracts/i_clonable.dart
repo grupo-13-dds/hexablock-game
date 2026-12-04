@@ -6,7 +6,7 @@
 ///
 /// `clone()` always returns a new object, even when the type is immutable, and
 /// copies every part that is itself clonable. The exceptions are a Dart enum
-/// (such as `Color`), because the language allows exactly one instance per
+/// (such as `PieceColor`), because the language allows exactly one instance per
 /// value, and a Null Object with no state at all (`NoRandom`): their
 /// `clone()` can only return the same value.
 abstract interface class IClonable<T> {

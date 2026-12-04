@@ -5,7 +5,7 @@ import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:domain/engine/action_result.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/states/playing_state.dart';
 import 'package:domain/geometry/hex_direction.dart';
@@ -45,11 +45,11 @@ final class _FakeBrokenSaves
   int clears = 0;
 
   @override
-  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+  Future<Optional<SavedMatch<SlideMove, MergeState>>> load() async =>
       throw StateError('not a Merge board');
 
   @override
-  Future<void> save(MatchRecord<SlideMove, MergeState> record) async {}
+  Future<void> save(SavedMatch<SlideMove, MergeState> savedMatch) async {}
 
   @override
   Future<void> clear() async {
@@ -73,7 +73,7 @@ _open(
   _FakeStart start,
 ) => OpenGameUseCase(
   saves,
-  mergeRecorder(FakeClock()),
+  mergeConverter(FakeClock()),
   match,
   start,
   SessionObservers(turns: const [], match: const [], failures: const []),
@@ -103,7 +103,7 @@ void main() {
       // Arrange
       final left = mergeMatchIn(const PlayingState())
         ..play(const SlideMove(HexDirection.east));
-      final kept = mergeRecorder(FakeClock()).capture(left);
+      final kept = mergeConverter(FakeClock()).capture(left);
       final match = FakeActiveMatch<MergeSession>();
       final open = _open(
         FakeSavedMatchRepository<SlideMove, MergeState>(
@@ -128,14 +128,14 @@ void main() {
       // Arrange
       final left = mergeMatchIn(const PlayingState())
         ..play(const SlideMove(HexDirection.east));
-      final kept = mergeRecorder(FakeClock()).capture(left);
+      final kept = mergeConverter(FakeClock()).capture(left);
       final match = FakeActiveMatch<MergeSession>();
       final matchEvents = FakeObserver<IMatchEvent>();
       final open = OpenGameUseCase(
         FakeSavedMatchRepository<SlideMove, MergeState>(
           kept: Optional.of(kept),
         ),
-        mergeRecorder(FakeClock()),
+        mergeConverter(FakeClock()),
         match,
         _FakeStart(),
         SessionObservers(
@@ -157,7 +157,7 @@ void main() {
       // Rule: LIN-13, MRG-13.
       // Arrange
       final start = _FakeStart();
-      final kept = mergeRecorder(
+      final kept = mergeConverter(
         FakeClock(),
       ).capture(mergeMatchIn(const PlayingState()));
       final open = _open(

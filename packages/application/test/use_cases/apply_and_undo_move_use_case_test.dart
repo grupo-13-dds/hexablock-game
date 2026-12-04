@@ -2,7 +2,7 @@ import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/undo_move_use_case.dart';
@@ -100,7 +100,9 @@ void main() {
       ).execute(testSolution.first);
 
       // Act
-      final result = await UndoMoveUseCase(match).execute(const CurrentMatch());
+      final result = await UndoMoveUseCase(
+        match,
+      ).execute(const CurrentMatchRequest());
 
       // Assert: the board is empty again; undo never lowers the count.
       expect(result.accepted, isTrue);
@@ -115,7 +117,9 @@ void main() {
       final match = await _startFit();
 
       // Act
-      final result = await UndoMoveUseCase(match).execute(const CurrentMatch());
+      final result = await UndoMoveUseCase(
+        match,
+      ).execute(const CurrentMatchRequest());
 
       // Assert
       expect(result.accepted, isFalse);

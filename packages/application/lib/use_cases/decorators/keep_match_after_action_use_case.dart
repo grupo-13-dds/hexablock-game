@@ -3,7 +3,7 @@ import 'package:domain/engine/states/match_phase.dart';
 
 import '../../i_use_case.dart';
 import '../../use_case_decorator.dart';
-import '../current_match.dart';
+import '../current_match_request.dart';
 
 /// Runs an action on a match and, when the match accepted it, keeps the
 /// match as it now stands through `KeepMatchUseCase` (LIN-13, MRG-13,
@@ -32,14 +32,14 @@ final class KeepMatchAfterActionUseCase<TInput>
   /// Wraps [inner], running [_keep] after each action it accepts.
   KeepMatchAfterActionUseCase(super.inner, this._keep);
 
-  final IUseCase<CurrentMatch, MatchPhase> _keep;
+  final IUseCase<CurrentMatchRequest, MatchPhase> _keep;
 
   @override
   Future<ActionResult> execute(TInput input) async {
     final result = await inner.execute(input);
     if (!result.accepted) return result;
     try {
-      await _keep.execute(const CurrentMatch());
+      await _keep.execute(const CurrentMatchRequest());
     } catch (_) {
       // Logged by the LoggedUseCase around the keep, and must not fail an
       // action the match accepted, so the error stops here.

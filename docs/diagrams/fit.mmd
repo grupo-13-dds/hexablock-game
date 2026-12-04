@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-12-01
+title: Hexa Fit - updated 2026-12-03
 ---
 classDiagram
     direction LR
@@ -21,7 +21,7 @@ classDiagram
     class IRandomSource {
         <<interface>>
     }
-    class ICommandHistory {
+    class IUndoHistory {
         <<interface>>
     }
     class IGameSession~TCell, TMove, TState, TEvent~ {
@@ -132,10 +132,10 @@ classDiagram
     TimedScoring o-- FitScoring : inner, adjust is starsAfterTime
     IPieceSource <|.. FixedPieceSource
     IRandomSource <|.. NoRandom
-    ICommandHistory <|.. CommandHistory
+    IUndoHistory <|.. CommandHistory
     IGameSession <|.. UndoableGameSession : PieceId, FitPlacement, FitState, IFitEvent
     IUndoable <|.. UndoableGameSession
-    UndoableGameSession o-- ICommandHistory : history
+    UndoableGameSession o-- IUndoHistory : history
     IProgressModel <|.. LevelStarsProgress
     IDomainEvent <|.. IFitEvent
     IFitEvent <|.. FitPiecePlaced

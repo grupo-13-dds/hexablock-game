@@ -1,6 +1,6 @@
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
-import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/current_settings_request.dart';
 
 import '../i_audio_facade.dart';
 import 'i_settings_view.dart';
@@ -17,19 +17,19 @@ final class SettingsPresenter {
   /// muting [_audio] and showing on [_view].
   SettingsPresenter(this._load, this._save, this._audio, this._view);
 
-  final IUseCase<CurrentSettings, AppSettings> _load;
+  final IUseCase<CurrentSettingsRequest, AppSettings> _load;
   final IUseCase<AppSettings, AppSettings> _save;
   final IAudioFacade _audio;
   final ISettingsView _view;
 
   /// Reads the settings and shows them.
   Future<void> refresh() async =>
-      _show(muted: (await _load.execute(const CurrentSettings())).muted);
+      _show(muted: (await _load.execute(const CurrentSettingsRequest())).muted);
 
   /// Keeps the sound [muted] or not, applies it to the audio and shows the
   /// settings kept.
   Future<void> setMuted({required bool muted}) async {
-    final kept = await _load.execute(const CurrentSettings());
+    final kept = await _load.execute(const CurrentSettingsRequest());
     final saved = await _save.execute(kept.withMuted(muted: muted));
     if (saved.muted) {
       _audio.mute();

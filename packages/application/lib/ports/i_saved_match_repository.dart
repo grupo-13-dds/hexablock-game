@@ -1,4 +1,4 @@
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/shared/optional.dart';
 
 /// Where one game keeps the match the player left unfinished, between
@@ -14,10 +14,10 @@ abstract interface class ISavedMatchRepository<TMove, TState> {
   /// The match kept for this game, or nothing. A missing, empty or
   /// unreadable save, or one in another format version, reads as nothing,
   /// so the game simply starts a new match.
-  Future<Optional<MatchRecord<TMove, TState>>> load();
+  Future<Optional<SavedMatch<TMove, TState>>> load();
 
-  /// Keeps [record] as this game's match, replacing what was kept.
-  Future<void> save(MatchRecord<TMove, TState> record);
+  /// Keeps [savedMatch] as this game's match, replacing what was kept.
+  Future<void> save(SavedMatch<TMove, TState> savedMatch);
 
   /// Forgets this game's match, so the next opening starts a new one.
   Future<void> clear();

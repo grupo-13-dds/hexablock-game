@@ -1,6 +1,6 @@
 import '../../shared/optional.dart';
 import 'i_command.dart';
-import 'i_history_record.dart';
+import 'i_move_history.dart';
 
 /// Keeps the commands that took effect so they can be undone and redone.
 ///
@@ -11,9 +11,9 @@ import 'i_history_record.dart';
 /// the session hands them, so every undo and redo follows the match's rules
 /// and is announced. It counts nothing: the session's move counter does.
 /// [TCommand] is the kind of command it keeps (`MoveCommand` in a match), so
-/// `MatchRecorder` reads and refills the commands without a cast.
+/// `SavedMatchConverter` reads and refills the commands without a cast.
 final class CommandHistory<TCommand extends ICommand<Object>>
-    implements IHistoryRecord<TCommand> {
+    implements IMoveHistory<TCommand> {
   /// Creates a history that keeps every command (Fit uses it).
   CommandHistory() : _limit = const Optional.none();
 

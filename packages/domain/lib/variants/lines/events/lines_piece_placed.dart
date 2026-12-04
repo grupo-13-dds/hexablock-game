@@ -1,5 +1,5 @@
 import '../../../geometry/i_coord.dart';
-import '../color.dart';
+import '../piece_color.dart';
 import 'i_lines_event.dart';
 import 'i_lines_event_visitor.dart';
 
@@ -21,7 +21,7 @@ final class LinesPiecePlaced implements ILinesEvent {
   final List<ICoord> cells;
 
   /// The piece's color.
-  final Color fill;
+  final PieceColor fill;
 
   @override
   String get name => 'LinesPiecePlaced';

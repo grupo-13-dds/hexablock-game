@@ -23,7 +23,7 @@ The jury compares the diagrams with the code. A diagram drawn from the design ra
 
 - **One question per diagram, about 12–15 classes at most.** Split a diagram that grows past that. The full class diagram is the one exception: it is the reference, grouped into one package per area.
 - **Members only on the classes the diagram is about.** Classes from other areas appear as plain name boxes. No private fields in overview diagrams. Full parameter lists only where the signature is the point.
-- **Generics as `Name~T~`** (`class Board~TCell~`), which Mermaid renders as `Board<TCell>` in class diagrams. In a flowchart label write `&lt;TCell&gt;` instead, because `~` is not converted there, and avoid `~` in edge labels (write "Piece of Color"). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate~Color, PlacePiece, LinesState~`, so it is visible how each variant instantiates the engine (§4.1).
+- **Generics as `Name~T~`** (`class Board~TCell~`), which Mermaid renders as `Board<TCell>` in class diagrams. In a flowchart label write `&lt;TCell&gt;` instead, because `~` is not converted there, and avoid `~` in edge labels (write "Piece of Color"). In each variant diagram, show the binding, for example `LinesRules` extending `TurnTemplate~PieceColor, PlacePiece, LinesState~`, so it is visible how each variant instantiates the engine (§4.1).
 - **One shared config,** `docs/diagrams/mermaid-config.json`, passed to the Mermaid CLI by the render script. It holds the base theme in the domain yellow, the font and the layout. Do not copy styling into a source, except the layer colours of the layers and extensibility diagrams, which the source applies with `classDef`:
 
   | Layer | Fill |

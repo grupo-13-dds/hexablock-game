@@ -4,7 +4,7 @@
 /// `IUseCase` always takes an input, and Dart has no unit type, so this
 /// empty value stands for "the match being played now": the use case finds
 /// that match through its `IActiveMatch` port. Immutable.
-final class CurrentMatch {
+final class CurrentMatchRequest {
   /// Creates the request.
-  const CurrentMatch();
+  const CurrentMatchRequest();
 }

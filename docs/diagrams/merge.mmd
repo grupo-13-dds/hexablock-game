@@ -1,5 +1,5 @@
 ---
-title: Hexa Merge - updated 2026-12-01
+title: Hexa Merge - updated 2026-12-03
 ---
 classDiagram
     direction LR
@@ -21,7 +21,7 @@ classDiagram
     class IRandomSource {
         <<interface>>
     }
-    class ICommandHistory {
+    class IUndoHistory {
         <<interface>>
     }
     class IGameSession~TCell, TMove, TState, TEvent~ {
@@ -103,10 +103,10 @@ classDiagram
     IScoringPolicy <|.. MergeScoring : MergeState
     IPieceSource <|.. MergeTileSource : MergeTile
     IMergeable <|.. MergeTile : MergeTile
-    ICommandHistory <|.. CommandHistory
+    IUndoHistory <|.. CommandHistory
     IGameSession <|.. UndoableGameSession : MergeTile, SlideMove, MergeState, IMergeEvent
     IUndoable <|.. UndoableGameSession
-    UndoableGameSession o-- ICommandHistory : history
+    UndoableGameSession o-- IUndoHistory : history
     IProgressModel <|.. HighScoreProgress
     IDomainEvent <|.. IMergeEvent
     IMergeEvent <|.. TilesSlid

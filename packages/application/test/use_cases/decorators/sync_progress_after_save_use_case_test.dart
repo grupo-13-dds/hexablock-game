@@ -4,7 +4,7 @@ import 'package:application/i_use_case.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
-import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_save_use_case.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
@@ -27,14 +27,14 @@ final class _FakeSave implements IUseCase<GameResult, Progress> {
 
 /// A sync that records the order it ran in and answers [_answer].
 final class _FakeSync
-    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+    implements IUseCase<CurrentProgressRequest, RemoteResult<Progress>> {
   _FakeSync(this._calls, this._answer);
 
   final List<String> _calls;
   final RemoteResult<Progress> _answer;
 
   @override
-  Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
+  Future<RemoteResult<Progress>> execute(CurrentProgressRequest input) async {
     _calls.add('sync');
     return _answer;
   }
@@ -43,7 +43,7 @@ final class _FakeSync
 /// A sync that does not answer until the test lets it, and keeps going
 /// after the caller moved on.
 final class _FakeSlowSync
-    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+    implements IUseCase<CurrentProgressRequest, RemoteResult<Progress>> {
   final Completer<RemoteResult<Progress>> _answer = Completer();
 
   /// How many times the sync started.
@@ -53,7 +53,7 @@ final class _FakeSlowSync
   void failWith(Object error) => _answer.completeError(error);
 
   @override
-  Future<RemoteResult<Progress>> execute(CurrentProgress input) {
+  Future<RemoteResult<Progress>> execute(CurrentProgressRequest input) {
     started++;
     return _answer.future;
   }

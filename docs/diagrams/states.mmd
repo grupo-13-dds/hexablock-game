@@ -1,5 +1,5 @@
 ---
-title: States - the phases of a match and how each request and outcome moves between them - updated 2026-11-27
+title: States - the phases of a match and how each request and outcome moves between them - updated 2026-12-03
 ---
 classDiagram
 direction TB
@@ -12,15 +12,15 @@ class IMatchState~TCell, TMove, TState~ {
   +pause(IMatchContext ctx) ActionResult
   +resume(IMatchContext ctx) ActionResult
   +play(IMatchContext ctx, TMove move) ActionResult
-  +undo(IMatchContext ctx, ICommandHistory history) ActionResult
-  +redo(IMatchContext ctx, ICommandHistory history) ActionResult
+  +undo(IMatchContext ctx, IUndoHistory history) ActionResult
+  +redo(IMatchContext ctx, IUndoHistory history) ActionResult
 }
 class MenuState
 class PlayingState
 class ResolvingState {
   +resolvePlay(IMatchContext ctx, TMove move) ActionResult
-  +resolveUndo(IMatchContext ctx, ICommandHistory history) ActionResult
-  +resolveRedo(IMatchContext ctx, ICommandHistory history) ActionResult
+  +resolveUndo(IMatchContext ctx, IUndoHistory history) ActionResult
+  +resolveRedo(IMatchContext ctx, IUndoHistory history) ActionResult
 }
 class PausedState
 class VictoryState
@@ -31,7 +31,7 @@ class IMatchContext~TCell, TMove, TState~ {
   +transitionTo(IMatchState next, events) ActionResult
   +reject(String reason) ActionResult
 }
-class ICommandHistory {
+class IUndoHistory {
   <<interface>>
 }
 class IOutcome {
@@ -70,7 +70,7 @@ IMatchState <|.. VictoryState
 IMatchState <|.. GameOverState
 
 IMatchState ..> IMatchContext : transitionTo, reject
-IMatchState ..> ICommandHistory : undo, redo are handed it
+IMatchState ..> IUndoHistory : undo, redo are handed it
 IMatchState ..> MatchPhase : phase
 
 IOutcome <|.. StillPlaying

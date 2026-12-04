@@ -1,6 +1,6 @@
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
-import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/current_settings_request.dart';
 import 'package:domain/shared/game_id.dart';
 
 import 'home_view_model.dart';
@@ -17,20 +17,20 @@ final class HomePresenter {
   /// with [_save] and shows on [_view].
   HomePresenter(this._load, this._save, this._view);
 
-  final IUseCase<CurrentSettings, AppSettings> _load;
+  final IUseCase<CurrentSettingsRequest, AppSettings> _load;
   final IUseCase<AppSettings, AppSettings> _save;
   final IHomeView _view;
 
   /// Shows the featured game kept in the settings.
   Future<void> refresh() async =>
-      _show(await _load.execute(const CurrentSettings()));
+      _show(await _load.execute(const CurrentSettingsRequest()));
 
   /// Features the game whose id is [game] and shows it once it is kept. If
   /// it cannot be kept, the screen goes on showing the game kept before,
   /// so the player sees the choice did not take; the failure itself is
   /// logged by the save's `LoggedUseCase`.
   Future<void> feature(String game) async {
-    final settings = await _load.execute(const CurrentSettings());
+    final settings = await _load.execute(const CurrentSettingsRequest());
     try {
       _show(await _save.execute(settings.withFeatured(featured: GameId(game))));
     } on Object {

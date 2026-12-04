@@ -2,21 +2,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../support/saved_match_support.dart';
 
-/// What a test compares of a record: its JSON, as the repository writes it.
-String _jsonOf(MatchRecord<SlideMove, MergeState> record) => jsonEncode({
-  'states': [for (final state in record.states) mergeJson(state)],
-  'moves': [for (final move in record.moves) mergeMapper.moveToJson(move)],
-  'done': record.done,
-  'phase': record.phase.name,
-  'movesPlayed': record.movesPlayed,
-  'elapsed': record.elapsed.inMicroseconds,
+/// What a test compares of a saved match: its JSON, as the repository writes it.
+String _jsonOf(SavedMatch<SlideMove, MergeState> savedMatch) => jsonEncode({
+  'states': [for (final state in savedMatch.states) mergeJson(state)],
+  'moves': [for (final move in savedMatch.moves) mergeMapper.moveToJson(move)],
+  'done': savedMatch.done,
+  'phase': savedMatch.phase.name,
+  'movesPlayed': savedMatch.movesPlayed,
+  'elapsed': savedMatch.elapsed.inMicroseconds,
 });
 
 void main() {
@@ -36,14 +36,14 @@ void main() {
     JsonFileSavedMatchRepository<SlideMove, MergeState> store() =>
         JsonFileSavedMatchRepository(path, mergeMapper);
 
-    MatchRecord<SlideMove, MergeState> recordAfter(int moves) {
+    SavedMatch<SlideMove, MergeState> savedMatchAfter(int moves) {
       final clock = FakeClock();
       final match = startedMerge(clock);
       for (var i = 0; i < moves; i++) {
         playFirstMergeMove(match, from: i);
       }
       match.undo();
-      return mergeRecorder(clock).capture(match);
+      return mergeConverter(clock).capture(match);
     }
 
     Future<bool> keepsNothing() async =>
@@ -97,7 +97,7 @@ void main() {
     test('should_keep_nothing_when_a_state_is_unreadable', () async {
       // Rule: MRG-13.
       // Arrange
-      await store().save(recordAfter(2));
+      await store().save(savedMatchAfter(2));
       final saved = jsonDecode(await File(path).readAsString()) as Map;
       saved['states'] = [
         {'board': 'broken'},
@@ -114,7 +114,7 @@ void main() {
     test('should_keep_nothing_when_the_file_has_another_version', () async {
       // Rule: MRG-13.
       // Arrange
-      await store().save(recordAfter(2));
+      await store().save(savedMatchAfter(2));
       final saved = jsonDecode(await File(path).readAsString()) as Map;
       saved['version'] = mergeMapper.version + 1;
       await File(path).writeAsString(jsonEncode(saved));
@@ -129,7 +129,7 @@ void main() {
     test('should_keep_nothing_when_the_file_has_no_version', () async {
       // Rule: MRG-13.
       // Arrange
-      await store().save(recordAfter(2));
+      await store().save(savedMatchAfter(2));
       final saved = jsonDecode(await File(path).readAsString()) as Map;
       saved.remove('version');
       await File(path).writeAsString(jsonEncode(saved));
@@ -146,8 +146,8 @@ void main() {
       () async {
         // Rule: MRG-13.
         // Arrange
-        final record = recordAfter(3);
-        await store().save(record);
+        final savedMatch = savedMatchAfter(3);
+        await store().save(savedMatch);
 
         // Act
         final read = await store().load();
@@ -155,7 +155,7 @@ void main() {
         // Assert
         expect(
           read.fold(some: _jsonOf, none: () => 'nothing'),
-          _jsonOf(record),
+          _jsonOf(savedMatch),
         );
       },
     );
@@ -164,7 +164,7 @@ void main() {
       // Rule: MRG-14.
       // Arrange
       final repository = store();
-      await repository.save(recordAfter(1));
+      await repository.save(savedMatchAfter(1));
 
       // Act
       await repository.clear();
@@ -177,20 +177,20 @@ void main() {
       // Rule: MRG-13.
       // Arrange
       final repository = store();
-      final records = [
-        for (var moves = 1; moves <= 12; moves++) recordAfter(moves),
+      final savedMatches = [
+        for (var moves = 1; moves <= 12; moves++) savedMatchAfter(moves),
       ];
 
       // Act: every save starts before the one before it has finished.
       await Future.wait([
-        for (final record in records) repository.save(record),
+        for (final savedMatch in savedMatches) repository.save(savedMatch),
       ]);
 
       // Assert
       final read = await store().load();
       expect(
         read.fold(some: _jsonOf, none: () => 'nothing'),
-        _jsonOf(records.last),
+        _jsonOf(savedMatches.last),
       );
       expect(File('$path.tmp').existsSync(), isFalse);
     });
@@ -199,15 +199,18 @@ void main() {
       // Rule: MRG-13.
       // Arrange
       final repository = store();
-      final record = recordAfter(4);
+      final savedMatch = savedMatchAfter(4);
 
       // Act
-      final saving = repository.save(record);
+      final saving = repository.save(savedMatch);
       final read = await repository.load();
       await saving;
 
       // Assert
-      expect(read.fold(some: _jsonOf, none: () => 'nothing'), _jsonOf(record));
+      expect(
+        read.fold(some: _jsonOf, none: () => 'nothing'),
+        _jsonOf(savedMatch),
+      );
     });
   });
 }

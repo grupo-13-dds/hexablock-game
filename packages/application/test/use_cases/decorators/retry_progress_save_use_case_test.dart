@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
 import 'package:application/use_cases/save_pending_progress_use_case.dart';
 import 'package:domain/engine/game_result.dart';
@@ -296,7 +296,9 @@ void main() {
       save.fails = false;
 
       // Act
-      await SavePendingProgressUseCase(saves).execute(const CurrentProgress());
+      await SavePendingProgressUseCase(
+        saves,
+      ).execute(const CurrentProgressRequest());
 
       // Assert
       expect(save.saved, [same(_first)]);

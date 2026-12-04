@@ -38,7 +38,7 @@ import 'package:domain/variants/fit/fit_level_factory_source.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -121,7 +121,7 @@ void main() {
         final repository = InMemoryProgressRepository();
         final match =
             InMemoryActiveMatch<
-              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+              GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
             >();
         await StartGameUseCase(
           factory,
@@ -250,11 +250,12 @@ void main() {
 
 /// Plays the first legal placement, again and again, until the match ends.
 Future<void> _playLinesToTheEnd(
-  IActiveMatch<IGameSession<Color, PlacePiece, LinesState, ILinesEvent>> match,
+  IActiveMatch<IGameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>>
+  match,
 ) async {
   final session = match.current;
   final applyMove =
-      ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match);
+      ApplyMoveUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;

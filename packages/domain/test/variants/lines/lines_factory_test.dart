@@ -17,7 +17,7 @@ import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/lines_rules.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -31,21 +31,22 @@ import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
 /// The rules with the factory's scoring; the trays come from the state.
-IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _rules() => LinesRules(
-  const LinesFactory(
-    HexGeometry(),
-  ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
-  HexAxis.values,
-);
+IGameRules<PieceColor, PlacePiece, LinesState, ILinesEvent> _rules() =>
+    LinesRules(
+      const LinesFactory(
+        HexGeometry(),
+      ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
+      HexAxis.values,
+    );
 
 /// A start state on a hexagon of [radius] dealing only [piece].
 LinesState _startOver(
-  Piece<Color> piece,
+  Piece<PieceColor> piece,
   IRandomSource random, {
   int radius = 2,
   int traySize = 3,
 }) => LinesState.initial(
-  board: Board<Color>(TestShapes.hexagon(radius), const HexGeometry()),
+  board: Board<PieceColor>(TestShapes.hexagon(radius), const HexGeometry()),
   pieces: FakeRepeatingPieceSource(piece),
   random: random,
   traySize: traySize,
@@ -54,8 +55,8 @@ LinesState _startOver(
 /// A started session from the start [state] (by default [_startOver] with
 /// [piece], so every tray deals only [piece]), drawing from a generator
 /// seeded with 42.
-GameSession<Color, PlacePiece, LinesState, ILinesEvent> _engineFor(
-  Piece<Color> piece,
+GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent> _engineFor(
+  Piece<PieceColor> piece,
   FakeRecordingListener<ILinesEvent> recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
@@ -134,7 +135,7 @@ void main() {
         const factory = LinesFactory(HexGeometry());
         final board = factory.createBoardBuilder().build();
         final piece = factory.createPieceSource().next(SeededRandom(1));
-        final pieces = FakeRepeatingPieceSource<Piece<Color>>(piece);
+        final pieces = FakeRepeatingPieceSource<Piece<PieceColor>>(piece);
 
         // Act
         final state = factory.createInitialState(board, pieces, 7);
@@ -204,7 +205,7 @@ void main() {
       expect(state.score, 38);
       expect(state.streak, 0);
       expect(state.board.cellCount, 1);
-      expect(state.board.at(const HexCoord(0, 0)), Color.red);
+      expect(state.board.at(const HexCoord(0, 0)), PieceColor.red);
       expect(recorder.events.whereType<MatchLost>(), isEmpty);
     });
   });
@@ -245,8 +246,8 @@ void main() {
         twoInLine,
         recorder,
         state: (random) => _startOver(twoInLine, random, radius: 1, traySize: 1)
-          ..board.place(const HexCoord(1, -1), Color.green)
-          ..board.place(const HexCoord(0, 1), Color.green),
+          ..board.place(const HexCoord(1, -1), PieceColor.green)
+          ..board.place(const HexCoord(0, 1), PieceColor.green),
       );
 
       // Act

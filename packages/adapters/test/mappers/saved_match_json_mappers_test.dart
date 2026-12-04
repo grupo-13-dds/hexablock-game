@@ -22,7 +22,7 @@ final class _FakeForeignDirection implements IDirection {
 }
 
 void main() {
-  group('LinesMatchRecordJsonMapper', () {
+  group('LinesSavedMatchJsonMapper', () {
     test('should_write_the_same_json_when_a_read_state_is_written', () {
       // Rule: LIN-13.
       // Arrange
@@ -72,7 +72,7 @@ void main() {
     });
   });
 
-  group('MergeMatchRecordJsonMapper', () {
+  group('MergeSavedMatchJsonMapper', () {
     test('should_write_the_same_json_when_a_read_state_is_written', () {
       // Rule: MRG-13.
       // Arrange

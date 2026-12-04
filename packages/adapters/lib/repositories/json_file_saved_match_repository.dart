@@ -2,20 +2,20 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:application/ports/i_saved_match_repository.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/optional.dart';
 
-import '../mappers/i_match_record_json_mapper.dart';
+import '../mappers/i_saved_match_json_mapper.dart';
 
 /// Keeps one game's unfinished match on the device, in one JSON file, so
 /// it survives closing the app (LIN-13, MRG-13) with no network.
 ///
 /// Adapter pattern: the adapter. The file system (`dart:io`) is the adaptee
 /// and the application's [ISavedMatchRepository] the target. It writes what
-/// every `MatchRecord` shares (the timeline's lists, where the match
+/// every `SavedMatch` shares (the timeline's lists, where the match
 /// stands, the phase, the move count, the time) and hands each state and
-/// move to the game's [IMatchRecordJsonMapper], so the same class keeps
+/// move to the game's [ISavedMatchJsonMapper], so the same class keeps
 /// Lines' and Merge's matches. `main` gives each game its own file and
 /// mapper.
 ///
@@ -40,21 +40,21 @@ final class JsonFileSavedMatchRepository<TMove, TState>
   JsonFileSavedMatchRepository(this._path, this._mapper);
 
   final String _path;
-  final IMatchRecordJsonMapper<TMove, TState> _mapper;
+  final ISavedMatchJsonMapper<TMove, TState> _mapper;
 
   /// The last read, write or clear asked for; the next one waits for it.
   Future<void> _pending = Future<void>.value();
 
   @override
-  Future<Optional<MatchRecord<TMove, TState>>> load() {
+  Future<Optional<SavedMatch<TMove, TState>>> load() {
     final read = _pending.then((_) => _read());
     _pending = read.then((_) {}, onError: (Object _) {});
     return read;
   }
 
   @override
-  Future<void> save(MatchRecord<TMove, TState> record) async {
-    final text = jsonEncode(_encode(record));
+  Future<void> save(SavedMatch<TMove, TState> savedMatch) async {
+    final text = jsonEncode(_encode(savedMatch));
     await _afterPending(() async {
       final file = File(_path);
       await file.parent.create(recursive: true);
@@ -79,7 +79,7 @@ final class JsonFileSavedMatchRepository<TMove, TState>
 
   /// The kept match, or nothing when the file is missing, empty, cannot be
   /// read from the disk or as text, or holds no match of this format.
-  Future<Optional<MatchRecord<TMove, TState>>> _read() async {
+  Future<Optional<SavedMatch<TMove, TState>>> _read() async {
     final file = File(_path);
     try {
       if (!await file.exists()) return const Optional.none();
@@ -95,17 +95,19 @@ final class JsonFileSavedMatchRepository<TMove, TState>
     }
   }
 
-  Map<String, Object?> _encode(MatchRecord<TMove, TState> record) => {
+  Map<String, Object?> _encode(SavedMatch<TMove, TState> savedMatch) => {
     'version': _mapper.version,
-    'states': [for (final state in record.states) _mapper.stateToJson(state)],
-    'moves': [for (final move in record.moves) _mapper.moveToJson(move)],
-    'done': record.done,
-    'phase': record.phase.name,
-    'movesPlayed': record.movesPlayed,
-    'elapsedMicroseconds': record.elapsed.inMicroseconds,
+    'states': [
+      for (final state in savedMatch.states) _mapper.stateToJson(state),
+    ],
+    'moves': [for (final move in savedMatch.moves) _mapper.moveToJson(move)],
+    'done': savedMatch.done,
+    'phase': savedMatch.phase.name,
+    'movesPlayed': savedMatch.movesPlayed,
+    'elapsedMicroseconds': savedMatch.elapsed.inMicroseconds,
   };
 
-  Optional<MatchRecord<TMove, TState>> _decode(String text) {
+  Optional<SavedMatch<TMove, TState>> _decode(String text) {
     return switch (jsonDecode(text)) {
       {
         'version': final int version,
@@ -118,7 +120,7 @@ final class JsonFileSavedMatchRepository<TMove, TState>
       }
           when version == _mapper.version =>
         Optional.of(
-          MatchRecord<TMove, TState>(
+          SavedMatch<TMove, TState>(
             states: [
               for (final state in states) _mapper.stateFromJson(_map(state)),
             ],

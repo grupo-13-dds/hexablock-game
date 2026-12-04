@@ -1,5 +1,5 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
+import '../commands/i_undo_history.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import '../action_result.dart';
@@ -53,12 +53,12 @@ abstract interface class IMatchState<
   /// Takes the last move back through [history].
   ActionResult undo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   );
 
   /// Puts the last taken-back move back through [history].
   ActionResult redo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   );
 }

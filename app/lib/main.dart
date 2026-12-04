@@ -13,7 +13,7 @@ import 'package:adapters/presenters/audio_mixer.dart';
 import 'package:adapters/presenters/music_track.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/repositories/json_file_settings_repository.dart';
-import 'package:application/use_cases/current_settings.dart';
+import 'package:application/use_cases/current_settings_request.dart';
 import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
@@ -29,8 +29,8 @@ import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/mappers/high_score_mark_mapper.dart';
 import 'package:adapters/mappers/i_mark_mapper.dart';
 import 'package:adapters/mappers/level_stars_mark_mapper.dart';
-import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
-import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
+import 'package:adapters/mappers/lines_saved_match_json_mapper.dart';
+import 'package:adapters/mappers/merge_saved_match_json_mapper.dart';
 import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:adapters/presenters/fit/fit_input_mapper.dart';
@@ -72,7 +72,7 @@ import 'package:application/use_cases/decorators/keep_match_after_action_use_cas
 import 'package:application/use_cases/keep_match_use_case.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
-import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/decorators/save_progress_on_match_end_use_case.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_save_use_case.dart';
 import 'package:application/use_cases/read_elapsed_time_use_case.dart';
@@ -97,7 +97,7 @@ import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/game_session.dart';
-import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/engine/saved_match_converter.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/level_stars_progress.dart';
@@ -106,7 +106,7 @@ import 'package:domain/variants/fit/fit_level_factory_source.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
-import 'package:domain/variants/lines/color.dart' as lines;
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -197,7 +197,7 @@ Future<void> main() async {
   // other use cases act on it, so no screen or presenter holds a session.
   final linesMatch =
       InMemoryActiveMatch<
-        GameSession<lines.Color, PlacePiece, LinesState, ILinesEvent>
+        GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
       >();
   final mergeMatch =
       InMemoryActiveMatch<
@@ -210,27 +210,27 @@ Future<void> main() async {
 
   // Lines and Merge keep the match the player leaves unfinished, one JSON
   // file each, in the game's own format (LIN-13, MRG-13). Each game's
-  // recorder reaches its match's history: Merge's session's own, and for
+  // converter reaches its match's history: Merge's session's own, and for
   // Lines, which has no undo, an empty one. One store per file, so its
   // writes run in turn.
   final matchesFolder = '${appFolder.path}${Platform.pathSeparator}matches';
   final linesSaves = JsonFileSavedMatchRepository(
     '$matchesFolder${Platform.pathSeparator}lines_match.json',
-    LinesMatchRecordJsonMapper(linesGame, geometry),
+    LinesSavedMatchJsonMapper(linesGame, geometry),
   );
   final mergeSaves = JsonFileSavedMatchRepository(
     '$matchesFolder${Platform.pathSeparator}merge_match.json',
-    MergeMatchRecordJsonMapper(mergeGame, geometry),
+    MergeSavedMatchJsonMapper(mergeGame, geometry),
   );
-  final linesRecorder = MatchRecorder(
+  final linesConverter = SavedMatchConverter(
     linesGame,
     clock,
     (_) =>
         CommandHistory<
-          MoveCommand<lines.Color, PlacePiece, LinesState, ILinesEvent>
+          MoveCommand<PieceColor, PlacePiece, LinesState, ILinesEvent>
         >(),
   );
-  final mergeRecorder = MatchRecorder(
+  final mergeConverter = SavedMatchConverter(
     mergeGame,
     clock,
     (session) => session.history,
@@ -240,13 +240,13 @@ Future<void> main() async {
   // KeepMatchAfterActionUseCase around each action catches a failed keep
   // silently.
   final keepLines = LoggedUseCase(
-    KeepMatchUseCase(linesMatch, linesRecorder, linesSaves),
+    KeepMatchUseCase(linesMatch, linesConverter, linesSaves),
     logger,
     clock,
     name: 'KeepMatch',
   );
   final keepMerge = LoggedUseCase(
-    KeepMatchUseCase(mergeMatch, mergeRecorder, mergeSaves),
+    KeepMatchUseCase(mergeMatch, mergeConverter, mergeSaves),
     logger,
     clock,
     name: 'KeepMatch',
@@ -270,7 +270,7 @@ Future<void> main() async {
     clock,
     name: 'SaveSettings',
   );
-  final settings = await loadSettings.execute(const CurrentSettings());
+  final settings = await loadSettings.execute(const CurrentSettingsRequest());
   final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
   final music = ScreenMusic(audio);
   const menuTrack = MusicTrack('menu');
@@ -322,7 +322,7 @@ Future<void> main() async {
   final openLines = LoggedUseCase(
     OpenGameUseCase(
       linesSaves,
-      linesRecorder,
+      linesConverter,
       linesMatch,
       startLines,
       SessionObservers(
@@ -356,7 +356,7 @@ Future<void> main() async {
   final openMerge = LoggedUseCase(
     OpenGameUseCase(
       mergeSaves,
-      mergeRecorder,
+      mergeConverter,
       mergeMatch,
       startMerge,
       SessionObservers(
@@ -504,7 +504,7 @@ Future<void> main() async {
   final playLines = KeepMatchAfterActionUseCase(
     SaveProgressOnMatchEndUseCase(
       LoggedUseCase(
-        ApplyMoveUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+        ApplyMoveUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
           linesMatch,
         ),
         logger,
@@ -531,7 +531,7 @@ Future<void> main() async {
     name: 'ResumeGame',
   );
   final readLines = LoggedUseCase(
-    ReadMatchUseCase<lines.Color, PlacePiece, LinesState, ILinesEvent>(
+    ReadMatchUseCase<PieceColor, PlacePiece, LinesState, ILinesEvent>(
       linesMatch,
     ),
     logger,
@@ -647,7 +647,7 @@ Future<void> main() async {
   for (final sync in [syncLines, syncMerge, syncFit]) {
     unawaited(
       sync
-          .execute(const CurrentProgress())
+          .execute(const CurrentProgressRequest())
           .then<void>((_) {}, onError: (Object _) {}),
     );
   }
@@ -670,7 +670,7 @@ Future<void> main() async {
       if (!pending.hasPending) return;
       unawaited(
         save
-            .execute(const CurrentProgress())
+            .execute(const CurrentProgressRequest())
             .then<void>((_) {}, onError: (Object _) {}),
       );
     };

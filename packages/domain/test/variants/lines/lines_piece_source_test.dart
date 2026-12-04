@@ -1,7 +1,7 @@
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/seeded_random.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
 import 'package:test/test.dart';
 
@@ -51,12 +51,12 @@ void main() {
 
       // Assert: six pieces, one per color, sizes 1 to 5
       expect(pieces.map((p) => p.fill).toSet(), {
-        Color.red,
-        Color.orange,
-        Color.yellow,
-        Color.green,
-        Color.blue,
-        Color.purple,
+        PieceColor.red,
+        PieceColor.orange,
+        PieceColor.yellow,
+        PieceColor.green,
+        PieceColor.blue,
+        PieceColor.purple,
       });
       expect(
         pieces.map((p) => p.footprint.size),

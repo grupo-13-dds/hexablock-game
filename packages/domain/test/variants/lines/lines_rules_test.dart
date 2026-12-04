@@ -11,7 +11,7 @@ import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/lines/lines_piece_source.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/variants/lines/events/i_lines_event_visitor.dart';
 import 'package:domain/variants/lines/events/lines_cleared.dart';
@@ -30,7 +30,7 @@ import '../../support/fake_repeating_piece_source.dart';
 import 'lines_helpers.dart';
 
 /// The rules the factory assembles, with its scoring policy and decorators.
-IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _factoryRules() {
+IGameRules<PieceColor, PlacePiece, LinesState, ILinesEvent> _factoryRules() {
   const factory = LinesFactory(HexGeometry());
   final moves = FakeMoveCounter();
   final time = FakeTimed();
@@ -342,7 +342,10 @@ void main() {
       // Rule: LIN-09.
       // Arrange: a one-cell piece whose cell sits 3 steps from its anchor, so
       // on a radius-1 board every fitting anchor lies outside the outline.
-      const farPiece = Piece<Color>(ShapeCell(HexCoord(3, 0)), Color.blue);
+      const farPiece = Piece<PieceColor>(
+        ShapeCell(HexCoord(3, 0)),
+        PieceColor.blue,
+      );
       final state = stateWith(radius: 1, tray: [farPiece]);
 
       // Act
@@ -448,7 +451,7 @@ void main() {
       final result = rules.takeTurn(state, const PlacePiece(0, HexCoord(0, 0)));
 
       // Assert
-      expect(result.state.board.at(const HexCoord(0, 0)), Color.red);
+      expect(result.state.board.at(const HexCoord(0, 0)), PieceColor.red);
     });
 
     test('should_leave_the_next_draw_unchanged_when_a_move_is_validated', () {
@@ -483,21 +486,21 @@ void main() {
   group('LinesRules on a square grid', () {
     // The pieces are built from square coordinates and the rules take the
     // square axes: nothing in the rules names the hexagonal grid.
-    const squareSingle = Piece<Color>(
+    const squareSingle = Piece<PieceColor>(
       ShapeCell(FakeSquareCoord(0, 0)),
-      Color.red,
+      PieceColor.red,
     );
 
     /// Fresh rules for each test, so no test draws from another's
     /// generator. The tray refills with square singles.
     LinesRules squareRules() =>
         LinesRules(const LinesScoring(), const FakeSquareGeometry().axes);
-    final squareDomino = Piece<Color>(
+    final squareDomino = Piece<PieceColor>(
       ShapeComposite([
         const ShapeCell(FakeSquareCoord(0, 0)),
         const ShapeCell(FakeSquareCoord(1, 0)),
       ]),
-      Color.blue,
+      PieceColor.blue,
     );
 
     /// A [size] by [size] square board with [filled] cells and the tray
@@ -505,9 +508,9 @@ void main() {
     LinesState squareState(
       int size,
       List<FakeSquareCoord> filled,
-      List<Piece<Color>> tray,
+      List<Piece<PieceColor>> tray,
     ) {
-      final board = Board<Color>(
+      final board = Board<PieceColor>(
         ShapeComposite([
           for (var y = 0; y < size; y++)
             for (var x = 0; x < size; x++) ShapeCell(FakeSquareCoord(x, y)),
@@ -515,7 +518,7 @@ void main() {
         const FakeSquareGeometry(),
       );
       for (final coord in filled) {
-        board.place(coord, Color.green);
+        board.place(coord, PieceColor.green);
       }
       return LinesState(
         board: board,
@@ -650,7 +653,7 @@ void main() {
       // Assert: the event keeps the color, which the board loses when the
       // same move clears the placed cells.
       final placed = result.events.whereType<LinesPiecePlaced>().single;
-      expect(placed.fill, Color.blue);
+      expect(placed.fill, PieceColor.blue);
     });
 
     test(

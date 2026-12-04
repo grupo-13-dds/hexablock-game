@@ -4,7 +4,7 @@ import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/ports/signed_in_player.dart';
-import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_sign_in_use_case.dart';
 import 'package:domain/shared/progress.dart';
@@ -27,7 +27,7 @@ final class _FakeSignIn
 
 /// A sync that records [_name] when it runs and then throws [_error].
 final class _FakeThrowingSync
-    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+    implements IUseCase<CurrentProgressRequest, RemoteResult<Progress>> {
   _FakeThrowingSync(this._calls, this._name, this._error);
 
   final List<String> _calls;
@@ -35,7 +35,7 @@ final class _FakeThrowingSync
   final Object _error;
 
   @override
-  Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
+  Future<RemoteResult<Progress>> execute(CurrentProgressRequest input) async {
     _calls.add(_name);
     throw _error;
   }
@@ -43,7 +43,7 @@ final class _FakeThrowingSync
 
 /// A sync that records [_name] when it runs and answers [_answer].
 final class _FakeSync
-    implements IUseCase<CurrentProgress, RemoteResult<Progress>> {
+    implements IUseCase<CurrentProgressRequest, RemoteResult<Progress>> {
   _FakeSync(this._calls, this._name, this._answer);
 
   final List<String> _calls;
@@ -51,7 +51,7 @@ final class _FakeSync
   final RemoteResult<Progress> _answer;
 
   @override
-  Future<RemoteResult<Progress>> execute(CurrentProgress input) async {
+  Future<RemoteResult<Progress>> execute(CurrentProgressRequest input) async {
     _calls.add(_name);
     return _answer;
   }

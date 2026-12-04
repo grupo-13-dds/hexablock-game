@@ -1,5 +1,5 @@
 import '../../contracts/i_clonable.dart';
-import '../commands/i_command_history.dart';
+import '../commands/i_undo_history.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
 import '../action_result.dart';
@@ -45,12 +45,12 @@ final class GameOverState<
   @override
   ActionResult undo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => ctx.reject('${phase.name}: undo not allowed');
 
   @override
   ActionResult redo(
     IMatchContext<TCell, TMove, TState> ctx,
-    ICommandHistory history,
+    IUndoHistory history,
   ) => ctx.reject('${phase.name}: redo not allowed');
 }

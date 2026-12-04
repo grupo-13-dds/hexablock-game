@@ -11,16 +11,16 @@ import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
 import 'package:domain/variants/lines/lines_turn.dart';
 import '../../support/fake_repeating_piece_source.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 
 /// A one-cell piece, the only shape the deterministic tests deal.
-const single = Piece<Color>(ShapeCell(HexCoord(0, 0)), Color.red);
+const single = Piece<PieceColor>(ShapeCell(HexCoord(0, 0)), PieceColor.red);
 
 /// A two-cell piece along the q axis.
-final twoInLine = Piece<Color>(
+final twoInLine = Piece<PieceColor>(
   ShapeComposite([ShapeCell(HexCoord(0, 0)), ShapeCell(HexCoord(1, 0))]),
-  Color.blue,
+  PieceColor.blue,
 );
 
 /// A state on a hexagon of [radius] with [filled] cells, [tray] pieces and
@@ -30,16 +30,19 @@ final twoInLine = Piece<Color>(
 LinesState stateWith({
   int radius = 2,
   List<HexCoord> filled = const [],
-  List<Piece<Color>>? tray,
+  List<Piece<PieceColor>>? tray,
   Set<int> usedSlots = const {},
-  IPieceSource<Piece<Color>>? pieces,
+  IPieceSource<Piece<PieceColor>>? pieces,
   IRandomSource? random,
   int streak = 0,
   LinesTurn lastTurn = const LinesTurn(),
 }) {
-  final board = Board<Color>(TestShapes.hexagon(radius), const HexGeometry());
+  final board = Board<PieceColor>(
+    TestShapes.hexagon(radius),
+    const HexGeometry(),
+  );
   for (final coord in filled) {
-    board.place(coord, Color.green);
+    board.place(coord, PieceColor.green);
   }
   return LinesState(
     board: board,

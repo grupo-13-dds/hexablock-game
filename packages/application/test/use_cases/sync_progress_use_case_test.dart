@@ -5,7 +5,7 @@ import 'package:application/ports/i_progress_repository.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
-import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/sync_progress_use_case.dart';
 import 'package:domain/engine/game_result.dart';
@@ -85,7 +85,7 @@ void main() {
       final sync = linesSync(FakeTokenStore());
 
       // Act
-      final result = await sync.execute(const CurrentProgress());
+      final result = await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(
@@ -123,7 +123,7 @@ void main() {
       );
 
       // Act
-      await sync.execute(const CurrentProgress());
+      await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(gateway.sent.single, unorderedEquals([first, second]));
@@ -145,7 +145,7 @@ void main() {
       final sync = linesSync(FakeTokenStore.keeping(_token));
 
       // Act
-      await sync.execute(const CurrentProgress());
+      await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect((await repository.load(_lines)).scoreFor(LevelId.none), 900);
@@ -174,7 +174,7 @@ void main() {
         final sync = linesSync(FakeTokenStore.keeping(_token));
 
         // Act
-        await sync.execute(const CurrentProgress());
+        await sync.execute(const CurrentProgressRequest());
 
         // Assert
         expect((await repository.load(_lines)).scoreFor(LevelId.none), 500);
@@ -197,7 +197,7 @@ void main() {
       final sync = linesSync(FakeTokenStore.keeping(_token));
 
       // Act
-      final result = await sync.execute(const CurrentProgress());
+      final result = await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(repository.saves, savesBefore);
@@ -251,7 +251,7 @@ void main() {
         );
 
         // Act
-        final syncing = sync.execute(const CurrentProgress());
+        final syncing = sync.execute(const CurrentProgressRequest());
         await pumpEventQueue();
         await SaveProgressUseCase(
           slow,
@@ -284,7 +284,7 @@ void main() {
       final sync = linesSync(tokens);
 
       // Act
-      final result = await sync.execute(const CurrentProgress());
+      final result = await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(
@@ -306,7 +306,7 @@ void main() {
       final sync = linesSync(tokens);
 
       // Act
-      await sync.execute(const CurrentProgress());
+      await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(await tokens.keptValue(), 'none');
@@ -325,7 +325,7 @@ void main() {
       final sync = linesSync(tokens);
 
       // Act
-      await sync.execute(const CurrentProgress());
+      await sync.execute(const CurrentProgressRequest());
 
       // Assert
       expect(await tokens.keptValue(), newer.value);

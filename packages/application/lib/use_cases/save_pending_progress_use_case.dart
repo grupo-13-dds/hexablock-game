@@ -2,7 +2,7 @@ import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 
 import '../i_use_case.dart';
-import 'current_progress.dart';
+import 'current_progress_request.dart';
 import '../ports/i_pending_saves.dart';
 
 /// Saves the results a game could not save before, giving back the progress
@@ -13,13 +13,13 @@ import '../ports/i_pending_saves.dart';
 /// case and no timer reaches the save directly. It depends on
 /// [IPendingSaves], not on the class that keeps the results (DIP).
 final class SavePendingProgressUseCase
-    implements IUseCase<CurrentProgress, Optional<Progress>> {
+    implements IUseCase<CurrentProgressRequest, Optional<Progress>> {
   /// Creates it over the [_saves] of one game.
   SavePendingProgressUseCase(this._saves);
 
   final IPendingSaves _saves;
 
   @override
-  Future<Optional<Progress>> execute(CurrentProgress input) =>
+  Future<Optional<Progress>> execute(CurrentProgressRequest input) =>
       _saves.savePending();
 }

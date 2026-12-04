@@ -11,7 +11,7 @@ import 'package:domain/engine/states/menu_state.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 
 import '../i_use_case.dart';
-import '../ports/i_active_match_holder.dart';
+import '../ports/i_active_match_setter.dart';
 import 'session_observers.dart';
 import 'start_game_request.dart';
 
@@ -27,8 +27,8 @@ import 'start_game_request.dart';
 /// that state, and the session the factory chooses. It subscribes the
 /// observers `main` gives it to the session's three channels (Observer
 /// pattern: a move's events, the match's events, the observers' failures),
-/// then holds the session in its
-/// `IActiveMatchHolder` and starts it, so the observers hear `MatchStarted`.
+/// then puts the session in its
+/// `IActiveMatchSetter` (`replace`) and starts it, so the observers hear `MatchStarted`.
 ///
 /// It never hands the session out: the use cases of the active match find
 /// it through their `IActiveMatch` port, so no driving adapter holds a
@@ -53,7 +53,7 @@ final class StartGameUseCase<
   final IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>
   _factory;
   final IClock _clock;
-  final IActiveMatchHolder<TSession> _match;
+  final IActiveMatchSetter<TSession> _match;
   final SessionObservers<TEvent> _observers;
 
   @override
@@ -74,7 +74,7 @@ final class StartGameUseCase<
       timer: timer,
     );
     _observers.connect(session);
-    _match.hold(session);
+    _match.replace(session);
     return session.start();
   }
 }

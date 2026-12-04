@@ -2,7 +2,7 @@ import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -61,12 +61,12 @@ void main() {
         // Rule: FIT-09, FIT-10, APP-08.
         // Arrange
         final match = await _startFitAndPlace();
-        await UndoMoveUseCase(match).execute(const CurrentMatch());
+        await UndoMoveUseCase(match).execute(const CurrentMatchRequest());
 
         // Act
         final result = await RedoMoveUseCase(
           match,
-        ).execute(const CurrentMatch());
+        ).execute(const CurrentMatchRequest());
 
         // Assert: the piece is back; redo does not raise the count.
         expect(result.accepted, isTrue);
@@ -82,7 +82,9 @@ void main() {
       final match = await _startFitAndPlace();
 
       // Act
-      final result = await RedoMoveUseCase(match).execute(const CurrentMatch());
+      final result = await RedoMoveUseCase(
+        match,
+      ).execute(const CurrentMatchRequest());
 
       // Assert
       expect(result.accepted, isFalse);

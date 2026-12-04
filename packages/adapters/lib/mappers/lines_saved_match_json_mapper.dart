@@ -8,16 +8,16 @@ import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/shared/i_game_variant_factory.dart';
 import 'package:domain/shared/piece.dart';
 import 'package:domain/shared/piece_tray.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/lines_turn.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 
-import 'i_match_record_json_mapper.dart';
+import 'i_saved_match_json_mapper.dart';
 
 /// Hexa Lines' saved-match format: its state and its move as JSON.
 ///
-/// Strategy pattern: a concrete strategy of [IMatchRecordJsonMapper]. A
+/// Strategy pattern: a concrete strategy of [ISavedMatchJsonMapper]. A
 /// state is its placed cells (`[q, r, color]`), its tray (each piece's
 /// cells and color, and the used slots), its generator's seed and step, its
 /// score, streak and last turn. Its piece source is the factory's: Lines'
@@ -26,19 +26,19 @@ import 'i_match_record_json_mapper.dart';
 /// step with `at`, so the mapper never names a concrete generator. Lines
 /// has no undo, so its saved matches hold no move; the move format is here
 /// because every mapper reads and writes both.
-final class LinesMatchRecordJsonMapper
-    implements IMatchRecordJsonMapper<PlacePiece, LinesState> {
+final class LinesSavedMatchJsonMapper
+    implements ISavedMatchJsonMapper<PlacePiece, LinesState> {
   /// Creates the mapper that rebuilds states from [_factory]'s products on
   /// the grid of [_geometry].
-  LinesMatchRecordJsonMapper(this._factory, this._geometry);
+  LinesSavedMatchJsonMapper(this._factory, this._geometry);
 
   final IGameVariantFactory<
-    Color,
+    PieceColor,
     PlacePiece,
-    Piece<Color>,
+    Piece<PieceColor>,
     LinesState,
     ILinesEvent,
-    GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+    GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
   >
   _factory;
   final IGridGeometry _geometry;
@@ -131,7 +131,7 @@ final class LinesMatchRecordJsonMapper
     );
     return LinesState(
       board: _board(cells),
-      tray: PieceTray<Piece<Color>>(
+      tray: PieceTray<Piece<PieceColor>>(
         [for (final piece in tray) _piece(piece)],
         used: {for (final slot in used) _int(slot, 'a used slot')},
       ),
@@ -144,7 +144,7 @@ final class LinesMatchRecordJsonMapper
   }
 
   /// The factory's empty board with the saved cells placed on it.
-  Board<Color> _board(List<Object?> cells) {
+  Board<PieceColor> _board(List<Object?> cells) {
     final board = _factory.createBoardBuilder().build();
     for (final cell in cells) {
       switch (cell) {
@@ -161,10 +161,10 @@ final class LinesMatchRecordJsonMapper
     return board;
   }
 
-  Piece<Color> _piece(Object? json) => switch (json) {
+  Piece<PieceColor> _piece(Object? json) => switch (json) {
     {'cells': final List<Object?> cells, 'color': final String color}
         when cells.isNotEmpty =>
-      Piece<Color>(
+      Piece<PieceColor>(
         ShapeComposite([for (final cell in cells) ShapeCell(_coord(cell))]),
         _color(color),
       ),
@@ -179,7 +179,7 @@ final class LinesMatchRecordJsonMapper
     _ => throw FormatException('a cell must be [q, r]', json),
   };
 
-  Color _color(String name) => Color.values.firstWhere(
+  PieceColor _color(String name) => PieceColor.values.firstWhere(
     (color) => color.name == name,
     orElse: () => throw FormatException('not a Lines color', name),
   );

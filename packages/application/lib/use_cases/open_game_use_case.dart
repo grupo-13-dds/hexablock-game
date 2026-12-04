@@ -3,11 +3,11 @@ import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
-import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/engine/saved_match_converter.dart';
 import 'package:domain/shared/optional.dart';
 
 import '../i_use_case.dart';
-import '../ports/i_active_match_holder.dart';
+import '../ports/i_active_match_setter.dart';
 import '../ports/i_saved_match_repository.dart';
 import 'session_observers.dart';
 import 'start_game_request.dart';
@@ -16,12 +16,12 @@ import 'start_game_request.dart';
 /// starts a new one when none is kept (LIN-13, MRG-13).
 ///
 /// One generic class for every game without levels: `main` creates one per
-/// game with that game's saved-match port, recorder, active-match slot and
+/// game with that game's saved-match port, converter, active-match slot and
 /// start, and nothing here names a game. When a match is kept, the
-/// recorder rebuilds it (paused, or on its game-over screen when it was
+/// converter rebuilds it (paused, or on its game-over screen when it was
 /// lost), the observers `main` gives it are subscribed to its three
-/// channels, as `StartGameUseCase` does for a new match, and the slot holds
-/// it; otherwise it runs [_start] with the
+/// channels, as `StartGameUseCase` does for a new match, and it replaces
+/// the slot's match; otherwise it runs [_start] with the
 /// request, which `main` wraps so the new match is saved at once. A kept
 /// match that cannot be read or rebuilt (a save from a broken write, or
 /// one the game's rules no longer accept) is forgotten and a new match
@@ -44,20 +44,21 @@ final class OpenGameUseCase<
 >
     implements IUseCase<StartGameRequest, ActionResult> {
   /// Creates the use case that opens the match kept in [_saves], restored
-  /// by [_recorder] into [_match], or runs [_start] when none is kept. A
+  /// by [_converter] into [_match], or runs [_start] when none is kept. A
   /// reopened match is connected to [_observers]; [_start] connects its
   /// own.
   OpenGameUseCase(
     this._saves,
-    this._recorder,
+    this._converter,
     this._match,
     this._start,
     this._observers,
   );
 
   final ISavedMatchRepository<TMove, TState> _saves;
-  final MatchRecorder<TCell, TMove, TPiece, TState, TEvent, TSession> _recorder;
-  final IActiveMatchHolder<TSession> _match;
+  final SavedMatchConverter<TCell, TMove, TPiece, TState, TEvent, TSession>
+  _converter;
+  final IActiveMatchSetter<TSession> _match;
   final IUseCase<StartGameRequest, ActionResult> _start;
   final SessionObservers<TEvent> _observers;
 
@@ -73,7 +74,7 @@ final class OpenGameUseCase<
     try {
       final saved = await _saves.load();
       return saved.fold<Optional<TSession>>(
-        some: (record) => Optional.of(_recorder.restore(record)),
+        some: (savedMatch) => Optional.of(_converter.restore(savedMatch)),
         none: () => const Optional.none(),
       );
     } catch (_) {
@@ -94,7 +95,7 @@ final class OpenGameUseCase<
 
   Future<ActionResult> _reopen(TSession session) async {
     _observers.connect(session);
-    _match.hold(session);
+    _match.replace(session);
     return const ActionResult.accepted();
   }
 }

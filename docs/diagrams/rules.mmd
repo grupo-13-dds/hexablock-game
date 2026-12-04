@@ -1,5 +1,5 @@
 ---
-title: Rules - TurnTemplate and how each variant binds it - updated 2026-11-23
+title: Rules - TurnTemplate and how each variant binds it - updated 2026-12-03
 ---
 classDiagram
 direction TB
@@ -81,6 +81,6 @@ IOutcome <|.. Won
 IOutcome <|.. Lost
 TurnTemplate o-- IScoringPolicy : scoring
 
-TurnTemplate <|-- LinesRules : TCell Color, TMove PlacePiece, TState LinesState
+TurnTemplate <|-- LinesRules : TCell PieceColor, TMove PlacePiece, TState LinesState
 TurnTemplate <|-- MergeRules : TCell MergeTile, TMove SlideMove, TState MergeState
 TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState

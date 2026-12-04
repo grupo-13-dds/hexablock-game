@@ -1,7 +1,7 @@
 import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/read_elapsed_time_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -62,7 +62,7 @@ void main() {
       // Act
       final elapsed = await ReadElapsedTimeUseCase(
         match,
-      ).execute(const CurrentMatch());
+      ).execute(const CurrentMatchRequest());
 
       // Assert
       expect(elapsed, const Duration(seconds: 5));
@@ -74,13 +74,13 @@ void main() {
       final clock = _FakeClock();
       final match = await _startFit(clock);
       clock.time = const Duration(seconds: 5);
-      await PauseGameUseCase(match).execute(const CurrentMatch());
+      await PauseGameUseCase(match).execute(const CurrentMatchRequest());
       clock.time = const Duration(seconds: 12);
 
       // Act
       final elapsed = await ReadElapsedTimeUseCase(
         match,
-      ).execute(const CurrentMatch());
+      ).execute(const CurrentMatchRequest());
 
       // Assert
       expect(elapsed, const Duration(seconds: 5));

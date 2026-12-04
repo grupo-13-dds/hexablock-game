@@ -16,7 +16,7 @@ import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/i_coord.dart';
-import 'package:domain/variants/lines/color.dart';
+import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
@@ -186,7 +186,7 @@ void main() {
 Future<LinesState> _startedState() async {
   final match =
       InMemoryActiveMatch<
-        GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+        GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
       >();
   await StartGameUseCase(
     const LinesFactory(HexGeometry()),

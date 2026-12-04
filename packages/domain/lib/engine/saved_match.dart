@@ -15,22 +15,22 @@ import 'states/match_phase.dart';
 ///
 /// A timeline needs one state per move, not two, because a move's after
 /// copy is always the next move's before copy: only a command changes the
-/// board (the rule in `MatchRecorder`). If that ever stops being true, the
+/// board (the rule in `SavedMatchConverter`). If that ever stops being true, the
 /// record becomes one before/after pair per move and the saved format's
 /// version goes up.
 ///
-/// It is a value: `MatchRecorder` makes it from a live match and builds a
+/// It is a value: `SavedMatchConverter` makes it from a live match and builds a
 /// match back from it, and each game's mapper in the adapters writes it to
 /// JSON and reads it back. Nothing changes it, and nobody may change the
 /// states it holds.
-final class MatchRecord<TMove, TState> {
-  /// Creates the record of a match whose timeline is [states] and [moves],
+final class SavedMatch<TMove, TState> {
+  /// Creates the saved match whose timeline is [states] and [moves],
   /// standing at `states[done]`.
   ///
   /// Throws [ArgumentError] when there is not exactly one more state than
   /// moves, when [done] is outside the timeline, or when [movesPlayed] or
   /// [elapsed] is negative.
-  MatchRecord({
+  SavedMatch({
     required List<TState> states,
     required List<TMove> moves,
     required this.done,

@@ -1,5 +1,5 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:domain/engine/action_result.dart';
 
 import 'i_match_presenter.dart';
@@ -21,8 +21,8 @@ final class UndoControls<TInput> implements IUndoControls<TInput> {
   UndoControls(this._presenter, this._undo, this._redo);
 
   final IMatchPresenter<TInput> _presenter;
-  final IUseCase<CurrentMatch, ActionResult> _undo;
-  final IUseCase<CurrentMatch, ActionResult> _redo;
+  final IUseCase<CurrentMatchRequest, ActionResult> _undo;
+  final IUseCase<CurrentMatchRequest, ActionResult> _redo;
 
   @override
   Future<bool> play(TInput input) => _presenter.play(input);

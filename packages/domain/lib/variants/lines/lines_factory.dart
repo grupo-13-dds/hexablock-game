@@ -19,7 +19,7 @@ import '../../shared/i_piece_source.dart';
 import '../../shared/i_progress_model.dart';
 import '../../shared/i_scoring_policy.dart';
 import '../../shared/piece.dart';
-import 'color.dart';
+import 'piece_color.dart';
 import 'lines_piece_source.dart';
 import 'lines_rules.dart';
 import 'lines_scoring.dart';
@@ -35,12 +35,12 @@ import 'events/i_lines_event.dart';
 final class LinesFactory
     implements
         IGameVariantFactory<
-          Color,
+          PieceColor,
           PlacePiece,
-          Piece<Color>,
+          Piece<PieceColor>,
           LinesState,
           ILinesEvent,
-          GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+          GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>
         > {
   /// Creates the factory of Hexa Lines on the grid [geometry] describes.
   const LinesFactory(this.geometry);
@@ -55,11 +55,12 @@ final class LinesFactory
   GameId get gameId => const GameId('lines');
 
   @override
-  IBoardBuilder<Color> createBoardBuilder() =>
-      RadialBoardBuilder<Color>(geometry, radius: _radius);
+  IBoardBuilder<PieceColor> createBoardBuilder() =>
+      RadialBoardBuilder<PieceColor>(geometry, radius: _radius);
 
   @override
-  IPieceSource<Piece<Color>> createPieceSource() => LinesPieceSource(geometry);
+  IPieceSource<Piece<PieceColor>> createPieceSource() =>
+      LinesPieceSource(geometry);
 
   /// [LinesScoring], doubled from the second clearing turn in a row
   /// (LIN-08). The streak lives in the state, so the policy keeps nothing
@@ -76,7 +77,7 @@ final class LinesFactory
 
   /// The rules, scoring with [scoring]. Lines ignores [moves] and [time].
   @override
-  IGameRules<Color, PlacePiece, LinesState, ILinesEvent> createRules(
+  IGameRules<PieceColor, PlacePiece, LinesState, ILinesEvent> createRules(
     IScoringPolicy<LinesState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -87,8 +88,8 @@ final class LinesFactory
   /// the generator for the later trays.
   @override
   LinesState createInitialState(
-    Board<Color> board,
-    IPieceSource<Piece<Color>> pieces,
+    Board<PieceColor> board,
+    IPieceSource<Piece<PieceColor>> pieces,
     int seed,
   ) => LinesState.initial(
     board: board,
@@ -100,12 +101,12 @@ final class LinesFactory
   /// A session without undo: Lines has no undo (LIN-10), so its session has
   /// no undo or redo request and keeps no history.
   @override
-  GameSession<Color, PlacePiece, LinesState, ILinesEvent> createSession(
-    IGameEngine<Color, PlacePiece, LinesState, ILinesEvent> engine,
-    IMatchState<Color, PlacePiece, LinesState> initial, {
+  GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent> createSession(
+    IGameEngine<PieceColor, PlacePiece, LinesState, ILinesEvent> engine,
+    IMatchState<PieceColor, PlacePiece, LinesState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-  }) => GameSession<Color, PlacePiece, LinesState, ILinesEvent>(
+  }) => GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>(
     engine,
     initial,
     moveCounter: moveCounter,

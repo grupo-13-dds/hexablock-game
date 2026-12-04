@@ -2,7 +2,7 @@ import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
@@ -62,13 +62,13 @@ void main() {
         final clock = _FakeClock();
         final match = await _startFit(clock);
         clock.time = const Duration(seconds: 10);
-        await PauseGameUseCase(match).execute(const CurrentMatch());
+        await PauseGameUseCase(match).execute(const CurrentMatchRequest());
         clock.time = const Duration(seconds: 30);
 
         // Act
         final result = await ResumeGameUseCase(
           match,
-        ).execute(const CurrentMatch());
+        ).execute(const CurrentMatchRequest());
         clock.time = const Duration(seconds: 35);
 
         // Assert: playing again, and the paused 20 s are not counted.
@@ -82,8 +82,8 @@ void main() {
       // Rule: PAT-12.
       // Arrange
       final match = await _startFit(_FakeClock());
-      await PauseGameUseCase(match).execute(const CurrentMatch());
-      await ResumeGameUseCase(match).execute(const CurrentMatch());
+      await PauseGameUseCase(match).execute(const CurrentMatchRequest());
+      await ResumeGameUseCase(match).execute(const CurrentMatchRequest());
 
       // Act
       final result =
@@ -104,7 +104,7 @@ void main() {
       // Act
       final result = await ResumeGameUseCase(
         match,
-      ).execute(const CurrentMatch());
+      ).execute(const CurrentMatchRequest());
 
       // Assert
       expect(result.accepted, isFalse);

@@ -3,11 +3,11 @@ import 'package:test/test.dart';
 
 void main() {
   group('InMemoryActiveMatch', () {
-    test('should_give_back_the_held_match_when_one_was_held', () {
+    test('should_give_back_the_match_when_one_was_put_in', () {
       // Rule: ARC-03.
       // Arrange
       final match = InMemoryActiveMatch<String>();
-      match.hold('first match');
+      match.replace('first match');
 
       // Act
       final current = match.current;
@@ -16,12 +16,12 @@ void main() {
       expect(current, 'first match');
     });
 
-    test('should_give_back_the_latest_match_when_a_second_one_is_held', () {
+    test('should_give_back_the_latest_match_when_a_second_one_replaces_it', () {
       // Rule: ARC-03.
       // Arrange
       final match = InMemoryActiveMatch<String>();
-      match.hold('first match');
-      match.hold('second match');
+      match.replace('first match');
+      match.replace('second match');
 
       // Act
       final current = match.current;
@@ -30,7 +30,7 @@ void main() {
       expect(current, 'second match');
     });
 
-    test('should_throw_a_state_error_when_no_match_was_held', () {
+    test('should_throw_a_state_error_when_no_match_was_put_in', () {
       // Rule: ARC-03.
       // Arrange
       final match = InMemoryActiveMatch<String>();

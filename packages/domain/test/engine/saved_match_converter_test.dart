@@ -10,8 +10,8 @@ import 'package:domain/engine/i_game_engine.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_match_timer.dart';
 import 'package:domain/engine/i_move_counter.dart';
-import 'package:domain/engine/match_record.dart';
-import 'package:domain/engine/match_recorder.dart';
+import 'package:domain/engine/saved_match.dart';
+import 'package:domain/engine/saved_match_converter.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
@@ -113,9 +113,16 @@ _FakeSession _startedMatch(FakeClock clock, {int seed = 11}) => sessionFor(
   clock: clock,
 )..start();
 
-MatchRecorder<FakeCell, int, FakeCell, FakeState, IDomainEvent, _FakeSession>
-_recorder(FakeClock clock) =>
-    MatchRecorder(_factory, clock, (session) => session.history);
+SavedMatchConverter<
+  FakeCell,
+  int,
+  FakeCell,
+  FakeState,
+  IDomainEvent,
+  _FakeSession
+>
+_converter(FakeClock clock) =>
+    SavedMatchConverter(_factory, clock, (session) => session.history);
 
 /// What a test compares of a fake state: its counter, score and where its
 /// generator stands.
@@ -127,18 +134,18 @@ List<int> _shape(FakeState state) => [
 ];
 
 void main() {
-  group('MatchRecorder', () {
+  group('SavedMatchConverter', () {
     test('should_keep_one_state_and_no_move_when_the_history_is_empty', () {
       // Arrange
       final clock = FakeClock();
       final match = _startedMatch(clock);
 
       // Act
-      final record = _recorder(clock).capture(match);
+      final savedMatch = _converter(clock).capture(match);
 
       // Assert
       expect(
-        [record.states.length, record.moves.length, record.done],
+        [savedMatch.states.length, savedMatch.moves.length, savedMatch.done],
         [1, 0, 0],
       );
     });
@@ -150,10 +157,10 @@ void main() {
       final match = _startedMatch(clock)
         ..play(1)
         ..play(2);
-      final recorder = _recorder(clock);
+      final converter = _converter(clock);
 
       // Act
-      final restored = recorder.restore(recorder.capture(match));
+      final restored = converter.restore(converter.capture(match));
 
       // Assert
       expect(_shape(restored.copyState()), _shape(match.copyState()));
@@ -165,10 +172,10 @@ void main() {
       final match = _startedMatch(clock)..play(1);
       clock.time = const Duration(seconds: 30);
       match.play(2);
-      final recorder = _recorder(clock);
+      final converter = _converter(clock);
 
       // Act
-      final restored = recorder.restore(recorder.capture(match));
+      final restored = converter.restore(converter.capture(match));
 
       // Assert
       expect(
@@ -182,8 +189,8 @@ void main() {
       // Arrange
       final clock = FakeClock();
       final match = _startedMatch(clock)..play(1);
-      final recorder = _recorder(clock);
-      final restored = recorder.restore(recorder.capture(match));
+      final converter = _converter(clock);
+      final restored = converter.restore(converter.capture(match));
 
       // Act
       clock.time = const Duration(minutes: 5);
@@ -198,10 +205,10 @@ void main() {
       // Arrange
       final clock = FakeClock();
       final match = _startedMatch(clock)..play(-5);
-      final recorder = _recorder(clock);
+      final converter = _converter(clock);
 
       // Act
-      final restored = recorder.restore(recorder.capture(match));
+      final restored = converter.restore(converter.capture(match));
 
       // Assert
       expect(restored.phase, MatchPhase.gameOver);
@@ -216,8 +223,8 @@ void main() {
         ..play(2)
         ..play(3)
         ..undo();
-      final recorder = _recorder(clock);
-      final restored = recorder.restore(recorder.capture(match))..resume();
+      final converter = _converter(clock);
+      final restored = converter.restore(converter.capture(match))..resume();
 
       // Act
       final counters = <int>[];
@@ -240,8 +247,8 @@ void main() {
       final match = _startedMatch(clock)
         ..play(2)
         ..play(1);
-      final recorder = _recorder(clock);
-      final restored = recorder.restore(recorder.capture(match))..resume();
+      final converter = _converter(clock);
+      final restored = converter.restore(converter.capture(match))..resume();
 
       // Act
       for (final move in [3, 1, 2]) {
@@ -297,10 +304,10 @@ void main() {
     );
   });
 
-  group('MatchRecord', () {
+  group('SavedMatch', () {
     test('should_stand_at_the_done_state_when_read', () {
       // Arrange
-      final record = MatchRecord<int, String>(
+      final savedMatch = SavedMatch<int, String>(
         states: ['s0', 's1', 's2'],
         moves: [1, 2],
         done: 1,
@@ -310,7 +317,7 @@ void main() {
       );
 
       // Act
-      final current = record.current;
+      final current = savedMatch.current;
 
       // Assert
       expect(current, 's1');
@@ -318,7 +325,7 @@ void main() {
 
     test('should_throw_an_argument_error_when_states_do_not_match_moves', () {
       // Arrange / Act
-      void create() => MatchRecord<int, String>(
+      void create() => SavedMatch<int, String>(
         states: ['s0'],
         moves: [1],
         done: 0,
@@ -333,7 +340,7 @@ void main() {
 
     test('should_throw_an_argument_error_when_done_is_past_the_moves', () {
       // Arrange / Act
-      void create() => MatchRecord<int, String>(
+      void create() => SavedMatch<int, String>(
         states: ['s0', 's1'],
         moves: [1],
         done: 2,

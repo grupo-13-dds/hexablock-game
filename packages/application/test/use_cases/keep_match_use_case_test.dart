@@ -1,7 +1,7 @@
 import 'package:application/ports/i_saved_match_repository.dart';
-import 'package:application/use_cases/current_match.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:application/use_cases/keep_match_use_case.dart';
-import 'package:domain/engine/match_record.dart';
+import 'package:domain/engine/saved_match.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/shared/optional.dart';
@@ -17,11 +17,11 @@ import '../support/merge_match.dart';
 final class _FakeFailingSaves
     implements ISavedMatchRepository<SlideMove, MergeState> {
   @override
-  Future<Optional<MatchRecord<SlideMove, MergeState>>> load() async =>
+  Future<Optional<SavedMatch<SlideMove, MergeState>>> load() async =>
       const Optional.none();
 
   @override
-  Future<void> save(MatchRecord<SlideMove, MergeState> record) async =>
+  Future<void> save(SavedMatch<SlideMove, MergeState> savedMatch) async =>
       throw StateError('disk full');
 
   @override
@@ -36,13 +36,13 @@ void main() {
       final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
-          ..hold(mergeMatchIn(const GameOverState())),
-        mergeRecorder(FakeClock()),
+          ..replace(mergeMatchIn(const GameOverState())),
+        mergeConverter(FakeClock()),
         saves,
       );
 
       // Act
-      final phase = await keep.execute(const CurrentMatch());
+      final phase = await keep.execute(const CurrentMatchRequest());
 
       // Assert
       expect(
@@ -59,13 +59,13 @@ void main() {
       // Arrange
       final keep = KeepMatchUseCase(
         FakeActiveMatch<MergeSession>()
-          ..hold(mergeMatchIn(const GameOverState())),
-        mergeRecorder(FakeClock()),
+          ..replace(mergeMatchIn(const GameOverState())),
+        mergeConverter(FakeClock()),
         _FakeFailingSaves(),
       );
 
       // Act
-      final keeping = keep.execute(const CurrentMatch());
+      final keeping = keep.execute(const CurrentMatchRequest());
 
       // Assert: the failure goes on, for the LoggedUseCase around it.
       await expectLater(keeping, throwsStateError);
