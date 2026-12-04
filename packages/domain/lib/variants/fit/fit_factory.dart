@@ -95,8 +95,9 @@ final class FitFactory
   ) => FitRules(scoring, level.id);
 
   /// The figure, [board], empty, with every piece of the level offered
-  /// from [pieces] (FIT-04). Fit has no randomness (FIT-03): it ignores [seed] and gives
-  /// its match a `NoRandom`, from which the fixed source draws nothing.
+  /// from [pieces] (FIT-04). Fit has no randomness (FIT-03): it ignores
+  /// [seed] and gives its match a `NoRandom`, from which the fixed source
+  /// draws nothing.
   ///
   /// Throws [ArgumentError] when the level's pieces do not cover exactly as
   /// many cells as [board] has (FIT-02, FIT-07), which also catches a board
