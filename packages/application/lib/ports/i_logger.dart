@@ -2,15 +2,14 @@
 ///
 /// Port: the application layer declares it, and an adapter implements it
 /// (the console, a file or a logging service), so no use case or aspect
-/// knows where a message ends up. Aspects log around the use cases, an
-/// adapter may log what it refuses to read (`JsonLevelCatalog`, FIT-17),
-/// and `MatchSavingUseCase` logs a save it could not make, since that
-/// failure must not fail the move (LIN-13, MRG-13). The same holds for the
-/// syncs that follow a save or a sign-in (`ProgressSyncingUseCase`,
-/// `SignInSyncingUseCase`) and for forgetting a broken saved match
-/// (`OpenGameUseCase`): each logs a failure that must not fail the action
-/// it follows. Business code, the use cases and the domain, calls a logger
-/// for nothing else (§3.5).
+/// knows where a message ends up. The logging aspect (`LoggedUseCase`)
+/// traces every use case's calls (§3.5). Beyond it, only two kinds of class
+/// log, each a failure it deliberately absorbs so the player is not hurt:
+/// failure-policy classes (`ProgressSyncingUseCase`, `SignInSyncingUseCase`,
+/// `MatchSavingUseCase`, `RetryingProgressSaveUseCase`, `SignInKeeper`) and
+/// adapters at the edge (`JsonLevelCatalog`, `HttpProgressSyncGateway`, the
+/// account and leaderboard presenters). Business code, the use cases and
+/// the domain, never calls a logger.
 abstract interface class ILogger {
   /// Writes [message].
   void log(String message);

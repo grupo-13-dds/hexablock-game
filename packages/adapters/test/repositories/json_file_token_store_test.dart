@@ -104,6 +104,54 @@ void main() {
       expect(_valueOf(await store.read()), 'none');
     });
 
+    test('should_forget_the_token_when_it_is_the_one_kept', () async {
+      // Rule: API-01.
+      // Arrange
+      final store = JsonFileTokenStore(path);
+      final token = AccessToken('jwt', DateTime.utc(2026, 12));
+      await store.keep(token);
+
+      // Act
+      await store.forgetIfKept(token);
+
+      // Assert
+      expect(_valueOf(await store.read()), 'none');
+    });
+
+    test('should_keep_the_token_when_forgetting_another_one', () async {
+      // Rule: API-01.
+      // Arrange
+      final store = JsonFileTokenStore(path);
+      await store.keep(AccessToken('newer', DateTime.utc(2026, 12)));
+
+      // Act
+      await store.forgetIfKept(AccessToken('older', DateTime.utc(2026, 12)));
+
+      // Assert
+      expect(_valueOf(await store.read()), 'newer');
+    });
+
+    test(
+      'should_leave_the_new_token_when_it_is_kept_during_a_forget',
+      () async {
+        // Rule: API-01.
+        // Arrange
+        final store = JsonFileTokenStore(path);
+        final older = AccessToken('older', DateTime.utc(2026, 12));
+        await store.keep(older);
+
+        // Act
+        final forgetting = store.forgetIfKept(older);
+        final keeping = store.keep(
+          AccessToken('newer', DateTime.utc(2026, 12)),
+        );
+        await Future.wait([forgetting, keeping]);
+
+        // Assert
+        expect(_valueOf(await store.read()), 'newer');
+      },
+    );
+
     test('should_read_no_token_when_the_file_cannot_be_decoded', () async {
       // Rule: API-01.
       // Arrange

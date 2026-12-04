@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 /// Pauses a match when the player leaves its screen or the app goes to the
 /// background, so a kept match stops its clock and reopens paused (LIN-13,
-/// MRG-13).
+/// MRG-13), and a Fit level's time never counts time spent away (FIT-11).
 ///
 /// It wraps a match screen's body and calls [onLeave] when the screen goes
 /// away (back to the menu) and each time the app is hidden (the home

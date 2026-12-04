@@ -17,4 +17,10 @@ abstract interface class ITokenStore {
 
   /// Forgets the token kept, so [read] gives nothing.
   Future<void> clear();
+
+  /// Forgets the token kept only when it is [token] (compared by value), as
+  /// one step: a [keep] issued meanwhile cannot land between the comparison
+  /// and the deletion, so a newer token is never forgotten. Nothing happens
+  /// when another token, or none, is kept.
+  Future<void> forgetIfKept(AccessToken token);
 }

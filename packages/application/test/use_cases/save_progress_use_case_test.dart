@@ -128,7 +128,8 @@ void main() {
 
     test('should_keep_the_best_stars_when_a_level_is_won_with_fewer', () async {
       // Rule: FIT-14, APP-09.
-      // Arrange: level won with 3 stars.
+      // Arrange: level won with 3 stars; the worse play changes nothing, so
+      // nothing is saved for it.
       final level = LevelId('fit-01');
       final repository = FakeProgressRepository();
       final save = SaveProgressUseCase(
@@ -145,7 +146,7 @@ void main() {
 
       // Assert
       expect(progress.scoreFor(level), 3);
-      expect(repository.saves, 2);
+      expect(repository.saves, 1);
     });
 
     test(

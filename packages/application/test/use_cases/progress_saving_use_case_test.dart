@@ -2,6 +2,7 @@ import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
@@ -21,17 +22,17 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
 
 /// A save that keeps every result it is asked to save, or throws when told
 /// to.
-final class _FakeSave implements IUseCase<GameResult, Progress> {
+final class _FakeSave implements IUseCase<GameResult, Optional<Progress>> {
   _FakeSave({this.fails = false});
 
   final bool fails;
   final List<GameResult> saved = [];
 
   @override
-  Future<Progress> execute(GameResult input) async {
+  Future<Optional<Progress>> execute(GameResult input) async {
     if (fails) throw StateError('disk full');
     saved.add(input);
-    return Progress();
+    return Optional.of(Progress());
   }
 }
 

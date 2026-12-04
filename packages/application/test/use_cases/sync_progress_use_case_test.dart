@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:application/ports/access_token.dart';
+import 'package:application/ports/i_progress_repository.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:application/use_cases/current_progress.dart';
+import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/sync_progress_use_case.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
@@ -29,6 +33,33 @@ const _expired = RemoteFailure(
   code: 'NOT_AUTHENTICATED',
   message: 'This action needs a session.',
 );
+
+/// A progress store whose load can be held: the load hands back what the
+/// store held when it was asked, however long it waits, as a slow disk
+/// would.
+final class _FakeSlowLoadRepository implements IProgressRepository {
+  final FakeProgressRepository _inner = FakeProgressRepository();
+
+  /// What a load waits for before answering.
+  Future<void> Function() beforeAnswering = () async {};
+
+  @override
+  Future<Progress> load(GameId gameId) async {
+    final snapshot = await _inner.load(gameId);
+    await beforeAnswering();
+    return snapshot;
+  }
+
+  @override
+  Future<void> save(GameId gameId, Progress progress) =>
+      _inner.save(gameId, progress);
+
+  @override
+  Future<Progress> update(
+    GameId gameId,
+    Progress Function(Progress saved) change,
+  ) => _inner.update(gameId, change);
+}
 
 void main() {
   group('SyncProgressUseCase', () {
@@ -178,6 +209,66 @@ void main() {
         900,
       );
     });
+
+    test(
+      'should_keep_a_best_saved_meanwhile_when_the_merge_overlaps_a_save',
+      () async {
+        // Rule: API-02.
+        // Arrange: Fit level 1 is saved here and the server holds a better
+        // one; the progress load of the merge is held while level 2 is saved.
+        final levelOne = LevelId('fit-01');
+        final levelTwo = LevelId('fit-02');
+        final slow = _FakeSlowLoadRepository();
+        await slow.save(
+          _fit,
+          Progress(
+            bests: {
+              levelOne: GameResult(
+                1,
+                true,
+                const Duration(seconds: 90),
+                levelId: levelOne,
+              ),
+            },
+          ),
+        );
+        final release = Completer<void>();
+        gateway.onSync = () async {
+          slow.beforeAnswering = () {
+            slow.beforeAnswering = () async {};
+            return release.future;
+          };
+        };
+        gateway.answer = RemoteResult.success([
+          GameResult(3, true, const Duration(seconds: 20), levelId: levelOne),
+        ]);
+        final sync = SyncProgressUseCase(
+          slow,
+          FakeTokenStore.keeping(_token),
+          gateway,
+          _fit,
+          const LevelStarsProgress(),
+        );
+
+        // Act
+        final syncing = sync.execute(const CurrentProgress());
+        await pumpEventQueue();
+        await SaveProgressUseCase(
+          slow,
+          _fit,
+          const LevelStarsProgress(),
+        ).execute(
+          GameResult(2, true, const Duration(seconds: 50), levelId: levelTwo),
+        );
+        release.complete();
+        await syncing;
+
+        // Assert
+        final progress = await slow.load(_fit);
+        expect(progress.scoreFor(levelTwo), 2);
+        expect(progress.scoreFor(levelOne), 3);
+      },
+    );
 
     test('should_keep_the_local_progress_when_the_device_is_offline', () async {
       // Rule: API-02.

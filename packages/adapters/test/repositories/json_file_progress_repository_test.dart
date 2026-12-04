@@ -137,6 +137,53 @@ void main() {
       expect((results.last as Progress).scoreFor(LevelId('fit-01')), 2);
     });
 
+    test('should_save_what_the_change_answers_when_updating', () async {
+      // Rule: APP-09.
+      // Arrange
+      final repository = JsonFileProgressRepository(folder.path);
+      await repository.save(fit, _fitBest(stars: 1, milliseconds: 9000));
+
+      // Act
+      final updated = await repository.update(
+        fit,
+        (saved) => _fitBest(stars: 3, milliseconds: 9000),
+      );
+
+      // Assert
+      expect(updated.scoreFor(LevelId('fit-01')), 3);
+      expect((await repository.load(fit)).scoreFor(LevelId('fit-01')), 3);
+    });
+
+    test('should_keep_a_save_made_before_when_an_update_follows', () async {
+      // Rule: APP-09.
+      // Arrange
+      final repository = JsonFileProgressRepository(folder.path);
+
+      // Act
+      final results = await Future.wait([
+        repository.save(fit, _fitBest(stars: 2, milliseconds: 9000)),
+        repository.update(
+          fit,
+          (saved) => Progress(
+            bests: {
+              ...saved.bests,
+              LevelId('fit-02'): GameResult(
+                1,
+                true,
+                const Duration(seconds: 5),
+                levelId: LevelId('fit-02'),
+              ),
+            },
+          ),
+        ),
+      ]);
+
+      // Assert
+      final progress = results.last as Progress;
+      expect(progress.scoreFor(LevelId('fit-01')), 2);
+      expect(progress.scoreFor(LevelId('fit-02')), 1);
+    });
+
     test('should_go_on_saving_when_an_earlier_load_failed', () async {
       // Rule: APP-09.
       // Arrange

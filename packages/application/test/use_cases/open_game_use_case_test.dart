@@ -14,7 +14,6 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_active_match.dart';
-import '../support/fake_logger.dart';
 import '../support/fake_saved_match_repository.dart';
 import '../support/merge_match.dart';
 
@@ -60,16 +59,7 @@ _open(
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeActiveMatch<MergeSession> match,
   _FakeStart start,
-) => _openLogging(saves, match, start, FakeLogger());
-
-/// The same, logging into [logger].
-OpenGameUseCase<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
-_openLogging(
-  ISavedMatchRepository<SlideMove, MergeState> saves,
-  FakeActiveMatch<MergeSession> match,
-  _FakeStart start,
-  FakeLogger logger,
-) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start, logger);
+) => OpenGameUseCase(saves, mergeRecorder(FakeClock()), match, start);
 
 void main() {
   group('OpenGameUseCase', () {
@@ -177,12 +167,10 @@ void main() {
         // Rule: LIN-13, MRG-13.
         // Arrange
         final start = _FakeStart();
-        final logger = FakeLogger();
-        final open = _openLogging(
+        final open = _open(
           _FakeBrokenSaves(clearFails: true),
           FakeActiveMatch<MergeSession>(),
           start,
-          logger,
         );
 
         // Act
@@ -191,7 +179,6 @@ void main() {
         // Assert
         expect(result.accepted, isTrue);
         expect(start.seeds, [8]);
-        expect(logger.messages, hasLength(1));
       },
     );
   });

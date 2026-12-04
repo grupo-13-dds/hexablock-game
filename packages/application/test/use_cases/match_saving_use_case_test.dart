@@ -2,6 +2,7 @@ import 'package:application/i_use_case.dart';
 import 'package:application/ports/i_saved_match_repository.dart';
 import 'package:application/use_cases/match_saving_use_case.dart';
 import 'package:application/use_cases/progress_saving_use_case.dart';
+import 'package:application/use_cases/retrying_progress_save_use_case.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/match_record.dart';
@@ -35,19 +36,18 @@ final class _FakeAction implements IUseCase<int, ActionResult> {
   }
 }
 
-/// A progress save that writes down what the saved-match port held when it
-/// ran, to show what had already been kept by then.
-final class _FakeProgressSave implements IUseCase<GameResult, Progress> {
-  _FakeProgressSave(this._saves);
-
-  final FakeSavedMatchRepository<SlideMove, MergeState> _saves;
-  List<String> keptWhenSaved = const [];
-
+/// A progress save on a full disk: every save fails.
+final class _FakeFullDiskSave implements IUseCase<GameResult, Progress> {
   @override
-  Future<Progress> execute(GameResult input) async {
-    keptWhenSaved = List.of(_saves.calls);
-    return Progress();
-  }
+  Future<Progress> execute(GameResult input) async =>
+      throw StateError('no space left');
+}
+
+/// A move with a bug: it throws after the match changed.
+final class _FakeBuggyAction implements IUseCase<int, ActionResult> {
+  @override
+  Future<ActionResult> execute(int input) async =>
+      throw StateError('a bug in the move');
 }
 
 /// A saved-match port whose every save and clear fails, as a full disk or
@@ -77,7 +77,7 @@ MatchSavingUseCase<
   MergeSession
 >
 _saving(
-  _FakeAction action,
+  IUseCase<int, ActionResult> action,
   MergeSession session,
   ISavedMatchRepository<SlideMove, MergeState> saves,
   FakeLogger logger,
@@ -215,7 +215,8 @@ void main() {
       await saving.execute(1);
 
       // Assert
-      expect(logger.messages.single, contains('disk full'));
+      expect(logger.messages.single, contains('StateError'));
+      expect(logger.messages.single, isNot(contains('disk full')));
     });
 
     test(
@@ -239,32 +240,56 @@ void main() {
       },
     );
 
+    test('should_write_nothing_when_the_move_has_a_bug', () async {
+      // Rule: LIN-13, MRG-13.
+      // Arrange
+      final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
+      final action = _saving(
+        _FakeBuggyAction(),
+        mergeMatchIn(const VictoryState()),
+        saves,
+        FakeLogger(),
+      );
+
+      // Act
+      final run = action.execute(7);
+
+      // Assert
+      await expectLater(run, throwsA(isA<StateError>()));
+      expect(saves.calls, isEmpty);
+    });
+
     test(
-      'should_keep_the_match_first_when_it_runs_inside_the_progress_save',
+      'should_keep_a_lost_match_when_its_progress_cannot_be_saved_yet',
       () async {
         // Rule: LIN-13, MRG-13.
         // Arrange
         final saves = FakeSavedMatchRepository<SlideMove, MergeState>();
-        final progressSave = _FakeProgressSave(saves);
-        final action = ProgressSavingUseCase(
-          _saving(
+        final action = _saving(
+          ProgressSavingUseCase(
             _FakeAction(
               ActionResult.ended(
-                const GameResult(300, true, Duration(seconds: 42)),
+                const GameResult(300, false, Duration(seconds: 42)),
               ),
             ),
-            mergeMatchIn(const PlayingState()),
-            saves,
-            FakeLogger(),
+            RetryingProgressSaveUseCase(_FakeFullDiskSave(), FakeLogger()),
           ),
-          progressSave,
+          mergeMatchIn(const GameOverState()),
+          saves,
+          FakeLogger(),
         );
 
         // Act
-        await action.execute(7);
+        final result = await action.execute(7);
 
         // Assert
-        expect(progressSave.keptWhenSaved, ['save']);
+        expect(
+          [result.accepted, saves.calls],
+          [
+            true,
+            ['save'],
+          ],
+        );
       },
     );
   });

@@ -28,13 +28,14 @@ import 'current_progress.dart';
 ///    sent" flag is kept.
 /// 3. It records each best the backend answers into the progress saved now
 ///    with the game's model, the same ranking as the backend's, and saves
-///    it only when something changed. It reads the progress again before
-///    recording, so a match saved while the call was out is not lost.
+///    it only when something changed. It does so through the repository's
+///    `update`, one step that reads the progress as it is then, so a match
+///    saved while the call was out is not lost.
 /// 4. When the backend refuses the token (expired, or not its own), it
 ///    forgets it, so the next calls stop sending a token the backend will
 ///    refuse. It forgets it only when the token kept is still the one the
-///    call sent: a player who signed in again while the call was out keeps
-///    the new token.
+///    call sent (the store's `forgetIfKept`, one step): a player who signed in
+///    again while the call was out keeps the new token.
 ///
 /// Any failure is given back as the [RemoteResult]'s failure, and the
 /// progress on the device stays as it was: playing offline goes on.
@@ -82,13 +83,15 @@ final class SyncProgressUseCase
   Future<RemoteResult<Progress>> _keepServerBests(
     List<GameResult> serverBests,
   ) async {
-    final latest = await _repository.load(_gameId);
-    final merged = serverBests.fold(
-      latest,
-      (progress, best) => progress.record(best, _model),
+    // `record` gives back the same progress when the play is not better, and
+    // then `update` saves nothing.
+    final merged = await _repository.update(
+      _gameId,
+      (latest) => serverBests.fold(
+        latest,
+        (progress, best) => progress.record(best, _model),
+      ),
     );
-    // `record` gives back the same progress when the play is not better.
-    if (!identical(merged, latest)) await _repository.save(_gameId, merged);
     return RemoteResult.success(merged);
   }
 
@@ -97,17 +100,8 @@ final class SyncProgressUseCase
     AccessToken sent,
   ) async {
     if (failure.kind == RemoteFailureKind.unauthenticated) {
-      await _forgetIfStill(sent);
+      await _tokens.forgetIfKept(sent);
     }
     return RemoteResult.failure(failure);
-  }
-
-  /// Forgets the token kept only when it is [sent], compared by value.
-  Future<void> _forgetIfStill(AccessToken sent) async {
-    final kept = await _tokens.read();
-    await kept.fold(
-      some: (token) => token == sent ? _tokens.clear() : Future<void>.value(),
-      none: () => Future<void>.value(),
-    );
   }
 }

@@ -8,6 +8,7 @@ import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_auth_gateway.dart';
 import 'package:adapters/remote/http_leaderboard_reader.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
+import 'package:application/ports/i_logger.dart';
 import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_failure_kind.dart';
 import 'package:application/ports/remote_result.dart';
@@ -36,7 +37,7 @@ void main() {
   final api = BackendApi.connectedTo(_baseUrl);
   final auth = HttpAuthGateway(api);
   const mapper = HighScoreMarkMapper();
-  final sync = HttpProgressSyncGateway(api, mapper);
+  final sync = HttpProgressSyncGateway(api, mapper, _FakeLogger());
   final leaderboard = HttpLeaderboardReader(api, mapper);
   const lines = GameId('lines');
 
@@ -129,4 +130,13 @@ void main() {
       });
     },
   );
+}
+
+/// Keeps what is logged, so a test can read it.
+final class _FakeLogger implements ILogger {
+  /// The messages logged so far.
+  final List<String> messages = [];
+
+  @override
+  void log(String message) => messages.add(message);
 }
