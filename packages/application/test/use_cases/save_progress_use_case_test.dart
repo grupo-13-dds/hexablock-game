@@ -1,10 +1,18 @@
+import 'package:domain/engine/events/state_restored.dart';
+import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/match_started.dart';
+import 'package:domain/engine/events/match_resumed.dart';
+import 'package:domain/engine/events/match_paused.dart';
+import 'package:domain/engine/events/match_lost.dart';
+import 'package:domain/engine/events/i_match_event_visitor.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
@@ -30,13 +38,33 @@ final class _FakeClock implements IClock {
 }
 
 /// Keeps the result of the match it hears end with a win.
-final class _FakeWinCatcher implements IDomainEventListener {
+final class _FakeWinCatcher
+    implements IObserver<IMatchEvent>, IMatchEventVisitor {
   final List<GameResult> results = [];
 
   @override
-  void onEvent(IDomainEvent event) {
-    if (event is MatchWon) results.add(event.result);
-  }
+  void onEvent(IMatchEvent event) => event.accept(this);
+
+  @override
+  void visitStarted(MatchStarted event) {}
+
+  @override
+  void visitPaused(MatchPaused event) {}
+
+  @override
+  void visitResumed(MatchResumed event) {}
+
+  @override
+  void visitRejected(MoveRejected event) {}
+
+  @override
+  void visitRestored(StateRestored event) {}
+
+  @override
+  void visitWon(MatchWon event) => results.add(event.result);
+
+  @override
+  void visitLost(MatchLost event) {}
 }
 
 const _lines = GameId('lines');
@@ -91,6 +119,7 @@ void main() {
       () async {
         // Rule: FIT-14, APP-09.
         // Arrange: a Fit match whose win is heard, as a screen will hear it.
+        final wins = _FakeWinCatcher();
         final repository = FakeProgressRepository();
         final factory = FitFactory(testLevel(), const HexGeometry());
         final save = SaveProgressUseCase(
@@ -100,18 +129,18 @@ void main() {
         );
         final match =
             FakeActiveMatch<
-              UndoableGameSession<PieceId, FitPlacement, FitState>
+              UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
             >();
         await StartGameUseCase(
           factory,
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<IFitEvent>>[],
+          matchObservers: [wins],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 1));
-        final wins = _FakeWinCatcher();
-        match.current.subscribe(wins);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
         for (final move in testSolution) {
           await applyMove.execute(move);
         }

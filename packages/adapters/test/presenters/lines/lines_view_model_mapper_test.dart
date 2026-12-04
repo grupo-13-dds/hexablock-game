@@ -1,3 +1,4 @@
+import 'package:domain/engine/events/i_observer.dart';
 import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -8,6 +9,7 @@ import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_geometry.dart';
@@ -184,11 +186,16 @@ void main() {
 
 Future<LinesState> _startedState() async {
   final match =
-      InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+      InMemoryActiveMatch<
+        GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+      >();
   await StartGameUseCase(
     const LinesFactory(HexGeometry()),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<ILinesEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

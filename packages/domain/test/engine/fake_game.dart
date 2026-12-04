@@ -5,7 +5,8 @@ import 'package:domain/capabilities/i_timed.dart';
 import 'package:domain/contracts/i_clonable.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/engine/events/listener_failed.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/commands/i_history_record.dart';
@@ -98,7 +99,8 @@ final class FakeEvent implements IDomainEvent {
 /// logs `score` and earns the distance the counter moved. Apply draws one
 /// number from the state's generator, so a test can see whether a turn's
 /// draws are rewound or kept; validate never draws (it has no side effects).
-final class FakeRules extends TurnTemplate<FakeCell, int, FakeState> {
+final class FakeRules
+    extends TurnTemplate<FakeCell, int, FakeState, IDomainEvent> {
   FakeRules([List<String>? log, IScoringPolicy<FakeState>? scoring])
     : this._(log ?? [], scoring);
 
@@ -186,37 +188,38 @@ final class FakeClock implements IClock {
 /// announces (by default one that fails the test when it hears any).
 /// [moveCounter] and [timer] replace the session's own counter and timer
 /// when a test injects fakes.
-GameSession<FakeCell, int, FakeState> fakeSession({
-  IGameRules<FakeCell, int, FakeState>? rules,
+GameSession<FakeCell, int, FakeState, IDomainEvent> fakeSession({
+  IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-}) => GameSession<FakeCell, int, FakeState>(
-  GameEngine<FakeCell, int, FakeState>(
+}) => GameSession<FakeCell, int, FakeState, IDomainEvent>(
+  GameEngine<FakeCell, int, FakeState, IDomainEvent>(
     rules ?? FakeRules(),
     state ?? FakeState(),
   ),
   matchState,
   moveCounter: moveCounter ?? MoveCounter(),
   timer: timer ?? MatchTimer(clock ?? FakeClock()),
-)..subscribe(failures ?? FakeListenerFailures.expectingNone());
+)..subscribeFailures(failures ?? FakeListenerFailures.expectingNone());
 
 /// A session with undo for the fake game, built like [fakeSession];
 /// [history] keeps its moves (a [CommandHistory] with no limit by default).
-UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
-  IGameRules<FakeCell, int, FakeState>? rules,
+UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>
+fakeUndoableSession({
+  IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
   FakeState? state,
   IMatchState<FakeCell, int, FakeState> matchState = const MenuState(),
   IClock? clock,
   FakeListenerFailures? failures,
   IMoveCounter? moveCounter,
   IMatchTimer? timer,
-  IHistoryRecord<MoveCommand<FakeCell, int, FakeState>>? history,
-}) => UndoableGameSession<FakeCell, int, FakeState>(
-  GameEngine<FakeCell, int, FakeState>(
+  IHistoryRecord<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>? history,
+}) => UndoableGameSession<FakeCell, int, FakeState, IDomainEvent>(
+  GameEngine<FakeCell, int, FakeState, IDomainEvent>(
     rules ?? FakeRules(),
     state ?? FakeState(),
   ),
@@ -224,31 +227,50 @@ UndoableGameSession<FakeCell, int, FakeState> fakeUndoableSession({
   moveCounter: moveCounter ?? MoveCounter(),
   timer: timer ?? MatchTimer(clock ?? FakeClock()),
   history: history ?? CommandHistory(),
-)..subscribe(failures ?? FakeListenerFailures.expectingNone());
+)..subscribeFailures(failures ?? FakeListenerFailures.expectingNone());
 
-/// Collects every event in order; [onEachEvent] runs after each one.
-final class FakeRecordingListener implements IDomainEventListener {
+/// Collects every event of a move ([TEvent], on the turn channel) and of
+/// the match (on the match channel, through [match]) in the order the
+/// session announced them; [onEachEvent] runs after each one. A test
+/// subscribes it to both channels.
+final class FakeRecordingListener<TEvent extends IDomainEvent>
+    implements IObserver<TEvent> {
   final List<IDomainEvent> events = [];
   void Function(IDomainEvent event)? onEachEvent;
+
+  /// This listener's observer of the match channel.
+  late final IObserver<IMatchEvent> match = _FakeMatchChannel(this);
 
   List<String> get names => [for (final e in events) e.name];
 
   @override
-  void onEvent(IDomainEvent event) {
+  void onEvent(TEvent event) => _hear(event);
+
+  void _hear(IDomainEvent event) {
     events.add(event);
     onEachEvent?.call(event);
   }
 }
 
-/// A listener that keeps every [ListenerFailed] the session announces, in
-/// [failures], and ignores every other event.
-final class FakeListenerFailures implements IDomainEventListener {
+/// Hands each match event to the [FakeRecordingListener] it belongs to.
+final class _FakeMatchChannel implements IObserver<IMatchEvent> {
+  _FakeMatchChannel(this._listener);
+
+  final FakeRecordingListener _listener;
+
+  @override
+  void onEvent(IMatchEvent event) => _listener._hear(event);
+}
+
+/// An observer of the failure channel that keeps every [ListenerFailed] the
+/// session announces, in [failures].
+final class FakeListenerFailures implements IObserver<ListenerFailed> {
   /// A listener the test reads itself.
   FakeListenerFailures();
 
-  /// A listener for a test in which no listener may fail. The test fails at
-  /// its end when it heard a failure, so an error thrown inside a listener (a
-  /// failed `expect` included) is never lost.
+  /// A listener for a test in which no observer may fail. The test fails at
+  /// its end when it heard a failure, so an error thrown inside an observer
+  /// (a failed `expect` included) is never lost.
   factory FakeListenerFailures.expectingNone() {
     final listener = FakeListenerFailures();
     addTearDown(() => expect(listener.failures, isEmpty));
@@ -258,7 +280,5 @@ final class FakeListenerFailures implements IDomainEventListener {
   final List<ListenerFailed> failures = [];
 
   @override
-  void onEvent(IDomainEvent event) {
-    if (event is ListenerFailed) failures.add(event);
-  }
+  void onEvent(ListenerFailed event) => failures.add(event);
 }

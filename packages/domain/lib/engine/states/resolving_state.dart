@@ -1,6 +1,5 @@
 import '../../contracts/i_clonable.dart';
 import '../commands/i_command_history.dart';
-import '../events/points_scored.dart';
 import '../events/state_restored.dart';
 import '../i_game_state.dart';
 import '../i_match_context.dart';
@@ -15,7 +14,9 @@ import 'playing_state.dart';
 /// State pattern: a concrete state. [PlayingState] calls [resolvePlay],
 /// [resolveUndo] or [resolveRedo]; each one enters this phase, changes the
 /// board and hands the match to the outcome the rules give (`IOutcome`),
-/// which leaves for playing, victory or game over with the turn's events.
+/// which leaves for playing, victory or game over. A play's own events are
+/// announced by the session's `playTurn`, as soon as the move is committed,
+/// so they come before the outcome's `MatchWon` or `MatchLost`.
 /// This state never switches over outcomes. If the rules throw, the match
 /// goes back to playing and the error reaches the caller.
 ///
@@ -27,10 +28,10 @@ import 'playing_state.dart';
 /// It refuses every request, as every state must answer them all, but in
 /// practice none reaches it. The phase is entered and left inside one
 /// request, and the only code that runs in between is the rules, which
-/// cannot reach the session, and the listeners, which hear the turn's
+/// cannot reach the session, and the observers, which hear the turn's
 /// events in this phase and whose requests the session refuses itself
 /// while it is announcing events ('the match is announcing events', with no
-/// `MoveRejected`). That guard in each session is what stops a listener
+/// `MoveRejected`). That guard in each session is what stops an observer
 /// from starting another turn.
 final class ResolvingState<
   TCell extends IClonable<TCell>,
@@ -91,10 +92,7 @@ final class ResolvingState<
         ctx.transitionTo(PlayingState<TCell, TMove, TState>());
         return ctx.reject(result.reason);
       }
-      return result.outcome.leave(ctx, [
-        ...result.events,
-        if (result.points != 0) PointsScored(result.points, result.state.score),
-      ]);
+      return result.outcome.leave(ctx, const []);
     } catch (_) {
       ctx.transitionTo(PlayingState<TCell, TMove, TState>());
       rethrow;

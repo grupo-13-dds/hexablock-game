@@ -1,8 +1,9 @@
 import '../game_result.dart';
-import 'i_domain_event.dart';
+import 'i_match_event.dart';
+import 'i_match_event_visitor.dart';
 
 /// The match was won.
-final class MatchWon implements IDomainEvent {
+final class MatchWon implements IMatchEvent {
   /// Creates the event with the match's [result].
   const MatchWon(this.result);
 
@@ -12,4 +13,7 @@ final class MatchWon implements IDomainEvent {
 
   @override
   String get name => 'MatchWon';
+
+  @override
+  void accept(IMatchEventVisitor visitor) => visitor.visitWon(this);
 }

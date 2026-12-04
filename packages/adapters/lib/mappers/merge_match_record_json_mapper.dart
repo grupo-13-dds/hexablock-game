@@ -1,3 +1,4 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/board/board.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/i_grid_geometry.dart';
@@ -32,7 +33,8 @@ final class MergeMatchRecordJsonMapper
     SlideMove,
     MergeTile,
     MergeState,
-    UndoableGameSession<MergeTile, SlideMove, MergeState>
+    IMergeEvent,
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
   >
   _factory;
   final IGridGeometry _geometry;

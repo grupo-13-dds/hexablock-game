@@ -1,12 +1,10 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/capabilities/i_undoable.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
-import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -19,6 +17,8 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
+import '../../engine/fake_game.dart';
+
 import '../../geometry/fake_square_grid.dart';
 import '../../support/match_support.dart';
 import 'merge_test_support.dart';
@@ -27,14 +27,8 @@ import 'merge_test_support.dart';
 // boards are filled so that the spawn after each move has exactly one empty
 // cell to land on, which makes every expected board derivable by hand.
 
-typedef _Engine = UndoableGameSession<MergeTile, SlideMove, MergeState>;
-
-final class _FakeRecorder implements IDomainEventListener {
-  final List<IDomainEvent> events = [];
-
-  @override
-  void onEvent(IDomainEvent event) => events.add(event);
-}
+typedef _Engine =
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>;
 
 const _right = SlideMove(HexDirection.east);
 const _down = SlideMove(HexDirection.southEast); // toward +r
@@ -143,21 +137,15 @@ void main() {
         (moves, time) => factoryRules(factory, moves, time),
         stateOf({const HexCoord(-1, 0): 2, const HexCoord(0, 0): 2}, seed: 7),
       )..start();
-      final recorder = _FakeRecorder();
-      session
-        ..subscribe(recorder)
-        ..play(_right)
-        ..undo();
+      session.play(_right);
+      final first = session.state.score;
+      session.undo();
 
       // Act
       session.play(_right);
 
       // Assert: the policy keeps nothing between turns.
-      final points = recorder.events.whereType<PointsScored>().map(
-        (event) => event.points,
-      );
-      expect(points, [4, 4]);
-      expect(session.state.score, 4);
+      expect([first, session.state.score], [4, 4]);
     });
 
     test('should_offer_undo_when_a_merge_match_is_assembled', () {
@@ -187,8 +175,10 @@ void main() {
         const HexCoord(-1, 1): 8,
         const HexCoord(0, 1): 4,
       });
-      final recorder = _FakeRecorder();
-      session.subscribe(recorder);
+      final recorder = FakeRecordingListener<IMergeEvent>();
+      session
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
 
       // Act 1: slide right. Row 0 from the leading edge is 4,2,2 -> [4,4], one
       // merge producing a 4 (+4). Other rows are already packed. The spawn 2
@@ -280,8 +270,10 @@ void main() {
       // Rule: MRG-03.
       // Arrange
       final session = _smallEngine({const HexCoord(1, 0): 2});
-      final recorder = _FakeRecorder();
-      session.subscribe(recorder);
+      final recorder = FakeRecordingListener<IMergeEvent>();
+      session
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
 
       // Act
       final played = session.play(_right).accepted;
@@ -399,8 +391,10 @@ void main() {
         const HexCoord(-1, 0): 4,
         const HexCoord(0, 0): 4,
       });
-      final recorder = _FakeRecorder();
-      session.subscribe(recorder);
+      final recorder = FakeRecordingListener<IMergeEvent>();
+      session
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
 
       // Act
       session.play(_right);
@@ -428,8 +422,10 @@ void main() {
         const HexCoord(-1, 1): 4,
         const HexCoord(0, 1): 2,
       });
-      final recorder = _FakeRecorder();
-      session.subscribe(recorder);
+      final recorder = FakeRecordingListener<IMergeEvent>();
+      session
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
 
       // Act
       session.play(_right);

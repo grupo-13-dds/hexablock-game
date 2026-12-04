@@ -1,3 +1,5 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/i_undo_controls.dart';
@@ -125,7 +127,7 @@ Future<_FakeCountingView> _openFailingScreen(
   late _FakeCountingView counter;
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   await tester.pumpWidget(
     MaterialApp(
@@ -149,7 +151,9 @@ const _game = MergeFactory(_geometry);
 /// Starts a match as `main` wires Merge's, behind its undo controls.
 Future<IUndoControls<MergeInput>> _start(
   IMatchView<MergeViewModel> view,
-  InMemoryActiveMatch<UndoableGameSession<MergeTile, SlideMove, MergeState>>
+  InMemoryActiveMatch<
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+  >
   match,
 ) async => UndoControls(
   await MatchPresenter.start(
@@ -157,16 +161,26 @@ Future<IUndoControls<MergeInput>> _start(
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       _game,
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+    play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+      match,
+    ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+    read: ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+      match,
+    ),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: MergeInputMapper(_geometry.directions),
     mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),
@@ -181,7 +195,7 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   late _FakeCountingView counter;
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   await tester.pumpWidget(
     MaterialApp(
@@ -333,7 +347,7 @@ void main() {
       // Arrange
       final match =
           InMemoryActiveMatch<
-            UndoableGameSession<MergeTile, SlideMove, MergeState>
+            UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
           >();
       await tester.pumpWidget(
         MaterialApp(

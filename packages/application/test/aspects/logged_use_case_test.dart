@@ -1,3 +1,5 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/aspects/logged_use_case.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -87,16 +89,19 @@ void main() {
       // Arrange: the generic move use case, wrapped as main will wrap it.
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
       final logger = FakeLogger();
       final applyMove = LoggedUseCase(
-        ApplyMoveUseCase<PieceId, FitPlacement, FitState>(match),
+        ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match),
         logger,
         name: 'ApplyMove',
       );

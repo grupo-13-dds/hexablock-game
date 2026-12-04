@@ -1,3 +1,5 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/current_match.dart';
 import 'package:application/use_cases/read_match_use_case.dart';
@@ -32,20 +34,22 @@ void main() {
       final clock = _FakeClock();
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         clock,
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
-      await ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+      await ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
         match,
       ).execute(testSolution.first);
       clock.time = const Duration(seconds: 5);
-      final readMatch = ReadMatchUseCase<PieceId, FitPlacement, FitState>(
-        match,
-      );
+      final readMatch =
+          ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
 
       // Act
       final snapshot = await readMatch.execute(const CurrentMatch());
@@ -62,20 +66,22 @@ void main() {
       // Arrange
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
-      final readMatch = ReadMatchUseCase<PieceId, FitPlacement, FitState>(
-        match,
-      );
+      final readMatch =
+          ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
       final snapshot = await readMatch.execute(const CurrentMatch());
 
       // Act: a move played after the read.
-      await ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
+      await ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
         match,
       ).execute(testSolution.first);
 

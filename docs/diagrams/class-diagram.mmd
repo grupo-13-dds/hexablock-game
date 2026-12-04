@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-11-27
+title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-12-01
 config:
   elk:
     nodePlacementStrategy: NETWORK_SIMPLEX
@@ -42,6 +42,12 @@ namespace capabilities {
   class ITimed {
     <<interface>>
     +elapsed Duration
+  }
+  class IObservable~TEvent~ {
+    <<interface · Observer subject>>
+    +subscribeTurns(IObserver observer) void
+    +subscribeMatch(IObserver observer) void
+    +subscribeFailures(IObserver observer) void
   }
   class IPausable {
     <<interface>>
@@ -158,24 +164,24 @@ namespace engine {
     +score int
     +addPoints(int points) void
   }
-  class IGameRules~TCell, TMove, TState~ {
+  class IGameRules~TCell, TMove, TState, TEvent~ {
     <<interface · Strategy>>
     +validate(TState state, TMove move) ActionResult
-    +takeTurn(TState state, TMove move) TurnResult~TState~
+    +takeTurn(TState state, TMove move) TurnResult~TState, TEvent~
     +evaluate(TState state) IOutcome
     +conclude(TState state, Duration elapsed, bool won) GameResult
   }
-  class TurnTemplate~TCell, TMove, TState~ {
+  class TurnTemplate~TCell, TMove, TState, TEvent~ {
     <<abstract · Template Method>>
-    +takeTurn(TState state, TMove move) TurnResult~TState~
+    +takeTurn(TState state, TMove move) TurnResult~TState, TEvent~
     +apply(TState state, TMove move, List events) void
     +resolve(TState state, List events) void
     +replenish(TState state, List events) void
   }
-  class TurnResult~TState~ {
+  class TurnResult~TState, TEvent~ {
     +verdict ActionResult
     +state TState
-    +events List~IDomainEvent~
+    +events List~TEvent~
     +points int
     +outcome IOutcome
   }
@@ -205,7 +211,7 @@ namespace engine {
   class StillPlaying
   class Won
   class Lost
-  class IGameEngine~TCell, TMove, TState~ {
+  class IGameEngine~TCell, TMove, TState, TEvent~ {
     <<interface>>
     +state TState
     +copyState() TState
@@ -214,10 +220,10 @@ namespace engine {
     +restore(StateMemento memento) void
     +commit(TurnResult result) void
   }
-  class GameEngine~TCell, TMove, TState~ {
+  class GameEngine~TCell, TMove, TState, TEvent~ {
     <<Memento originator · Command receiver>>
   }
-  class IGameSession~TCell, TMove, TState~ {
+  class IGameSession~TCell, TMove, TState, TEvent~ {
     <<interface>>
     +start() ActionResult
     +play(TMove move) ActionResult
@@ -233,10 +239,10 @@ namespace engine {
     +transitionTo(IMatchState next, events) ActionResult
     +reject(String reason) ActionResult
   }
-  class GameSession~TCell, TMove, TState~ {
+  class GameSession~TCell, TMove, TState, TEvent~ {
     <<State context · Observer subject · Command invoker>>
   }
-  class UndoableGameSession~TCell, TMove, TState~ {
+  class UndoableGameSession~TCell, TMove, TState, TEvent~ {
     <<State context · Observer subject · Command invoker>>
     +history IHistoryRecord~MoveCommand~
   }
@@ -264,7 +270,7 @@ namespace engine {
     +elapsed Duration
     +current TState
   }
-  class MatchRecorder~TCell, TMove, TPiece, TState, TSession~ {
+  class MatchRecorder~TCell, TMove, TPiece, TState, TEvent, TSession~ {
     +MatchRecorder(factory, clock, historyOf)
     +capture(TSession session) MatchRecord~TMove, TState~
     +restore(MatchRecord record) TSession
@@ -316,7 +322,7 @@ namespace engine_commands {
     +undo() void
     +redo() void
   }
-  class MoveCommand~TCell, TMove, TState~ {
+  class MoveCommand~TCell, TMove, TState, TEvent~ {
     <<Command · Memento caretaker>>
     +move TMove
     +before StateMemento~TState~
@@ -349,20 +355,18 @@ namespace engine_events {
     <<interface · Observer message>>
     +name String
   }
-  class IDomainEventListener {
-    <<interface>>
-    +onEvent(IDomainEvent event) void
+  class IObserver~TEvent~ {
+    <<interface · Observer>>
+    +onEvent(TEvent event) void
   }
-  class IDomainEventPublisher {
-    <<interface>>
-    +subscribe(IDomainEventListener listener) void
-    +unsubscribe(IDomainEventListener listener) void
+  class IMatchEvent {
+    <<interface · Visitor element>>
+    +accept(IMatchEventVisitor visitor) void
+  }
+  class IMatchEventVisitor {
+    <<interface · Visitor>>
   }
   class MatchStarted
-  class MatchStateChanged {
-    +phase MatchPhase
-  }
-  class PointsScored
   class MoveRejected
   class StateRestored
   class ListenerFailed {
@@ -409,10 +413,6 @@ namespace shared {
     +refill(int slot, TPiece piece) void
     +isSpent bool
   }
-  class PiecePlaced {
-    +slot int
-    +cells List~ICoord~
-  }
   class FixedPieceSource~TPiece~
   class IScoringPolicy~TState~ {
     <<interface>>
@@ -442,11 +442,11 @@ namespace shared {
   class _None~T~ {
     <<Null Object>>
   }
-  class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+  class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TEvent, TSession~ {
     <<interface>>
     +forLevel(TLevel level) IGameVariantFactory
   }
-  class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+  class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
     <<interface · Abstract Factory>>
     +gameId GameId
     +createBoardBuilder() IBoardBuilder
@@ -493,6 +493,12 @@ namespace variants_lines {
   class LinesFactory {
     +LinesFactory(IGridGeometry geometry)
   }
+  class ILinesEvent {
+    <<interface · Visitor element>>
+  }
+  class LinesPiecePlaced {
+    +fill Color
+  }
   class LinesCleared
   class TrayRefilled
 }
@@ -520,6 +526,12 @@ namespace variants_merge {
   class MergeFactory {
     +MergeFactory(IGridGeometry geometry)
   }
+  class IMergeEvent {
+    <<interface · Visitor element>>
+  }
+  class TilesSlid {
+    +moves Map~ICoord, ICoord~
+  }
   class TilesMerged {
     +cells Map~ICoord, MergeTile~
   }
@@ -527,6 +539,11 @@ namespace variants_merge {
 }
 
 namespace variants_fit {
+  class IFitEvent {
+    <<interface · Visitor element>>
+  }
+  class FitPiecePlaced
+  class FitSlotRefilled
   class PieceId {
     +value int
   }
@@ -588,10 +605,10 @@ namespace application {
     +save(MatchRecord record) Future~void~
     +clear() Future~void~
   }
-  class OpenGameUseCase~TCell, TMove, TPiece, TState, TSession~ {
+  class OpenGameUseCase~TCell, TMove, TPiece, TState, TEvent, TSession~ {
     +execute(StartGameRequest input) Future~ActionResult~
   }
-  class MatchSavingUseCase~TInput, TCell, TMove, TPiece, TState, TSession~ {
+  class MatchSavingUseCase~TInput, TCell, TMove, TPiece, TState, TEvent, TSession~ {
     <<Decorator>>
     +execute(TInput input) Future~ActionResult~
   }
@@ -694,7 +711,7 @@ GameEngine ..> StateMemento : capture, restore
 
 %% sessions
 IPausable <|-- IGameSession
-IDomainEventPublisher <|-- IGameSession
+IObservable <|-- IGameSession
 IMoveCounted <|-- IGameSession
 ITimed <|-- IGameSession
 IGameSession <|.. GameSession
@@ -711,8 +728,10 @@ GameSession o-- IMatchTimer : timer
 UndoableGameSession o-- IMatchTimer : timer
 GameSession o-- IMoveCounter : moveCounter
 UndoableGameSession o-- IMoveCounter : moveCounter
-GameSession o-- "0..*" IDomainEventListener : listeners
-UndoableGameSession o-- "0..*" IDomainEventListener : listeners
+GameSession o-- "0..*" IObserver : observers, one list per channel
+UndoableGameSession o-- "0..*" IObserver : observers, one list per channel
+IDomainEvent <|.. IMatchEvent
+IMatchEvent ..> IMatchEventVisitor : accept calls its visit method
 GameSession ..> MoveCommand : playTurn
 UndoableGameSession ..> MoveCommand : playTurn, records
 IMoveCounted <|-- IMoveCounter
@@ -781,7 +800,9 @@ TurnTemplate <|-- LinesRules
 LinesState *-- PieceTray : tray
 LinesState *-- LinesTurn : lastTurn
 LinesRules ..> PlacePiece : plays
-LinesRules ..> PiecePlaced : emits
+LinesRules ..> ILinesEvent : emits
+ILinesEvent <|.. LinesPiecePlaced
+IDomainEvent <|.. ILinesEvent
 IScoringPolicy <|.. LinesScoring
 IGameVariantFactory <|.. LinesFactory
 IPieceSource <|.. LinesPieceSource
@@ -797,6 +818,8 @@ IGameState <|.. MergeState
 TurnTemplate <|-- MergeRules
 MergeState *-- MergeTurn : lastTurn
 MergeRules ..> SlideMove : plays
+MergeRules ..> IMergeEvent : emits
+IDomainEvent <|.. IMergeEvent
 IScoringPolicy <|.. MergeScoring
 IGameVariantFactory <|.. MergeFactory
 IPieceSource <|.. MergeTileSource
@@ -809,7 +832,10 @@ MergeFactory --> IGridGeometry : geometry
 IGameState <|.. FitState
 FitState *-- PieceTray : tray
 TurnTemplate <|-- FitRules
-FitRules ..> PiecePlaced : emits
+FitRules ..> IFitEvent : emits
+IFitEvent <|.. FitPiecePlaced
+IFitEvent <|.. FitSlotRefilled
+IDomainEvent <|.. IFitEvent
 FitRules ..> FitPlacement : plays
 IScoringPolicy <|.. FitScoring
 FitScoring --> StarBrackets : brackets

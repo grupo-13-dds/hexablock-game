@@ -1,3 +1,5 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/i_match_view.dart';
 import 'package:adapters/presenters/i_undo_controls.dart';
@@ -112,23 +114,33 @@ Future<IUndoControls<MergeInput>> _start(
 ) async {
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   final presenter = await MatchPresenter.start(
     open: () => StartGameUseCase(
       const MergeFactory(_geometry),
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
     restart: () => StartGameUseCase(
       const MergeFactory(_geometry),
       _FakeClock(),
       match,
+      turnObservers: const <IObserver<IMergeEvent>>[],
+      matchObservers: const [],
+      failureObservers: const [],
     ).execute(const StartGameRequest(seed: 3)),
-    play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match),
+    play: ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+      match,
+    ),
     pause: PauseGameUseCase(match),
     resume: ResumeGameUseCase(match),
-    read: ReadMatchUseCase<MergeTile, SlideMove, MergeState>(match),
+    read: ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+      match,
+    ),
     elapsed: ReadElapsedUseCase(match),
     inputMapper: MergeInputMapper(_geometry.directions),
     mapper: MergeViewModelMapper(const HexBoardLayout(), _geometry.directions),

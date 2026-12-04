@@ -2,10 +2,8 @@ import 'package:domain/capabilities/i_undoable.dart';
 import 'package:domain/engine/decorators/bonus_multiplier_scoring.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/events/match_lost.dart';
-import 'package:domain/engine/events/match_state_changed.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
-import 'package:domain/engine/events/points_scored.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_game_session.dart';
@@ -23,6 +21,14 @@ import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/i_scoring_policy.dart';
+import 'package:domain/engine/events/listener_failed.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_match_event_visitor.dart';
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/engine/events/match_paused.dart';
+import 'package:domain/engine/events/match_resumed.dart';
+import 'package:domain/engine/events/match_started.dart';
+import 'package:domain/engine/events/state_restored.dart';
 import 'package:test/test.dart';
 
 import 'fake_game.dart';
@@ -30,8 +36,8 @@ import 'fake_game.dart';
 /// Builds a session of one kind for the fake game, in the menu, the way
 /// [fakeSession] and [fakeUndoableSession] do.
 typedef _BuildSession =
-    IGameSession<FakeCell, int, FakeState> Function({
-      IGameRules<FakeCell, int, FakeState>? rules,
+    IGameSession<FakeCell, int, FakeState, IDomainEvent> Function({
+      IGameRules<FakeCell, int, FakeState, IDomainEvent>? rules,
       FakeState? state,
       FakeClock? clock,
       FakeListenerFailures? failures,
@@ -110,21 +116,25 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.start();
 
       // Assert
       expect(session.phase, MatchPhase.playing);
-      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
+      expect(listener.names, ['MatchStarted']);
     });
 
     test('should_reject_the_move_when_match_has_not_started', () {
       // Arrange
       final session = build();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(1).accepted;
@@ -139,7 +149,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build()..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.start();
@@ -153,7 +165,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build(state: FakeState(counter: 8))..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(2).accepted;
@@ -161,33 +175,23 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Assert
       expect(played, isTrue);
       expect(session.phase, MatchPhase.victory);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchWon',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['FakeEvent', 'MatchWon']);
     });
 
     test('should_move_to_game_over_and_announce_when_outcome_is_lost', () {
       // Arrange
       final session = build(state: FakeState(counter: -4))..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.play(-1);
 
       // Assert
       expect(session.phase, MatchPhase.gameOver);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchLost',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['FakeEvent', 'MatchLost']);
     });
 
     test('should_report_the_announced_won_result_when_the_move_wins', () {
@@ -195,7 +199,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange: one move of 2 takes the counter from 8 to 10, a win.
       final session = build(state: FakeState(counter: 8))..start();
       final announced = FakeRecordingListener();
-      session.subscribe(announced);
+      session
+        ..subscribeTurns(announced)
+        ..subscribeMatch(announced.match);
       final endings = _FakeMatchEndListener();
 
       // Act
@@ -217,7 +223,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange: one move of -1 takes the counter from -4 to -5, a loss.
       final session = build(state: FakeState(counter: -4))..start();
       final announced = FakeRecordingListener();
-      session.subscribe(announced);
+      session
+        ..subscribeTurns(announced)
+        ..subscribeMatch(announced.match);
       final endings = _FakeMatchEndListener();
 
       // Act
@@ -271,7 +279,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build()..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.pause();
@@ -281,19 +291,16 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Assert
       expect(pausedName, MatchPhase.paused);
       expect(session.phase, MatchPhase.playing);
-      expect(listener.names, [
-        'MatchPaused',
-        'MatchStateChanged',
-        'MatchResumed',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['MatchPaused', 'MatchResumed']);
     });
 
     test('should_reject_resume_when_the_match_is_not_paused', () {
       // Arrange
       final session = build()..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.resume();
@@ -318,7 +325,9 @@ void _matchScenarios(String kind, _BuildSession build) {
             nestedResult = session.play(5).accepted;
           }
         };
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
 
         // Act
         final played = session.play(1).accepted;
@@ -329,12 +338,7 @@ void _matchScenarios(String kind, _BuildSession build) {
         expect(played, isTrue);
         expect(session.copyState().counter, 1);
         expect(session.phase, MatchPhase.playing);
-        expect(listener.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchStateChanged',
-        ]);
+        expect(listener.names, ['FakeEvent']);
       },
     );
   });
@@ -353,7 +357,9 @@ void _matchScenarios(String kind, _BuildSession build) {
         clock: clock,
       )..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
       clock.time = const Duration(seconds: 11);
 
       // Act
@@ -362,11 +368,7 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Assert: the result of the last transition, not of the hand-over.
       expect(result.accepted, isFalse);
       expect(result.reason, 'expired');
-      expect(listener.names, [
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'MoveRejected',
-      ]);
+      expect(listener.names, ['MoveRejected']);
       expect(session.phase, MatchPhase.playing);
     });
 
@@ -380,7 +382,9 @@ void _matchScenarios(String kind, _BuildSession build) {
           ..start();
         final listener = FakeRecordingListener()
           ..onEachEvent = (event) => throw StateError('listener failed');
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
 
         // Act
         final played = session.play(1).accepted;
@@ -393,13 +397,7 @@ void _matchScenarios(String kind, _BuildSession build) {
         ], everyElement(isStateError));
         expect(
           [for (final f in failures.failures) f.event.name],
-          [
-            'MatchStateChanged',
-            'FakeEvent',
-            'PointsScored',
-            'MatchWon',
-            'MatchStateChanged',
-          ],
+          ['FakeEvent', 'MatchWon'],
         );
         expect(session.copyState().counter, 10);
         expect(session.phase, MatchPhase.victory);
@@ -413,9 +411,11 @@ void _matchScenarios(String kind, _BuildSession build) {
       final listener = FakeRecordingListener()
         ..onEachEvent = (event) => throw StateError('listener failed');
       session
-        ..subscribe(listener)
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match)
         ..play(2)
-        ..unsubscribe(listener);
+        ..unsubscribeTurns(listener)
+        ..unsubscribeMatch(listener.match);
 
       // Act
       final played = session.play(1).accepted;
@@ -435,7 +435,9 @@ void _matchScenarios(String kind, _BuildSession build) {
           nested.add(session.play(0).accepted);
         }
       };
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(0).accepted;
@@ -484,7 +486,9 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build()..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(3).accepted;
@@ -493,19 +497,16 @@ void _matchScenarios(String kind, _BuildSession build) {
       expect(played, isTrue);
       expect(session.copyState().counter, 3);
       expect(session.copyState().score, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['FakeEvent']);
     });
 
     test('should_keep_state_and_publish_rejection_when_move_is_invalid', () {
       // Arrange
       final session = build(state: FakeState(counter: 2))..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(0).accepted;
@@ -542,8 +543,10 @@ void _matchScenarios(String kind, _BuildSession build) {
       final a = FakeRecordingListener();
       final b = FakeRecordingListener();
       session
-        ..subscribe(a)
-        ..subscribe(b);
+        ..subscribeTurns(a)
+        ..subscribeMatch(a.match)
+        ..subscribeTurns(b)
+        ..subscribeMatch(b.match);
 
       // Act
       session
@@ -552,16 +555,7 @@ void _matchScenarios(String kind, _BuildSession build) {
         ..pause();
 
       // Assert
-      expect(a.names, [
-        'MatchStarted',
-        'MatchStateChanged',
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchStateChanged',
-        'MatchPaused',
-        'MatchStateChanged',
-      ]);
+      expect(a.names, ['MatchStarted', 'FakeEvent', 'MatchPaused']);
       expect(b.names, a.names);
     });
 
@@ -569,15 +563,19 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final session = build();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
       session.start();
 
       // Act
-      session.unsubscribe(listener);
+      session
+        ..unsubscribeTurns(listener)
+        ..unsubscribeMatch(listener.match);
       session.play(1);
 
       // Assert
-      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
+      expect(listener.names, ['MatchStarted']);
     });
 
     test('should_deliver_once_when_listener_subscribes_twice', () {
@@ -585,15 +583,88 @@ void _matchScenarios(String kind, _BuildSession build) {
       final session = build();
       final listener = FakeRecordingListener();
       session
-        ..subscribe(listener)
-        ..subscribe(listener);
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match)
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.start();
 
       // Assert
-      expect(listener.names, ['MatchStarted', 'MatchStateChanged']);
+      expect(listener.names, ['MatchStarted']);
     });
+
+    test('should_hear_only_its_channel_when_an_observer_subscribes_to_one', () {
+      // Rule: PAT-10.
+      // Arrange
+      final session = build();
+      final turns = FakeRecordingListener();
+      final match = FakeRecordingListener();
+      session
+        ..subscribeTurns(turns)
+        ..subscribeMatch(match.match)
+        ..start();
+
+      // Act
+      session.play(1);
+
+      // Assert
+      expect(turns.names, ['FakeEvent']);
+      expect(match.names, ['MatchStarted']);
+    });
+
+    test(
+      'should_see_the_move_counted_on_the_board_when_its_events_are_heard',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final session = build()..start();
+        final counters = <int>[];
+        final moves = <int>[];
+        final listener = FakeRecordingListener()
+          ..onEachEvent = (_) {
+            counters.add(session.copyState().counter);
+            moves.add(session.moves);
+          };
+        session.subscribeTurns(listener);
+
+        // Act
+        session.play(3);
+
+        // Assert: the observer already sees the move on the board, counted.
+        expect(counters, [3]);
+        expect(moves, [1]);
+      },
+    );
+
+    test(
+      'should_hand_each_match_event_to_its_own_visit_method_when_observed',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final session = build(state: FakeState(counter: 8));
+        final visitor = FakeMatchEventVisitor();
+        session.subscribeMatch(visitor);
+
+        // Act
+        session
+          ..start()
+          ..pause()
+          ..resume()
+          ..start()
+          ..play(2);
+
+        // Assert
+        expect(visitor.visited, [
+          'started',
+          'paused',
+          'resumed',
+          'rejected',
+          'won',
+        ]);
+      },
+    );
   });
   group('$kind score', () {
     test(
@@ -620,7 +691,7 @@ void _matchScenarios(String kind, _BuildSession build) {
       },
     );
 
-    test('should_announce_the_points_after_the_bonus_when_a_move_scores', () {
+    test('should_add_the_points_after_the_bonus_when_a_move_scores', () {
       // Arrange: 3 points doubled to 6, on a score of 10.
       final session = build(
         rules: FakeRules(
@@ -633,33 +704,29 @@ void _matchScenarios(String kind, _BuildSession build) {
         ),
         state: FakeState(score: 10),
       )..start();
-      final listener = FakeRecordingListener();
-      session.subscribe(listener);
 
       // Act
       session.play(3);
 
       // Assert
-      final scored = listener.events.whereType<PointsScored>().single;
-      expect(scored.points, 6);
-      expect(scored.score, 16);
       expect(session.copyState().score, 16);
     });
 
-    test('should_not_announce_points_when_an_accepted_move_scores_none', () {
+    test('should_announce_the_move_when_an_accepted_move_scores_none', () {
       // Arrange
       final session = build(rules: FakeRules(null, const _FakeFixedScoring(0)))
         ..start();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final played = session.play(3).accepted;
 
       // Assert
       expect(played, isTrue);
-      expect(listener.names, contains('FakeEvent'));
-      expect(listener.names, isNot(contains('PointsScored')));
+      expect(listener.names, ['FakeEvent']);
       expect(session.copyState().score, 0);
     });
   });
@@ -748,23 +815,22 @@ void _matchScenarios(String kind, _BuildSession build) {
           ..onEachEvent = (_) => throw StateError('listener failed');
         final recorder = FakeRecordingListener();
         session
-          ..subscribe(failing)
-          ..subscribe(recorder);
+          ..subscribeTurns(failing)
+          ..subscribeMatch(failing.match)
+          ..subscribeTurns(recorder)
+          ..subscribeMatch(recorder.match);
 
         // Act
         final played = session.play(2).accepted;
 
-        // Assert: everyone heard the whole move first, then one failure for each
-        // event the failing listener threw on.
+        // Assert: everyone heard the whole move, and the failure channel one
+        // failure for each event the failing listener threw on.
         expect(played, isTrue);
-        expect(recorder.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchWon',
-          'MatchStateChanged',
-          for (var i = 0; i < 5; i++) 'ListenerFailed',
-        ]);
+        expect(recorder.names, ['FakeEvent', 'MatchWon']);
+        expect(
+          [for (final f in failures.failures) f.event.name],
+          ['FakeEvent', 'MatchWon'],
+        );
         expect(session.phase, MatchPhase.victory);
       },
     );
@@ -773,21 +839,27 @@ void _matchScenarios(String kind, _BuildSession build) {
       'should_drop_the_error_when_a_listener_throws_while_hearing_a_failure',
       () {
         // Rule: PAT-10.
-        // Arrange: a listener that throws on everything, failures included.
+        // Arrange: observers that throw on everything, failures included.
         final failures = FakeListenerFailures();
         final session = build(state: FakeState(counter: 8), failures: failures)
           ..start();
         final failing = FakeRecordingListener()
           ..onEachEvent = (_) => throw StateError('listener failed');
-        session.subscribe(failing);
+        final failingOnFailures = FakeRecordingListener<ListenerFailed>()
+          ..onEachEvent = (_) => throw StateError('listener failed');
+        session
+          ..subscribeTurns(failing)
+          ..subscribeMatch(failing.match)
+          ..subscribeFailures(failingOnFailures);
 
         // Act
         final played = session.play(2).accepted;
 
-        // Assert: its errors on the five failures are dropped, not announced
+        // Assert: its errors on the two failures are dropped, not announced
         // again, so no chain starts.
         expect(played, isTrue);
-        expect(failures.failures, hasLength(5));
+        expect(failingOnFailures.events, hasLength(2));
+        expect(failures.failures, hasLength(2));
         expect([
           for (final f in failures.failures) f.event.name,
         ], isNot(contains('ListenerFailed')));
@@ -802,9 +874,11 @@ void _matchScenarios(String kind, _BuildSession build) {
       final failing = FakeRecordingListener()
         ..onEachEvent = (_) => throw StateError('listener failed');
       session
-        ..subscribe(failing)
+        ..subscribeTurns(failing)
+        ..subscribeMatch(failing.match)
         ..play(2)
-        ..unsubscribe(failing);
+        ..unsubscribeTurns(failing)
+        ..unsubscribeMatch(failing.match);
       final before = failures.failures.length;
 
       // Act
@@ -818,41 +892,28 @@ void _matchScenarios(String kind, _BuildSession build) {
     });
   });
   group('$kind transitions', () {
-    test(
-      'should_announce_the_turn_in_resolving_and_the_new_phase_last_when_won',
-      () {
-        // Rule: PAT-10, PAT-12.
-        // Arrange
-        final listener = FakeRecordingListener();
-        final session = build()
-          ..subscribe(listener)
-          ..start();
-        listener.events.clear();
-        session.play(8);
-        listener.events.clear();
-        final heard = <MatchPhase>[];
-        listener.onEachEvent = (_) => heard.add(session.phase);
+    test('should_announce_the_turn_and_the_win_in_resolving_when_won', () {
+      // Rule: PAT-10, PAT-12.
+      // Arrange
+      final listener = FakeRecordingListener();
+      final session = build()
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match)
+        ..start();
+      listener.events.clear();
+      session.play(8);
+      listener.events.clear();
+      final heard = <MatchPhase>[];
+      listener.onEachEvent = (_) => heard.add(session.phase);
 
-        // Act
-        session.play(2);
+      // Act
+      session.play(2);
 
-        // Assert
-        expect(listener.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchWon',
-          'MatchStateChanged',
-        ]);
-        expect(heard, [
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.resolving,
-          MatchPhase.victory,
-        ]);
-      },
-    );
+      // Assert
+      expect(listener.names, ['FakeEvent', 'MatchWon']);
+      expect(heard, [MatchPhase.resolving, MatchPhase.resolving]);
+      expect(session.phase, MatchPhase.victory);
+    });
 
     test('should_start_the_clock_when_the_match_goes_from_menu_to_playing', () {
       // Rule: FIT-11, PAT-12.
@@ -874,17 +935,12 @@ void _matchScenarios(String kind, _BuildSession build) {
       // stopped there would not count them.
       final clock = FakeClock();
       final listener = FakeRecordingListener()
-        ..onEachEvent = (event) {
-          if (event is MatchStateChanged &&
-              event.phase == MatchPhase.resolving) {
-            clock.time += const Duration(seconds: 5);
-          }
-        };
-      final session = build(clock: clock)
-        ..subscribe(listener)
-        ..start();
+        ..onEachEvent = (_) => clock.time += const Duration(seconds: 5);
+      final session = build(clock: clock)..start();
+      session.subscribeTurns(listener);
 
-      // Act: Playing -> Resolving -> Playing.
+      // Act: Playing -> Resolving -> Playing; the move's event is heard in
+      // resolving.
       session.play(1);
 
       // Assert
@@ -981,7 +1037,8 @@ void _matchScenarios(String kind, _BuildSession build) {
       // Arrange
       final listener = FakeRecordingListener();
       final session = build()
-        ..subscribe(listener)
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match)
         ..start();
       listener.events.clear();
       final nested = <bool>[];
@@ -992,12 +1049,7 @@ void _matchScenarios(String kind, _BuildSession build) {
 
       // Assert
       expect(nested, everyElement(isFalse));
-      expect(listener.names, [
-        'MatchStateChanged',
-        'FakeEvent',
-        'PointsScored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['FakeEvent']);
     });
   });
 }
@@ -1006,10 +1058,11 @@ void _matchScenarios(String kind, _BuildSession build) {
 /// report the match as lost; until then they play as [_inner]. They drive the
 /// engine through a refused turn that ends the match, a path no current
 /// variant takes.
-final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
+final class _FakeExpiringRules
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeExpiringRules(this._inner, this._clock, this._limit);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
   final FakeClock _clock;
   final Duration _limit;
 
@@ -1020,13 +1073,13 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) {
     // The turn is taken in full (drawing what it draws), then refused when
     // the time is up, so a test can see that a refused turn's draws are
     // rewound.
     final result = _inner.takeTurn(state, move);
     return _expired
-        ? TurnResult<FakeState>.rejected(
+        ? TurnResult<FakeState, IDomainEvent>.rejected(
             'expired',
             state: state,
             outcome: const Lost(),
@@ -1046,7 +1099,7 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
 /// Test-only rules that add each move to the counter and win once the score
 /// reaches [_target], scoring with the policy they are given.
 final class _FakeScoreTargetRules
-    extends TurnTemplate<FakeCell, int, FakeState> {
+    extends TurnTemplate<FakeCell, int, FakeState, IDomainEvent> {
   _FakeScoreTargetRules(super.scoring, this._target);
 
   final int _target;
@@ -1068,10 +1121,10 @@ final class _FakeScoreTargetRules
 /// Test-only rules that play as [_inner] and record the `won` flag each
 /// conclusion receives, so a test can see who decided it.
 final class _FakeConcludeRecordingRules
-    implements IGameRules<FakeCell, int, FakeState> {
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeConcludeRecordingRules(this._inner);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
 
   /// The `won` flag of every conclusion, in order.
   final List<bool> concluded = [];
@@ -1081,7 +1134,7 @@ final class _FakeConcludeRecordingRules
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) =>
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) =>
       _inner.takeTurn(state, move);
 
   @override
@@ -1134,4 +1187,34 @@ final class _FakeMatchTimer implements IMatchTimer {
 
   @override
   void resume() => calls.add('resume');
+}
+
+/// Records which visit method each match event called, in order.
+final class FakeMatchEventVisitor
+    implements IObserver<IMatchEvent>, IMatchEventVisitor {
+  final visited = <String>[];
+
+  @override
+  void onEvent(IMatchEvent event) => event.accept(this);
+
+  @override
+  void visitStarted(MatchStarted event) => visited.add('started');
+
+  @override
+  void visitPaused(MatchPaused event) => visited.add('paused');
+
+  @override
+  void visitResumed(MatchResumed event) => visited.add('resumed');
+
+  @override
+  void visitRejected(MoveRejected event) => visited.add('rejected');
+
+  @override
+  void visitRestored(StateRestored event) => visited.add('restored');
+
+  @override
+  void visitWon(MatchWon event) => visited.add('won');
+
+  @override
+  void visitLost(MatchLost event) => visited.add('lost');
 }

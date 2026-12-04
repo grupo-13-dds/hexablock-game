@@ -1,3 +1,13 @@
+import 'package:domain/engine/events/state_restored.dart';
+import 'package:domain/engine/events/move_rejected.dart';
+import 'package:domain/engine/events/match_started.dart';
+import 'package:domain/engine/events/match_resumed.dart';
+import 'package:domain/engine/events/match_paused.dart';
+import 'package:domain/engine/events/i_match_event_visitor.dart';
+import 'package:domain/engine/events/i_match_event.dart';
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/fit/events/i_fit_event.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
@@ -11,8 +21,7 @@ import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/game_result.dart';
@@ -53,14 +62,33 @@ final class _FakeClock implements IClock {
 }
 
 /// Keeps the result a match announces when it ends, won or lost.
-final class _FakeEndCatcher implements IDomainEventListener {
+final class _FakeEndCatcher
+    implements IObserver<IMatchEvent>, IMatchEventVisitor {
   final List<GameResult> results = [];
 
   @override
-  void onEvent(IDomainEvent event) {
-    if (event is MatchWon) results.add(event.result);
-    if (event is MatchLost) results.add(event.result);
-  }
+  void onEvent(IMatchEvent event) => event.accept(this);
+
+  @override
+  void visitStarted(MatchStarted event) {}
+
+  @override
+  void visitPaused(MatchPaused event) {}
+
+  @override
+  void visitResumed(MatchResumed event) {}
+
+  @override
+  void visitRejected(MoveRejected event) {}
+
+  @override
+  void visitRestored(StateRestored event) {}
+
+  @override
+  void visitWon(MatchWon event) => results.add(event.result);
+
+  @override
+  void visitLost(MatchLost event) => results.add(event.result);
 }
 
 /// More moves than any of these matches needs, so a broken match fails the
@@ -95,17 +123,21 @@ void main() {
       () async {
         // Rule: LIN-12.
         // Arrange
+        final ends = _FakeEndCatcher();
         const factory = LinesFactory(HexGeometry());
         final repository = InMemoryProgressRepository();
         final match =
-            InMemoryActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+            InMemoryActiveMatch<
+              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+            >();
         await StartGameUseCase(
           factory,
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<ILinesEvent>>[],
+          matchObservers: [ends],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
-        final ends = _FakeEndCatcher();
-        match.current.subscribe(ends);
         await _playLinesToTheEnd(match);
         final result = ends.results.single;
         await SaveProgressUseCase(
@@ -129,19 +161,21 @@ void main() {
       () async {
         // Rule: MRG-12.
         // Arrange
+        final ends = _FakeEndCatcher();
         const factory = MergeFactory(HexGeometry());
         final repository = InMemoryProgressRepository();
         final match =
             InMemoryActiveMatch<
-              UndoableGameSession<MergeTile, SlideMove, MergeState>
+              UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
             >();
         await StartGameUseCase(
           factory,
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<IMergeEvent>>[],
+          matchObservers: [ends],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
-        final ends = _FakeEndCatcher();
-        match.current.subscribe(ends);
         await _playMergeToTheEnd(match);
         final result = ends.results.single;
         await SaveProgressUseCase(
@@ -166,6 +200,7 @@ void main() {
         // Rule: FIT-14, TST-05.
         // Arrange: the level is read from JSON, started by id and solved
         // in its minimum moves with no time, so it earns three stars.
+        final ends = _FakeEndCatcher();
         const fit = GameId('fit');
         final level = LevelId('fit-01');
         final repository = InMemoryProgressRepository();
@@ -176,18 +211,22 @@ void main() {
         );
         final match =
             InMemoryActiveMatch<
-              UndoableGameSession<PieceId, FitPlacement, FitState>
+              UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
             >();
         await StartLevelUseCase(
           catalog,
           const FitLevelFactorySource(HexGeometry()),
-          (factory) => StartGameUseCase(factory, _FakeClock(), match),
+          (factory) => StartGameUseCase(
+            factory,
+            _FakeClock(),
+            match,
+            turnObservers: const <IObserver<IFitEvent>>[],
+            matchObservers: [ends],
+            failureObservers: const [],
+          ),
         ).execute(level);
-        final ends = _FakeEndCatcher();
-        match.current.subscribe(ends);
-        final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
         for (final placement in const [
           FitPlacement(0, HexCoord(0, 0)),
           FitPlacement(1, HexCoord(0, 1)),
@@ -213,10 +252,11 @@ void main() {
 
 /// Plays the first legal placement, again and again, until the match ends.
 Future<void> _playLinesToTheEnd(
-  IActiveMatch<IGameSession<Color, PlacePiece, LinesState>> match,
+  IActiveMatch<IGameSession<Color, PlacePiece, LinesState, ILinesEvent>> match,
 ) async {
   final session = match.current;
-  final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>(match);
+  final applyMove =
+      ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;
@@ -241,10 +281,12 @@ Future<void> _playLinesToTheEnd(
 /// Slides in the first direction that changes the board, again and again,
 /// until the match ends.
 Future<void> _playMergeToTheEnd(
-  IActiveMatch<IGameSession<MergeTile, SlideMove, MergeState>> match,
+  IActiveMatch<IGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>>
+  match,
 ) async {
   final session = match.current;
-  final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(match);
+  final applyMove =
+      ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(match);
   for (
     var played = 0;
     session.phase == MatchPhase.playing && played < _moveLimit;

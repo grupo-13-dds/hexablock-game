@@ -1,6 +1,6 @@
 import '../contracts/i_clonable.dart';
 import 'action_result.dart';
-import 'events/i_domain_event.dart';
+import 'events/i_match_event.dart';
 import 'events/match_won.dart';
 import 'i_game_state.dart';
 import 'i_match_context.dart';
@@ -19,7 +19,7 @@ final class Won implements IOutcome {
     TCell extends IClonable<TCell>,
     TMove extends Object,
     TState extends IGameState<TCell, TState>
-  >(IMatchContext<TCell, TMove, TState> ctx, List<IDomainEvent> events) {
+  >(IMatchContext<TCell, TMove, TState> ctx, List<IMatchEvent> events) {
     final result = ctx.rules.conclude(ctx.state, ctx.elapsed, won: true);
     final left = ctx.transitionTo(
       VictoryState<TCell, TMove, TState>(),

@@ -25,6 +25,7 @@ import 'lines_rules.dart';
 import 'lines_scoring.dart';
 import 'lines_state.dart';
 import 'place_piece.dart';
+import 'events/i_lines_event.dart';
 
 /// Produces every part of a Hexa Lines game: board builder, piece source,
 /// scoring policy, rules, initial state, session and progress model.
@@ -38,7 +39,8 @@ final class LinesFactory
           PlacePiece,
           Piece<Color>,
           LinesState,
-          GameSession<Color, PlacePiece, LinesState>
+          ILinesEvent,
+          GameSession<Color, PlacePiece, LinesState, ILinesEvent>
         > {
   /// Creates the factory of Hexa Lines on the grid [geometry] describes.
   const LinesFactory(this.geometry);
@@ -74,7 +76,7 @@ final class LinesFactory
 
   /// The rules, scoring with [scoring]. Lines ignores [moves] and [time].
   @override
-  IGameRules<Color, PlacePiece, LinesState> createRules(
+  IGameRules<Color, PlacePiece, LinesState, ILinesEvent> createRules(
     IScoringPolicy<LinesState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -98,12 +100,12 @@ final class LinesFactory
   /// A session without undo: Lines has no undo (LIN-10), so its session has
   /// no undo or redo request and keeps no history.
   @override
-  GameSession<Color, PlacePiece, LinesState> createSession(
-    IGameEngine<Color, PlacePiece, LinesState> engine,
+  GameSession<Color, PlacePiece, LinesState, ILinesEvent> createSession(
+    IGameEngine<Color, PlacePiece, LinesState, ILinesEvent> engine,
     IMatchState<Color, PlacePiece, LinesState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-  }) => GameSession<Color, PlacePiece, LinesState>(
+  }) => GameSession<Color, PlacePiece, LinesState, ILinesEvent>(
     engine,
     initial,
     moveCounter: moveCounter,

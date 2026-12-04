@@ -16,6 +16,7 @@ import 'states/game_over_state.dart';
 import 'states/i_match_state.dart';
 import 'states/match_phase.dart';
 import 'states/paused_state.dart';
+import 'events/i_domain_event.dart';
 
 /// Turns a live match into a [MatchRecord], and a record back into a live
 /// match: the saved match's domain side.
@@ -60,23 +61,25 @@ final class MatchRecorder<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 > {
   /// Creates the recorder for the game [_factory] makes, timing a restored
   /// match with [_clock] and reaching each match's history through
   /// [_historyOf].
   MatchRecorder(this._factory, this._clock, this._historyOf);
 
-  final IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> _factory;
+  final IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession>
+  _factory;
   final IClock _clock;
-  final IHistoryRecord<MoveCommand<TCell, TMove, TState>> Function(
+  final IHistoryRecord<MoveCommand<TCell, TMove, TState, TEvent>> Function(
     TSession session,
   )
   _historyOf;
 
   /// Rules for the short-lived engines that open and make saved points;
   /// they never run.
-  late final IGameRules<TCell, TMove, TState> _keyRules = _rules(
+  late final IGameRules<TCell, TMove, TState, TEvent> _keyRules = _rules(
     MoveCounter(),
     MatchTimer(_clock),
   );
@@ -87,7 +90,7 @@ final class MatchRecorder<
     final history = _historyOf(session);
     final done = history.done;
     final commands = [...done, ...history.undone];
-    final opener = GameEngine<TCell, TMove, TState>(
+    final opener = GameEngine<TCell, TMove, TState, TEvent>(
       _keyRules,
       session.copyState(),
     );
@@ -114,7 +117,10 @@ final class MatchRecorder<
     final counter = MoveCounter(moves: record.movesPlayed);
     final timer = MatchTimer(_clock, elapsed: record.elapsed);
     final rules = _rules(counter, timer);
-    final engine = GameEngine<TCell, TMove, TState>(rules, record.current);
+    final engine = GameEngine<TCell, TMove, TState, TEvent>(
+      rules,
+      record.current,
+    );
     final session = _factory.createSession(
       engine,
       _firstPhase(record.phase),
@@ -123,11 +129,11 @@ final class MatchRecorder<
     );
     final points = [
       for (final state in record.states)
-        GameEngine<TCell, TMove, TState>(rules, state).capture(),
+        GameEngine<TCell, TMove, TState, TEvent>(rules, state).capture(),
     ];
     final commands = [
       for (var i = 0; i < record.moves.length; i++)
-        MoveCommand<TCell, TMove, TState>.done(
+        MoveCommand<TCell, TMove, TState, TEvent>.done(
           engine,
           record.moves[i],
           before: points[i],
@@ -141,12 +147,14 @@ final class MatchRecorder<
     return session;
   }
 
-  IGameRules<TCell, TMove, TState> _rules(IMoveCounted moves, ITimed time) =>
-      _factory.createRules(
-        _factory.createScoringPolicy(moves, time),
-        moves,
-        time,
-      );
+  IGameRules<TCell, TMove, TState, TEvent> _rules(
+    IMoveCounted moves,
+    ITimed time,
+  ) => _factory.createRules(
+    _factory.createScoringPolicy(moves, time),
+    moves,
+    time,
+  );
 
   IMatchState<TCell, TMove, TState> _firstPhase(MatchPhase phase) =>
       phase == MatchPhase.gameOver

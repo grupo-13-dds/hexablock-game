@@ -55,9 +55,9 @@ expect(session.phase, MatchPhase.victory);
 ```
 
 - **Reading the match.** A screen reads `session.phase`, `session.copyState()` (a copy, safe to render), `session.moves` and `session.elapsed`. On an `UndoableGameSession` it also reads `canUndo` and `canRedo`.
-- **Listening.** A screen subscribes with `session.subscribe(listener)`. The session announces each move's events and the match's end:
+- **Listening.** `main` gives the observers to `StartGameUseCase` and `OpenGameUseCase`, which subscribe them to each new match on three channels (`IObservable`): what each move did (`subscribeTurns`), the match's events (`subscribeMatch`) and the observers' errors (`subscribeFailures`). The match channel carries the match's end:
   - `MatchWon` or `MatchLost`, which carry a `GameResult`;
-  - `ListenerFailed`, when a listener threw.
+  - on the failure channel, `ListenerFailed`, when an observer threw.
 
 The end-of-match events are the hook for saving progress (section 4).
 

@@ -1,12 +1,12 @@
 ---
-title: Hexa Merge - updated 2026-11-27
+title: Hexa Merge - updated 2026-12-01
 ---
 classDiagram
     direction LR
-    class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+    class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
         <<interface>>
     }
-    class TurnTemplate~TCell, TMove, TState~ {
+    class TurnTemplate~TCell, TMove, TState, TEvent~ {
         <<abstract>>
     }
     class IGameState~TCell, TState~ {
@@ -24,7 +24,7 @@ classDiagram
     class ICommandHistory {
         <<interface>>
     }
-    class IGameSession~TCell, TMove, TState~ {
+    class IGameSession~TCell, TMove, TState, TEvent~ {
         <<interface>>
     }
     class IUndoable {
@@ -79,27 +79,40 @@ classDiagram
     class CommandHistory {
         <<Command history>>
     }
-    class UndoableGameSession~MergeTile, SlideMove, MergeState~
+    class UndoableGameSession~MergeTile, SlideMove, MergeState, IMergeEvent~
     class HighScoreProgress
     class RadialBoardBuilder~MergeTile~
+    class IMergeEvent {
+        <<interface · Visitor element>>
+        +accept(IMergeEventVisitor visitor) void
+    }
+    class IMergeEventVisitor {
+        <<interface · Visitor>>
+    }
+    class TilesSlid {
+        +Map~ICoord, ICoord~ moves
+    }
     class TilesMerged {
         +Map~ICoord, MergeTile~ cells
     }
     class TileSpawned
 
-    IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState, UndoableGameSession
-    TurnTemplate <|-- MergeRules : MergeTile, SlideMove, MergeState
+    IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState, IMergeEvent, UndoableGameSession
+    TurnTemplate <|-- MergeRules : MergeTile, SlideMove, MergeState, IMergeEvent
     IGameState <|.. MergeState : MergeTile, MergeState
     IScoringPolicy <|.. MergeScoring : MergeState
     IPieceSource <|.. MergeTileSource : MergeTile
     IMergeable <|.. MergeTile : MergeTile
     ICommandHistory <|.. CommandHistory
-    IGameSession <|.. UndoableGameSession : MergeTile, SlideMove, MergeState
+    IGameSession <|.. UndoableGameSession : MergeTile, SlideMove, MergeState, IMergeEvent
     IUndoable <|.. UndoableGameSession
     UndoableGameSession o-- ICommandHistory : history
     IProgressModel <|.. HighScoreProgress
-    IDomainEvent <|.. TilesMerged
-    IDomainEvent <|.. TileSpawned
+    IDomainEvent <|.. IMergeEvent
+    IMergeEvent <|.. TilesSlid
+    IMergeEvent <|.. TilesMerged
+    IMergeEvent <|.. TileSpawned
+    IMergeEvent ..> IMergeEventVisitor : accept calls its visit method
 
     MergeFactory --> IGridGeometry : geometry
     MergeFactory ..> MergeRules : creates, with the grid's directions
@@ -116,6 +129,7 @@ classDiagram
     MergeState *-- MergeTurn : lastTurn
     MergeScoring ..> MergeTurn : reads
     MergeRules ..> SlideMove : plays
+    MergeRules ..> TilesSlid : emits
     MergeRules ..> TilesMerged : emits
     MergeRules ..> TileSpawned : emits in replenish
     MergeState *-- MergeTile : board cells

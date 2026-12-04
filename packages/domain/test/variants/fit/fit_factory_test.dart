@@ -1,3 +1,4 @@
+import 'package:domain/variants/fit/events/i_fit_event.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/capabilities/i_move_counted.dart';
 import 'package:domain/capabilities/i_timed.dart';
@@ -21,22 +22,26 @@ import 'fit_test_support.dart';
 
 /// A started session for [smallLevel], timed by [clock], as the start-game
 /// use case will assemble it from the factory.
-UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
+UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> _engine(
   FakeClock clock, {
-  FakeRecordingListener? listener,
+  FakeRecordingListener<IFitEvent>? listener,
 }) {
   final session = startMatch(
     FitFactory(smallLevel(), const HexGeometry()),
     seed: 1,
     clock: clock,
   );
-  if (listener != null) session.subscribe(listener);
+  if (listener != null) {
+    session
+      ..subscribeTurns(listener)
+      ..subscribeMatch(listener.match);
+  }
   return session..start();
 }
 
 /// The factory's rules for [smallLevel], scored with the factory's policy
 /// over [moves] and [time], and the state just before the winning placement.
-(IGameRules<PieceId, FitPlacement, FitState>, FitState) _scoredBy(
+(IGameRules<PieceId, FitPlacement, FitState, IFitEvent>, FitState) _scoredBy(
   IMoveCounted moves,
   ITimed time,
 ) {
@@ -54,7 +59,7 @@ UndoableGameSession<PieceId, FitPlacement, FitState> _engine(
 }
 
 void _playAll(
-  UndoableGameSession<PieceId, FitPlacement, FitState> session,
+  UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> session,
   List<FitPlacement> moves,
 ) {
   for (final move in moves) {
@@ -79,7 +84,7 @@ void main() {
     test('should_win_with_three_stars_when_solved_fast_in_minimum_moves', () {
       // Rule: FIT-07, FIT-12, FIT-14.
       // Arrange
-      final listener = FakeRecordingListener();
+      final listener = FakeRecordingListener<IFitEvent>();
       final session = _engine(FakeClock(), listener: listener);
 
       // Act
@@ -98,7 +103,7 @@ void main() {
       // Rule: FIT-14.
       // Arrange: 20 s pass before the moves, within the first time limit.
       final clock = FakeClock();
-      final listener = FakeRecordingListener();
+      final listener = FakeRecordingListener<IFitEvent>();
       final session = _engine(clock, listener: listener);
       clock.time = const Duration(seconds: 20);
 

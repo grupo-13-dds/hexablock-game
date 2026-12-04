@@ -1,8 +1,10 @@
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:convert';
 
 import 'package:adapters/mappers/lines_match_record_json_mapper.dart';
 import 'package:adapters/mappers/merge_match_record_json_mapper.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -24,10 +26,11 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 
 /// Lines' session, the type of its active-match slot.
-typedef LinesSession = GameSession<Color, PlacePiece, LinesState>;
+typedef LinesSession = GameSession<Color, PlacePiece, LinesState, ILinesEvent>;
 
 /// Merge's session, the type of its active-match slot.
-typedef MergeSession = UndoableGameSession<MergeTile, SlideMove, MergeState>;
+typedef MergeSession =
+    UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>;
 
 /// A clock whose time a test sets by hand.
 final class FakeClock implements IClock {
@@ -50,7 +53,7 @@ LinesSession startedLines(IClock clock, {int seed = 7}) {
   final timer = MatchTimer(clock);
   final scoring = linesFactory.createScoringPolicy(counter, timer);
   return linesFactory.createSession(
-    GameEngine<Color, PlacePiece, LinesState>(
+    GameEngine<Color, PlacePiece, LinesState, ILinesEvent>(
       linesFactory.createRules(scoring, counter, timer),
       linesFactory.createInitialState(
         linesFactory.createBoardBuilder().build(),
@@ -70,7 +73,7 @@ MergeSession startedMerge(IClock clock, {int seed = 7}) {
   final timer = MatchTimer(clock);
   final scoring = mergeFactory.createScoringPolicy(counter, timer);
   return mergeFactory.createSession(
-    GameEngine<MergeTile, SlideMove, MergeState>(
+    GameEngine<MergeTile, SlideMove, MergeState, IMergeEvent>(
       mergeFactory.createRules(scoring, counter, timer),
       mergeFactory.createInitialState(
         mergeFactory.createBoardBuilder().build(),
@@ -86,15 +89,30 @@ MergeSession startedMerge(IClock clock, {int seed = 7}) {
 
 /// Lines' recorder: Lines has no undo, so each match's history is an empty
 /// one, as `main` gives it.
-MatchRecorder<Color, PlacePiece, Piece<Color>, LinesState, LinesSession>
+MatchRecorder<
+  Color,
+  PlacePiece,
+  Piece<Color>,
+  LinesState,
+  ILinesEvent,
+  LinesSession
+>
 linesRecorder(IClock clock) => MatchRecorder(
   linesFactory,
   clock,
-  (_) => CommandHistory<MoveCommand<Color, PlacePiece, LinesState>>(),
+  (_) =>
+      CommandHistory<MoveCommand<Color, PlacePiece, LinesState, ILinesEvent>>(),
 );
 
 /// Merge's recorder, reaching each match's history through the session.
-MatchRecorder<MergeTile, SlideMove, MergeTile, MergeState, MergeSession>
+MatchRecorder<
+  MergeTile,
+  SlideMove,
+  MergeTile,
+  MergeState,
+  IMergeEvent,
+  MergeSession
+>
 mergeRecorder(IClock clock) =>
     MatchRecorder(mergeFactory, clock, (session) => session.history);
 

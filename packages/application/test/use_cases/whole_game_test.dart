@@ -1,7 +1,11 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/fit/events/i_fit_event.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/game_session.dart';
 import 'package:domain/engine/states/match_phase.dart';
 import 'package:domain/engine/undoable_game_session.dart';
@@ -40,16 +44,18 @@ void main() {
       // Arrange
       final match =
           FakeActiveMatch<
-            UndoableGameSession<PieceId, FitPlacement, FitState>
+            UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
           >();
       await StartGameUseCase(
         FitFactory(testLevel(), const HexGeometry()),
         _FakeClock(),
         match,
+        turnObservers: const <IObserver<IFitEvent>>[],
+        matchObservers: const [],
+        failureObservers: const [],
       ).execute(const StartGameRequest(seed: 1));
-      final applyMove = ApplyMoveUseCase<PieceId, FitPlacement, FitState>(
-        match,
-      );
+      final applyMove =
+          ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
 
       // Act
       for (final move in testSolution) {
@@ -68,16 +74,20 @@ void main() {
         // Rule: LIN-09.
         // Arrange
         final match =
-            FakeActiveMatch<GameSession<Color, PlacePiece, LinesState>>();
+            FakeActiveMatch<
+              GameSession<Color, PlacePiece, LinesState, ILinesEvent>
+            >();
         await StartGameUseCase(
           const LinesFactory(HexGeometry()),
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<ILinesEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
         final session = match.current;
-        final applyMove = ApplyMoveUseCase<Color, PlacePiece, LinesState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<Color, PlacePiece, LinesState, ILinesEvent>(match);
 
         // Act: play the first legal placement, again and again.
         var played = 0;
@@ -116,17 +126,21 @@ void main() {
         // Arrange
         final match =
             FakeActiveMatch<
-              UndoableGameSession<MergeTile, SlideMove, MergeState>
+              UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
             >();
         await StartGameUseCase(
           const MergeFactory(HexGeometry()),
           _FakeClock(),
           match,
+          turnObservers: const <IObserver<IMergeEvent>>[],
+          matchObservers: const [],
+          failureObservers: const [],
         ).execute(const StartGameRequest(seed: 3));
         final session = match.current;
-        final applyMove = ApplyMoveUseCase<MergeTile, SlideMove, MergeState>(
-          match,
-        );
+        final applyMove =
+            ApplyMoveUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(
+              match,
+            );
 
         // Act: slide in the first direction that changes the board, again
         // and again.

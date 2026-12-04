@@ -1,4 +1,5 @@
 import 'package:domain/contracts/i_clonable.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_session.dart';
 import 'package:domain/engine/i_game_state.dart';
@@ -32,7 +33,8 @@ final class StartLevelUseCase<
   TMove extends Object,
   TPiece extends Object,
   TState extends IGameState<TCell, TState>,
-  TSession extends IGameSession<TCell, TMove, TState>
+  TEvent extends IDomainEvent,
+  TSession extends IGameSession<TCell, TMove, TState, TEvent>
 >
     implements IUseCase<LevelId, ActionResult> {
   /// Creates the use case over [_catalog], making each level's factory with
@@ -43,10 +45,18 @@ final class StartLevelUseCase<
   static const _levelSeed = 0;
 
   final ILevelCatalog<TLevel> _catalog;
-  final ILevelFactorySource<TLevel, TCell, TMove, TPiece, TState, TSession>
+  final ILevelFactorySource<
+    TLevel,
+    TCell,
+    TMove,
+    TPiece,
+    TState,
+    TEvent,
+    TSession
+  >
   _source;
   final IUseCase<StartGameRequest, ActionResult> Function(
-    IGameVariantFactory<TCell, TMove, TPiece, TState, TSession> factory,
+    IGameVariantFactory<TCell, TMove, TPiece, TState, TEvent, TSession> factory,
   )
   _startFor;
 

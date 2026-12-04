@@ -1,4 +1,3 @@
-import '../../engine/events/i_domain_event.dart';
 import '../../engine/i_outcome.dart';
 import '../../engine/lost.dart';
 import '../../engine/still_playing.dart';
@@ -8,11 +7,12 @@ import '../../geometry/i_axis.dart';
 import '../../geometry/i_coord.dart';
 import '../../shared/piece.dart';
 import 'color.dart';
-import 'lines_cleared.dart';
+import 'events/lines_cleared.dart';
 import 'lines_state.dart';
-import '../../shared/piece_placed.dart';
+import 'events/lines_piece_placed.dart';
 import 'place_piece.dart';
-import 'tray_refilled.dart';
+import 'events/tray_refilled.dart';
+import 'events/i_lines_event.dart';
 
 /// The rules of Hexa Lines: place a tray piece, clear the complete lines on
 /// the three axes, deal a new tray when it empties, lose when nothing fits.
@@ -22,7 +22,8 @@ import 'tray_refilled.dart';
 /// so no points logic lives here. Strategy pattern: a concrete `IGameRules`,
 /// with the scoring policy injected. The piece source and the generator that
 /// deal the trays are the state's own.
-final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
+final class LinesRules
+    extends TurnTemplate<Color, PlacePiece, LinesState, ILinesEvent> {
   /// How many pieces the tray offers at once; the assignment fixes it at 3.
   static const int traySize = 3;
 
@@ -53,7 +54,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   }
 
   @override
-  void apply(LinesState state, PlacePiece move, List<IDomainEvent> events) {
+  void apply(LinesState state, PlacePiece move, List<ILinesEvent> events) {
     final piece = state.tray[move.slot];
     final cells = piece.cellsAt(move.anchor).toList();
     for (final coord in cells) {
@@ -61,12 +62,12 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
     }
     state.tray.use(move.slot);
     state.placed(cells.length);
-    events.add(PiecePlaced(move.slot, cells));
+    events.add(LinesPiecePlaced(move.slot, cells, piece.fill));
   }
 
   /// Deals a new tray once every slot has been played (LIN-02).
   @override
-  void replenish(LinesState state, List<IDomainEvent> events) {
+  void replenish(LinesState state, List<ILinesEvent> events) {
     if (!state.tray.isSpent) return;
     for (var slot = 0; slot < state.tray.length; slot++) {
       state.tray.refill(slot, state.pieces.next(state.random));
@@ -75,7 +76,7 @@ final class LinesRules extends TurnTemplate<Color, PlacePiece, LinesState> {
   }
 
   @override
-  void resolve(LinesState state, List<IDomainEvent> events) {
+  void resolve(LinesState state, List<ILinesEvent> events) {
     var lineCount = 0;
     final cleared = <ICoord>{};
     final lines = state.board.axisLines(_axes);

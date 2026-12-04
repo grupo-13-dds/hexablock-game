@@ -1,9 +1,8 @@
+import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/geometry/hex_axis.dart';
 import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/contracts/i_random_source.dart';
 import 'package:domain/capabilities/i_undoable.dart';
-import 'package:domain/engine/events/i_domain_event.dart';
-import 'package:domain/engine/events/i_domain_event_listener.dart';
 import 'package:domain/engine/events/match_lost.dart';
 import 'package:domain/engine/events/move_rejected.dart';
 import 'package:domain/engine/game_engine.dart';
@@ -31,15 +30,8 @@ import '../../support/match_support.dart';
 import '../../support/test_shapes.dart';
 import 'lines_helpers.dart';
 
-final class _FakeRecorder implements IDomainEventListener {
-  final List<IDomainEvent> events = [];
-
-  @override
-  void onEvent(IDomainEvent event) => events.add(event);
-}
-
 /// The rules with the factory's scoring; the trays come from the state.
-IGameRules<Color, PlacePiece, LinesState> _rules() => LinesRules(
+IGameRules<Color, PlacePiece, LinesState, ILinesEvent> _rules() => LinesRules(
   const LinesFactory(
     HexGeometry(),
   ).createScoringPolicy(FakeMoveCounter(), FakeTimed()),
@@ -62,17 +54,20 @@ LinesState _startOver(
 /// A started session from the start [state] (by default [_startOver] with
 /// [piece], so every tray deals only [piece]), drawing from a generator
 /// seeded with 42.
-GameSession<Color, PlacePiece, LinesState> _engineFor(
+GameSession<Color, PlacePiece, LinesState, ILinesEvent> _engineFor(
   Piece<Color> piece,
-  _FakeRecorder recorder, {
+  FakeRecordingListener<ILinesEvent> recorder, {
   LinesState Function(IRandomSource random)? state,
 }) {
   final random = SeededRandom(42);
-  final session = sessionFor(
-    const LinesFactory(HexGeometry()),
-    (_, _) => _rules(),
-    state?.call(random) ?? _startOver(piece, random),
-  )..subscribe(recorder);
+  final session =
+      sessionFor(
+          const LinesFactory(HexGeometry()),
+          (_, _) => _rules(),
+          state?.call(random) ?? _startOver(piece, random),
+        )
+        ..subscribeTurns(recorder)
+        ..subscribeMatch(recorder.match);
   session.start();
   return session;
 }
@@ -183,7 +178,7 @@ void main() {
     test('should_end_with_the_expected_board_score_and_streak_when_played', () {
       // Rule: LIN-05, LIN-06, LIN-07, LIN-08.
       // Arrange
-      final recorder = _FakeRecorder();
+      final recorder = FakeRecordingListener<ILinesEvent>();
       final session = _engineFor(single, recorder);
       const script = [
         PlacePiece(0, HexCoord(0, -2)), // +1, score 1
@@ -218,7 +213,7 @@ void main() {
     test('should_reject_without_changing_state_when_moves_are_invalid', () {
       // Rule: LIN-04.
       // Arrange
-      final recorder = _FakeRecorder();
+      final recorder = FakeRecordingListener<ILinesEvent>();
       final session = _engineFor(single, recorder);
       session.play(PlacePiece(0, HexCoord(0, 0)));
       final scoreBefore = session.state.score;
@@ -245,7 +240,7 @@ void main() {
       // Arrange: radius 1, tray of one two-cell piece. With (1,-1) and (0,1)
       // filled, placing it on (-1,0)-(0,0) leaves the empty cells (1,0),
       // (0,-1), (-1,1), none next to another, and no row is complete.
-      final recorder = _FakeRecorder();
+      final recorder = FakeRecordingListener<ILinesEvent>();
       final session = _engineFor(
         twoInLine,
         recorder,

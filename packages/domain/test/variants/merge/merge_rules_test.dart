@@ -11,9 +11,11 @@ import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/slide_move.dart';
-import 'package:domain/variants/merge/tile_spawned.dart';
+import 'package:domain/variants/merge/events/tile_spawned.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
-import 'package:domain/variants/merge/tiles_merged.dart';
+import 'package:domain/variants/merge/events/i_merge_event_visitor.dart';
+import 'package:domain/variants/merge/events/tiles_merged.dart';
+import 'package:domain/variants/merge/events/tiles_slid.dart';
 import 'package:test/test.dart';
 
 import 'merge_test_support.dart';
@@ -104,6 +106,51 @@ void main() {
       expect(merged.cells, {const HexCoord(2, 0): MergeTile(4)});
       expect(result.state.board.at(const HexCoord(2, 0)), MergeTile(4));
     });
+
+    test('should_report_where_each_tile_went_when_tiles_slide', () {
+      // Rule: MRG-03, MRG-04, PAT-10.
+      // Arrange: 2 2 8 on (-2,0) (-1,0) (0,0); the leading edge is q = 2.
+      final rules = rulesWithTarget();
+      final state = stateOf({
+        const HexCoord(-2, 0): 2,
+        const HexCoord(-1, 0): 2,
+        HexCoord.origin: 8,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert: the 8 reaches the edge, the two 2s meet next to it.
+      final slid = result.events.whereType<TilesSlid>().single;
+      expect(slid.moves, {
+        HexCoord.origin: const HexCoord(2, 0),
+        const HexCoord(-1, 0): const HexCoord(1, 0),
+        const HexCoord(-2, 0): const HexCoord(1, 0),
+      });
+    });
+
+    test(
+      'should_hand_each_event_to_its_own_visit_method_when_a_visitor_reads_the_turn',
+      () {
+        // Rule: PAT-10.
+        // Arrange
+        final rules = rulesWithTarget();
+        final state = stateOf({
+          const HexCoord(-2, 0): 2,
+          const HexCoord(-1, 0): 2,
+        });
+        final visitor = FakeMergeEventVisitor();
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+        for (final event in result.events) {
+          event.accept(visitor);
+        }
+
+        // Assert
+        expect(visitor.visited, ['slid', 'merged', 'spawned']);
+      },
+    );
 
     test('should_merge_only_the_leading_pair_when_three_equal_tiles_slide', () {
       // Rule: MRG-04.
@@ -646,3 +693,17 @@ final _blockedRadiusOne = {
   HexCoord(-1, 1): 4,
   HexCoord(0, 1): 2,
 };
+
+/// Records which visit method each event called, in order.
+final class FakeMergeEventVisitor implements IMergeEventVisitor {
+  final visited = <String>[];
+
+  @override
+  void visitSlid(TilesSlid event) => visited.add('slid');
+
+  @override
+  void visitMerged(TilesMerged event) => visited.add('merged');
+
+  @override
+  void visitSpawned(TileSpawned event) => visited.add('spawned');
+}

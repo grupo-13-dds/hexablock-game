@@ -1,4 +1,5 @@
 import 'package:domain/capabilities/i_undoable.dart';
+import 'package:domain/engine/events/i_domain_event.dart';
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
 import 'package:domain/engine/events/state_restored.dart';
@@ -29,7 +30,8 @@ void main() {
 
     test('should_give_the_history_it_records_in_when_read', () {
       // Arrange
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(
         history: history,
         matchState: const PlayingState(),
@@ -90,7 +92,9 @@ void main() {
           heard.add('canUndo ${session.canUndo}, moves ${session.moves}');
         }
       };
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       session.play(3);
@@ -108,7 +112,9 @@ void main() {
         ..play(3)
         ..play(2);
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final undone = session.undo().accepted;
@@ -117,11 +123,7 @@ void main() {
       expect(undone, isTrue);
       expect(session.state.counter, 3);
       expect(session.state.score, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
       expect(listener.events.whereType<StateRestored>().single.wasUndo, isTrue);
     });
 
@@ -133,7 +135,9 @@ void main() {
         ..play(3)
         ..undo();
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final redone = session.redo().accepted;
@@ -142,11 +146,7 @@ void main() {
       expect(redone, isTrue);
       expect(session.state.counter, 3);
       expect(session.state.score, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
     });
 
     test('should_forget_the_redo_when_a_new_move_is_played', () {
@@ -184,7 +184,8 @@ void main() {
 
     test('should_not_record_a_rejected_move_when_history_is_present', () {
       // Arrange
-      final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+      final history =
+          CommandHistory<MoveCommand<FakeCell, int, FakeState, IDomainEvent>>();
       final session = fakeUndoableSession(history: history)
         ..start()
         ..play(0);
@@ -261,7 +262,9 @@ void main() {
         ..start()
         ..play(3);
       final listener = FakeRecordingListener();
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final undone = session.undo().accepted;
@@ -269,11 +272,7 @@ void main() {
       // Assert
       expect(undone, isTrue);
       expect(session.state.counter, 0);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
     });
 
     test('should_not_run_the_rules_when_a_move_is_redone', () {
@@ -365,7 +364,9 @@ void main() {
           nested = session.play(5).accepted;
         }
       };
-      session.subscribe(listener);
+      session
+        ..subscribeTurns(listener)
+        ..subscribeMatch(listener.match);
 
       // Act
       final redone = session.redo().accepted;
@@ -374,11 +375,7 @@ void main() {
       expect(redone, isTrue);
       expect(nested, isFalse);
       expect(session.state.counter, 3);
-      expect(listener.names, [
-        'MatchStateChanged',
-        'StateRestored',
-        'MatchStateChanged',
-      ]);
+      expect(listener.names, ['StateRestored']);
       expect(session.canRedo, isFalse);
       expect(session.undo().accepted, isTrue);
       expect(session.state.counter, 0);
@@ -399,19 +396,16 @@ void main() {
             ..add(session.undo().accepted)
             ..add(session.redo().accepted);
         };
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
 
         // Act
         session.play(1);
 
         // Assert
-        expect(nested, List.filled(8, false));
-        expect(listener.names, [
-          'MatchStateChanged',
-          'FakeEvent',
-          'PointsScored',
-          'MatchStateChanged',
-        ]);
+        expect(nested, List.filled(2, false));
+        expect(listener.names, ['FakeEvent']);
         expect(session.state.counter, 6);
       },
     );
@@ -422,7 +416,10 @@ void main() {
         // Rule: PAT-11.
         // Arrange
         final clock = FakeClock();
-        final history = CommandHistory<MoveCommand<FakeCell, int, FakeState>>();
+        final history =
+            CommandHistory<
+              MoveCommand<FakeCell, int, FakeState, IDomainEvent>
+            >();
         final session = fakeUndoableSession(
           rules: _FakeExpiringRules(
             FakeRules(),
@@ -436,7 +433,9 @@ void main() {
           ..play(3)
           ..undo();
         final listener = FakeRecordingListener();
-        session.subscribe(listener);
+        session
+          ..subscribeTurns(listener)
+          ..subscribeMatch(listener.match);
         clock.time = const Duration(seconds: 11);
 
         // Act
@@ -444,12 +443,7 @@ void main() {
 
         // Assert: the rules evaluate the restored state; they play no turn.
         expect(redone, isTrue);
-        expect(listener.names, [
-          'MatchStateChanged',
-          'StateRestored',
-          'MatchLost',
-          'MatchStateChanged',
-        ]);
+        expect(listener.names, ['StateRestored', 'MatchLost']);
         expect(session.phase, MatchPhase.gameOver);
         expect(history.canRedo, isFalse);
         expect(session.state.counter, 3);
@@ -522,10 +516,11 @@ void main() {
 /// report the match as lost; until then they play as [_inner]. They drive the
 /// engine through a refused turn that ends the match, a path no current
 /// variant takes.
-final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
+final class _FakeExpiringRules
+    implements IGameRules<FakeCell, int, FakeState, IDomainEvent> {
   _FakeExpiringRules(this._inner, this._clock, this._limit);
 
-  final IGameRules<FakeCell, int, FakeState> _inner;
+  final IGameRules<FakeCell, int, FakeState, IDomainEvent> _inner;
   final FakeClock _clock;
   final Duration _limit;
 
@@ -536,13 +531,13 @@ final class _FakeExpiringRules implements IGameRules<FakeCell, int, FakeState> {
       _inner.validate(state, move);
 
   @override
-  TurnResult<FakeState> takeTurn(FakeState state, int move) {
+  TurnResult<FakeState, IDomainEvent> takeTurn(FakeState state, int move) {
     // The turn is taken in full (drawing what it draws), then refused when
     // the time is up, so a test can see that a refused turn's draws are
     // rewound.
     final result = _inner.takeTurn(state, move);
     return _expired
-        ? TurnResult<FakeState>.rejected(
+        ? TurnResult<FakeState, IDomainEvent>.rejected(
             'expired',
             state: state,
             outcome: const Lost(),

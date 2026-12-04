@@ -1,3 +1,5 @@
+import 'package:domain/engine/events/i_observer.dart';
+import 'package:domain/variants/merge/events/i_merge_event.dart';
 import 'dart:math';
 
 import 'package:adapters/presenters/hex_board_layout.dart';
@@ -200,12 +202,15 @@ void main() {
 Future<MergeState> _startedState() async {
   final match =
       InMemoryActiveMatch<
-        UndoableGameSession<MergeTile, SlideMove, MergeState>
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
       >();
   await StartGameUseCase(
     const MergeFactory(_geometry),
     _FakeClock(),
     match,
+    turnObservers: const <IObserver<IMergeEvent>>[],
+    matchObservers: const [],
+    failureObservers: const [],
   ).execute(const StartGameRequest(seed: 3));
   return match.current.copyState();
 }

@@ -1,3 +1,4 @@
+import 'events/i_fit_event.dart';
 import '../../board/board.dart';
 import '../../geometry/i_grid_geometry.dart';
 import '../../board/fixed_board_builder.dart';
@@ -45,7 +46,8 @@ final class FitFactory
           FitPlacement,
           Piece<PieceId>,
           FitState,
-          UndoableGameSession<PieceId, FitPlacement, FitState>
+          IFitEvent,
+          UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
         > {
   /// Creates the factory for [level], on the grid [geometry] describes.
   FitFactory(this.level, this.geometry);
@@ -86,7 +88,7 @@ final class FitFactory
   /// The rules, scoring with [scoring]. The rules need neither [moves] nor
   /// [time]: only the scoring reads them.
   @override
-  IGameRules<PieceId, FitPlacement, FitState> createRules(
+  IGameRules<PieceId, FitPlacement, FitState, IFitEvent> createRules(
     IScoringPolicy<FitState> scoring,
     IMoveCounted moves,
     ITimed time,
@@ -125,12 +127,12 @@ final class FitFactory
 
   /// A session with undo, whose new history keeps every move (FIT-09).
   @override
-  UndoableGameSession<PieceId, FitPlacement, FitState> createSession(
-    IGameEngine<PieceId, FitPlacement, FitState> engine,
+  UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent> createSession(
+    IGameEngine<PieceId, FitPlacement, FitState, IFitEvent> engine,
     IMatchState<PieceId, FitPlacement, FitState> initial, {
     required IMoveCounter moveCounter,
     required IMatchTimer timer,
-  }) => UndoableGameSession<PieceId, FitPlacement, FitState>(
+  }) => UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>(
     engine,
     initial,
     moveCounter: moveCounter,

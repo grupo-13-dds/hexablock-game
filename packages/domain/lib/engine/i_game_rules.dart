@@ -1,4 +1,5 @@
 import '../contracts/i_clonable.dart';
+import 'events/i_domain_event.dart';
 import 'game_result.dart';
 import 'i_game_state.dart';
 import 'i_outcome.dart';
@@ -9,11 +10,13 @@ import 'action_result.dart';
 /// the match stands.
 ///
 /// Strategy pattern: the strategy. The engine plays any variant through this
-/// interface and never learns which one it holds.
+/// interface and never learns which one it holds. [TEvent] is the game's
+/// event family, the type of the events its turns report.
 abstract interface class IGameRules<
   TCell extends IClonable<TCell>,
   TMove extends Object,
-  TState extends IGameState<TCell, TState>
+  TState extends IGameState<TCell, TState>,
+  TEvent extends IDomainEvent
 > {
   /// Checks whether [move] is legal in [state].
   ///
@@ -25,7 +28,7 @@ abstract interface class IGameRules<
 
   /// Plays [move] on a copy of [state] and returns the result; [state] itself
   /// is never changed.
-  TurnResult<TState> takeTurn(TState state, TMove move);
+  TurnResult<TState, TEvent> takeTurn(TState state, TMove move);
 
   /// Tells whether the match is still going, won or lost in [state].
   IOutcome evaluate(TState state);

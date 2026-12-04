@@ -1,4 +1,3 @@
-import '../../engine/events/i_domain_event.dart';
 import '../../engine/game_result.dart';
 import '../../engine/level_id.dart';
 import '../../engine/i_outcome.dart';
@@ -7,7 +6,9 @@ import '../../engine/still_playing.dart';
 import '../../engine/turn_template.dart';
 import '../../engine/action_result.dart';
 import '../../shared/piece.dart';
-import '../../shared/piece_placed.dart';
+import 'events/fit_piece_placed.dart';
+import 'events/fit_slot_refilled.dart';
+import 'events/i_fit_event.dart';
 import 'fit_placement.dart';
 import 'fit_state.dart';
 import 'piece_id.dart';
@@ -20,7 +21,8 @@ import 'piece_id.dart';
 /// apply, replenish and evaluate. There is nothing to resolve, and the template scores
 /// with the injected policy, so no points logic lives here. Strategy pattern:
 /// a concrete `IGameRules`, with the scoring policy injected.
-final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
+final class FitRules
+    extends TurnTemplate<PieceId, FitPlacement, FitState, IFitEvent> {
   /// How many pieces are offered at once (FIT-04).
   static const int traySize = 3;
 
@@ -51,23 +53,24 @@ final class FitRules extends TurnTemplate<PieceId, FitPlacement, FitState> {
   }
 
   @override
-  void apply(FitState state, FitPlacement move, List<IDomainEvent> events) {
+  void apply(FitState state, FitPlacement move, List<IFitEvent> events) {
     final piece = _turned(state.tray[move.slot], move);
     final cells = piece.cellsAt(move.anchor).toList();
     for (final coord in cells) {
       state.board.place(coord, piece.fill);
     }
     state.tray.use(move.slot);
-    events.add(PiecePlaced(move.slot, cells));
+    events.add(FitPiecePlaced(move.slot, cells));
   }
 
   /// Refills each played slot with the level's next piece, while the level
   /// has pieces left (FIT-04); a slot with nothing to refill it stays empty.
   @override
-  void replenish(FitState state, List<IDomainEvent> events) {
+  void replenish(FitState state, List<IFitEvent> events) {
     for (final slot in state.tray.usedSlots.toList()..sort()) {
       if (state.pieces.isExhausted) return;
       state.tray.refill(slot, state.pieces.next(state.random));
+      events.add(FitSlotRefilled(slot));
     }
   }
 
