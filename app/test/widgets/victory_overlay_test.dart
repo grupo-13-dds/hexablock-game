@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock/screens/victory_screen.dart';
+import 'package:hexablock/widgets/victory_overlay.dart';
 
-/// Opens a first screen, then the victory screen on top of it, the way a
-/// match screen does; [onAction] is what "New game" calls.
+/// Opens a first screen, then a match screen on top of it showing the
+/// victory pop-up; [onAction] is what "New game" calls.
 Future<void> _openVictory(
   WidgetTester tester, {
   VoidCallback onAction = _nothing,
@@ -14,10 +14,12 @@ Future<void> _openVictory(
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => VictoryScreen(
-                result: 'Score: 2048',
-                actionLabel: 'New game',
-                onAction: onAction,
+              builder: (_) => Scaffold(
+                body: VictoryOverlay(
+                  result: 'Score: 2048',
+                  actionLabel: 'New game',
+                  onAction: onAction,
+                ),
               ),
             ),
           ),
@@ -33,7 +35,7 @@ Future<void> _openVictory(
 void _nothing() {}
 
 void main() {
-  group('VictoryScreen', () {
+  group('VictoryOverlay', () {
     testWidgets('should_show_the_score_when_the_match_is_won', (tester) async {
       // Arrange
       // Act
@@ -56,7 +58,6 @@ void main() {
 
       // Assert
       expect(newGames, 1);
-      expect(find.text('Score: 2048'), findsNothing);
     });
 
     testWidgets('should_return_to_the_first_screen_when_menu_is_pressed', (

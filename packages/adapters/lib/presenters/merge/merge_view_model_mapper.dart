@@ -52,6 +52,7 @@ final class MergeViewModelMapper
           DirectionView(index, _vectorOf(_directions[index], cells.first)),
       ],
       score: state.score,
+      elapsed: match.elapsed,
       phase: PhaseView.of(match.phase),
     );
   }

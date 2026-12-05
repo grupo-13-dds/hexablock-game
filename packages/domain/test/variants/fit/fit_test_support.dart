@@ -41,11 +41,11 @@ FitLevel smallLevel({String figure = smallFigure}) => FitLevel(
 );
 
 /// The four placements that solve [smallLevel], in order: the line of 3 on
-/// the middle row (slot 0 is refilled with the fourth piece, a single cell),
-/// the line of 2 on the top row, then the single cells of slots 2 and 0.
+/// the middle row, the line of 2 on the top row, then the single cells of
+/// slots 2 and 3 (every piece is offered at once, FIT-04).
 const List<FitPlacement> solution = [
   FitPlacement(0, HexCoord(0, 1)),
   FitPlacement(1, HexCoord(1, 0)),
   FitPlacement(2, HexCoord(0, 2)),
-  FitPlacement(0, HexCoord(1, 2)),
+  FitPlacement(3, HexCoord(1, 2)),
 ];

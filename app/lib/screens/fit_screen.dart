@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:adapters/presenters/cell_key.dart';
@@ -18,10 +17,11 @@ import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
+import '../widgets/elapsed_time.dart';
+import '../widgets/defeat_overlay.dart';
+import '../widgets/match_end_overlay.dart';
 import '../widgets/pause_on_leave.dart';
-import 'defeat_screen.dart';
-import 'match_end.dart';
-import 'victory_screen.dart';
+import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause.
@@ -33,7 +33,7 @@ import '../theme/game_theme.dart';
 /// player turns a tray piece 60° either way before placing it (FIT-06;
 /// turning is not a move, FIT-10), then drags it onto the figure. Undo and
 /// redo take back or place again the last piece (FIT-09). When the level
-/// is won, the victory screen shows its stars and offers [nextLabel]
+/// is won, the victory pop-up shows its stars and offers [nextLabel]
 /// (APP-07).
 final class FitScreen extends StatefulWidget {
   /// Creates the screen titled [title]; [startMatch] starts the level, and
@@ -58,10 +58,10 @@ final class FitScreen extends StatefulWidget {
   final Future<IUndoControls<FitInput>> Function(IMatchView<FitViewModel> view)
   startMatch;
 
-  /// What the victory screen's main button says.
+  /// What the victory pop-up's main button says.
   final String nextLabel;
 
-  /// What the victory screen's main button does.
+  /// What the victory pop-up's main button does.
   final VoidCallback onNext;
 
   @override
@@ -112,46 +112,10 @@ final class _FitScreenState extends State<FitScreen>
   /// over, and come back if the move is refused.
   final Set<int> _placing = {};
 
-  /// Reads the playing time every second, so the clock ticks between
-  /// moves; stopped for good when the level fails to start. A restart keeps
-  /// it running: the restarted level's first show puts its time back.
-  late final Timer _clock;
-
-  /// The playing time on the clock. Only the clock's text listens to it,
-  /// so a tick redraws that text and nothing else.
-  final ValueNotifier<Duration> _time = ValueNotifier(Duration.zero);
-
-  @override
-  void initState() {
-    super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-  }
-
   @override
   void dispose() {
     _motion.dispose();
-    _clock.cancel();
-    _time.dispose();
     super.dispose();
-  }
-
-  /// Puts the match's playing time on the clock while the level is being
-  /// played; a paused or won level's time does not move (FIT-11). When the
-  /// level failed to start, which the screen already says, the clock stops
-  /// instead of failing every second.
-  Future<void> _tick() async {
-    final IUndoControls<FitInput> controls;
-    try {
-      controls = await _match;
-    } on Object {
-      _clock.cancel();
-      return;
-    }
-    if (!mounted || _shown.phase != PhaseView.playing) return;
-    final elapsed = await controls.elapsed();
-    // The level may have closed, been paused or been won while the time was
-    // read; then the clock keeps what it shows.
-    if (mounted && _shown.phase == PhaseView.playing) _time.value = elapsed;
   }
 
   @override
@@ -161,32 +125,29 @@ final class _FitScreenState extends State<FitScreen>
   void show(FitViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();
-    final changed = viewModel.phase != _phase;
     setState(() {
       _shown = viewModel;
       _phase = viewModel.phase;
     });
-    _time.value = viewModel.elapsed;
-    if (changed) {
-      openMatchEnd(
-        context,
-        viewModel.phase,
-        victory: (_) => VictoryScreen(
-          look: widget.look,
-          badge: StarRating(earned: viewModel.stars, look: widget.look),
-          result: 'Stars: ${viewModel.stars}',
-          actionLabel: widget.nextLabel,
-          onAction: widget.onNext,
-        ),
-        // A level cannot be lost (FIT-08); a defeat would replay the level.
-        defeat: (_) => DefeatScreen(
-          look: widget.look,
-          score: viewModel.stars,
-          onRetry: _restart,
-        ),
-      );
-    }
   }
+
+  /// The victory pop-up, over the figure, once the level is won.
+  Widget _end() => MatchEndOverlay(
+    phase: _shown.phase,
+    victory: (_) => VictoryOverlay(
+      look: widget.look,
+      badge: StarRating(earned: _shown.stars, look: widget.look),
+      result: 'Stars: ${_shown.stars}',
+      actionLabel: widget.nextLabel,
+      onAction: widget.onNext,
+    ),
+    // A level cannot be lost (FIT-08); a defeat would replay the level.
+    defeat: (_) => DefeatOverlay(
+      look: widget.look,
+      score: _shown.stars,
+      onRetry: _restart,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => widget.look.onGround(
@@ -210,10 +171,12 @@ final class _FitScreenState extends State<FitScreen>
     ),
   );
 
-  /// The match, with the pause overlay over it while it is paused.
+  /// The level, with the pause pop-up over it while it is paused, and the
+  /// victory pop-up once it is won.
   Widget _pausable(IUndoControls<FitInput> controls) => Stack(
     children: [
       _matchView(controls),
+      Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
@@ -327,87 +290,109 @@ final class _FitScreenState extends State<FitScreen>
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(width: 14),
-          ValueListenableBuilder<Duration>(
-            valueListenable: _time,
-            builder: (context, elapsed, _) => Text(
-              'Time: ${_clockText(elapsed)}',
-              key: const Key('time'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+          // A paused or won level's time does not move (FIT-11).
+          ElapsedTime(
+            shown: _shown.elapsed,
+            running: _shown.phase == PhaseView.playing,
+            read: controls.elapsed,
           ),
         ],
       ),
     ),
   );
 
-  /// [elapsed] as minutes and seconds: "1:05".
-  static String _clockText(Duration elapsed) =>
-      '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
-
   /// The largest side, in pixels, of the square each tray piece is drawn in.
   static const double _slotSide = 140;
 
-  /// The height of a slot's row of turn buttons, Material's touch size.
-  static const double _turnButtonsHeight = 48;
+  /// The height of a slot's row of turn buttons.
+  static const double _turnButtonsHeight = 40;
 
-  /// The tray: each slot takes an equal share of the width and draws its
-  /// piece in a fixed square, shrunk to fit when it is too big. A turned
-  /// piece keeps its square, and an emptied slot keeps its square and its
-  /// buttons' height, so turning or placing a piece never moves the others,
-  /// and the tray never overflows. The whole square is the piece's handle.
-  Widget _tray(double boardScale) => Row(
-    children: [
-      for (var slot = 0; slot < _shown.tray.length; slot++)
-        Expanded(
-          child:
-              _shown.usedSlots.contains(slot) ||
-                  _placing.contains(slot) ||
-                  _shown.phase != PhaseView.playing
-              ? Column(
+  /// The most slots in one row of the tray. A level offers every piece at
+  /// once (FIT-04), so a level with more pieces wraps them onto another row
+  /// instead of shrinking them all.
+  static const int _slotsPerRow = 4;
+
+  /// The tray: every piece of the level, at most [_slotsPerRow] to a row,
+  /// each slot an equal share of the width with its piece drawn in a fixed
+  /// square, shrunk to fit when it is too big. A turned piece keeps its
+  /// square, and an emptied slot keeps its square and its buttons' height,
+  /// so turning or placing a piece never moves the others, and the tray
+  /// never overflows. The whole square is the piece's handle.
+  Widget _tray(double boardScale) => LayoutBuilder(
+    builder: (context, constraints) {
+      final perRow = max(1, min(_shown.tray.length, _slotsPerRow));
+      // Rounded down, so a full row's widths never add up past the tray's
+      // and push its last slot onto a row of its own.
+      final width = min(
+        _slotSide,
+        (constraints.maxWidth / perRow).floorToDouble(),
+      );
+      return Wrap(
+        alignment: WrapAlignment.center,
+        runSpacing: 8,
+        children: [
+          for (var slot = 0; slot < _shown.tray.length; slot++)
+            SizedBox(width: width, child: _slot(slot, boardScale)),
+        ],
+      );
+    },
+  );
+
+  /// One tray slot: its piece and its turn buttons, or the same room left
+  /// empty once the piece is placed.
+  Widget _slot(int slot, double boardScale) =>
+      _shown.usedSlots.contains(slot) ||
+          _placing.contains(slot) ||
+          _shown.phase != PhaseView.playing
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _slotSquare(SizedBox(key: Key('tray-slot-$slot-unavailable'))),
+            const SizedBox(height: _turnButtonsHeight),
+          ],
+        )
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _slotSquare(
+              DraggablePiece(
+                key: Key('tray-slot-$slot'),
+                piece: _turned(slot),
+                slot: slot,
+                style: widget.look.cellStyle,
+                color: _colorOf(_turned(slot).fill),
+                traySize: boardScale * 0.5,
+                boardScale: boardScale,
+              ),
+            ),
+            // A narrow slot shrinks its buttons rather than overflow.
+            SizedBox(
+              height: _turnButtonsHeight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _slotSquare(
-                      SizedBox(key: Key('tray-slot-$slot-unavailable')),
+                    IconButton(
+                      key: Key('turn-left-$slot'),
+                      icon: const Icon(Icons.rotate_left),
+                      tooltip: 'Turn left',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _turn(slot, 1),
                     ),
-                    const SizedBox(height: _turnButtonsHeight),
-                  ],
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _slotSquare(
-                      DraggablePiece(
-                        key: Key('tray-slot-$slot'),
-                        piece: _turned(slot),
-                        slot: slot,
-                        style: widget.look.cellStyle,
-                        color: _colorOf(_turned(slot).fill),
-                        traySize: boardScale * 0.5,
-                        boardScale: boardScale,
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          key: Key('turn-left-$slot'),
-                          icon: const Icon(Icons.rotate_left),
-                          tooltip: 'Turn left',
-                          onPressed: () => _turn(slot, 1),
-                        ),
-                        IconButton(
-                          key: Key('turn-right-$slot'),
-                          icon: const Icon(Icons.rotate_right),
-                          tooltip: 'Turn right',
-                          onPressed: () => _turn(slot, -1),
-                        ),
-                      ],
+                    IconButton(
+                      key: Key('turn-right-$slot'),
+                      icon: const Icon(Icons.rotate_right),
+                      tooltip: 'Turn right',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _turn(slot, -1),
                     ),
                   ],
                 ),
-        ),
-    ],
-  );
+              ),
+            ),
+          ],
+        );
 
   /// [child] in a slot's square, at most [_slotSide] wide.
   static Widget _slotSquare(Widget child) => ConstrainedBox(

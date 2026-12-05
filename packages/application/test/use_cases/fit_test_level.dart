@@ -41,10 +41,11 @@ FitLevel testLevel() => FitLevel(
   ),
 );
 
-/// The four placements that solve [testLevel], in order.
+/// The four placements that solve [testLevel], in order; every piece is
+/// offered at once, each in its own slot (FIT-04).
 const List<FitPlacement> testSolution = [
   FitPlacement(0, HexCoord(0, 1)),
   FitPlacement(1, HexCoord(1, 0)),
   FitPlacement(2, HexCoord(0, 2)),
-  FitPlacement(0, HexCoord(1, 2)),
+  FitPlacement(3, HexCoord(1, 2)),
 ];

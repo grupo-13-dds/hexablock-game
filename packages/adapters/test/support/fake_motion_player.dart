@@ -25,4 +25,8 @@ final class FakeMotionPlayer implements IMotionPlayer {
   @override
   Future<void> pulse(List<CellKey> cells) async =>
       log.add(['pulse', ...cells].join(' '));
+
+  @override
+  Future<void> celebrate(CellKey cell, String word) async =>
+      log.add('celebrate $cell $word');
 }

@@ -21,4 +21,7 @@ abstract interface class IMotionPlayer {
 
   /// Marks the cells named [cells] with a short pulse.
   Future<void> pulse(List<CellKey> cells);
+
+  /// Shows [word] over [cell] for a milestone, leaving the board as it is.
+  Future<void> celebrate(CellKey cell, String word);
 }

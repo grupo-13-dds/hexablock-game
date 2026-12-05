@@ -96,6 +96,10 @@ classDiagram
         +Map~ICoord, MergeTile~ cells
     }
     class TileSpawned
+    class TargetReached {
+        +ICoord at
+        +MergeTile tile
+    }
 
     IGameVariantFactory <|.. MergeFactory : MergeTile, SlideMove, MergeTile, MergeState, IMergeEvent, UndoableGameSession
     TurnTemplate <|-- MergeRules : MergeTile, SlideMove, MergeState, IMergeEvent
@@ -112,6 +116,7 @@ classDiagram
     IMergeEvent <|.. TilesSlid
     IMergeEvent <|.. TilesMerged
     IMergeEvent <|.. TileSpawned
+    IMergeEvent <|.. TargetReached
     IMergeEvent ..> IMergeEventVisitor : accept calls its visit method
 
     MergeFactory --> IGridGeometry : geometry
@@ -132,4 +137,5 @@ classDiagram
     MergeRules ..> TilesSlid : emits
     MergeRules ..> TilesMerged : emits
     MergeRules ..> TileSpawned : emits in replenish
+    MergeRules ..> TargetReached : emits in apply, game goes on
     MergeState *-- MergeTile : board cells

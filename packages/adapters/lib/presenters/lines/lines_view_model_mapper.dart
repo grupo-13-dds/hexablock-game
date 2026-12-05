@@ -47,6 +47,7 @@ final class LinesViewModelMapper
       ],
       usedSlots: state.tray.usedSlots,
       score: state.score,
+      elapsed: match.elapsed,
       phase: PhaseView.of(match.phase),
     );
   }

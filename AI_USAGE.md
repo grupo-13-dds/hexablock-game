@@ -2962,6 +2962,17 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member asked for the fixes instead of a follow-up and asked for the reasoning behind the request queue.
 - **Lessons or limitations:** (draft) A widget test that only waits two frames passed on the code it was meant to catch; checking it on the old code first showed that.
 
+### 216. The team's match feedback, built in one unattended night (2026-12-03, César Sánchez)
+
+- **Task:** Build the team's requests: the time in Lines and Merge, the end of a match as a pop-up, a losing animation for Lines, every Fit piece in view, and an endless mode for Merge. The member planned it, made the main choices, and left Claude to run it alone overnight.
+- **Branch / PR:** `feat/match-feedback-cesar-sanchez` (local, not pushed)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "también añade el timer al lines y merge" with the team's list, then "no vas a correr PR, no vas a subir nada… corre council para todas las decisiones que toquen el dominio".
+- **Result:** (1) The Fit clock became a shared `ElapsedTime` widget, and the Lines and Merge view models carry the playing time their headers now show. (2) Victory and defeat are pop-ups over the board (`VictoryOverlay`, `DefeatOverlay`), drawn as the pause's card, now the shared `MatchCard`; `MatchEndOverlay` picks one by phase, in place of the pushed screens of `openMatchEnd`. (3) A Lines match lost under the player's eyes fills its empty cells row by row from the bottom (`BoardFill`, 1.2 s) before the defeat pop-up; reduce motion, or a kept match reopened lost, shows it full at once. (4) After a council of five advisors and five reviewers, Fit offers every piece of the level at once (FIT-03 and FIT-04 rewritten first): `FitFactory` sizes the tray to the level's piece list, and the screen wraps the tray at four slots a row. (5) The same council turned the team's "endless Merge" into one endless game rather than a separate mode (MRG-08, MRG-10 and MRG-14 rewritten first): `MergeRules.evaluate` never wins; a merge that makes 2048 raises the new event `TargetReached`, which `MergeChoreographer` plays as a `CelebrateMotion` ("2048!" over the tile, through the new `IMotionPlayer.celebrate`). No engine interface changed.
+- **Verification:** format, analyze and tests pass in the three packages and the app; the verifier, extensibility-reviewer, Clean Architecture check and a medium code review ran, and the review's one real bug (the Lines fill never repainted the board) was fixed with a test.
+- **Team changes:** None; the member would not change anything.
+- **Lessons or limitations:** Merge became endless because it was a rule the team had doubts about: whether a game ended or not, given what the assignment says. It says it should have no end, and before it had one, so only one rule of the variant had to change, and nothing big depends on it. That is the advantage of a decoupled architecture: an abstraction keeps us from depending on servers and other things, so changing a rule takes only a small change.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

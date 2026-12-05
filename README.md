@@ -55,7 +55,7 @@ The combo and the streak are scored by a [Strategy](#strategy), `LinesScoring`, 
 | Points | the sum of the tiles the merges produce (two 8s merging score 16) |
 | Start | two tiles |
 | Spawn | after each move that changes the board, one new tile on a random empty cell: a 2 with probability 9/10, a 4 with probability 1/10 |
-| End | victory when a 2048 tile appears; defeat when no slide changes the board |
+| End | none on 2048: a merge that makes a 2048 tile is celebrated and the game goes on; defeat when no slide changes the board |
 | Undo | one move |
 
 **Random, yet repeatable.** Spawns are random but seeded, as §1.4 requires: `main` draws each match's seed with `Random.secure()`, and the same seed with the same moves always replays the same game. A Merge spawn gives a 2 nine times in ten and a 4 otherwise, on a random empty cell. Undo restores the generator with the board, so undo cannot reroll a spawn. How the seed reaches the games without the domain reading the clock or the operating system: [Dependency Inversion](#dependency-inversion-dip) and [Null Object](#null-object).
@@ -64,7 +64,7 @@ The combo and the streak are scored by a [Strategy](#strategy), `LinesScoring`, 
 
 | Rule | Value |
 |---|---|
-| Pieces | the level's own list, in a fixed order, three offered at a time; a placed piece's slot is refilled at once |
+| Pieces | the level's own list, every piece offered at once, placed in any order; a placed piece leaves its slot empty |
 | Placement | every cell of the piece on an empty cell of the figure; a piece can be turned 60° either way before it is placed, never mirrored |
 | End | victory when every piece is placed, which fills the figure; a level cannot be lost |
 | Undo | unlimited undo and redo |

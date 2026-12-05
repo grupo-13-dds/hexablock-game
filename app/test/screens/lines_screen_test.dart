@@ -32,6 +32,7 @@ import 'package:domain/variants/lines/place_piece.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/lines_screen.dart';
+import 'package:hexablock/widgets/board_painter.dart';
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -187,6 +188,40 @@ Future<bool> _playFirstLegalMove(
   return false;
 }
 
+/// Opens the screen, phone set to reduce motion or not, and plays its match
+/// until it is lost, without drawing a frame.
+Future<void> _loseMatch(
+  WidgetTester tester, {
+  bool reduceMotion = false,
+}) async {
+  late _FakeRecordingView recorder;
+  late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+  presenter;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: LinesScreen(
+          showBest: _noBest,
+          startMatch: (view) async {
+            recorder = _FakeRecordingView(view);
+            return presenter = await _start(recorder);
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  for (
+    var played = 0;
+    recorder.last.phase == PhaseView.playing && played < _moveLimit;
+    played++
+  ) {
+    if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+  }
+}
+
 Future<void> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -214,6 +249,18 @@ void main() {
         expect(tester.widget<Text>(find.byKey(const Key('score'))).data, '0');
       },
     );
+
+    testWidgets('should_show_the_playing_time_when_the_match_starts', (
+      tester,
+    ) async {
+      // Rule: TST-06.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert
+      expect(find.text('Time: 0:00'), findsOneWidget);
+    });
 
     testWidgets('should_use_the_slot_when_its_piece_is_dropped_on_the_board', (
       tester,
@@ -291,7 +338,7 @@ void main() {
       tester,
     ) async {
       // Rule: LIN-14.
-      // Arrange: a lost match on its defeat screen.
+      // Arrange: a lost match on its defeat pop-up.
       late _FakeRecordingView recorder;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
@@ -382,40 +429,112 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('best'))).data, '1,200');
     });
 
-    testWidgets('should_show_the_defeat_screen_when_the_match_is_lost', (
+    testWidgets(
+      'should_show_the_defeat_popup_over_the_board_when_the_match_is_lost',
+      (tester) async {
+        // Rule: LIN-09.
+        // Arrange
+        late _FakeRecordingView recorder;
+        late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
+        presenter;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LinesScreen(
+              showBest: _noBest,
+              startMatch: (view) async {
+                recorder = _FakeRecordingView(view);
+                return presenter = await _start(recorder);
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        // Act
+        for (
+          var played = 0;
+          recorder.last.phase == PhaseView.playing && played < _moveLimit;
+          played++
+        ) {
+          if (!await _playFirstLegalMove(presenter, recorder.last)) break;
+        }
+        await tester.pumpAndSettle();
+
+        // Assert: the pop-up is over the board, on the same screen.
+        expect(
+          [
+            find.byKey(const Key('defeat-overlay')).evaluate().length,
+            find.byKey(const Key('board')).evaluate().length,
+          ],
+          [1, 1],
+        );
+      },
+    );
+
+    testWidgets(
+      'should_fill_the_board_before_the_popup_when_the_match_is_lost',
+      (tester) async {
+        // Rule: LIN-09.
+        // Arrange
+        await _loseMatch(tester);
+
+        // Act: a quarter of the fill.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final duringFill = find
+            .byKey(const Key('defeat-overlay'))
+            .evaluate()
+            .length;
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          [
+            duringFill,
+            find.byKey(const Key('defeat-overlay')).evaluate().length,
+          ],
+          [0, 1],
+        );
+      },
+    );
+
+    testWidgets('should_repaint_the_board_on_each_frame_when_the_fill_runs', (
       tester,
     ) async {
       // Rule: LIN-09.
       // Arrange
-      late _FakeRecordingView recorder;
-      late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
-      presenter;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: LinesScreen(
-            showBest: _noBest,
-            startMatch: (view) async {
-              recorder = _FakeRecordingView(view);
-              return presenter = await _start(recorder);
-            },
-          ),
-        ),
-      );
+      await _loseMatch(tester);
+      BoardPainter board() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<BoardPainter>()
+          .single;
       await tester.pump();
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final early = board();
 
       // Act
-      for (
-        var played = 0;
-        recorder.last.phase == PhaseView.playing && played < _moveLimit;
-        played++
-      ) {
-        if (!await _playFirstLegalMove(presenter, recorder.last)) break;
-      }
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
+      final later = board();
 
       // Assert
-      expect(find.text('Retry'), findsOneWidget);
+      expect(later.shouldRepaint(early), isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('should_show_the_popup_at_once_when_reduce_motion_is_on', (
+      tester,
+    ) async {
+      // Rule: LIN-09.
+      // Arrange
+      await _loseMatch(tester, reduceMotion: true);
+
+      // Act
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('defeat-overlay')), findsOneWidget);
     });
 
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
@@ -436,7 +555,7 @@ void main() {
 
     testWidgets('should_say_why_when_a_new_game_cannot_start', (tester) async {
       // Rule: LIN-14.
-      // Arrange: a lost match on its defeat screen, whose restart fails.
+      // Arrange: a lost match on its defeat pop-up, whose restart fails.
       late _FakeRecordingView recorder;
       late MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>
       presenter;
@@ -467,9 +586,9 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      // Assert: the player is told, and can try again from the board.
+      // Assert: the player is told, and can try again from the pop-up.
       expect(find.textContaining('disk full'), findsOneWidget);
-      expect(find.byKey(const Key('new-game')), findsOneWidget);
+      expect(find.byKey(const Key('retry')), findsOneWidget);
     });
 
     testWidgets('should_say_why_when_a_piece_cannot_be_placed', (tester) async {

@@ -11,6 +11,7 @@ import 'package:domain/variants/fit/fit_level.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/shared/fixed_piece_source.dart';
+import 'package:domain/engine/no_random.dart';
 import 'package:domain/engine/seeded_random.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/events/fit_piece_placed.dart';
@@ -40,6 +41,21 @@ FitRules _rules() => FitRules(
 FitState _start() =>
     initialStateOf(FitFactory(smallLevel(), const HexGeometry()), 1);
 
+/// A tray smaller than [smallLevel]'s four pieces. No level has one any
+/// more (FIT-04), but the rules still refill it, as Lines' tray is.
+const _smallerTray = 3;
+
+/// [smallLevel]'s start, offered through a tray of [_smallerTray] slots.
+FitState _startWithSmallerTray() {
+  final start = _start();
+  return FitState.initial(
+    board: start.board,
+    pieces: FixedPieceSource(smallLevel().pieces),
+    traySize: _smallerTray,
+    random: const NoRandom(),
+  );
+}
+
 /// Plays [moves] in order with [rules], each on the previous result.
 FitState _played(FitRules rules, List<FitPlacement> moves) {
   var state = _start();
@@ -51,20 +67,17 @@ FitState _played(FitRules rules, List<FitPlacement> moves) {
 
 void main() {
   group('FitRules', () {
-    test(
-      'should_offer_the_first_three_pieces_in_order_when_a_level_starts',
-      () {
-        // Rule: FIT-03, FIT-04.
-        // Arrange
-        final state = _start();
+    test('should_offer_every_piece_in_order_when_a_level_starts', () {
+      // Rule: FIT-03, FIT-04.
+      // Arrange
+      final state = _start();
 
-        // Act
-        final offered = [for (final piece in state.tray.pieces) piece.fill];
+      // Act
+      final offered = [for (final piece in state.tray.pieces) piece.fill];
 
-        // Assert
-        expect(offered, const [PieceId(0), PieceId(1), PieceId(2)]);
-      },
-    );
+      // Assert
+      expect(offered, const [PieceId(0), PieceId(1), PieceId(2), PieceId(3)]);
+    });
 
     test('should_fill_the_cells_when_the_piece_fits_inside_the_figure', () {
       // Rule: FIT-05.
@@ -174,23 +187,23 @@ void main() {
       expect(result.state.board.at(const HexCoord(1, 1)), const PieceId(1));
     });
 
-    test('should_refill_the_slot_at_once_when_its_piece_is_placed', () {
+    test('should_refill_the_slot_at_once_when_a_smaller_tray_is_played', () {
       // Rule: FIT-04.
       // Arrange
       final rules = _rules();
 
       // Act
-      final state = _played(rules, [solution[2]]);
+      final state = rules.takeTurn(_startWithSmallerTray(), solution[2]).state;
 
       // Assert
       expect(state.tray[2].fill, const PieceId(3));
       expect(state.tray[0].fill, const PieceId(0));
     });
 
-    test('should_report_the_refilled_slot_when_its_piece_is_placed', () {
+    test('should_report_the_refilled_slot_when_a_smaller_tray_is_played', () {
       // Rule: FIT-04, PAT-10.
       // Arrange
-      final state = _start();
+      final state = _startWithSmallerTray();
 
       // Act
       final result = _rules().takeTurn(state, solution[2]);
@@ -204,8 +217,8 @@ void main() {
       'should_hand_each_event_to_its_own_visit_method_when_a_visitor_reads_the_turn',
       () {
         // Rule: PAT-10.
-        // Arrange
-        final state = _start();
+        // Arrange: a smaller tray, so the turn also refills a slot.
+        final state = _startWithSmallerTray();
         final visitor = FakeFitEventVisitor();
 
         // Act
@@ -219,7 +232,7 @@ void main() {
       },
     );
 
-    test('should_leave_the_slot_empty_when_no_piece_is_left', () {
+    test('should_leave_the_slot_empty_when_its_piece_is_placed', () {
       // Rule: FIT-04.
       // Arrange
       final rules = _rules();
@@ -227,9 +240,9 @@ void main() {
       // Act
       final state = _played(rules, solution.sublist(0, 3));
 
-      // Assert
-      expect(state.tray[0].fill, const PieceId(3));
-      expect(state.tray.usedSlots, {1, 2});
+      // Assert: the last piece is still offered in its own slot.
+      expect(state.tray.usedSlots, {0, 1, 2});
+      expect(state.tray[3].fill, const PieceId(3));
     });
 
     test('should_reject_when_the_slot_is_empty', () {
@@ -287,7 +300,7 @@ void main() {
         final state = FitState.initial(
           board: start.board,
           pieces: FixedPieceSource(smallLevel().pieces),
-          traySize: FitRules.traySize,
+          traySize: _smallerTray,
           random: SeededRandom(7),
         );
 
@@ -309,7 +322,7 @@ void main() {
       final state = FitState.initial(
         board: start.board,
         pieces: twoPieces,
-        traySize: FitRules.traySize,
+        traySize: _smallerTray,
         random: SeededRandom(1),
       );
 
@@ -328,7 +341,7 @@ void main() {
         final state = FitState.initial(
           board: start.board,
           pieces: FixedPieceSource([start.tray[0], start.tray[1]]),
-          traySize: FitRules.traySize,
+          traySize: _smallerTray,
           random: SeededRandom(1),
         );
 
@@ -355,8 +368,8 @@ void main() {
       final copy = state.clone()..tray.refill(1, state.tray[1]);
 
       // Assert
-      expect(state.tray.usedSlots, {1, 2});
-      expect(copy.tray.usedSlots, {2});
+      expect(state.tray.usedSlots, {0, 1, 2});
+      expect(copy.tray.usedSlots, {0, 2});
     });
   });
 
@@ -396,7 +409,7 @@ void main() {
         level.figure,
       ).build(),
       pieces: FixedPieceSource<Piece<PieceId>>(level.pieces),
-      traySize: FitRules.traySize,
+      traySize: _smallerTray,
       random: SeededRandom(1),
     );
 
