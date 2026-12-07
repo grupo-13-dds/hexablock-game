@@ -46,7 +46,11 @@ import 'package:application/use_cases/undo_move_use_case.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/variants/lines/events/i_lines_event.dart';
 import 'package:domain/engine/action_result.dart';
+import 'package:domain/engine/game_engine.dart';
 import 'package:domain/engine/game_session.dart';
+import 'package:domain/engine/match_timer.dart';
+import 'package:domain/engine/move_counter.dart';
+import 'package:domain/engine/states/continuable_victory_state.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/geometry/hex_coord.dart';
@@ -446,6 +450,24 @@ void main() {
       expect([result.accepted, view.shown.last.tiles], [true, before]);
     });
 
+    test(
+      'should_show_a_playing_match_when_the_player_keeps_playing_a_win',
+      () async {
+        // Rule: MRG-08.
+        // Arrange: the slot holds a Merge match just won.
+        final view = _FakeMergeView();
+        final match = _mergeMatch();
+        final presenter = await _startMerge(view, match);
+        match.replace(_wonMerge());
+
+        // Act
+        await presenter.resume();
+
+        // Assert
+        expect(view.shown.last.phase, PhaseView.playing);
+      },
+    );
+
     test('should_play_the_slide_again_when_redo_is_applied', () async {
       // Rule: MRG-10.
       // Arrange
@@ -712,6 +734,29 @@ _mergeMatch() =>
     InMemoryActiveMatch<
       UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
     >();
+
+/// A Merge match won, in the victory the player may keep playing from.
+UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent> _wonMerge() {
+  final counter = MoveCounter();
+  final timer = MatchTimer(_FakeClock());
+  return _mergeFactory.createSession(
+    GameEngine<MergeTile, SlideMove, MergeState, IMergeEvent>(
+      _mergeFactory.createRules(
+        _mergeFactory.createScoringPolicy(counter, timer),
+        counter,
+        timer,
+      ),
+      _mergeFactory.createInitialState(
+        _mergeFactory.createBoardBuilder().build(),
+        _mergeFactory.createPieceSource(),
+        3,
+      ),
+    ),
+    const ContinuableVictoryState(),
+    moveCounter: counter,
+    timer: timer,
+  );
+}
 
 Future<MatchPresenter<LinesInput, PlacePiece, LinesState, LinesViewModel>>
 _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
