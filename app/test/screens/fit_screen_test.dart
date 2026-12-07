@@ -416,6 +416,39 @@ void main() {
       },
     );
 
+    testWidgets(
+      'should_show_every_piece_on_screen_when_a_short_phone_has_seven',
+      (tester) async {
+        // Rule: FIT-04.
+        // Arrange: a short phone, 360 by 420.
+        tester.view.physicalSize = const Size(1080, 1260);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+
+        // Act
+        await _openLevel(tester, _sevenPieceLevel, _FakeClock());
+
+        // Assert: every slot ends above the bottom of the screen.
+        expect([
+          for (var slot = 0; slot < 7; slot++)
+            tester.getRect(find.byKey(Key('tray-slot-$slot'))).bottom,
+        ], everyElement(lessThanOrEqualTo(420)));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('should_give_the_turn_buttons_a_touch_target_when_drawn', (
+      tester,
+    ) async {
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert: Material's smallest touch target is 48 by 48.
+      final button = tester.getSize(find.byKey(const Key('turn-left-0')));
+      expect(button.height, greaterThanOrEqualTo(48));
+    });
+
     testWidgets('should_offer_the_next_level_with_the_stars_when_it_is_won', (
       tester,
     ) async {

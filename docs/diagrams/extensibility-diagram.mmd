@@ -6,7 +6,7 @@ flowchart LR
         direction TB
         GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>the board: the game state and the rules,<br/>snapshots and commit; never sees the factory"]
         Sessions["GameSession, UndoableGameSession<br/>the match: its phase, listeners, clock and move count;<br/>only the undoable one owns a history and is IUndoable"]
-        Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, Lost;<br/>an ending outcome returns ActionResult.ended;<br/>SavedMatchConverter, SavedMatch: the saved match, generic"]
+        Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, ContinuableWon, Lost;<br/>an ending outcome returns ActionResult.ended;<br/>SavedMatchConverter, SavedMatch: the saved match, generic"]
         Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected into the session;<br/>MoveCounter, MatchTimer from an IClock"]
         Closed["Closed on purpose: MatchPhase,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
         Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]

@@ -4,6 +4,7 @@ import 'package:domain/geometry/i_axis.dart';
 import 'package:domain/geometry/i_coord.dart';
 import 'package:domain/geometry/i_direction.dart';
 import 'package:domain/variants/lines/place_piece.dart';
+import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
@@ -87,6 +88,19 @@ void main() {
 
       // Assert
       expect(mergeJson(read), mergeJson(match.copyState()));
+    });
+
+    test('should_remember_the_target_when_a_read_state_had_made_it', () {
+      // Rule: MRG-08, MRG-13.
+      // Arrange: a state whose last turn made the match's first target.
+      final state = startedMerge(FakeClock()).copyState()
+        ..slid([MergeTile(2048)], madeTarget: true);
+
+      // Act
+      final read = mergeMapper.stateFromJson(mergeMapper.stateToJson(state));
+
+      // Assert
+      expect([read.targetReached, read.lastTurn.madeTarget], [true, true]);
     });
 
     test('should_spawn_the_same_tiles_when_a_read_state_draws_on', () {

@@ -7,6 +7,7 @@ import 'package:hexablock/widgets/victory_overlay.dart';
 Future<void> _openVictory(
   WidgetTester tester, {
   VoidCallback onAction = _nothing,
+  Widget extraAction = const SizedBox.shrink(),
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -19,6 +20,7 @@ Future<void> _openVictory(
                   result: 'Score: 2048',
                   actionLabel: 'New game',
                   onAction: onAction,
+                  extraAction: extraAction,
                 ),
               ),
             ),
@@ -43,6 +45,20 @@ void main() {
 
       // Assert
       expect(find.text('Score: 2048'), findsOneWidget);
+    });
+
+    testWidgets('should_show_the_extra_action_when_a_game_offers_one', (
+      tester,
+    ) async {
+      // Arrange
+      // Act
+      await _openVictory(
+        tester,
+        extraAction: const Text('Keep playing', key: Key('extra')),
+      );
+
+      // Assert
+      expect(find.byKey(const Key('extra')), findsOneWidget);
     });
 
     testWidgets('should_start_a_new_game_when_new_game_is_pressed', (

@@ -14,7 +14,8 @@ import 'i_saved_match_json_mapper.dart';
 ///
 /// Strategy pattern: a concrete strategy of [ISavedMatchJsonMapper]. A
 /// state is its tiles (`[q, r, value]`), its generator's seed and step, its
-/// score and the tiles its last turn merged. Its tile source is the
+/// score, the tiles its last turn merged, whether that turn made the
+/// match's first target tile, and whether the match has made it (MRG-08). Its tile source is the
 /// factory's: Merge's holds no position of its own, every spawn comes from
 /// the generator. The generator comes back as the one the factory makes,
 /// moved to the saved step with `at`, so the mapper never names a concrete
@@ -40,7 +41,7 @@ final class MergeSavedMatchJsonMapper
   final IGridGeometry _geometry;
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   Map<String, Object?> stateToJson(MergeState state) => {
@@ -52,6 +53,8 @@ final class MergeSavedMatchJsonMapper
     'random': {'seed': state.random.seed, 'step': state.random.step},
     'score': state.score,
     'merged': [for (final tile in state.lastTurn.merged) tile.value],
+    'madeTarget': state.lastTurn.madeTarget,
+    'targetReached': state.targetReached,
   };
 
   @override
@@ -61,13 +64,18 @@ final class MergeSavedMatchJsonMapper
       'random': {'seed': final int seed, 'step': final int step},
       'score': final int score,
       'merged': final List<Object?> merged,
+      'madeTarget': final bool madeTarget,
+      'targetReached': final bool targetReached,
     } =>
       _state(
         tiles,
         seed: seed,
         step: step,
         score: score,
-        lastTurn: MergeTurn([for (final value in merged) _tile(value)]),
+        lastTurn: MergeTurn([
+          for (final value in merged) _tile(value),
+        ], madeTarget),
+        targetReached: targetReached,
       ),
     _ => throw FormatException('not a Merge state', json),
   };
@@ -100,6 +108,7 @@ final class MergeSavedMatchJsonMapper
     required int step,
     required int score,
     required MergeTurn lastTurn,
+    required bool targetReached,
   }) {
     final fresh = _factory.createInitialState(
       _factory.createBoardBuilder().build(),
@@ -112,6 +121,7 @@ final class MergeSavedMatchJsonMapper
       random: fresh.random.at(seed: seed, step: step),
       score: score,
       lastTurn: lastTurn,
+      targetReached: targetReached,
     );
   }
 

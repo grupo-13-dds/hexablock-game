@@ -1,8 +1,10 @@
 import '../../board/board.dart';
+import '../../engine/continuable_won.dart';
 import '../../engine/i_outcome.dart';
 import '../../engine/lost.dart';
 import '../../engine/still_playing.dart';
 import '../../engine/turn_template.dart';
+import '../../engine/won.dart';
 import '../../engine/action_result.dart';
 import '../../geometry/i_coord.dart';
 import '../../geometry/i_direction.dart';
@@ -16,8 +18,8 @@ import 'events/tiles_merged.dart';
 import 'events/tiles_slid.dart';
 
 /// The rules of Hexa Merge: slide, merge equal tiles once per move, spawn a
-/// tile, announce the target tile and go on, and lose when no slide changes
-/// the board. The game is endless (MRG-08).
+/// tile, win with the match's first target tile and let the player go on,
+/// and lose when no slide changes the board (MRG-08, MRG-09).
 ///
 /// Template Method pattern: a concrete step set for `TurnTemplate`, which
 /// scores with the injected policy, so no points logic lives here. Strategy
@@ -29,9 +31,10 @@ final class MergeRules
   /// How many tiles a game starts with.
   static const int startingTiles = 2;
 
-  /// Creates the rules, scoring with `scoring`. A merge that makes a tile
-  /// of [_target], 2048 unless a caller asks for another number, is
-  /// announced as `TargetReached`, and the match goes on (MRG-08).
+  /// Creates the rules, scoring with `scoring`. The match's first merge that
+  /// makes a tile of [_target], 2048 unless a caller asks for another
+  /// number, is announced as `TargetReached` and wins; the player may keep
+  /// playing (MRG-08).
   /// [_directions] are the directions of the board's grid: the match is
   /// lost when a slide in none of them changes the board. The tiles spawn
   /// from the state's own source and generator.
@@ -57,14 +60,16 @@ final class MergeRules
     final merged = <ICoord, MergeTile>{};
     final moves = <ICoord, ICoord>{};
     _slideOn(state.board, move.direction, merged, moves);
-    state.slid(merged.values.toList());
+    // Only the match's first target tile is announced, and it wins: a
+    // second one in the same turn, or a later one, is not (MRG-08).
+    final target = state.targetReached
+        ? const <MapEntry<ICoord, MergeTile>>[]
+        : merged.entries.where((made) => made.value.value == _target).take(1);
+    state.slid(merged.values.toList(), madeTarget: target.isNotEmpty);
     events.add(TilesSlid(moves));
     if (merged.isNotEmpty) events.add(TilesMerged(merged));
-    // The target is a milestone: the game goes on (MRG-08).
-    for (final made in merged.entries) {
-      if (made.value.value == _target) {
-        events.add(TargetReached(made.key, made.value));
-      }
+    for (final made in target) {
+      events.add(TargetReached(made.key, made.value));
     }
   }
 
@@ -80,16 +85,19 @@ final class MergeRules
     events.add(TileSpawned(at, tile));
   }
 
-  /// The game is endless: it goes on while a slide changes the board, and
-  /// is lost once none does (MRG-08, MRG-09). It is never won.
+  /// The turn that made the match's first target tile wins, and the player
+  /// may keep playing while a slide changes the board; with none left the
+  /// victory is final (MRG-08). Otherwise the game goes on while a slide
+  /// changes the board, and is lost once none does (MRG-09).
   @override
   IOutcome evaluate(MergeState state) {
-    for (final direction in _directions) {
-      if (_slideOn(state.board.clone(), direction, {}, {})) {
-        return const StillPlaying();
-      }
+    final canSlide = _directions.any(
+      (direction) => _slideOn(state.board.clone(), direction, {}, {}),
+    );
+    if (state.lastTurn.madeTarget) {
+      return canSlide ? const ContinuableWon() : const Won();
     }
-    return const Lost();
+    return canSlide ? const StillPlaying() : const Lost();
   }
 
   /// Slides every tile of [board] toward [direction], adds to [merged] each

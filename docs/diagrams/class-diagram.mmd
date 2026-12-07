@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-12-03
+title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-12-07
 config:
   elk:
     nodePlacementStrategy: NETWORK_SIMPLEX
@@ -210,6 +210,7 @@ namespace engine {
   }
   class StillPlaying
   class Won
+  class ContinuableWon
   class Lost
   class IGameEngine~TCell, TMove, TState, TEvent~ {
     <<interface>>
@@ -302,6 +303,7 @@ namespace engine_states {
   }
   class PausedState
   class VictoryState
+  class ContinuableVictoryState
   class GameOverState
   class MatchPhase {
     <<enumeration>>
@@ -702,6 +704,7 @@ IGameRules ..> IOutcome : evaluate returns
 TurnResult --> IOutcome : outcome
 IOutcome <|.. StillPlaying
 IOutcome <|.. Won
+IOutcome <|.. ContinuableWon
 Won ..> ActionResult : ended, with the GameResult
 Lost ..> ActionResult : ended, with the GameResult
 ActionResult ..> IMatchEndListener : reports the ending to
@@ -754,6 +757,8 @@ ResolvingState ..> IMatchContext : playTurn
 ResolvingState ..> IUndoHistory : undo, redo
 ResolvingState ..> IOutcome : leave
 Won ..> MatchWon : with the GameResult of the rules
+ContinuableWon ..> MatchWon : with the GameResult of the rules
+ContinuableWon ..> ContinuableVictoryState : leave
 Lost ..> MatchLost : with the GameResult of the rules
 
 %% commands and mementos

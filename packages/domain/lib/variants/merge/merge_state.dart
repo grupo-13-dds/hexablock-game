@@ -5,8 +5,9 @@ import '../../shared/i_piece_source.dart';
 import 'merge_tile.dart';
 import 'merge_turn.dart';
 
-/// The mutable state of a Hexa Merge game: the board and the score, and what
-/// decides the next spawn: the tile source and the random generator.
+/// The mutable state of a Hexa Merge game: the board and the score, whether
+/// the target was reached, and what decides the next spawn: the tile source
+/// and the random generator.
 ///
 /// Prototype pattern: [clone] deep-copies the board, the tile source and the
 /// generator, so a copy of the state also keeps which tiles come next, and
@@ -19,8 +20,10 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
     required this.random,
     int score = 0,
     MergeTurn lastTurn = const MergeTurn(),
+    bool targetReached = false,
   }) : _score = score,
-       _lastTurn = lastTurn;
+       _lastTurn = lastTurn,
+       _targetReached = targetReached;
 
   /// Creates the starting state on [board]: [startingTiles] tiles, each drawn
   /// from [pieces] and placed on an empty cell chosen with [random] (the tile
@@ -67,6 +70,12 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
   MergeTurn get lastTurn => _lastTurn;
   MergeTurn _lastTurn;
 
+  /// Whether a merge of this match has made the target tile already, so a
+  /// later one neither announces it nor wins (MRG-08). A copy keeps it, so
+  /// undo and redo bring it back as the board stood.
+  bool get targetReached => _targetReached;
+  bool _targetReached;
+
   @override
   void addPoints(int points) {
     if (points < 0) {
@@ -76,9 +85,12 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
   }
 
   /// Records that the turn's slide produced the [merged] tiles, in the
-  /// order they merged (MRG-07). The rules call it once per slide.
-  void slid(List<MergeTile> merged) =>
-      _lastTurn = MergeTurn(List.unmodifiable(merged));
+  /// order they merged (MRG-07), and, when [madeTarget], that it made the
+  /// match's first target tile (MRG-08). The rules call it once per slide.
+  void slid(List<MergeTile> merged, {bool madeTarget = false}) {
+    _lastTurn = MergeTurn(List.unmodifiable(merged), madeTarget);
+    if (madeTarget) _targetReached = true;
+  }
 
   @override
   MergeState clone() => MergeState(
@@ -87,5 +99,6 @@ final class MergeState implements IGameState<MergeTile, MergeState> {
     random: random.clone(),
     score: score,
     lastTurn: lastTurn,
+    targetReached: targetReached,
   );
 }

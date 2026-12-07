@@ -1,11 +1,13 @@
 import 'package:domain/geometry/hex_direction.dart';
 import 'package:domain/board/board.dart';
+import 'package:domain/engine/continuable_won.dart';
 import 'package:domain/engine/lost.dart';
 import 'package:domain/engine/still_playing.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/geometry/shape_cell.dart';
 import 'package:domain/geometry/shape_composite.dart';
 import 'package:domain/engine/seeded_random.dart';
+import 'package:domain/engine/won.dart';
 import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_scoring.dart';
 import 'package:domain/variants/merge/merge_state.dart';
@@ -339,7 +341,26 @@ void main() {
   });
 
   group('MergeRules outcome', () {
-    test('should_keep_playing_when_a_merge_makes_the_target', () {
+    test(
+      'should_win_and_let_the_player_go_on_when_a_merge_first_makes_the_target',
+      () {
+        // Rule: MRG-08.
+        // Arrange
+        final rules = rulesWithTarget(8);
+        final state = stateOf({
+          const HexCoord(-1, 0): 4,
+          const HexCoord(0, 0): 4,
+        });
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.outcome, isA<ContinuableWon>());
+      },
+    );
+
+    test('should_remember_the_target_when_a_merge_first_makes_it', () {
       // Rule: MRG-08.
       // Arrange
       final rules = rulesWithTarget(8);
@@ -352,7 +373,75 @@ void main() {
       final result = rules.takeTurn(state, _right);
 
       // Assert
-      expect(rules.evaluate(result.state), isA<StillPlaying>());
+      expect(result.state.targetReached, isTrue);
+    });
+
+    test('should_announce_one_target_when_two_merges_make_it_in_one_turn', () {
+      // Rule: MRG-08.
+      // Arrange: two rows, each 4 + 4 -> 8 on the same slide.
+      final rules = rulesWithTarget(8);
+      final state = stateOf({
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+        const HexCoord(-1, 1): 4,
+        const HexCoord(0, 1): 4,
+      });
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.events.whereType<TargetReached>(), hasLength(1));
+    });
+
+    test(
+      'should_go_on_without_winning_when_a_merge_makes_the_target_again',
+      () {
+        // Rule: MRG-08.
+        // Arrange: a match that made the target before.
+        final rules = rulesWithTarget(8);
+        final state = stateOf({
+          const HexCoord(-1, 0): 4,
+          const HexCoord(0, 0): 4,
+        }, targetReached: true);
+
+        // Act
+        final result = rules.takeTurn(state, _right);
+
+        // Assert
+        expect(result.outcome, isA<StillPlaying>());
+      },
+    );
+
+    test('should_announce_nothing_when_a_merge_makes_the_target_again', () {
+      // Rule: MRG-08.
+      // Arrange: a match that made the target before.
+      final rules = rulesWithTarget(8);
+      final state = stateOf({
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      }, targetReached: true);
+
+      // Act
+      final result = rules.takeTurn(state, _right);
+
+      // Assert
+      expect(result.events.whereType<TargetReached>(), isEmpty);
+    });
+
+    test('should_win_for_good_when_the_winning_turn_leaves_no_slide', () {
+      // Rule: MRG-08, MRG-09.
+      // Arrange: the blocked radius-1 board, as a turn that made the target
+      // left it.
+      final rules = rulesWithTarget(8);
+      final state = stateOf(_blockedRadiusOne, radius: 1)
+        ..slid([MergeTile(8)], madeTarget: true);
+
+      // Act
+      final outcome = rules.evaluate(state);
+
+      // Assert
+      expect(outcome, isA<Won>());
     });
 
     test('should_announce_the_target_when_a_merge_makes_it', () {
@@ -656,25 +745,28 @@ void main() {
       expect(result.points, 0);
     });
 
-    test('should_go_on_when_two_tiles_merge_into_the_target', () {
-      // Rule: MRG-08.
-      // Arrange
-      final state = squareState({
-        const FakeSquareCoord(0, 0): 1024,
-        const FakeSquareCoord(1, 0): 1024,
-      });
+    test(
+      'should_win_and_let_the_player_go_on_when_two_tiles_merge_into_the_target',
+      () {
+        // Rule: MRG-08.
+        // Arrange
+        final state = squareState({
+          const FakeSquareCoord(0, 0): 1024,
+          const FakeSquareCoord(1, 0): 1024,
+        });
 
-      // Act
-      final result = squareRules().takeTurn(
-        state,
-        const SlideMove(FakeSquareDirection.east),
-      );
+        // Act
+        final result = squareRules().takeTurn(
+          state,
+          const SlideMove(FakeSquareDirection.east),
+        );
 
-      // Assert
-      expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 2048);
-      expect(result.points, 2048);
-      expect(result.outcome, isA<StillPlaying>());
-    });
+        // Assert
+        expect(result.state.board.at(const FakeSquareCoord(3, 0)).value, 2048);
+        expect(result.points, 2048);
+        expect(result.outcome, isA<ContinuableWon>());
+      },
+    );
 
     test('should_lose_when_no_direction_changes_the_board', () {
       // Rule: MRG-09.

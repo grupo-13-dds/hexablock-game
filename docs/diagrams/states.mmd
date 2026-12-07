@@ -1,5 +1,5 @@
 ---
-title: States - the phases of a match and how each request and outcome moves between them - updated 2026-12-03
+title: States - the phases of a match and how each request and outcome moves between them - updated 2026-12-07
 ---
 classDiagram
 direction TB
@@ -24,6 +24,7 @@ class ResolvingState {
 }
 class PausedState
 class VictoryState
+class ContinuableVictoryState
 class GameOverState
 class IMatchContext~TCell, TMove, TState~ {
   <<interface · State context>>
@@ -40,6 +41,7 @@ class IOutcome {
 }
 class StillPlaying
 class Won
+class ContinuableWon
 class Lost
 class ActionResult {
   +accepted bool
@@ -67,6 +69,7 @@ IMatchState <|.. PlayingState
 IMatchState <|.. ResolvingState
 IMatchState <|.. PausedState
 IMatchState <|.. VictoryState
+IMatchState <|.. ContinuableVictoryState
 IMatchState <|.. GameOverState
 
 IMatchState ..> IMatchContext : transitionTo, reject
@@ -75,6 +78,7 @@ IMatchState ..> MatchPhase : phase
 
 IOutcome <|.. StillPlaying
 IOutcome <|.. Won
+IOutcome <|.. ContinuableWon
 IOutcome <|.. Lost
 IOutcome ..> IMatchContext : transitionTo
 
@@ -86,8 +90,11 @@ ResolvingState ..> IOutcome : the turn's outcome, or evaluate after undo or redo
 ResolvingState ..> PlayingState : a refused turn, or the rules threw
 StillPlaying ..> PlayingState : leave
 Won ..> VictoryState : leave, announces MatchWon
+ContinuableWon ..> ContinuableVictoryState : leave, announces MatchWon
+ContinuableVictoryState ..> PlayingState : resume, keep playing
 Lost ..> GameOverState : leave, announces MatchLost
 Won ..> ActionResult : ended, with the GameResult
+ContinuableWon ..> ActionResult : ended, with the GameResult
 Lost ..> ActionResult : ended, with the GameResult
 ActionResult ..> IMatchEndListener : reports the ending to
 IMatchEndListener ..> GameResult

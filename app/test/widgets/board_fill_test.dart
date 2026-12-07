@@ -30,10 +30,10 @@ void main() {
       final fill = BoardFill([_cellAt(_top, 0), _cellAt(_bottom, 10)]);
 
       // Act
-      final covered = [fill.covers(_bottom, 0.5), fill.covers(_top, 0.5)];
+      final filled = fill.filledRows(0.5);
 
       // Assert
-      expect(covered, [true, false]);
+      expect(filled, 1);
     });
 
     test('should_fill_every_row_when_the_fill_ends', () {
@@ -42,10 +42,10 @@ void main() {
       final fill = BoardFill([_cellAt(_top, 0), _cellAt(_bottom, 10)]);
 
       // Act
-      final covered = [fill.covers(_bottom, 1), fill.covers(_top, 1)];
+      final filled = fill.filledRows(1);
 
       // Assert
-      expect(covered, [true, true]);
+      expect(filled, 2);
     });
 
     test('should_fill_nothing_when_the_fill_has_not_started', () {
@@ -54,10 +54,10 @@ void main() {
       final fill = BoardFill([_cellAt(_top, 0), _cellAt(_bottom, 10)]);
 
       // Act
-      final covered = fill.covers(_bottom, 0);
+      final filled = fill.filledRows(0);
 
       // Assert
-      expect(covered, isFalse);
+      expect(filled, 0);
     });
 
     test('should_color_each_cell_by_its_row_when_the_fill_covers_it', () {
@@ -67,7 +67,7 @@ void main() {
       const rowColors = [Color(0xFF000001), Color(0xFF000002)];
       Color colorAt(CellKey cell) => fill.colorOf(
         cell,
-        1,
+        2,
         unfilled: const Color(0xFFFFFFFF),
         rowColor: (row) => rowColors[row],
       );
@@ -78,6 +78,29 @@ void main() {
       // Assert
       expect(colors, rowColors);
     });
+
+    test(
+      'should_leave_the_upper_rows_unfilled_when_only_the_bottom_one_is_filled',
+      () {
+        // Rule: LIN-09.
+        // Arrange
+        final fill = BoardFill([_cellAt(_top, 0), _cellAt(_bottom, 10)]);
+        const unfilled = Color(0xFFFFFFFF);
+        const filled = Color(0xFF000001);
+        Color colorAt(CellKey cell) => fill.colorOf(
+          cell,
+          1,
+          unfilled: unfilled,
+          rowColor: (row) => filled,
+        );
+
+        // Act
+        final colors = [colorAt(_bottom), colorAt(_top)];
+
+        // Assert
+        expect(colors, [filled, unfilled]);
+      },
+    );
 
     test('should_leave_a_cell_unfilled_when_it_is_not_on_the_board', () {
       // Rule: LIN-09.

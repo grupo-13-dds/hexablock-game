@@ -139,6 +139,34 @@ void main() {
       expect(state.lastTurn.merged, [MergeTile(4), MergeTile(8)]);
     });
 
+    test('should_keep_the_target_reached_when_a_later_slide_makes_none', () {
+      // Rule: MRG-08.
+      // Arrange
+      final state = stateOf({})..slid([MergeTile(2048)], madeTarget: true);
+
+      // Act
+      state.slid([MergeTile(4)]);
+
+      // Assert
+      expect(state.targetReached, isTrue);
+    });
+
+    test(
+      'should_bring_the_target_back_as_it_stood_when_a_copy_is_restored',
+      () {
+        // Rule: MRG-08, MRG-10.
+        // Arrange: the copy is taken before the slide that makes the target.
+        final state = stateOf({});
+        final before = state.clone();
+
+        // Act
+        state.slid([MergeTile(2048)], madeTarget: true);
+
+        // Assert
+        expect([before.targetReached, state.targetReached], [false, true]);
+      },
+    );
+
     test('should_add_the_points_to_the_score_when_points_are_added', () {
       // Rule: MRG-07.
       // Arrange

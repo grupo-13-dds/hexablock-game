@@ -15,7 +15,6 @@ import 'package:domain/variants/merge/merge_factory.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
-import 'package:domain/variants/merge/events/target_reached.dart';
 import 'package:test/test.dart';
 
 import '../../engine/fake_game.dart';
@@ -161,7 +160,7 @@ void main() {
 
   group('MergeFactory regular game', () {
     test('should_reach_the_expected_board_and_score_when_playing_a_game', () {
-      // Rule: MRG-03, MRG-04, MRG-05, MRG-07.
+      // Rule: MRG-03, MRG-04, MRG-05, MRG-07, MRG-08.
       // Arrange: radius 1 (7 cells), target 16, full board. Rows by r, listing
       // q from left to right; every spawn is a 2 landing on the only empty cell.
       //   r=-1:  (0,-1)=8  (1,-1)=4
@@ -243,8 +242,8 @@ void main() {
       expect(afterFifth.board.at(const HexCoord(1, 0)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 1)), MergeTile(16));
       expect(afterFifth.board.at(const HexCoord(0, 0)), MergeTile(2));
-      expect(session.phase, MatchPhase.playing);
-      expect(recorder.events, anyElement(isA<TargetReached>()));
+      // The fifth slide makes two 16s, the target: the match is won.
+      expect(session.phase, MatchPhase.victory);
     });
 
     test('should_play_the_same_game_when_the_seed_is_the_same', () {
@@ -386,7 +385,7 @@ void main() {
       expect(numbersOn(redone.state.board), numbersOn(straight.state.board));
     });
 
-    test('should_keep_playing_when_the_target_tile_appears', () {
+    test('should_win_when_the_target_tile_first_appears', () {
       // Rule: MRG-08.
       // Arrange: target 8; 4 + 4 -> 8
       final session = _smallEngine(target: 8, {
@@ -394,19 +393,67 @@ void main() {
         const HexCoord(0, 0): 4,
       });
       final recorder = FakeRecordingListener<IMergeEvent>();
-      session
-        ..subscribeTurns(recorder)
-        ..subscribeMatch(recorder.match);
+      session.subscribeMatch(recorder.match);
 
       // Act
       session.play(_right);
 
-      // Assert: the 8 sits at the edge (1,0) and scores 8
-      expect(session.state.board.at(const HexCoord(1, 0)), MergeTile(8));
-      expect(session.state.score, 8);
+      // Assert
+      expect(session.phase, MatchPhase.victory);
+      expect(recorder.events.whereType<MatchWon>(), hasLength(1));
+    });
+
+    test('should_go_on_with_the_same_board_when_the_player_keeps_playing', () {
+      // Rule: MRG-08.
+      // Arrange: target 8, won with 4 + 4 -> 8.
+      final session = _smallEngine(target: 8, {
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      })..play(_right);
+      final won = numbersOn(session.state.board);
+
+      // Act
+      final result = session.resume();
+
+      // Assert
+      expect(result.accepted, isTrue);
       expect(session.phase, MatchPhase.playing);
-      expect(recorder.events.whereType<MatchWon>(), isEmpty);
-      expect(recorder.events.whereType<TargetReached>(), hasLength(1));
+      expect(numbersOn(session.state.board), won);
+    });
+
+    test('should_refuse_undo_when_the_match_is_won', () {
+      // Rule: MRG-10.
+      // Arrange: target 8, won with 4 + 4 -> 8.
+      final session = _smallEngine(target: 8, {
+        const HexCoord(-1, 0): 4,
+        const HexCoord(0, 0): 4,
+      })..play(_right);
+
+      // Act
+      final result = session.undo();
+
+      // Assert
+      expect(result.accepted, isFalse);
+      expect(session.phase, MatchPhase.victory);
+    });
+
+    test('should_take_the_victory_back_when_the_winning_move_is_undone', () {
+      // Rule: MRG-08, MRG-10.
+      // Arrange: target 8, won with 4 + 4 -> 8, then kept playing.
+      final session =
+          _smallEngine(target: 8, {
+              const HexCoord(-1, 0): 4,
+              const HexCoord(0, 0): 4,
+            })
+            ..play(_right)
+            ..resume();
+
+      // Act
+      session.undo();
+
+      // Assert
+      expect(session.phase, MatchPhase.playing);
+      expect(session.state.targetReached, isFalse);
     });
 
     test('should_end_in_game_over_when_no_move_changes_the_board', () {

@@ -61,6 +61,25 @@ final class _FakeRecordingView implements IMatchView<LinesViewModel> {
   }
 }
 
+/// Shows the screen only a lost match, as when a kept match reopens on its
+/// game-over board, and keeps the last view model it was given.
+final class _FakeLostOnlyView implements IMatchView<LinesViewModel> {
+  _FakeLostOnlyView(this._screen);
+
+  final IMatchView<LinesViewModel> _screen;
+
+  late LinesViewModel last;
+
+  @override
+  Future<void> play(IBoardMotion motion) async {}
+
+  @override
+  void show(LinesViewModel viewModel) {
+    last = viewModel;
+    if (viewModel.phase == PhaseView.lost) _screen.show(viewModel);
+  }
+}
+
 /// The controls of [_inner], except that restarting and pausing fail, as
 /// they do when the device cannot keep the match.
 final class _FakeFailingControls implements IMatchControls<LinesInput> {
@@ -499,7 +518,7 @@ void main() {
       },
     );
 
-    testWidgets('should_repaint_the_board_on_each_frame_when_the_fill_runs', (
+    testWidgets('should_repaint_the_board_when_another_row_fills', (
       tester,
     ) async {
       // Rule: LIN-09.
@@ -522,6 +541,67 @@ void main() {
       expect(later.shouldRepaint(early), isTrue);
       await tester.pumpAndSettle();
     });
+
+    testWidgets('should_keep_the_board_when_the_fill_runs_within_one_row', (
+      tester,
+    ) async {
+      // Rule: LIN-09.
+      // Arrange: nine rows over 1.2 s, so a row fills every 133 ms.
+      await _loseMatch(tester);
+      BoardPainter board() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<BoardPainter>()
+          .single;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final early = board();
+
+      // Act
+      await tester.pump(const Duration(milliseconds: 16));
+      final later = board();
+
+      // Assert
+      expect(later.shouldRepaint(early), isFalse);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+      'should_show_the_popup_at_once_when_a_kept_match_reopens_lost',
+      (tester) async {
+        // Rule: LIN-09, LIN-14.
+        // Arrange: the match is lost before the screen is shown any of it.
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LinesScreen(
+              showBest: _noBest,
+              startMatch: (view) async {
+                final reopened = _FakeLostOnlyView(view);
+                final presenter = await _start(reopened);
+                for (
+                  var played = 0;
+                  reopened.last.phase == PhaseView.playing &&
+                      played < _moveLimit;
+                  played++
+                ) {
+                  if (!await _playFirstLegalMove(presenter, reopened.last)) {
+                    break;
+                  }
+                }
+                return presenter;
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Act
+        await tester.pump();
+
+        // Assert
+        expect(find.byKey(const Key('defeat-overlay')), findsOneWidget);
+      },
+    );
 
     testWidgets('should_show_the_popup_at_once_when_reduce_motion_is_on', (
       tester,

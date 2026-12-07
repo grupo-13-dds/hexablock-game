@@ -12,9 +12,14 @@ import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 
 /// A state on a hexagonal board of [radius] holding the given [tiles], by
-/// their numbers. Every spawned tile is a 2, placed with a generator seeded
-/// by [seed].
-MergeState stateOf(Map<HexCoord, int> tiles, {int radius = 2, int seed = 1}) {
+/// their numbers, that has made the target already when [targetReached].
+/// Every spawned tile is a 2, placed with a generator seeded by [seed].
+MergeState stateOf(
+  Map<HexCoord, int> tiles, {
+  int radius = 2,
+  int seed = 1,
+  bool targetReached = false,
+}) {
   final board = Board<MergeTile>(
     TestShapes.hexagon(radius),
     const HexGeometry(),
@@ -24,6 +29,7 @@ MergeState stateOf(Map<HexCoord, int> tiles, {int radius = 2, int seed = 1}) {
     board: board,
     pieces: FakeRepeatingPieceSource(MergeTile(2)),
     random: SeededRandom(seed),
+    targetReached: targetReached,
   );
 }
 
