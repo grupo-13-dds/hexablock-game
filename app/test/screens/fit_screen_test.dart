@@ -437,6 +437,27 @@ void main() {
       },
     );
 
+    testWidgets(
+      'should_keep_every_piece_in_a_square_when_the_phone_is_very_short',
+      (tester) async {
+        // Rule: FIT-04.
+        // Arrange: a split screen, 360 by 300.
+        tester.view.physicalSize = const Size(1080, 900);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+
+        // Act
+        await _openLevel(tester, _sevenPieceLevel, _FakeClock());
+
+        // Assert
+        expect([
+          for (var slot = 0; slot < 7; slot++)
+            tester.getSize(find.byKey(Key('tray-slot-$slot'))).width,
+        ], everyElement(greaterThanOrEqualTo(40)));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('should_give_the_turn_buttons_a_touch_target_when_drawn', (
       tester,
     ) async {

@@ -304,8 +304,12 @@ final class _FitScreenState extends State<FitScreen>
   static const double _slotSide = 140;
 
   /// The height of a slot's row of turn buttons: Material's smallest touch
-  /// target.
+  /// target. A slot narrower than the two buttons still shrinks them.
   static const double _turnButtonsHeight = 48;
+
+  /// The smallest square a tray piece is drawn in, so a piece stays in view
+  /// and can be dragged on any screen.
+  static const double _smallestSlotSide = 40;
 
   /// The room between two rows of the tray.
   static const double _rowSpacing = 8;
@@ -318,7 +322,7 @@ final class _FitScreenState extends State<FitScreen>
   /// The tray: every piece of the level, at most [_slotsPerRow] to a row,
   /// each slot an equal share of the width with its piece drawn in a fixed
   /// square, shrunk to fit when it is too big, or when every row would not
-  /// fit in the height left under the board. A turned piece keeps its
+  /// fit in the height left under the board, down to [_smallestSlotSide]. A turned piece keeps its
   /// square, and an emptied slot keeps its square and its buttons' height,
   /// so turning or placing a piece never moves the others, and the tray
   /// never overflows. The whole square is the piece's handle.
@@ -333,20 +337,21 @@ final class _FitScreenState extends State<FitScreen>
           _turnButtonsHeight;
       // Rounded down, so a full row's widths never add up past the tray's
       // and push its last slot onto a row of its own.
-      final width = max(
-        0.0,
-        min(
-          min(_slotSide, (constraints.maxWidth / perRow).floorToDouble()),
-          fitsHeight.floorToDouble(),
-        ),
+      final width = min(
+        min(_slotSide, (constraints.maxWidth / perRow).floorToDouble()),
+        max(_smallestSlotSide, fitsHeight.floorToDouble()),
       );
-      return Wrap(
-        alignment: WrapAlignment.center,
-        runSpacing: _rowSpacing,
-        children: [
-          for (var slot = 0; slot < _shown.tray.length; slot++)
-            SizedBox(width: width, child: _slot(slot, boardScale)),
-        ],
+      // Only a screen too short even for the smallest squares scrolls the
+      // tray; the board above it never moves.
+      return SingleChildScrollView(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          runSpacing: _rowSpacing,
+          children: [
+            for (var slot = 0; slot < _shown.tray.length; slot++)
+              SizedBox(width: width, child: _slot(slot, boardScale)),
+          ],
+        ),
       );
     },
   );

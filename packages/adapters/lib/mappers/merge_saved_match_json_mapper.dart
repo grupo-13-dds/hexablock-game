@@ -15,7 +15,10 @@ import 'i_saved_match_json_mapper.dart';
 /// Strategy pattern: a concrete strategy of [ISavedMatchJsonMapper]. A
 /// state is its tiles (`[q, r, value]`), its generator's seed and step, its
 /// score, the tiles its last turn merged, whether that turn made the
-/// match's first target tile, and whether the match has made it (MRG-08). Its tile source is the
+/// match's first target tile, and whether the match has made it (MRG-08).
+/// A state saved before the target was recorded has neither, and reads as
+/// one that has not made it, so a match kept across the update reopens
+/// (MRG-13). Its tile source is the
 /// factory's: Merge's holds no position of its own, every spawn comes from
 /// the generator. The generator comes back as the one the factory makes,
 /// moved to the saved step with `at`, so the mapper never names a concrete
@@ -41,7 +44,7 @@ final class MergeSavedMatchJsonMapper
   final IGridGeometry _geometry;
 
   @override
-  int get version => 2;
+  int get version => 1;
 
   @override
   Map<String, Object?> stateToJson(MergeState state) => {
@@ -76,6 +79,20 @@ final class MergeSavedMatchJsonMapper
           for (final value in merged) _tile(value),
         ], madeTarget),
         targetReached: targetReached,
+      ),
+    {
+      'board': final List<Object?> tiles,
+      'random': {'seed': final int seed, 'step': final int step},
+      'score': final int score,
+      'merged': final List<Object?> merged,
+    } =>
+      _state(
+        tiles,
+        seed: seed,
+        step: step,
+        score: score,
+        lastTurn: MergeTurn([for (final value in merged) _tile(value)]),
+        targetReached: false,
       ),
     _ => throw FormatException('not a Merge state', json),
   };

@@ -151,7 +151,7 @@ final class _MergeScreenState extends State<MergeScreen>
       look: widget.look,
       result: 'Score: ${_shown.score}',
       actionLabel: 'Keep playing',
-      onAction: () => _guard('The match could not go on', controls.resume()),
+      onAction: () => _keepPlaying(controls),
       extraAction: TextButton(
         key: const Key('victory-new-game'),
         onPressed: _newGame,
@@ -384,6 +384,19 @@ final class _MergeScreenState extends State<MergeScreen>
         (Object error) => _showFailure('The match could not pause', error),
       ),
       onError: (Object _) {},
+    );
+  }
+
+  /// Keeps playing the won match (MRG-08). A win whose move left no slide
+  /// is final, so the match stays won: the player is told the game is over.
+  Future<void> _keepPlaying(IUndoControls<MergeInput> controls) async {
+    await _guard('The match could not go on', controls.resume());
+    if (!mounted || _shown.phase != PhaseView.won) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        key: Key('no-slide-left'),
+        content: Text('No slide is left: this game is over'),
+      ),
     );
   }
 

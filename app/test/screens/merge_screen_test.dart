@@ -473,6 +473,21 @@ void main() {
       expect(controls.asked, ['resume']);
     });
 
+    testWidgets('should_say_the_game_is_over_when_a_win_cannot_go_on', (
+      tester,
+    ) async {
+      // Rule: MRG-08.
+      // Arrange: the fake controls leave the match won, as a final win does.
+      await _openWonScreen(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-action')));
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('no-slide-left')), findsOneWidget);
+    });
+
     testWidgets('should_start_a_new_game_when_new_game_is_pressed_on_a_win', (
       tester,
     ) async {
