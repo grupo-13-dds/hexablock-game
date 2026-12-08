@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/game_theme.dart';
+import 'package:flutter/foundation.dart';
 
 /// A decoration that moves in a loop, such as the victory's turning rays
 /// or its falling confetti: it runs only while the look's visual effects
@@ -10,16 +10,18 @@ import '../theme/game_theme.dart';
 /// whether it runs; a stopped loop stands at 0, so a decoration can show
 /// still or hide.
 final class DecorativeLoop extends StatefulWidget {
-  /// Creates the loop of [period] in [look], drawn by [builder].
+  /// Creates the loop of [period], drawn by [builder], that runs while
+  /// [effects] are on.
   const DecorativeLoop({
     super.key,
-    required this.look,
+    required this.effects,
     required this.period,
     required this.builder,
   });
 
-  /// The look whose effects setting turns the loop on and off.
-  final GameTheme look;
+  /// Whether the player's visual effects are on: they turn the loop on
+  /// and off.
+  final ValueListenable<bool> effects;
 
   /// How long one turn of the loop takes.
   final Duration period;
@@ -49,7 +51,7 @@ final class _DecorativeLoopState extends State<DecorativeLoop>
   @override
   void initState() {
     super.initState();
-    widget.look.effects.addListener(_follow);
+    widget.effects.addListener(_follow);
   }
 
   @override
@@ -62,14 +64,14 @@ final class _DecorativeLoopState extends State<DecorativeLoop>
   @override
   void didUpdateWidget(DecorativeLoop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.look.effects != widget.look.effects) {
-      oldWidget.look.effects.removeListener(_follow);
-      widget.look.effects.addListener(_follow);
+    if (oldWidget.effects != widget.effects) {
+      oldWidget.effects.removeListener(_follow);
+      widget.effects.addListener(_follow);
       _follow();
     }
   }
 
-  bool get _running => widget.look.effects.value && !_stillByDevice;
+  bool get _running => widget.effects.value && !_stillByDevice;
 
   /// Runs the loop while the effects are on and the device allows it, and
   /// stands it at its start otherwise.
@@ -86,7 +88,7 @@ final class _DecorativeLoopState extends State<DecorativeLoop>
 
   @override
   void dispose() {
-    widget.look.effects.removeListener(_follow);
+    widget.effects.removeListener(_follow);
     _loop.dispose();
     super.dispose();
   }

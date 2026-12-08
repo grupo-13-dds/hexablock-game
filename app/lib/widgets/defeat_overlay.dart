@@ -38,7 +38,7 @@ final class DefeatOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MatchCard(
     key: const Key('defeat-overlay'),
-    look: look,
+    veilColor: look.board,
     children: [
       const Spacer(flex: 3),
       NeonPanel(

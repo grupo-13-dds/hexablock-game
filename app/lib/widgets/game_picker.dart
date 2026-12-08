@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/game_theme.dart';
-
 /// The home screen's row of games: one equal column per choice, and a lit
 /// highlight behind the [selected] one that slides to a new choice.
 ///
@@ -9,13 +7,12 @@ import '../theme/game_theme.dart';
 /// built and wired, so a new game needs no change here.
 final class GamePicker extends StatelessWidget {
   /// Creates the row of [choices], highlighting the [selected] one in
-  /// [color], drawn in [look].
+  /// [color].
   const GamePicker({
     super.key,
     required this.choices,
     required this.selected,
     required this.color,
-    required this.look,
   });
 
   /// The games to pick from, in menu order.
@@ -26,9 +23,6 @@ final class GamePicker extends StatelessWidget {
 
   /// The highlight's color: the selected game's.
   final Color color;
-
-  /// The colors it is drawn in.
-  final GameTheme look;
 
   /// The room between two choices.
   static const double _gap = 8;

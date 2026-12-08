@@ -346,7 +346,6 @@ final class _LinesScreenState extends State<LinesScreen>
   /// The pause button, the streak, the best score, the time and the
   /// score, in the look.
   Widget _header(IMatchControls<LinesInput> controls) => MatchHeader(
-    look: widget.look,
     buttons: [
       switch (_shown.phase) {
         PhaseView.playing => MatchHeader.squareButton(
@@ -363,7 +362,7 @@ final class _LinesScreenState extends State<LinesScreen>
       },
       // A streak shows from the first clearing turn: the next one in a row
       // scores double (LIN-08).
-      if (_shown.streak > 0) _StreakBadge(_shown.streak, widget.look),
+      if (_shown.streak > 0) _StreakBadge(_shown.streak, widget.look.streak),
     ],
     corner: MatchHeader.bestAndTime(
       _best,
@@ -558,27 +557,24 @@ final class _LinesScreenState extends State<LinesScreen>
 /// Lines' streak (LIN-08): a flame and the number of clearing turns in a
 /// row, in an orange glowing pill.
 final class _StreakBadge extends StatelessWidget {
-  const _StreakBadge(this.streak, this.look);
+  const _StreakBadge(this.streak, this.color);
 
   final int streak;
-  final GameTheme look;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final light = Color.alphaBlend(
-      Colors.white.withValues(alpha: 0.3),
-      look.streak,
-    );
+    final light = Color.alphaBlend(Colors.white.withValues(alpha: 0.3), color);
     return Container(
       key: const Key('streak'),
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: look.streak, width: 1.5),
+        border: Border.all(color: color, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: look.streak.withValues(alpha: 0.35),
+            color: color.withValues(alpha: 0.35),
             blurRadius: 12,
             // A glow around the pill, not inside it.
             blurStyle: BlurStyle.outer,

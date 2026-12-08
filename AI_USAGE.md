@@ -3153,6 +3153,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member decided on 2026-12-08 to remove Merge's in-play button and keep Fit's per-piece turn buttons.
 - **Lessons or limitations:** The audit listed a missing text-scale cap; `HexaBlockApp` already caps it at 1.3, so nothing changed. Each audit point was checked against the code before any fix.
 
+### 233. Widgets ask only for the colors they use (2026-12-08, César Sánchez)
+
+- **Task:** Apply AGENTS.md rule 8 ("no whole object passed to read one field") to the widgets that the audit of pull requests 50 to 65 (entry 229) found taking the whole `GameTheme` to read one color or the effects switch.
+- **Branch / PR:** `refactor/narrow-theme-params-cesar-sanchez`, stacked on entry 232's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."
+- **Result:** `DecorativeLoop` and `Skeleton` take the look's `effects`; `Skeleton.block` and `Skeleton.hex` a color; `MatchHeader.label` a color; `MatchTitleBar.tag` its color; `MatchStat` a `labelColor`; `MatchCard` a `veilColor`; `AccountButton` its label's `color`; Lines' streak badge and the pause sign a color. `GamePicker` and `MatchHeader` lose a `look` they never read. Widgets that read several of the look's colors keep the whole look.
+- **Verification:** No behavior changes, so no new test; the callers and tests were updated. Format and analyze clean; the app's 202 tests pass.
+- **Team changes:** None; `AccountButton` and `MatchCard` lose their default look, so a caller now names the color.
+- **Lessons or limitations:** A search-and-replace of `look.accent` inside one file also changed the overlay that owns the look; the analyzer caught it before the tests ran.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

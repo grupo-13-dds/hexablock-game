@@ -40,7 +40,7 @@ final class PauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MatchCard(
     key: const Key('pause-overlay'),
-    look: look,
+    veilColor: look.board,
     children: [
       const Spacer(),
       NeonPanel(
@@ -51,7 +51,7 @@ final class PauseOverlay extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: _PauseSign(look: look)),
+            Center(child: _PauseSign(color: look.accent)),
             const SizedBox(height: 12),
             Text(
               'Paused',
@@ -118,19 +118,19 @@ final class PauseOverlay extends StatelessWidget {
 /// The pause sign on top of the panel: two bars in a mint-rimmed rounded
 /// square.
 final class _PauseSign extends StatelessWidget {
-  const _PauseSign({required this.look});
+  const _PauseSign({required this.color});
 
-  final GameTheme look;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 56,
     height: 56,
     decoration: BoxDecoration(
-      color: look.accent.withValues(alpha: 0.12),
+      color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: look.accent.withValues(alpha: 0.6), width: 1.5),
+      border: Border.all(color: color.withValues(alpha: 0.6), width: 1.5),
     ),
-    child: Icon(Icons.pause_rounded, size: 30, color: look.accent),
+    child: Icon(Icons.pause_rounded, size: 30, color: color),
   );
 }

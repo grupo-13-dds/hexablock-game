@@ -249,7 +249,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     final colors = [look.accent, look.linesPieces[5], look.linesPieces[0]];
     const spots = [Offset(37, 0), Offset(0, 64), Offset(74, 64)];
     return DecorativeLoop(
-      look: look,
+      effects: look.effects,
       period: const Duration(milliseconds: 2200),
       builder: (context, progress, _) => AnimatedBuilder(
         animation: progress,
@@ -529,7 +529,7 @@ final class _FloatingHexes extends StatelessWidget {
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, box) => DecorativeLoop(
-          look: look,
+          effects: look.effects,
           period: _period,
           builder: (context, progress, _) => AnimatedBuilder(
             animation: progress,

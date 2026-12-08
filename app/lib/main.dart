@@ -883,7 +883,7 @@ Future<Widget> _setUpApp() async {
     ],
     homeNavActions: [
       AccountButton(
-        look: look,
+        color: look.mutedText,
         presenterFor: accountPresenter,
         open: (_) => AccountScreen(look: look, presenterFor: accountPresenter),
       ),

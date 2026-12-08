@@ -71,7 +71,7 @@ final class _ScoreCountState extends State<ScoreCount>
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Text('SCORE', style: MatchHeader.label(look)),
+          Text('SCORE', style: MatchHeader.label(look.mutedText)),
           AnimatedBuilder(
             animation: _counted,
             builder: (context, _) => FittedBox(

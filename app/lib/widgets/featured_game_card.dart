@@ -162,7 +162,7 @@ final class _Content extends StatelessWidget {
                   child: SizedBox(
                     width: _statsWidth,
                     child: Skeleton(
-                      look: look,
+                      effects: look.effects,
                       loading: !card.loaded,
                       shape: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -173,12 +173,12 @@ final class _Content extends StatelessWidget {
                               child: _StatBox(
                                 look: look,
                                 label: Skeleton.block(
-                                  look,
+                                  look.skeleton,
                                   height: 11,
                                   width: 52,
                                 ),
                                 value: Skeleton.block(
-                                  look,
+                                  look.skeleton,
                                   height: 18,
                                   width: 60,
                                 ),

@@ -26,7 +26,7 @@ final class Confetti extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: DecorativeLoop(
-      look: look,
+      effects: look.effects,
       period: _period,
       builder: (context, progress, running) => running
           ? CustomPaint(

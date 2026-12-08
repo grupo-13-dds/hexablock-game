@@ -69,7 +69,7 @@ final class _VictoryEmblemState extends State<VictoryEmblem>
           alignment: Alignment.center,
           children: [
             DecorativeLoop(
-              look: look,
+              effects: look.effects,
               period: const Duration(seconds: 14),
               builder: (context, turn, running) => RotationTransition(
                 turns: turn,

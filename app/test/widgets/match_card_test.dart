@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/match_card.dart';
 
 /// The pop-up holding one line, on a device that [disableAnimations] or
 /// not.
 Widget _card({bool disableAnimations = false}) => MediaQuery(
   data: MediaQueryData(disableAnimations: disableAnimations),
-  child: const MaterialApp(
-    home: Scaffold(body: MatchCard(children: [Text('Inside')])),
+  child: MaterialApp(
+    home: Scaffold(
+      body: MatchCard(
+        veilColor: GameTheme.neonArcade.board,
+        children: const [Text('Inside')],
+      ),
+    ),
   ),
 );
 
@@ -46,9 +52,12 @@ void main() {
 
       // Act
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
-            body: MatchCard(children: [SizedBox(height: 600), Text('End')]),
+            body: MatchCard(
+              veilColor: GameTheme.neonArcade.board,
+              children: const [SizedBox(height: 600), Text('End')],
+            ),
           ),
         ),
       );

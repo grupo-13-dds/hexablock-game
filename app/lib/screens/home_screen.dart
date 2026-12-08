@@ -269,7 +269,6 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// The picker of every game, the featured one highlighted, and the games
   /// still being built locked at its end.
   Widget _picker(GameTheme look, GameEntry featured) => GamePicker(
-    look: look,
     selected: widget.games.indexOf(featured),
     color: featured.color,
     choices: [

@@ -301,7 +301,6 @@ final class _MergeScreenState extends State<MergeScreen>
   /// The pause, undo and redo buttons, the best score, the time and the
   /// score, in the look.
   Widget _header(IUndoControls<MergeInput> controls) => MatchHeader(
-    look: widget.look,
     buttons: switch (_shown.phase) {
       PhaseView.playing => [
         MatchHeader.squareButton(

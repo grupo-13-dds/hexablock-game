@@ -3,7 +3,6 @@ import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/game_theme.dart';
 import 'home_nav_bar.dart';
 
 /// The home screen's account entry, in its bottom bar: the signed-in
@@ -15,12 +14,12 @@ import 'home_nav_bar.dart';
 /// from the account screen, so a sign-in or a sign-out shows at once.
 final class AccountButton extends StatefulWidget {
   /// Creates the button whose label [presenterFor]'s presenter shows and
-  /// that opens what [open] builds, drawn in [look].
+  /// that opens what [open] builds, its label in [color].
   const AccountButton({
     super.key,
     required this.presenterFor,
     required this.open,
-    this.look = GameTheme.neonArcade,
+    required this.color,
   });
 
   /// Creates the presenter that shows the account on the view it is given;
@@ -30,8 +29,8 @@ final class AccountButton extends StatefulWidget {
   /// Builds the account screen.
   final WidgetBuilder open;
 
-  /// The colors it is drawn in.
-  final GameTheme look;
+  /// The label's color: the look's muted text.
+  final Color color;
 
   @override
   State<AccountButton> createState() => _AccountButtonState();
@@ -61,7 +60,7 @@ final class _AccountButtonState extends State<AccountButton>
     key: const Key('account'),
     icon: const Icon(Icons.account_circle),
     label: _label,
-    color: widget.look.mutedText,
+    color: widget.color,
     onTap: _openAccount,
   );
 

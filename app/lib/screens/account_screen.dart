@@ -95,7 +95,7 @@ final class _AccountScreenState extends State<AccountScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Skeleton(
-                look: _look,
+                effects: _look.effects,
                 loading: _shown.busy,
                 shape: _skeletonShape(),
                 child: _shown.signedIn ? _signedIn() : _form(),
@@ -133,7 +133,7 @@ final class _AccountScreenState extends State<AccountScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         child: Row(
           children: [
-            Skeleton.hex(_look, width: 56),
+            Skeleton.hex(_look.skeleton, width: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -141,12 +141,12 @@ final class _AccountScreenState extends State<AccountScreen>
                 children: [
                   FractionallySizedBox(
                     widthFactor: 0.6,
-                    child: Skeleton.block(_look, height: 20),
+                    child: Skeleton.block(_look.skeleton, height: 20),
                   ),
                   const SizedBox(height: 10),
                   FractionallySizedBox(
                     widthFactor: 0.85,
-                    child: Skeleton.block(_look, height: 14),
+                    child: Skeleton.block(_look.skeleton, height: 14),
                   ),
                 ],
               ),
@@ -155,7 +155,7 @@ final class _AccountScreenState extends State<AccountScreen>
         ),
       ),
       const SizedBox(height: 22),
-      Center(child: Skeleton.block(_look, width: 220, height: 12)),
+      Center(child: Skeleton.block(_look.skeleton, width: 220, height: 12)),
     ],
   );
 

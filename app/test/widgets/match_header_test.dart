@@ -8,7 +8,6 @@ Future<void> _openHeader(WidgetTester tester, int buttons) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
       body: MatchHeader(
-        look: GameTheme.neonArcade,
         buttons: [
           for (var i = 0; i < buttons; i++)
             MatchHeader.squareButton(
@@ -64,7 +63,6 @@ void main() {
 Widget _scored(int score) => MaterialApp(
   home: Scaffold(
     body: MatchHeader(
-      look: GameTheme.neonArcade,
       buttons: const [],
       headline: MatchHeader.score(score, GameTheme.neonArcade),
     ),

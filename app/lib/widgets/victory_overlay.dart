@@ -69,7 +69,7 @@ final class VictoryOverlay extends StatelessWidget {
     );
     return MatchCard(
       key: const Key('victory-overlay'),
-      look: look,
+      veilColor: look.board,
       veil: 0.94,
       backdrop: Confetti(look: look),
       children: [

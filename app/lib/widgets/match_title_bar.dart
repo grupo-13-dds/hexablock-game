@@ -32,12 +32,10 @@ final class MatchTitleBar extends StatelessWidget {
   /// What shows at the far right, or nothing.
   final Widget end;
 
-  /// [text] at the bar's far right, in the look's magenta, as Fit's level.
-  static Widget tag(String text, GameTheme look) => Text(
-    text,
-    key: const Key('title-tag'),
-    style: _display(look.magenta, 15),
-  );
+  /// [text] at the bar's far right, in [color], as Fit's level in the
+  /// look's magenta.
+  static Widget tag(String text, Color color) =>
+      Text(text, key: const Key('title-tag'), style: _display(color, 15));
 
   /// The title's style: the display font, white, glowing in [glow].
   static TextStyle _display(Color glow, double size) => TextStyle(

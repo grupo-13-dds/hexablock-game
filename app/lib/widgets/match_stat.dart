@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/game_theme.dart';
 import 'match_header.dart';
 
 /// One figure of a finished match under its label, such as "TIME 0:24" or
@@ -10,13 +9,14 @@ import 'match_header.dart';
 ///
 /// It draws no frame: the pop-up lays it in a panel or a dark box.
 final class MatchStat extends StatelessWidget {
-  /// Creates the figure [value] under [label], drawn in [look]; the figure
+  /// Creates the figure [value] under [label], the label in [labelColor]
+  /// (the look's muted text) and the figure
   /// in [color], white by default.
   const MatchStat({
     super.key,
     required this.label,
     required this.value,
-    required this.look,
+    required this.labelColor,
     this.color = Colors.white,
   });
 
@@ -26,8 +26,8 @@ final class MatchStat extends StatelessWidget {
   /// The figure, written out.
   final String value;
 
-  /// The colors it is drawn in.
-  final GameTheme look;
+  /// The label's color.
+  final Color labelColor;
 
   /// The figure's color: white, or the look's record color for a best.
   final Color color;
@@ -36,7 +36,7 @@ final class MatchStat extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(label, style: MatchHeader.label(look)),
+      Text(label, style: MatchHeader.label(labelColor)),
       const SizedBox(height: 4),
       FittedBox(
         fit: BoxFit.scaleDown,

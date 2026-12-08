@@ -12,17 +12,13 @@ import 'hex_icon_button.dart';
 /// Shared by the Lines, Merge and Fit screens; each passes its own buttons
 /// and numbers, so the header knows no game.
 final class MatchHeader extends StatelessWidget {
-  /// Creates the header with [buttons], [corner] and [headline], in [look].
+  /// Creates the header with [buttons], [corner] and [headline].
   const MatchHeader({
     super.key,
-    required this.look,
     required this.buttons,
     required this.headline,
     this.corner = const SizedBox.shrink(),
   });
-
-  /// The colors it is drawn in.
-  final GameTheme look;
 
   /// The buttons at the left, such as pause, undo and redo.
   final List<Widget> buttons;
@@ -86,13 +82,13 @@ final class MatchHeader extends StatelessWidget {
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
-  /// A small label over a number, such as "SCORE" or "MOVES", in [look].
-  static TextStyle label(GameTheme look) => TextStyle(
+  /// A small label over a number, such as "SCORE" or "MOVES", in [color].
+  static TextStyle label(Color color) => TextStyle(
     fontFamily: GameTheme.bodyFont,
     fontVariations: const [FontVariation.weight(800)],
     fontSize: 11,
     letterSpacing: 1.3,
-    color: look.mutedText,
+    color: color,
   );
 
   /// [value] with a comma between each group of three digits: "1,240".
@@ -173,7 +169,7 @@ final class _ScoreState extends State<_Score>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('SCORE', style: MatchHeader.label(look)),
+          Text('SCORE', style: MatchHeader.label(look.mutedText)),
           Stack(
             clipBehavior: Clip.none,
             children: [
