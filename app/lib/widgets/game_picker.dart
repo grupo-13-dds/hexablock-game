@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/effects_scope.dart';
 
 /// The home screen's row of games: one equal column per choice, and a lit
 /// highlight behind the [selected] one that slides to a new choice.
@@ -55,12 +56,12 @@ final class GamePicker extends StatelessWidget {
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: color, width: 1.5),
-                  boxShadow: [
+                  boxShadow: EffectsScope.glows(context, [
                     BoxShadow(
                       color: color.withValues(alpha: 0.18),
                       blurRadius: 10,
                     ),
-                  ],
+                  ]),
                 ),
               ),
             ),

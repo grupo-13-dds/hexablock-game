@@ -11,6 +11,7 @@ import '../widgets/neon_panel.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/skeleton.dart';
+import '../theme/effects_scope.dart';
 
 /// The leaderboard screen: pick a game, and a level for a level-based
 /// game, and see each player's position, username and best play, with the
@@ -350,9 +351,9 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
             ],
           ),
           border: Border.all(color: medal.withValues(alpha: 0.7), width: 1.5),
-          boxShadow: [
+          boxShadow: EffectsScope.glows(context, [
             BoxShadow(color: medal.withValues(alpha: 0.22), blurRadius: 10),
-          ],
+          ]),
         ),
         child: Text('$position', style: _figures(24, _look.text)),
       ),

@@ -5,6 +5,7 @@ import 'i_pill_icon.dart';
 import 'match_card.dart';
 import 'neon_panel.dart';
 import 'pill_button.dart';
+import '../theme/effects_scope.dart';
 
 /// The pop-up shown over a lost match: "No moves left", the match's
 /// result, a retry, or back to the menu (APP-07).
@@ -58,12 +59,12 @@ final class DefeatOverlay extends StatelessWidget {
                 fontSize: 28,
                 height: 1.15,
                 color: Colors.white,
-                shadows: [
+                shadows: EffectsScope.glows(context, [
                   Shadow(
                     color: look.magenta.withValues(alpha: 0.32),
                     blurRadius: 12,
                   ),
-                ],
+                ]),
               ),
             ),
             const SizedBox(height: 14),

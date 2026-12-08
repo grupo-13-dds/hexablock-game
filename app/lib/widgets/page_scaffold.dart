@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
 import 'neon_floor.dart';
+import '../theme/effects_scope.dart';
 
 /// The frame of a screen opened from the home screen that is not a match,
 /// as the approved design's `Cuenta` and `Ranking` boards draw it: the
@@ -92,12 +93,12 @@ final class PageScaffold extends StatelessWidget {
                 fontSize: 26,
                 height: 1.1,
                 color: Colors.white,
-                shadows: [
+                shadows: EffectsScope.glows(context, [
                   Shadow(
                     color: look.accent.withValues(alpha: 0.32),
                     blurRadius: 12,
                   ),
-                ],
+                ]),
               ),
             ),
             if (subtitle.isNotEmpty)

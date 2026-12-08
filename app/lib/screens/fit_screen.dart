@@ -30,6 +30,7 @@ import '../widgets/pause_on_leave.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 import '../widgets/match_stat.dart';
+import '../theme/effects_scope.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause, drawn as
 /// the approved design's `Fit` board in a [MatchScaffold], the level's
@@ -99,6 +100,7 @@ final class _FitScreenState extends State<FitScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    effects: widget.look.effects,
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
@@ -737,13 +739,13 @@ final class _HudStars extends StatelessWidget {
               Icons.star_rounded,
               size: 26,
               color: i < earned ? look.record : look.cellEdge,
-              shadows: [
+              shadows: EffectsScope.glows(context, [
                 if (i < earned)
                   Shadow(
                     color: look.record.withValues(alpha: 0.35),
                     blurRadius: 6,
                   ),
-              ],
+              ]),
             ),
         ],
       ),

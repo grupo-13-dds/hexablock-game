@@ -6,6 +6,7 @@ import 'i_pill_icon.dart';
 import 'match_card.dart';
 import 'pill_button.dart';
 import 'victory_emblem.dart';
+import '../theme/effects_scope.dart';
 
 /// The pop-up shown over a won match: the trophy, its [title], the
 /// match's result, what to play next, or back to the menu (APP-07).
@@ -85,12 +86,12 @@ final class VictoryOverlay extends StatelessWidget {
             fontSize: 34,
             height: 1.15,
             color: Colors.white,
-            shadows: [
+            shadows: EffectsScope.glows(context, [
               Shadow(
                 color: look.accent.withValues(alpha: 0.32),
                 blurRadius: 12,
               ),
-            ],
+            ]),
           ),
         ),
         const SizedBox(height: 18),

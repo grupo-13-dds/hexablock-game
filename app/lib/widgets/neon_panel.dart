@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import '../theme/effects_scope.dart';
 
 /// A panel of the neon design: a dark violet gradient, a lit rim and a
 /// soft glow, the ground of cards and boxes laid on a screen.
@@ -48,9 +49,9 @@ final class NeonPanel extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: rim, width: 1.5),
-        boxShadow: [
+        boxShadow: EffectsScope.glows(context, [
           BoxShadow(color: rim.withValues(alpha: 0.18), blurRadius: 14),
-        ],
+        ]),
       ),
       child: child,
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
 import 'hex_icon_button.dart';
+import '../theme/effects_scope.dart';
 
 /// The heads-up display of a match screen, as the approved design's
 /// `Lines`, `Merge` and `Fit` boards draw it under the [MatchTitleBar]: a
@@ -180,12 +181,12 @@ final class _ScoreState extends State<_Score>
                   fontSize: 44,
                   height: 1.1,
                   color: Colors.white,
-                  shadows: [
+                  shadows: EffectsScope.glows(context, [
                     Shadow(
                       color: look.scoreGlow.withValues(alpha: 0.4),
                       blurRadius: 14,
                     ),
-                  ],
+                  ]),
                 ),
               ),
               // A Positioned must be the Stack's own child, so the rise

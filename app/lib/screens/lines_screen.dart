@@ -30,6 +30,7 @@ import '../widgets/score_count.dart';
 import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
+import '../theme/effects_scope.dart';
 
 /// The Lines screen: the board, the tray, the score, the streak, pause and
 /// a new game, drawn as the approved design's `Lines` board in a
@@ -92,6 +93,7 @@ final class _LinesScreenState extends State<LinesScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    effects: widget.look.effects,
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
@@ -572,14 +574,14 @@ final class _StreakBadge extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color, width: 1.5),
-        boxShadow: [
+        boxShadow: EffectsScope.glows(context, [
           BoxShadow(
             color: color.withValues(alpha: 0.35),
             blurRadius: 12,
             // A glow around the pill, not inside it.
             blurStyle: BlurStyle.outer,
           ),
-        ],
+        ]),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

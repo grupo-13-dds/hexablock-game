@@ -3186,6 +3186,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** Names chosen by Claude under the member's delegation for this batch: `musicMuted`, `soundsMuted`, `withMusicMuted`, `withSoundsMuted`, `muteMusic`, `unmuteMusic`, `muteSounds`, `unmuteSounds`, `setMusicMuted`, `setSoundsMuted`, the JSON keys `musicMuted` and `soundsMuted`, and the row keys `music` and `sounds`.
 - **Lessons or limitations:** The settings file's format changed (high-risk item 1): an older app reading a new file finds no `muted` and plays sound; a new app reading an old file keeps the player's choice.
 
+### 236. The visual effects switch turns off every glow (2026-12-08, César Sánchez)
+
+- **Task:** Make the visual effects setting cover every decorative effect: until now it turned off only the cells' glow, the moving floor and the decorative loops, while about twenty blurred glows stayed on.
+- **Branch / PR:** `feat/audio-and-effects-settings-cesar-sanchez`, after entry 235's commit
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "and also one for the visual effects, aka, make the setting actually work"
+- **Result:** A new `EffectsScope` (an `InheritedNotifier` over the look's `effects`, the Observer pattern) sits over every route in `HexaBlockApp`; `EffectsScope.glows(context, [...])` gives a text's or a box's glows only while the effects are on, and rebuilds the widgets that asked when the switch turns. It now covers the glows of the panels, buttons, headers, titles, score, streak, pause, victory and defeat texts, game picker, leaderboard medals, gesture help caption and trail, and the board frame's blur; the victory stars glow only with the effects on; `BoardMotionPlayer` takes the `effects` and paints the combo word's glow only while they are on. Dark shadows that keep a text readable (the cells' numbers, the avatar's letter, the hand's drop shadow) stay. The cold-start splash keeps its glow: it shows before the setting is read. The settings row's subtitle becomes "Glows and moving decorations".
+- **Verification:** New test `should_drop_a_glow_when_the_effects_turn_off_on_screen`, seen failing with the scope's switch bypassed, then passing. Format and analyze clean; the app's 204 tests pass.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `EffectsScope`, `EffectsScope.isOn`, `EffectsScope.glows` (type parameter `TGlow`, for `Shadow` and `BoxShadow` lists), the file `theme/effects_scope.dart`, and `BoardMotionPlayer`'s `effects`.
+- **Lessons or limitations:** Whether the switch makes the phone smoother was not measured; the phone was disconnected, so the check waits for the member's next device session.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

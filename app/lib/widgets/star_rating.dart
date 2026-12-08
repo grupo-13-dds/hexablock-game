@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/effects_scope.dart';
 import '../theme/game_theme.dart';
 
 /// A level's stars, drawn: [of] stars, the first [earned] lit in the
@@ -126,7 +127,7 @@ final class _StarRatingState extends State<StarRating>
                   ),
                   painter: _StarPainter(
                     lit: i < widget.earned,
-                    glowing: widget.stamped,
+                    glowing: widget.stamped && EffectsScope.isOn(context),
                     color: i < widget.earned || !widget.stamped
                         ? widget.look.record
                         : widget.look.mutedText,

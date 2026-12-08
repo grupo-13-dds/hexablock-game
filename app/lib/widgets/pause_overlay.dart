@@ -5,6 +5,7 @@ import 'i_pill_icon.dart';
 import 'match_card.dart';
 import 'neon_panel.dart';
 import 'pill_button.dart';
+import '../theme/effects_scope.dart';
 
 /// What a paused match shows over its board: the board darkened behind a
 /// mint-rimmed panel with the pause sign, "Paused", a mint Resume button,
@@ -62,12 +63,12 @@ final class PauseOverlay extends StatelessWidget {
                 fontSize: 30,
                 height: 1.1,
                 color: Colors.white,
-                shadows: [
+                shadows: EffectsScope.glows(context, [
                   Shadow(
                     color: look.accent.withValues(alpha: 0.32),
                     blurRadius: 12,
                   ),
-                ],
+                ]),
               ),
             ),
             const SizedBox(height: 6),

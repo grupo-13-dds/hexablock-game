@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/effects_scope.dart';
 import '../theme/game_theme.dart';
 
 /// The top row of a match screen, as the approved design draws it: a back
@@ -34,17 +35,26 @@ final class MatchTitleBar extends StatelessWidget {
 
   /// [text] at the bar's far right, in [color], as Fit's level in the
   /// look's magenta.
-  static Widget tag(String text, Color color) =>
-      Text(text, key: const Key('title-tag'), style: _display(color, 15));
-
-  /// The title's style: the display font, white, glowing in [glow].
-  static TextStyle _display(Color glow, double size) => TextStyle(
-    fontFamily: GameTheme.displayFont,
-    fontVariations: const [FontVariation.weight(700)],
-    fontSize: size,
-    color: Colors.white,
-    shadows: [Shadow(color: glow.withValues(alpha: 0.32), blurRadius: 12)],
+  static Widget tag(String text, Color color) => Builder(
+    builder: (context) => Text(
+      text,
+      key: const Key('title-tag'),
+      style: _display(context, color, 15),
+    ),
   );
+
+  /// The title's style: the display font, white, glowing in [glow] while
+  /// the visual effects of [context] are on.
+  static TextStyle _display(BuildContext context, Color glow, double size) =>
+      TextStyle(
+        fontFamily: GameTheme.displayFont,
+        fontVariations: const [FontVariation.weight(700)],
+        fontSize: size,
+        color: Colors.white,
+        shadows: EffectsScope.glows(context, [
+          Shadow(color: glow.withValues(alpha: 0.32), blurRadius: 12),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -64,7 +74,7 @@ final class MatchTitleBar extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: _display(look.accent, 22),
+            style: _display(context, look.accent, 22),
           ),
         ),
         end,

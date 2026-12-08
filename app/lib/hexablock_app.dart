@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'audio/screen_music.dart';
 import 'screens/home_screen.dart';
+import 'theme/effects_scope.dart';
 import 'theme/game_theme.dart';
 import 'widgets/game_entry.dart';
 
@@ -62,10 +63,14 @@ final class HexaBlockApp extends StatelessWidget {
     title: 'HexaBlock Suite',
     theme: look.materialTheme(),
     // Large system text still grows, up to 1.3 times, so no screen's layout
-    // breaks on a phone set to its largest text.
-    builder: (context, child) => MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: child ?? const SizedBox.shrink(),
+    // breaks on a phone set to its largest text; every route sees whether
+    // the visual effects are on.
+    builder: (context, child) => EffectsScope(
+      effects: look.effects,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: child ?? const SizedBox.shrink(),
+      ),
     ),
     navigatorObservers: [music.routes],
     home: music.play(

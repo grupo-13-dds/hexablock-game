@@ -14,6 +14,7 @@ import '../widgets/game_tile.dart';
 import '../widgets/home_nav_bar.dart';
 import '../widgets/i_cell_style.dart';
 import '../widgets/neon_floor.dart';
+import '../theme/effects_scope.dart';
 
 /// The home screen: the suite's name, the featured game, the game picker
 /// and the bottom bar (APP-01), drawn as the approved design's `Menu`
@@ -253,12 +254,12 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
             fontSize: 27,
             height: 1,
             color: Colors.white,
-            shadows: [
+            shadows: EffectsScope.glows(context, [
               Shadow(
                 color: look.linesPieces[5].withValues(alpha: 0.45),
                 blurRadius: 14,
               ),
-            ],
+            ]),
           ),
         ),
       ),

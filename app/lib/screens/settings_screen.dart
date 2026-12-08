@@ -200,7 +200,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
         _switchRow(
           key: const Key('effects'),
           title: 'Visual effects',
-          subtitle: 'Glow and moving floor',
+          subtitle: 'Glows and moving decorations',
           value: _shown.effects,
           onChanged: (on) => _presenter.setEffects(effects: on).ignore(),
         ),

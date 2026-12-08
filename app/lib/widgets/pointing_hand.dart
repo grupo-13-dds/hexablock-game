@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import '../theme/effects_scope.dart';
 
 /// The gesture help's skin-colored pointing hand, as the approved design's
 /// `Lines`, `Merge` and `Fit` boards draw it: a cartoon hand with its index
@@ -32,14 +33,23 @@ final class PointingHand extends StatelessWidget {
   /// The caption a gesture shows beside the hand, such as "Drag a piece
   /// onto the board": white on a dark pill with a mint rim, as the boards
   /// draw it.
-  static Widget caption(String text, GameTheme look) => DecoratedBox(
+  static Widget caption(String text, GameTheme look) =>
+      Builder(builder: (context) => _captionBox(context, text, look));
+
+  /// The caption's pill, its glow following the visual effects of
+  /// [context].
+  static Widget _captionBox(
+    BuildContext context,
+    String text,
+    GameTheme look,
+  ) => DecoratedBox(
     decoration: BoxDecoration(
       color: look.board.withValues(alpha: 0.9),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: look.accent),
-      boxShadow: [
+      boxShadow: EffectsScope.glows(context, [
         BoxShadow(color: look.accent.withValues(alpha: 0.2), blurRadius: 8),
-      ],
+      ]),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

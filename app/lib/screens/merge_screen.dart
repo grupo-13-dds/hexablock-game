@@ -93,6 +93,7 @@ final class _MergeScreenState extends State<MergeScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    effects: widget.look.effects,
     // A Merge swipe plays three beats (slide, merge, new tile), so each is
     // quicker than a placement's.
     // A phone set to reduce motion shows each change at once.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import 'match_header.dart';
 import 'neon_panel.dart';
+import '../theme/effects_scope.dart';
 
 /// A won match's score, counted up in a mint-rimmed panel, with the best
 /// score under it, as the design's `Victoria` board shows Merge's.
@@ -83,12 +84,12 @@ final class _ScoreCountState extends State<ScoreCount>
                   fontSize: 54,
                   height: 1.15,
                   color: Colors.white,
-                  shadows: [
+                  shadows: EffectsScope.glows(context, [
                     Shadow(
                       color: look.scoreGlow.withValues(alpha: 0.4),
                       blurRadius: 14,
                     ),
-                  ],
+                  ]),
                 ),
               ),
             ),
