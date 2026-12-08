@@ -22,17 +22,17 @@ The design was iterated screen by screen until the member approved it. Without a
 
 | Design board | Flutter today |
 |---|---|
-| `Main` (visual system) | `app/lib/theme/game_theme.dart`, `neon_cell_style.dart`, `effects_cell_style.dart`, `neon_panel.dart`, `pill_button.dart` (with `i_pill_icon.dart`), `hex_icon_button.dart`, `neon_floor.dart`, `decorative_loop.dart` (any decorative loop: it follows the effects setting and reduced motion) |
+| `Main` (visual system) | `app/lib/theme/game_theme.dart`, `neon_cell_style.dart`, `effects_cell_style.dart`, `neon_panel.dart`, `pill_button.dart` (with `i_pill_icon.dart`), `hex_icon_button.dart`, `neon_floor.dart`, `decorative_loop.dart` (any decorative loop: it follows the effects setting and reduced motion), `skeleton.dart` (server data loading: pulsing blocks, then a 300 ms fade), `neon_hex.dart` (one hexagon in the cell style), `player_avatar.dart`, `page_scaffold.dart` (the frame of a screen that is not a match) |
 | `Arranque` (cold-start splash) | none yet |
 | `Icono` (app icon) | the launcher icons under `app/android` and `app/ios` |
 | `Menu` | `home_screen.dart`, `featured_game_card.dart`, `game_picker.dart`, `game_tile.dart`, `home_nav_bar.dart` |
 | `Lines`, `Merge`, `Fit` | `lines_screen.dart`, `merge_screen.dart`, `fit_screen.dart`, `match_scaffold.dart`, `match_title_bar.dart`, `match_header.dart`, `elapsed_time.dart`, `board_painter.dart`, `draggable_piece.dart`; the board's frame and the tray's slots are `GameTheme.framed` and `GameTheme.inSlot` |
 | `Sort` | none yet: a locked "Próximamente" card and screen |
-| `Cuenta` | `account_screen.dart`, `account_button.dart` |
+| `Cuenta` | `account_screen.dart` (on `page_scaffold.dart`), `account_button.dart` |
 | `Ajustes` | `settings_dialog.dart` (the design makes it a screen) |
 | `Pausa`, `Victoria`, `Derrota` | `pause_overlay.dart`, `victory_overlay.dart`, `defeat_overlay.dart`, `match_end_overlay.dart`, `match_card.dart` (the veil and the opening motion), `match_stat.dart`, `score_count.dart`, `score_to_best.dart`, `victory_emblem.dart`, `confetti.dart`, `star_rating.dart` |
-| `Niveles` | `level_grid_screen.dart`, `star_rating.dart` |
-| `Ranking` | `leaderboard_screen.dart`, `leaderboard_button.dart` |
+| `Niveles` | `level_grid_screen.dart` (on `match_scaffold.dart`, with the game screens' entrance), `star_rating.dart` (`StarRating.small`), `neon_hex.dart` |
+| `Ranking` | `leaderboard_screen.dart` (on `page_scaffold.dart`; its tabs are a `game_picker.dart`), `leaderboard_button.dart`, `player_avatar.dart` |
 
 ## What to take as is
 

@@ -3064,6 +3064,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the trophy shows a star in every game instead of Merge's "2048", so no target value is written in the UI; no "new record" chip, since the screens cannot tell a new best from a tie; the defeat title is the generic "No moves left" (LIN-09, MRG-09) without the design's Lines-only sentence; the settings button of the pause waits for the settings screen; Fit's victory keeps its two actions (next level and menu) instead of adding the design's "Repeat".
 - **Lessons or limitations:** A shortcut the layers forbid can hide in a convenience type: `Optional` from the domain looked right for an optional icon, but widgets may not import the domain, and the import check caught it; a small type of the app's own did the job.
 
+### 225. The neon 2.5D look, phase 4: the account, leaderboard and level grid screens (2026-12-08, César Reyes)
+
+- **Task:** Restyle the account, leaderboard and level grid screens to the approved design's `Cuenta`, `Ranking` and `Niveles` boards, with skeleton blocks while server data loads and the `Motion` board's sliding tabs; only data the app already has. Stacked on #61.
+- **Branch / PR:** `feat/ui-neon-account-ranking-levels`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the three screens, one reusable skeleton widget, sliding ranking tabs, the level grid's locks, stars and current level, keeping every action, presenter wiring and test key.
+- **Result:** New `Skeleton` (pulsing blocks through `DecorativeLoop`, replaced with a 300 ms fade), `NeonHex`, `PlayerAvatar` and `PageScaffold`; `GameTheme` gains `skeleton`, `medals` and `avatars`; `StarRating.small` draws a level's stars; the leaderboard's games become `GamePicker` tabs, with a podium, rows and the player's own row kept in view; the level grid is a honeycomb in `MatchScaffold`. The screens were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `app` (174); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the account screen shows no saved records, since its view model has none; the ranking's tabs and avatars take the theme's colors instead of each game's, so the screen names no game; the ranking's subtitle is the game and the ranking ("Hexa Lines, Overall") instead of the board's per-game wording; Fit's level stays a dropdown, since the board has no level picker; the skeleton's pulse is a decorative loop, so it stands still with the effects off too.
+- **Lessons or limitations:** A test of a 300 ms fade fails at exactly 300 ms: the switcher removes the old child only once its animation reports done, a frame later, so the test waits just past the fade.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adapters/presenters/leaderboard/high_score_result_label.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_presenter.dart';
 import 'package:adapters/presenters/leaderboard/level_stars_result_label.dart';
@@ -17,6 +19,7 @@ import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/leaderboard_screen.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/leaderboard_button.dart';
 
 /// A leaderboard reader that answers what [_answer] gives for each request,
@@ -65,24 +68,37 @@ RemoteResult<Leaderboard> _anaAndBen(
   ),
 );
 
+/// The look with its effects off, so the floor stands still and
+/// `pumpAndSettle` ends.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
+
+/// The screen of [games], not pumped yet.
+Widget _screen(
+  List<RankedGame> games, {
+  Optional<String> player = const Optional.none(),
+}) => MaterialApp(
+  home: LeaderboardScreen(
+    look: _still,
+    presenterFor: (view) => LeaderboardPresenter(
+      games: games,
+      readSession: _FakeSession(player),
+      view: view,
+    ),
+  ),
+);
+
 Future<void> _openScreen(
   WidgetTester tester,
   List<RankedGame> games, {
   Optional<String> player = const Optional.none(),
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: LeaderboardScreen(
-        presenterFor: (view) => LeaderboardPresenter(
-          games: games,
-          readSession: _FakeSession(player),
-          view: view,
-        ),
-      ),
-    ),
-  );
+  await tester.pumpWidget(_screen(games, player: player));
   await tester.pumpAndSettle();
 }
+
+/// [text] inside the widget keyed [key].
+Finder _inside(String key, String text) =>
+    find.descendant(of: find.byKey(Key(key)), matching: find.text(text));
 
 RankedGame _lines() => RankedGame(
   title: 'Hexa Lines',
@@ -102,6 +118,26 @@ RankedGame _fit(_FakeRead read) => RankedGame(
   levels: () async => [LevelId('fit-1'), LevelId('fit-2')],
 );
 
+/// A leaderboard reader that answers only when [_answer] completes.
+final class _FakeWaitingRead
+    implements IUseCase<LeaderboardRequest, RemoteResult<Leaderboard>> {
+  _FakeWaitingRead(this._answer);
+
+  final Completer<RemoteResult<Leaderboard>> _answer;
+
+  @override
+  Future<RemoteResult<Leaderboard>> execute(LeaderboardRequest input) =>
+      _answer.future;
+}
+
+/// Lines, whose ranking arrives only when [answer] does.
+RankedGame _waiting(Completer<RemoteResult<Leaderboard>> answer) => RankedGame(
+  title: 'Hexa Lines',
+  gameId: const GameId('lines'),
+  read: _FakeWaitingRead(answer),
+  label: const HighScoreResultLabel(),
+);
+
 void main() {
   group('LeaderboardScreen', () {
     testWidgets('should_show_each_row_when_it_opens', (tester) async {
@@ -111,8 +147,7 @@ void main() {
       await _openScreen(tester, [_lines()]);
 
       // Assert
-      expect(find.text('#1'), findsOneWidget);
-      expect(find.text('ana'), findsOneWidget);
+      expect(_inside('row-1', 'ana'), findsOneWidget);
       expect(find.text('900 points'), findsNWidgets(2));
     });
 
@@ -125,11 +160,8 @@ void main() {
       await _openScreen(tester, [_lines()], player: const Optional.of('ben'));
 
       // Assert
-      expect(
-        tester.widget<ListTile>(find.byKey(const Key('row-2'))).selected,
-        isTrue,
-      );
-      expect(find.text('ben (you)'), findsOneWidget);
+      expect(_inside('row-2', 'ben (you)'), findsOneWidget);
+      expect(_inside('player-row', 'ben'), findsOneWidget);
     });
 
     testWidgets('should_show_the_levels_when_a_level_based_game_is_picked', (
@@ -146,9 +178,7 @@ void main() {
       await _openScreen(tester, [_lines(), _fit(read)]);
 
       // Act
-      await tester.tap(find.byKey(const Key('game')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Hexa Fit').last);
+      await tester.tap(find.byKey(const Key('game-1')));
       await tester.pumpAndSettle();
 
       // Assert
@@ -210,6 +240,67 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+    testWidgets('should_show_the_skeleton_when_the_ranking_is_being_read', (
+      tester,
+    ) async {
+      // Rule: API-03.
+      // Arrange
+      final answer = Completer<RemoteResult<Leaderboard>>();
+
+      // Act
+      await tester.pumpWidget(_screen([_waiting(answer)]));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          find.byKey(const Key('skeleton')).evaluate().length,
+          find.byKey(const Key('row-1')).evaluate().length,
+        ],
+        [1, 0],
+      );
+    });
+
+    testWidgets(
+      'should_replace_the_skeleton_with_the_rows_when_the_ranking_arrives',
+      (tester) async {
+        // Rule: API-03.
+        // Arrange
+        final answer = Completer<RemoteResult<Leaderboard>>();
+        await tester.pumpWidget(_screen([_waiting(answer)]));
+        await tester.pump();
+
+        // Act
+        answer.complete(
+          _anaAndBen(
+            LeaderboardRequest(const GameId('lines')),
+            const GameResult(900, false, Duration.zero),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          [
+            find.byKey(const Key('skeleton')).evaluate().length,
+            _inside('row-1', 'ana').evaluate().length,
+          ],
+          [0, 1],
+        );
+      },
+    );
+
+    testWidgets('should_not_show_the_player_row_when_nobody_is_signed_in', (
+      tester,
+    ) async {
+      // Rule: API-03.
+      // Arrange
+      // Act
+      await _openScreen(tester, [_lines()]);
+
+      // Assert
+      expect(find.byKey(const Key('player-row')), findsNothing);
     });
   });
 

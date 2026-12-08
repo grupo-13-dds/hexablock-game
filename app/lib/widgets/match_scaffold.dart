@@ -10,8 +10,10 @@ import 'neon_floor.dart';
 /// its [NeonFloor] at the bottom, the [MatchTitleBar] on top and the match
 /// in [body] under it, the whole screen entering as [GameEntrance] says.
 ///
-/// Shared by the Lines, Merge and Fit screens; each passes its title and
-/// its match, so the frame knows no game. Its back arrow leaves the screen.
+/// Shared by the Lines, Merge and Fit screens, and by the level grid,
+/// which the design's `Niveles` board opens the same way; each passes its
+/// title and its content, so the frame knows no game. Its back arrow
+/// leaves the screen.
 final class MatchScaffold extends StatelessWidget {
   /// Creates the frame titled [title] around [body], in [look], with
   /// [titleEnd] at the title's far right.

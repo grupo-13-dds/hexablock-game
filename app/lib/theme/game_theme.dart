@@ -45,6 +45,9 @@ final class GameTheme {
     required this.scoreGlow,
     required this.streak,
     required this.danger,
+    required this.skeleton,
+    required this.medals,
+    required this.avatars,
     required this.richCell,
     required this.plainCell,
     required this.effects,
@@ -110,6 +113,17 @@ final class GameTheme {
     scoreGlow: Color(0xFFC46BFF),
     streak: Color(0xFFFF9A3D),
     danger: Color(0xFFFF3D6E),
+    skeleton: Color(0xFF3A2D68),
+    medals: [Color(0xFFFFC23D), Color(0xFFC9C3E6), Color(0xFFE0844A)],
+    avatars: [
+      Color(0xFFFF3D9A),
+      Color(0xFF3DD2FF),
+      Color(0xFFFF9A3D),
+      Color(0xFF9DFF3D),
+      Color(0xFFC46BFF),
+      Color(0xFFFFE83D),
+      Color(0xFF3DFFD0),
+    ],
     richCell: NeonCellStyle(ground: _night, blurredGlow: true),
     plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
     effects: _effectsOn,
@@ -192,6 +206,18 @@ final class GameTheme {
   /// A lost match: the rim and glow of the defeat pop-up's panel.
   final Color danger;
 
+  /// A skeleton block: the grey-violet shape that stands in for content
+  /// still coming from the server.
+  final Color skeleton;
+
+  /// The leaderboard's podium, from the first place down: gold, silver
+  /// and bronze.
+  final List<Color> medals;
+
+  /// The players' avatars on the leaderboard, by position; past the last,
+  /// they start again.
+  final List<Color> avatars;
+
   /// How a cell is drawn while the visual effects are on.
   final ICellStyle richCell;
 
@@ -232,6 +258,9 @@ final class GameTheme {
     scoreGlow: scoreGlow,
     streak: streak,
     danger: danger,
+    skeleton: skeleton,
+    medals: medals,
+    avatars: avatars,
     richCell: richCell,
     plainCell: plainCell,
     effects: effects,
