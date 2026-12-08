@@ -67,5 +67,51 @@ void main() {
       // Assert
       expect(changed.effects, isFalse);
     });
+
+    test('should_default_to_gesture_help_on_when_settings_are_new', () {
+      // Rule: APP-01.
+      // Arrange
+      const settings = AppSettings();
+
+      // Act
+      final gestureHelp = settings.gestureHelp;
+
+      // Assert
+      expect(gestureHelp, isTrue);
+    });
+
+    test('should_keep_gesture_help_when_other_settings_change', () {
+      // Rule: APP-01.
+      // Arrange
+      const settings = AppSettings(gestureHelp: false);
+
+      // Act
+      final changed = settings
+          .withMuted(muted: true)
+          .withFeatured(featured: const GameId('merge'))
+          .withEffects(effects: false);
+
+      // Assert
+      expect(changed.gestureHelp, isFalse);
+    });
+
+    test('should_keep_the_other_settings_when_gesture_help_changes', () {
+      // Rule: APP-01.
+      // Arrange
+      const settings = AppSettings(
+        muted: true,
+        featured: GameId('fit'),
+        effects: false,
+      );
+
+      // Act
+      final changed = settings.withGestureHelp(gestureHelp: false);
+
+      // Assert
+      expect(
+        [changed.muted, changed.featured, changed.effects, changed.gestureHelp],
+        [true, const GameId('fit'), false, false],
+      );
+    });
   });
 }

@@ -9,12 +9,12 @@ import 'theme/game_theme.dart';
 import 'widgets/game_entry.dart';
 
 /// The HexaBlock Suite app. It opens on the home screen, whose games,
-/// buttons and settings pop-up `main` wired, playing the menus'
+/// buttons and settings screen `main` wired, playing the menus'
 /// music.
 final class HexaBlockApp extends StatelessWidget {
   /// Creates the app with the [games] it can play, the [comingSoon] titles
   /// of those still being built, the home screen's [homeTopActions],
-  /// [homeNavActions] and [settings] pop-up, the presenter of its featured game
+  /// [homeNavActions] and [settings] screen, the presenter of its featured game
   /// ([homePresenterFor]), and the [music] of its screens, the home
   /// screen's being [menuTrack], all in [look].
   const HexaBlockApp({
@@ -36,7 +36,7 @@ final class HexaBlockApp extends StatelessWidget {
   /// The games that can be played, in menu order.
   final List<GameEntry> games;
 
-  /// Builds the settings pop-up the home screen's cogwheel opens.
+  /// Builds the settings screen the home screen's Settings entry opens.
   final WidgetBuilder settings;
 
   /// The presenter of the home screen's featured game.

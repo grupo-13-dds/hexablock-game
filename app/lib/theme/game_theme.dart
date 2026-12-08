@@ -14,7 +14,7 @@ import '../widgets/neon_cell_style.dart';
 /// Lines' six colors follow LIN-03 (red, orange, yellow, green, blue,
 /// purple). [neonArcade] is the look the team chose on 2026-12-02: a violet
 /// arcade glow, glass hexagons with lit outlines and mint accents, inspired
-/// by casual block-puzzle games and credited in the settings pop-up. Since
+/// by casual block-puzzle games and credited on the settings screen. Since
 /// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
 /// skill): its colors come from the design's `Main` board, and its cells
 /// have volume. The decorative [effects] (the blurred glow and the moving
@@ -48,6 +48,10 @@ final class GameTheme {
     required this.skeleton,
     required this.medals,
     required this.avatars,
+    required this.handSkin,
+    required this.handOutline,
+    required this.handCrease,
+    required this.handNail,
     required this.richCell,
     required this.plainCell,
     required this.effects,
@@ -124,6 +128,10 @@ final class GameTheme {
       Color(0xFFFFE83D),
       Color(0xFF3DFFD0),
     ],
+    handSkin: Color(0xFFF6C9A2),
+    handOutline: Color(0xFF6B3E22),
+    handCrease: Color(0xFFE2A37A),
+    handNail: Color(0xFFFCE4D2),
     richCell: NeonCellStyle(ground: _night, blurredGlow: true),
     plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
     effects: _effectsOn,
@@ -218,6 +226,18 @@ final class GameTheme {
   /// they start again.
   final List<Color> avatars;
 
+  /// The skin of the gesture help's pointing hand.
+  final Color handSkin;
+
+  /// The dark line around the pointing hand.
+  final Color handOutline;
+
+  /// The crease of the pointing hand's palm.
+  final Color handCrease;
+
+  /// The nail of the pointing hand's finger.
+  final Color handNail;
+
   /// How a cell is drawn while the visual effects are on.
   final ICellStyle richCell;
 
@@ -261,6 +281,10 @@ final class GameTheme {
     skeleton: skeleton,
     medals: medals,
     avatars: avatars,
+    handSkin: handSkin,
+    handOutline: handOutline,
+    handCrease: handCrease,
+    handNail: handNail,
     richCell: richCell,
     plainCell: plainCell,
     effects: effects,

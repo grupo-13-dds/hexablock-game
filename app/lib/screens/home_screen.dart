@@ -28,7 +28,7 @@ import '../widgets/neon_floor.dart';
 /// locked [comingSoon] tiles. `main` gives the [topActions] (the
 /// leaderboard, beside the name) and the [navActions] (the account, in the
 /// bottom bar between the games and the settings, which open the
-/// [settings] pop-up, APP-10). A neon floor lies under it all.
+/// [settings] screen, APP-10). A neon floor lies under it all.
 final class HomeScreen extends StatefulWidget {
   /// Creates the menu of [games] in [look], featuring what [presenterFor]'s
   /// presenter shows, with [comingSoon] listed but locked, [topActions]
@@ -58,7 +58,7 @@ final class HomeScreen extends StatefulWidget {
   /// `main`.
   final List<Widget> navActions;
 
-  /// Builds the settings pop-up the Settings entry opens, wired by `main`.
+  /// Builds the settings screen the Settings entry opens, wired by `main`.
   final WidgetBuilder settings;
 
   /// The presenter of the featured game, showing on the view it is given.
@@ -168,10 +168,9 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                       icon: const Icon(Icons.settings),
                       label: 'Settings',
                       color: look.mutedText,
-                      onTap: () => showDialog<void>(
-                        context: context,
-                        builder: widget.settings,
-                      ),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: widget.settings)),
                     ),
                   ],
                 ),

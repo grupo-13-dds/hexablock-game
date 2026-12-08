@@ -127,14 +127,18 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'screens/settings_screen.dart';
 import 'theme/effects_switch.dart';
 import 'theme/game_theme.dart';
 import 'audio/audio_players_output.dart';
 import 'audio/screen_music.dart';
 import 'widgets/account_button.dart';
+import 'widgets/drag_gesture.dart';
 import 'widgets/game_entry.dart';
+import 'widgets/gesture_help.dart';
+import 'widgets/gesture_help_switch.dart';
 import 'widgets/leaderboard_button.dart';
-import 'widgets/settings_dialog.dart';
+import 'widgets/swipe_gesture.dart';
 
 /// The composition root: it chooses which factory, repository, adapter and
 /// aspect each use case gets. It picks each game's factory, grid and layout,
@@ -274,10 +278,29 @@ Future<void> main() async {
   final settings = await loadSettings.execute(const CurrentSettingsRequest());
   final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
   // The visual effects follow the kept setting from the start, and change
-  // at once when the settings pop-up switches them (a Proxy cell style and
+  // at once when the settings screen switches them (a Proxy cell style and
   // the floor listen to [effects]).
   final effects = EffectsSwitch(on: settings.effects);
   final look = GameTheme.neonArcade.withEffects(effects.effects);
+  // The gesture help follows the kept setting from the start, and the
+  // settings screen switches it for every match opened after. Each game's
+  // help shows the gesture that game is played with.
+  final gestureHelp = GestureHelpSwitch(on: settings.gestureHelp);
+  final dragHelp = GestureHelp(
+    gesture: DragGesture(look: look, label: 'Drag a piece onto the board'),
+    on: gestureHelp.on,
+  );
+  final swipeHelp = GestureHelp(
+    gesture: SwipeGesture(
+      look: look,
+      label: 'Swipe in any of the six directions',
+    ),
+    on: gestureHelp.on,
+  );
+  final fitHelp = GestureHelp(
+    gesture: DragGesture(look: look, label: 'Drag the piece into place'),
+    on: gestureHelp.on,
+  );
   final music = ScreenMusic(audio);
   const menuTrack = MusicTrack('menu');
 
@@ -792,9 +815,16 @@ Future<void> main() async {
       look: look,
       homePresenterFor: (view) =>
           HomePresenter(loadSettings, saveSettings, view),
-      settings: (_) => SettingsDialog(
-        presenterFor: (view) =>
-            SettingsPresenter(loadSettings, saveSettings, audio, effects, view),
+      settings: (_) => SettingsScreen(
+        look: look,
+        presenterFor: (view) => SettingsPresenter(
+          loadSettings,
+          saveSettings,
+          audio,
+          effects,
+          gestureHelp,
+          view,
+        ),
       ),
       music: music,
       menuTrack: menuTrack,
@@ -855,6 +885,7 @@ Future<void> main() async {
             linesTrack,
             LinesScreen(
               look: look,
+              help: dragHelp,
               showBest: (view) => HighScorePresenter(
                 loadProgress,
                 linesGame.gameId,
@@ -908,6 +939,7 @@ Future<void> main() async {
             mergeTrack,
             MergeScreen(
               look: look,
+              help: swipeHelp,
               showBest: (view) => HighScorePresenter(
                 loadProgress,
                 mergeGame.gameId,
@@ -967,6 +999,7 @@ Future<void> main() async {
                 fitTrack,
                 FitScreen(
                   look: look,
+                  help: fitHelp,
                   title: 'Level ${level.number}',
                   startMatch: (view) async => UndoControls(
                     await MatchPresenter.start(

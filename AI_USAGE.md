@@ -3075,6 +3075,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the account screen shows no saved records, since its view model has none; the ranking's tabs and avatars take the theme's colors instead of each game's, so the screen names no game; the ranking's subtitle is the game and the ranking ("Hexa Lines, Overall") instead of the board's per-game wording; Fit's level stays a dropdown, since the board has no level picker; the skeleton's pulse is a decorative loop, so it stands still with the effects off too.
 - **Lessons or limitations:** A test of a 300 ms fade fails at exactly 300 ms: the switcher removes the old child only once its animation reports done, a frame later, so the test waits just past the fade.
 
+### 226. The neon 2.5D look, phase 5: the settings screen and the gesture help (2026-12-08, César Reyes)
+
+- **Task:** Make Settings a full screen as the design's `Ajustes` board shows it, and add the gesture help: a new setting, on by default, through every layer, and a pointing hand that shows each game's gesture after a while without input. Stacked on #62.
+- **Branch / PR:** `feat/ui-neon-settings`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the settings screen keeping every control and key, the gesture help setting built like the visual effects setting, and a reusable hand whose gesture `main` gives each game.
+- **Result:** `SettingsScreen` on `PageScaffold` with a new `NeonSwitch`; `AppSettings.gestureHelp`, the mapper's default for old files, `SettingsPresenter.setGestureHelp` with the `IGestureHelpSwitch` port and `GestureHelpSwitch` in `main`; `GestureHelp` (with `NoGestureHelp` as the screens' default) waits 6 s, then `DragGesture` (Lines, Fit) or `SwipeGesture` (Merge) moves the `PointingHand` as the boards do; a touch hides it, and reduced motion shows it still. Settings, Lines and Merge were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `application` (130), `adapters` (254) and `app` (187); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the hand waits 6 s, the `Merge` board's idle time, for every game; the drag goes from the tray's first piece to the board's middle; the language stays a greyed-out English choice; the credits keep their current wording; the hand's colors are four new `GameTheme` fields.
+- **Lessons or limitations:** The first version kept the hand's state in the domain's `Optional`, which the import check rejects in a widget; a private hidden-or-shown state type does the same without crossing the layer.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

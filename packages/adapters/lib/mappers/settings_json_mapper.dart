@@ -16,6 +16,7 @@ final class SettingsJsonMapper {
     'muted': settings.muted,
     'featured': settings.featured.value,
     'effects': settings.effects,
+    'gestureHelp': settings.gestureHelp,
   });
 
   /// The settings [json] holds; the defaults for what it does not.
@@ -29,6 +30,7 @@ final class SettingsJsonMapper {
         _ => const AppSettings().featured,
       },
       effects: decoded['effects'] != false,
+      gestureHelp: decoded['gestureHelp'] != false,
     );
   }
 }

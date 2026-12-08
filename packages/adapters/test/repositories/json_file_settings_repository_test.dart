@@ -109,5 +109,36 @@ void main() {
       // Assert
       expect(settings.effects, isFalse);
     });
+
+    test(
+      'should_read_gesture_help_on_when_file_has_no_gesture_help_field',
+      () async {
+        // Rule: APP-01.
+        // Arrange: a file written before the gesture help could be turned off.
+        await File(
+          path,
+        ).writeAsString('{"muted": true, "featured": "fit", "effects": false}');
+
+        // Act
+        final settings = await JsonFileSettingsRepository(path).load();
+
+        // Assert
+        expect(settings.gestureHelp, isTrue);
+      },
+    );
+
+    test('should_keep_gesture_help_off_when_written_and_read_back', () async {
+      // Rule: APP-01.
+      // Arrange
+      await JsonFileSettingsRepository(
+        path,
+      ).save(const AppSettings(gestureHelp: false));
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.gestureHelp, isFalse);
+    });
   });
 }

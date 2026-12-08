@@ -16,9 +16,11 @@ import '../widgets/board_painter.dart';
 import '../widgets/defeat_overlay.dart';
 import '../widgets/elapsed_time.dart';
 import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
 import '../widgets/match_end_overlay.dart';
 import '../widgets/match_header.dart';
 import '../widgets/match_scaffold.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/pill_button.dart';
@@ -37,7 +39,9 @@ import '../widgets/victory_overlay.dart';
 /// direction its view model finds nearest to it, so the screen holds no
 /// grid math. Undo and redo take back or replay the last slide (MRG-10),
 /// with the same spawned tile. When the match ends, it shows the victory or
-/// defeat pop-up its phase calls for over the board (APP-07).
+/// defeat pop-up its phase calls for over the board (APP-07). While the
+/// match is played, [help] may show the swipes after a while without
+/// input.
 final class MergeScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match and
   /// [showBest] shows the game's best score.
@@ -46,6 +50,7 @@ final class MergeScreen extends StatefulWidget {
     this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
@@ -61,6 +66,10 @@ final class MergeScreen extends StatefulWidget {
   /// Reads the game's best score and shows it on the view it is given;
   /// `main` builds it (APP-04).
   final Future<void> Function(IHighScoreView view) showBest;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -96,6 +105,9 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// The phase last shown, so the end of a match opens its screen once.
   PhaseView _phase = PhaseView.busy;
+
+  /// Marks the board's box, where the gesture help swipes.
+  final GlobalKey _boardKey = GlobalKey();
 
   /// How many restarts are under way. While one is, a pause is sent even
   /// though the screen shows the old match paused or over: it waits for the
@@ -199,7 +211,13 @@ final class _MergeScreenState extends State<MergeScreen>
   /// victory or defeat pop-up once it is over.
   Widget _pausable(IUndoControls<MergeInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        // The swipes start and end on the board.
+        board: _boardKey,
+        start: _boardKey,
+      ),
       Positioned.fill(child: _end(controls)),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
@@ -286,7 +304,8 @@ final class _MergeScreenState extends State<MergeScreen>
           ),
           _colorOfTile,
           labelOf: (value) => '$value',
-          child: SizedBox.fromSize(size: bounds.size * scale),
+          // Marks the board's box, where the gesture help swipes.
+          child: SizedBox.fromSize(key: _boardKey, size: bounds.size * scale),
         ),
       ),
     ),

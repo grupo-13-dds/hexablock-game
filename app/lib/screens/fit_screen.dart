@@ -13,9 +13,11 @@ import 'package:flutter/material.dart';
 
 import '../widgets/pause_overlay.dart';
 import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
 import '../widgets/match_scaffold.dart';
 import '../widgets/match_title_bar.dart';
 import '../widgets/neon_panel.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
@@ -41,7 +43,8 @@ import '../widgets/match_stat.dart';
 /// turning is not a move, FIT-10), then drags it onto the figure. Undo and
 /// redo take back or place again the last piece (FIT-09). When the level
 /// is won, the victory pop-up shows its stars and offers [nextLabel]
-/// (APP-07).
+/// (APP-07). While the level is played, [help] may show the drag after a
+/// while without input.
 final class FitScreen extends StatefulWidget {
   /// Creates the screen titled [title]; [startMatch] starts the level, and
   /// the victory button, labelled [nextLabel], runs [onNext].
@@ -52,6 +55,7 @@ final class FitScreen extends StatefulWidget {
     required this.startMatch,
     required this.nextLabel,
     required this.onNext,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
@@ -70,6 +74,10 @@ final class FitScreen extends StatefulWidget {
 
   /// What the victory pop-up's main button does.
   final VoidCallback onNext;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   @override
   State<FitScreen> createState() => _FitScreenState();
@@ -113,6 +121,9 @@ final class _FitScreenState extends State<FitScreen>
   final Map<int, int> _turns = {};
 
   final GlobalKey _boardKey = GlobalKey();
+
+  /// Marks the tray, where the gesture help's drag starts.
+  final GlobalKey _trayKey = GlobalKey();
 
   /// The tray slots whose piece was dropped on the board and is being
   /// played: they show empty at once, not only once the move's motions are
@@ -218,7 +229,12 @@ final class _FitScreenState extends State<FitScreen>
   /// victory pop-up once it is won.
   Widget _pausable(IUndoControls<FitInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        board: _boardKey,
+        start: _trayKey,
+      ),
       Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
@@ -439,6 +455,7 @@ final class _FitScreenState extends State<FitScreen>
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: NeonPanel(
+        key: _trayKey,
         look: widget.look,
         rim: widget.look.boardRim,
         padding: const EdgeInsets.all(_trayPadding),

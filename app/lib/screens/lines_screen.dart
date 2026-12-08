@@ -18,10 +18,12 @@ import '../widgets/defeat_overlay.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
 import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
 import '../widgets/match_end_overlay.dart';
 import '../widgets/match_header.dart';
 import '../widgets/match_scaffold.dart';
 import '../widgets/neon_panel.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/score_count.dart';
@@ -39,6 +41,8 @@ import '../theme/game_theme.dart';
 /// it into the move and the rules decide it (AGENTS.md, rule 9). The player
 /// drags a tray piece onto the board. When the match ends, it shows the
 /// victory or defeat pop-up its phase calls for over the board (APP-07).
+/// While the match is played, [help] may show the drag after a while
+/// without input.
 final class LinesScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match and
   /// [showBest] shows the game's best score.
@@ -47,10 +51,15 @@ final class LinesScreen extends StatefulWidget {
     this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls; `main` builds it.
@@ -126,6 +135,9 @@ final class _LinesScreenState extends State<LinesScreen>
   int _restartsUnderway = 0;
 
   final GlobalKey _boardKey = GlobalKey();
+
+  /// Marks the tray, where the gesture help's drag starts.
+  final GlobalKey _trayKey = GlobalKey();
 
   /// The tray slots whose piece was dropped on the board and is being
   /// played: they show empty at once, not only once the move's motions are
@@ -245,7 +257,12 @@ final class _LinesScreenState extends State<LinesScreen>
   /// victory or defeat pop-up once it is over.
   Widget _pausable(IMatchControls<LinesInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        board: _boardKey,
+        start: _trayKey,
+      ),
       // A lost match shows its pop-up once the board has filled.
       if (!_fill.isAnimating) Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
@@ -383,6 +400,7 @@ final class _LinesScreenState extends State<LinesScreen>
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: NeonPanel(
+            key: _trayKey,
             look: widget.look,
             rim: widget.look.boardRim,
             padding: const EdgeInsets.all(_trayPadding),
