@@ -95,6 +95,22 @@ void main() {
         'Stars ★ 5/6 record',
       ]);
     });
+
+    test('should_show_no_stats_when_game_has_no_levels', () async {
+      // Rule: APP-02.
+      // Arrange
+      final card = LevelsCard(
+        _FakeLevels(const []),
+        const GameId('fit'),
+        maxStars: 3,
+      );
+
+      // Act
+      final view = await card.read();
+
+      // Assert
+      expect(_describe(view), ['']);
+    });
   });
 }
 

@@ -111,7 +111,8 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// a best just made shows at once.
   Future<void> _play(GameEntry game) async {
     await game.openFrom(context);
-    if (mounted) await _presenter.refresh();
+    // A failed read is logged by the use case; the card keeps what it shows.
+    if (mounted) _presenter.refresh().ignore();
   }
 
   /// The place in the menu of the game [id]; the first if none is [id].
