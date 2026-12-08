@@ -3086,6 +3086,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the hand waits 6 s, the `Merge` board's idle time, for every game; the drag goes from the tray's first piece to the board's middle; the language stays a greyed-out English choice; the credits keep their current wording; the hand's colors are four new `GameTheme` fields.
 - **Lessons or limitations:** The first version kept the hand's state in the domain's `Optional`, which the import check rejects in a widget; a private hidden-or-shown state type does the same without crossing the layer.
 
+### 227. The neon 2.5D look, phase 6: the cold-start splash and the app icon (2026-12-08, César Reyes)
+
+- **Task:** Build the design's `Arranque` splash in Flutter, with no package, around `main`'s setup, set the native launch background to the theme's night color, and render the `Icono` board as the launcher icons. Stacked on #63.
+- **Branch / PR:** `feat/ui-neon-splash-icon`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the splash only on a cold start, `main`'s setup behind it without changing any use case, no new dependency, and the icon rendered in a throwaway test at the sizes the platform folders hold.
+- **Result:** `main` shows a `ColdStartSplash` at once and hands it the app its setup returns; the logo drops in, breathes while loading, then grows and fades as the home screen fades in. `AppIcon` draws the icon with the cell style over a new `GameTheme.iconGround`; the Android mipmaps and the Windows `.ico` were rendered from it. Android's launch themes use the night color. The splash and the icon were rendered to PNG and compared with the boards.
+- **Verification:** format and analyze clean; 195 app tests pass; the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the splash waits for its 650 ms entrance before handing over; it uses the default look, since the effects setting is not read yet; the Windows icon was regenerated too; Android keeps a single legacy icon, not an adaptive one; the icon's ground is a new `GameTheme` field.
+- **Lessons or limitations:** The repository has no `ios` or `web` folder, so only the Android and Windows icons exist to replace; an adaptive Android icon would need new files the scope did not cover.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

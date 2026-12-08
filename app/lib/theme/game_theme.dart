@@ -52,6 +52,7 @@ final class GameTheme {
     required this.handOutline,
     required this.handCrease,
     required this.handNail,
+    required this.iconGround,
     required this.richCell,
     required this.plainCell,
     required this.effects,
@@ -132,6 +133,12 @@ final class GameTheme {
     handOutline: Color(0xFF6B3E22),
     handCrease: Color(0xFFE2A37A),
     handNail: Color(0xFFFCE4D2),
+    iconGround: RadialGradient(
+      center: Alignment.topCenter,
+      radius: 1.1,
+      colors: [Color(0xFF4A2290), Color(0xFF1E0E45), Color(0xFF0B0618)],
+      stops: [0, 0.55, 1],
+    ),
     richCell: NeonCellStyle(ground: _night, blurredGlow: true),
     plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
     effects: _effectsOn,
@@ -238,6 +245,10 @@ final class GameTheme {
   /// The nail of the pointing hand's finger.
   final Color handNail;
 
+  /// The ground of the app's launcher icon: a deeper violet than [screen],
+  /// as the design's `Icono` board paints it.
+  final Gradient iconGround;
+
   /// How a cell is drawn while the visual effects are on.
   final ICellStyle richCell;
 
@@ -285,6 +296,7 @@ final class GameTheme {
     handOutline: handOutline,
     handCrease: handCrease,
     handNail: handNail,
+    iconGround: iconGround,
     richCell: richCell,
     plainCell: plainCell,
     effects: effects,
