@@ -36,7 +36,6 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/theme/game_theme.dart';
-import 'package:hexablock/widgets/game_entrance.dart';
 import 'package:hexablock/screens/merge_screen.dart';
 import 'package:hexablock/widgets/board_painter.dart';
 
@@ -537,37 +536,31 @@ void main() {
       expect(controls.asked, ['restart']);
     });
 
-    testWidgets('should_start_a_new_game_when_new_game_is_pressed_in_play', (
+    testWidgets('should_offer_no_new_game_when_the_match_is_played', (
       tester,
     ) async {
-      // Rule: MRG-13.
+      // Rule: MRG-14.
       // Arrange
-      late _FakeRecordingControls controls;
       final match =
           InMemoryActiveMatch<
             UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
           >();
+
+      // Act
       await tester.pumpWidget(
         MaterialApp(
           home: MergeScreen(
             look: _still,
             showBest: _noBest,
-            startMatch: (view) async => controls = _FakeRecordingControls(
-              await _start(_FakeCountingView(view), match),
-            ),
+            startMatch: (view) => _start(view, match),
           ),
         ),
       );
       await tester.pump();
       await tester.pump();
-      await tester.pump(GameEntrance.length);
 
-      // Act
-      await tester.tap(find.byKey(const Key('new-game')));
-      await tester.pump();
-
-      // Assert
-      expect(controls.asked, ['restart']);
+      // Assert: a new game starts only from the pause or a match's end.
+      expect(find.text('New game'), findsNothing);
     });
 
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (

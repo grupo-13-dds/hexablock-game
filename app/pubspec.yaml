@@ -41,7 +41,7 @@ flutter:
     - assets/fonts/OFL.txt
   # Fredoka for display text (titles, scores, game names, tile numbers) and
   # Nunito for body text and labels; both SIL Open Font License, credited
-  # in the settings pop-up.
+  # in the settings screen's credits.
   fonts:
     - family: Fredoka
       fonts:

@@ -114,6 +114,40 @@ void main() {
       expect(_hand, findsNothing);
     });
 
+    testWidgets('should_not_show_the_hand_when_a_finger_stays_down', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange: the player holds a piece to think.
+      await _openMatch(tester, _drag());
+      final finger = await tester.startGesture(const Offset(150, 150));
+
+      // Act
+      await tester.pump(GestureHelp.defaultIdle + const Duration(seconds: 2));
+
+      // Assert
+      expect(_hand, findsNothing);
+      await finger.up();
+    });
+
+    testWidgets('should_show_the_hand_when_the_delay_passes_after_a_lift', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      await _openMatch(tester, _drag());
+      final finger = await tester.startGesture(const Offset(150, 150));
+      await tester.pump(GestureHelp.defaultIdle + const Duration(seconds: 2));
+
+      // Act
+      await finger.up();
+      await tester.pump(GestureHelp.defaultIdle);
+      await tester.pump();
+
+      // Assert
+      expect(_hand, findsOneWidget);
+    });
+
     testWidgets('should_hide_the_hand_when_the_gesture_is_over', (
       tester,
     ) async {

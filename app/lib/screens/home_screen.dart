@@ -89,10 +89,41 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// The grey of a game still being built.
   static const Color _unbuilt = Color(0xFF8A80B5);
 
+  /// The animation of the screens pushed over this one; none until the
+  /// screen knows its route.
+  Animation<double> _covered = kAlwaysDismissedAnimation;
+
   @override
   void initState() {
     super.initState();
     _presenter.refresh().ignore();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.secondaryAnimation case final covered?
+        when covered != _covered) {
+      _covered.removeStatusListener(_whenUncovered);
+      _covered = covered..addStatusListener(_whenUncovered);
+    }
+  }
+
+  @override
+  void dispose() {
+    _covered.removeStatusListener(_whenUncovered);
+    super.dispose();
+  }
+
+  /// Reads the card again each time a screen pushed over this one has
+  /// closed: a game, where a best may have been made, or the account
+  /// screen, where signing in brings the server's bests to the device. A
+  /// read that fails is logged by its use case and shows the card without
+  /// stats.
+  void _whenUncovered(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) {
+      _presenter.refresh().ignore();
+    }
   }
 
   @override
@@ -107,13 +138,9 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
     });
   }
 
-  /// Opens [game] and, when the player comes back, reads its card again, so
-  /// a best just made shows at once.
-  Future<void> _play(GameEntry game) async {
-    await game.openFrom(context);
-    // A failed read is logged by the use case; the card keeps what it shows.
-    if (mounted) _presenter.refresh().ignore();
-  }
+  /// Opens [game]; when the player comes back, its card is read again
+  /// (see [_whenUncovered]), so a best just made shows at once.
+  Future<void> _play(GameEntry game) => game.openFrom(context);
 
   /// The place in the menu of the game [id]; the first if none is [id].
   int _indexOf(String id) =>

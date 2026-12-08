@@ -3142,6 +3142,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** None beyond the member's 2026-12-08 decision on the music, which this follows; the other #50 items stay skipped as decided on 2026-12-03.
 - **Lessons or limitations:** Reading the saved patch again corrected two claims of the audit (entry 229): reading a plan back against the code before building it is cheaper than finding the gap after.
 
+### 232. The post-merge review fixes of pull requests 50 to 65 (2026-12-08, César Sánchez)
+
+- **Task:** Fix the issues the audit of pull requests 50 to 65 (entry 229) confirmed in the screens, and remove Merge's in-play "New game" button as the member decided.
+- **Branch / PR:** `fix/post-merge-review-cesar-sanchez`, stacked on entry 231's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."
+- **Result:** Merge no longer shows a "New game" button under the board; a new game starts from the pause, victory and defeat pop-ups. `GestureHelp` counts the fingers down and starts its 6 s wait only when the last one lifts, so a long press never shows the hand. `ColdStartSplash` builds its animations once and always keeps the same widget shape, so turning the phone's animations off mid-splash no longer rebuilds the app below it, and a tap during the fade reaches the home screen. `HomeScreen` reads the featured card again whenever a screen opened over it closes (its route's `secondaryAnimation` settles), not only after Play, so a best brought by signing in shows at once; the comment claiming a failed read kept the card is gone. Test stand-ins of the home tests now start with `_Fake`; two comments still called the settings screen a pop-up.
+- **Verification:** New tests seen failing first, then passing: `should_offer_no_new_game_when_the_match_is_played`, `should_not_show_the_hand_when_a_finger_stays_down`, `should_keep_the_app_when_the_device_turns_animations_off`, `should_pass_a_tap_to_the_app_when_the_splash_fades_out`, `should_read_the_card_again_when_settings_closes`; `should_show_the_hand_when_the_delay_passes_after_a_lift` passes. Format and analyze clean; adapters and app (202) tests pass.
+- **Team changes:** The member decided on 2026-12-08 to remove Merge's in-play button and keep Fit's per-piece turn buttons.
+- **Lessons or limitations:** The audit listed a missing text-scale cap; `HexaBlockApp` already caps it at 1.3, so nothing changed. Each audit point was checked against the code before any fix.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3213,6 +3224,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 229 | The first explanation of the lag: the screen entrance repainting the board, to fix with a repaint boundary; measured on the phone, it changed nothing | The phone measurements Claude ran at the member's request | Withdrawn; the GPU tracing found the audio polling and the star glow (entry 230) |
 | 229 | Said `beatsOver` already ran in a `finally` and that no test name lacked `_when_` | The saved 7.7 patch, read again while planning the fixes | Both fixed in entry 231 |
 | 229 | The Gemini brief called a cold-start `MediaQuery` crash P0 and five `CurvedAnimation` fields leaks | A probe test of the splash mounted as `runApp` mounts it, and reading the fields' lifetimes | Turned down with that evidence |
+| 229 | Listed the app's text scale as uncapped | Reading `HexaBlockApp` while fixing entry 232 | Turned down: `MediaQuery.withClampedTextScaling` already caps it at 1.3 |
 
 ### Engine redesign (entry 50)
 

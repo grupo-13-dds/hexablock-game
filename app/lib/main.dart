@@ -176,7 +176,7 @@ void main() {
 /// Sets up the app, as [main] describes it, and returns it to show.
 Future<Widget> _setUpApp() async {
   // The bundled fonts' license joins the packages' on the settings
-  // pop-up's license page, as the SIL Open Font License asks.
+  // screen's license page, as the SIL Open Font License asks.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Fredoka', 'Nunito'], text);

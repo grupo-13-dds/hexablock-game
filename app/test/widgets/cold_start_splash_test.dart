@@ -138,5 +138,75 @@ void main() {
       // Assert
       expect(find.text('the app'), findsOneWidget);
     });
+
+    testWidgets('should_keep_the_app_when_the_device_turns_animations_off', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      final counts = _FakeCounts();
+      final app = _FakeCountedApp(counts);
+      await tester.pumpWidget(_splash(Future.value(app)));
+      await _handOver(tester);
+
+      // Act: the player turns the phone's animations off and comes back.
+      await tester.pumpWidget(
+        _splash(Future.value(app), disableAnimations: true),
+      );
+      await tester.pump();
+
+      // Assert: the app on screen is the same, not built again.
+      expect(counts.created, 1);
+    });
+
+    testWidgets('should_pass_a_tap_to_the_app_when_the_splash_fades_out', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange: the entrance has played and the hand-over is under way.
+      final counts = _FakeCounts();
+      await tester.pumpWidget(_splash(Future.value(_FakeCountedApp(counts))));
+      for (var frame = 0; frame < 15; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      // Act
+      await tester.tapAt(const Offset(400, 300));
+
+      // Assert
+      expect(counts.taps, 1);
+    });
   });
+}
+
+/// How many times [_FakeCountedApp]'s state was created, and how many taps
+/// reached it.
+final class _FakeCounts {
+  int created = 0;
+  int taps = 0;
+}
+
+/// An app that counts in [counts].
+final class _FakeCountedApp extends StatefulWidget {
+  const _FakeCountedApp(this.counts);
+
+  final _FakeCounts counts;
+
+  @override
+  State<_FakeCountedApp> createState() => _FakeCountedAppState();
+}
+
+final class _FakeCountedAppState extends State<_FakeCountedApp> {
+  @override
+  void initState() {
+    super.initState();
+    widget.counts.created++;
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => widget.counts.taps++,
+    child: const SizedBox.expand(),
+  );
 }

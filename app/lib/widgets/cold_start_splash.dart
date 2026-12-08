@@ -60,6 +60,66 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     duration: const Duration(milliseconds: 620),
   );
 
+  /// The app's opacity as it fades in.
+  late final Animation<double> _appShown = _exit.drive(
+    CurveTween(
+      curve: const Interval(120 / 620, 520 / 620, curve: Curves.easeOut),
+    ),
+  );
+
+  /// The app's scale as it settles from a little smaller.
+  late final Animation<double> _appSettled = _exit.drive(
+    Tween<double>(
+      begin: 0.97,
+      end: 1,
+    ).chain(CurveTween(curve: const Interval(120 / 620, 1, curve: _fastStart))),
+  );
+
+  /// The splash's opacity as it fades out.
+  late final Animation<double> _splashShown = _exit.drive(
+    Tween<double>(begin: 1, end: 0).chain(
+      CurveTween(curve: const Interval(0, 400 / 620, curve: Curves.easeIn)),
+    ),
+  );
+
+  /// The splash's scale as it grows a little while leaving.
+  late final Animation<double> _splashGrown = _grown(1.06);
+
+  /// The logo's scale as it grows more than the splash while leaving.
+  late final Animation<double> _logoGrown = _grown(1.18);
+
+  /// How far each logo hexagon has fallen, and how much it shows: each
+  /// starts 90 ms after the one before, falls in 420 ms and shows in
+  /// 294 ms.
+  late final List<Animation<double>> _falls = [
+    for (var index = 0; index < 3; index++)
+      _entrance.drive(
+        CurveTween(
+          curve: Interval(
+            index * 90 / 650,
+            (index * 90 + 420) / 650,
+            curve: _overshoot,
+          ),
+        ),
+      ),
+  ];
+  late final List<Animation<double>> _shows = [
+    for (var index = 0; index < 3; index++)
+      _entrance.drive(
+        CurveTween(curve: Interval(index * 90 / 650, (index * 90 + 294) / 650)),
+      ),
+  ];
+
+  /// How far the name has risen and faded in.
+  late final Animation<double> _risen = _entrance.drive(
+    CurveTween(curve: const Interval(300 / 650, 1, curve: _fastStart)),
+  );
+
+  /// The scale of what does not grow or settle, when the device asks for
+  /// less motion. The widgets around the app keep their shape either way,
+  /// so a change of that setting never rebuilds the app from scratch.
+  static const Animation<double> _unscaled = AlwaysStoppedAnimation(1);
+
   _Stage _stage = _Stage.loading;
   Widget _app = const SizedBox.shrink();
   bool _entranceStarted = false;
@@ -86,6 +146,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
 
   /// Shows [app] once the entrance has played, fading the splash out.
   Future<void> _handOver(Widget app) async {
+    if (!mounted) return;
     await _entrance.forward();
     if (!mounted) return;
     setState(() {
@@ -117,64 +178,45 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
           if (_stage != _Stage.done)
             KeyedSubtree(
               key: const Key('splash'),
-              child: _fadingOut(still, _splash(still)),
+              // Once the app fades in under it, a tap reaches the app.
+              child: IgnorePointer(
+                ignoring: _stage == _Stage.handingOver,
+                child: _fadingOut(still, _splash(still)),
+              ),
             ),
         ],
       ),
     );
   }
 
-  /// The app, fading in and settling from a little smaller.
-  Widget _fadingIn(bool still) {
-    final fade = FadeTransition(
-      opacity: CurvedAnimation(
-        parent: _exit,
-        curve: const Interval(120 / 620, 520 / 620, curve: Curves.easeOut),
-      ),
-      child: _app,
-    );
-    if (still) return fade;
-    return ScaleTransition(
-      scale: Tween<double>(begin: 0.97, end: 1).animate(
-        CurvedAnimation(
-          parent: _exit,
-          curve: const Interval(120 / 620, 1, curve: _fastStart),
-        ),
-      ),
-      child: fade,
-    );
-  }
+  /// The app, fading in and settling from a little smaller; only fading
+  /// when [still].
+  Widget _fadingIn(bool still) => ScaleTransition(
+    scale: still ? _unscaled : _appSettled,
+    child: FadeTransition(opacity: _appShown, child: _app),
+  );
 
-  /// [splash] fading out and growing a little as the app comes in.
-  Widget _fadingOut(bool still, Widget splash) {
-    final fade = FadeTransition(
-      opacity: Tween<double>(begin: 1, end: 0).animate(
-        CurvedAnimation(
-          parent: _exit,
-          curve: const Interval(0, 400 / 620, curve: Curves.easeIn),
-        ),
-      ),
-      child: splash,
-    );
-    if (still) return fade;
-    return ScaleTransition(scale: _grown(1.06), child: fade);
-  }
+  /// [splash] fading out and growing a little as the app comes in; only
+  /// fading when [still].
+  Widget _fadingOut(bool still, Widget splash) => ScaleTransition(
+    scale: still ? _unscaled : _splashGrown,
+    child: FadeTransition(opacity: _splashShown, child: splash),
+  );
 
   /// A scale from 1 to [end] as the splash leaves.
-  Animation<double> _grown(double end) =>
-      Tween<double>(begin: 1, end: end).animate(
-        CurvedAnimation(
-          parent: _exit,
-          curve: const Interval(0, 450 / 620, curve: _leave),
-        ),
-      );
+  Animation<double> _grown(double end) => _exit.drive(
+    Tween<double>(
+      begin: 1,
+      end: end,
+    ).chain(CurveTween(curve: const Interval(0, 450 / 620, curve: _leave))),
+  );
 
   Widget _splash(bool still) {
     final look = widget.look;
     final logo = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        still ? _logo() : ScaleTransition(scale: _grown(1.18), child: _logo()),
+        ScaleTransition(scale: still ? _unscaled : _logoGrown, child: _logo()),
         const SizedBox(height: 24),
         _name(),
       ],
@@ -273,15 +315,8 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// The [index]th logo hexagon, falling from above and growing as it
   /// lands, 90 ms after the one before.
   Widget _dropping(int index, Widget hex) {
-    final start = index * 90 / 650;
-    final fall = CurvedAnimation(
-      parent: _entrance,
-      curve: Interval(start, start + 420 / 650, curve: _overshoot),
-    );
-    final show = CurvedAnimation(
-      parent: _entrance,
-      curve: Interval(start, start + 294 / 650),
-    );
+    final fall = _falls[index];
+    final show = _shows[index];
     return AnimatedBuilder(
       animation: _entrance,
       builder: (context, child) => Opacity(
@@ -297,10 +332,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
 
   /// The app's name, rising and fading in after the hexagons.
   Widget _name() {
-    final rise = CurvedAnimation(
-      parent: _entrance,
-      curve: const Interval(300 / 650, 1, curve: _fastStart),
-    );
+    final rise = _risen;
     return AnimatedBuilder(
       animation: rise,
       builder: (context, child) => Opacity(
