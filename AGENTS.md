@@ -81,6 +81,7 @@ The skills live in `.claude/skills/hexa-*/SKILL.md`. Claude Code loads them on i
 | write Architecture, Patterns, SOLID or AOP docs | `.claude/skills/hexa-design-docs/SKILL.md` |
 | write Generic Engine docs or EXTENSIBILITY.md | `.claude/skills/hexa-generic-engine-docs/SKILL.md` |
 | make a diagram | `.claude/skills/hexa-diagrams/SKILL.md` |
+| build, restyle or review a screen or widget | `.claude/skills/hexa-ui-reference/SKILL.md` |
 
 ## Ask before
 
