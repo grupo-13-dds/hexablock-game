@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 /// The settings pop-up behind the home screen's cogwheel.
 ///
 /// The [ISettingsView] of [SettingsPresenter]: it shows the sound toggle
-/// (APP-10) and, until Spanish exists, the language choice greyed out on
+/// (APP-10), the visual effects toggle (the blurred glow and the moving
+/// floor) and, until Spanish exists, the language choice greyed out on
 /// English (APP-11). A change is kept and heard at once; the pop-up only
 /// closes. Under the toggle, the
 /// credits say where every asset from outside the code comes from, and
@@ -27,7 +28,10 @@ final class SettingsDialog extends StatefulWidget {
 final class _SettingsDialogState extends State<SettingsDialog>
     implements ISettingsView {
   late final SettingsPresenter _presenter = widget.presenterFor(this);
-  SettingsViewModel _shown = const SettingsViewModel(muted: false);
+  SettingsViewModel _shown = const SettingsViewModel(
+    muted: false,
+    effects: true,
+  );
 
   /// Whether the kept settings were read: until then the toggle is off
   /// limits, so it never shows or sends a guess.
@@ -52,7 +56,7 @@ final class _SettingsDialogState extends State<SettingsDialog>
   static const List<String> _credits = [
     'Look: ours, inspired by Block Blast-style games.',
     'Sounds and music: made by the team.',
-    'Font: Fredoka (Open Font License).',
+    'Fonts: Fredoka and Nunito (Open Font License).',
   ];
 
   @override
@@ -71,6 +75,15 @@ final class _SettingsDialogState extends State<SettingsDialog>
               value: !_shown.muted,
               onChanged: _read
                   ? (on) => _presenter.setMuted(muted: !on).ignore()
+                  : null,
+            ),
+            SwitchListTile(
+              key: const Key('effects'),
+              title: const Text('Visual effects'),
+              subtitle: const Text('Glow and moving floor'),
+              value: _shown.effects,
+              onChanged: _read
+                  ? (on) => _presenter.setEffects(effects: on).ignore()
                   : null,
             ),
             // A placeholder until Spanish exists (APP-11): it shows the

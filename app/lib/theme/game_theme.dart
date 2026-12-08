@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets/glow_cell_style.dart';
+import '../widgets/effects_cell_style.dart';
 import '../widgets/i_cell_style.dart';
+import '../widgets/neon_cell_style.dart';
 
 /// Every color the app's screens draw with, in one look.
 ///
@@ -12,7 +14,12 @@ import '../widgets/i_cell_style.dart';
 /// Lines' six colors follow LIN-03 (red, orange, yellow, green, blue,
 /// purple). [neonArcade] is the look the team chose on 2026-12-02: a violet
 /// arcade glow, glass hexagons with lit outlines and mint accents, inspired
-/// by casual block-puzzle games and credited in the settings pop-up.
+/// by casual block-puzzle games and credited in the settings pop-up. Since
+/// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
+/// skill): its colors come from the design's `Main` board, and its cells
+/// have volume. The decorative [effects] (the blurred glow and the moving
+/// floor) follow the player's setting; [neonArcade] keeps them on, and
+/// `main` gives the setting with [withEffects].
 final class GameTheme {
   /// Creates a look from its colors.
   const GameTheme({
@@ -28,7 +35,16 @@ final class GameTheme {
     required this.card,
     required this.text,
     required this.mutedText,
-    required this.cellStyle,
+    required this.magenta,
+    required this.record,
+    required this.panelTop,
+    required this.panelBottom,
+    required this.buttonRim,
+    required this.pressShadow,
+    required this.floorLine,
+    required this.richCell,
+    required this.plainCell,
+    required this.effects,
   });
 
   /// The Neon Arcade board's color, also the ground of its glass cells.
@@ -44,7 +60,7 @@ final class GameTheme {
     ),
     board: _night,
     boardRim: Color(0xFF5B3AA8),
-    emptyCell: Color(0xFF1A0F38),
+    emptyCell: Color(0xFF4A3E72),
     cellEdge: Color(0xFF3A2670),
     linesPieces: [
       Color(0xFFFF3D6E),
@@ -81,12 +97,27 @@ final class GameTheme {
     card: Color(0xFF241347),
     text: Color(0xFFF3ECFF),
     mutedText: Color(0xFFB9A6FF),
-    cellStyle: GlowCellStyle(ground: _night),
+    magenta: Color(0xFFFF3D9A),
+    record: Color(0xFFFFE83D),
+    panelTop: Color(0xEB241347),
+    panelBottom: Color(0xF0100826),
+    buttonRim: Color(0xFF7B5BE0),
+    pressShadow: Color(0xFF0E8A6E),
+    floorLine: Color(0x52FF3D9A),
+    richCell: NeonCellStyle(ground: _night, blurredGlow: true),
+    plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
+    effects: _effectsOn,
   );
+
+  /// The effects of a look built without the player's setting: always on.
+  static const ValueListenable<bool> _effectsOn = _EffectsOn();
 
   /// The app's font, set heavier for display text: titles, scores, game
   /// names and tile numbers.
   static const String displayFont = 'Fredoka';
+
+  /// The font of body text and labels.
+  static const String bodyFont = 'Nunito';
 
   /// The ground every screen is painted on.
   final Gradient screen;
@@ -124,8 +155,69 @@ final class GameTheme {
   /// Secondary text.
   final Color mutedText;
 
-  /// How every board and piece cell is drawn.
-  final ICellStyle cellStyle;
+  /// The second neon, beside [accent]: the floor's grid and the suite's
+  /// name.
+  final Color magenta;
+
+  /// A best score or record.
+  final Color record;
+
+  /// The top of a panel's gradient.
+  final Color panelTop;
+
+  /// The bottom of a panel's gradient.
+  final Color panelBottom;
+
+  /// The rim of a secondary (violet) button.
+  final Color buttonRim;
+
+  /// The edge under the primary (mint) button, its 3D side.
+  final Color pressShadow;
+
+  /// The lines of the floor's grid.
+  final Color floorLine;
+
+  /// How a cell is drawn while the visual effects are on.
+  final ICellStyle richCell;
+
+  /// How a cell is drawn while the visual effects are off.
+  final ICellStyle plainCell;
+
+  /// Whether the decorative visual effects are on: the blurred glow of the
+  /// cells and the moving floor.
+  final ValueListenable<bool> effects;
+
+  /// How every board and piece cell is drawn: [richCell] or [plainCell],
+  /// as [effects] says at each paint.
+  ICellStyle get cellStyle =>
+      EffectsCellStyle(effects: effects, rich: richCell, plain: plainCell);
+
+  /// This look with its decorative effects following [effects], the
+  /// player's setting.
+  GameTheme withEffects(ValueListenable<bool> effects) => GameTheme(
+    screen: screen,
+    board: board,
+    boardRim: boardRim,
+    emptyCell: emptyCell,
+    cellEdge: cellEdge,
+    linesPieces: linesPieces,
+    fitPieces: fitPieces,
+    mergeTiles: mergeTiles,
+    accent: accent,
+    card: card,
+    text: text,
+    mutedText: mutedText,
+    magenta: magenta,
+    record: record,
+    panelTop: panelTop,
+    panelBottom: panelBottom,
+    buttonRim: buttonRim,
+    pressShadow: pressShadow,
+    floorLine: floorLine,
+    richCell: richCell,
+    plainCell: plainCell,
+    effects: effects,
+  );
 
   /// [page] laid on the look's [screen] gradient; the page's own
   /// background must be see-through.
@@ -152,22 +244,23 @@ final class GameTheme {
     child: Padding(padding: const EdgeInsets.all(_room), child: board),
   );
 
-  /// The Material theme in this look: dark, seeded with [accent], every
-  /// text in [displayFont], display text heavier.
+  /// The Material theme in this look: dark, seeded with [accent], body
+  /// text in [bodyFont], titles, scores and buttons in a heavier
+  /// [displayFont].
   ThemeData materialTheme() {
     final scheme = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: Brightness.dark,
       surface: card,
     );
-    final text = ThemeData(
-      colorScheme: scheme,
+    final text = ThemeData(colorScheme: scheme, fontFamily: bodyFont).textTheme;
+    const heavy = TextStyle(
       fontFamily: displayFont,
-    ).textTheme;
-    const heavy = TextStyle(fontVariations: [FontVariation.weight(600)]);
+      fontVariations: [FontVariation.weight(600)],
+    );
     return ThemeData(
       colorScheme: scheme,
-      fontFamily: displayFont,
+      fontFamily: bodyFont,
       scaffoldBackgroundColor: board,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -184,8 +277,23 @@ final class GameTheme {
           headlineSmall: heavy,
           titleLarge: heavy,
           titleMedium: heavy,
+          labelLarge: heavy,
         ),
       ),
     );
   }
+}
+
+/// Visual effects that are always on and never change.
+final class _EffectsOn implements ValueListenable<bool> {
+  const _EffectsOn();
+
+  @override
+  bool get value => true;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

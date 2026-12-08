@@ -8,12 +8,15 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/board_painter.dart';
-import 'package:hexablock/widgets/glow_cell_style.dart';
 import 'package:hexablock/widgets/i_cell_style.dart';
+import 'package:hexablock/widgets/neon_cell_style.dart';
 
 /// A board of two cells, (0, 0) and (1, 0), drawn with the hex layout.
 BoardPainter _board({
-  ICellStyle style = const GlowCellStyle(ground: Colors.black),
+  ICellStyle style = const NeonCellStyle(
+    ground: Colors.black,
+    blurredGlow: true,
+  ),
 }) => BoardPainter(
   style: style,
   cells: [

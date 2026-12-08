@@ -1,5 +1,6 @@
 import 'package:adapters/presenters/i_audio_facade.dart';
 import 'package:adapters/presenters/music_track.dart';
+import 'package:adapters/presenters/settings/i_effects_switch.dart';
 import 'package:adapters/presenters/settings/i_settings_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/settings/settings_view_model.dart';
@@ -21,6 +22,7 @@ void main() {
         store.load,
         store.save,
         const SilentAudio(),
+        _FakeEffectsSwitch(),
         view,
       );
 
@@ -37,7 +39,13 @@ void main() {
       final store = _FakeSettingsStore(const AppSettings());
       final audio = _FakeMuteAudio();
       final view = _FakeSettingsView();
-      final presenter = SettingsPresenter(store.load, store.save, audio, view);
+      final presenter = SettingsPresenter(
+        store.load,
+        store.save,
+        audio,
+        _FakeEffectsSwitch(),
+        view,
+      );
 
       // Act
       await presenter.setMuted(muted: true);
@@ -47,6 +55,30 @@ void main() {
       expect(store.kept.muted, isFalse);
       expect(audio.log, ['mute', 'unmute']);
       expect([for (final shown in view.shown) shown.muted], [true, false]);
+    });
+
+    test('should_apply_effects_off_when_player_turns_them_off', () async {
+      // Rule: APP-01.
+      // Arrange
+      final store = _FakeSettingsStore(const AppSettings(muted: true));
+      final effects = _FakeEffectsSwitch();
+      final view = _FakeSettingsView();
+      final presenter = SettingsPresenter(
+        store.load,
+        store.save,
+        const SilentAudio(),
+        effects,
+        view,
+      );
+
+      // Act
+      await presenter.setEffects(effects: false);
+
+      // Assert
+      expect(store.kept.effects, isFalse);
+      expect(store.kept.muted, isTrue);
+      expect(effects.applied, [false]);
+      expect(view.shown.single.effects, isFalse);
     });
   });
 }
@@ -90,6 +122,14 @@ final class _FakeSettingsView implements ISettingsView {
 
   @override
   void show(SettingsViewModel viewModel) => shown.add(viewModel);
+}
+
+/// Records each time the visual effects are switched.
+final class _FakeEffectsSwitch implements IEffectsSwitch {
+  final List<bool> applied = [];
+
+  @override
+  void apply({required bool on}) => applied.add(on);
 }
 
 /// Audio that records each mute and unmute, and plays nothing.

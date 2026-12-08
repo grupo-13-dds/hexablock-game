@@ -3031,6 +3031,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member chose the Null Object (`SoundCue.silence`) because the planned `SoundCue?` broke a rule in AGENTS.md.
 - **Lessons or limitations:** Returning nulls does not look good, so the Null Object pattern is used instead.
   
+### 222. The neon 2.5D look, phase 1: visual system and home screen (2026-12-08, César Reyes)
+
+- **Task:** Start moving the app to the approved neon 2.5D design (`hexa-ui-reference`), keeping the layers clean so a later change of look touches one place; this branch covers the visual system and the home screen, stacked on #58.
+- **Branch / PR:** `feat/ui-neon-menu`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "quiero cambiar la ui del juego … debe de cumplir arquitectura clean … hazme todas las preguntas pertinentes" (I want to change the game's UI … it must follow Clean Architecture … ask me every relevant question), then the approved plan after eight questions, including a visual effects switch "por defecto encendido" (on by default).
+- **Result:** `NeonCellStyle` replaces `GlowCellStyle` (Strategy); `EffectsCellStyle` (Proxy) draws it with or without its blurred glow as the new `AppSettings.effects` says, applied at once through the `IEffectsSwitch` port the settings presenter calls; `GameTheme` gains the design's tokens and Nunito joins Fredoka; the home screen gets the design's header, card, sliding `GamePicker`, `NeonFloor` and `HomeNavBar`, with `NeonPanel`, `PillButton` and `HexIconButton` to reuse. Text stays in English; the card's stats wait for their own use case. The layers diagram's source is updated but its PNG not re-rendered (the Mermaid CLI found no headless Chrome).
+- **Verification:** format and analyze clean; tests pass in `application` (127), `adapters` (249, 5 skipped) and `app` (137); the home screen rendered to PNG and compared with the `Menu` board, effects on and off.
+- **Team changes:** The member set the scope (visual system and home screen only, English text, card stats in a later phase), added Nunito, chose a new cell style class over editing the old one, kept the theme passed by constructor, asked for a visual effects switch on by default and applied at once, and asked for the branch to be stacked on the latest open PR.
+- **Lessons or limitations:** "Going around the layers breaks the dependency rules; jumping from one layer to something very external is not good practice." (The member's words, translated.)
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

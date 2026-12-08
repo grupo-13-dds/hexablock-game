@@ -3,28 +3,37 @@ import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 
 import '../i_audio_facade.dart';
+import 'i_effects_switch.dart';
 import 'i_settings_view.dart';
 import 'settings_view_model.dart';
 
 /// Shows the app's settings and changes them for the player.
 ///
-/// The presenter of the settings pop-up behind the home screen's cogwheel:
-/// it reads and keeps the settings through the use cases `main` gives it,
-/// never the repository, and applies a change of the sound to the audio at
-/// once, so muting is heard before the pop-up closes (APP-10).
+/// The presenter of the settings pop-up: it reads and keeps the settings
+/// through the use cases `main` gives it, never the repository, and applies
+/// a change at once, so muting is heard (APP-10) and the visual effects
+/// turn on or off before the pop-up closes.
 final class SettingsPresenter {
   /// Creates the presenter reading with [_load], keeping with [_save],
-  /// muting [_audio] and showing on [_view].
-  SettingsPresenter(this._load, this._save, this._audio, this._view);
+  /// muting [_audio], switching the visual effects with [_effects] and
+  /// showing on [_view].
+  SettingsPresenter(
+    this._load,
+    this._save,
+    this._audio,
+    this._effects,
+    this._view,
+  );
 
   final IUseCase<CurrentSettingsRequest, AppSettings> _load;
   final IUseCase<AppSettings, AppSettings> _save;
   final IAudioFacade _audio;
+  final IEffectsSwitch _effects;
   final ISettingsView _view;
 
   /// Reads the settings and shows them.
   Future<void> refresh() async =>
-      _show(muted: (await _load.execute(const CurrentSettingsRequest())).muted);
+      _show(await _load.execute(const CurrentSettingsRequest()));
 
   /// Keeps the sound [muted] or not, applies it to the audio and shows the
   /// settings kept.
@@ -36,9 +45,19 @@ final class SettingsPresenter {
     } else {
       _audio.unmute();
     }
-    _show(muted: saved.muted);
+    _show(saved);
   }
 
-  void _show({required bool muted}) =>
-      _view.show(SettingsViewModel(muted: muted));
+  /// Keeps the visual [effects] on or off, applies them to the look and
+  /// shows the settings kept.
+  Future<void> setEffects({required bool effects}) async {
+    final kept = await _load.execute(const CurrentSettingsRequest());
+    final saved = await _save.execute(kept.withEffects(effects: effects));
+    _effects.apply(on: saved.effects);
+    _show(saved);
+  }
+
+  void _show(AppSettings settings) => _view.show(
+    SettingsViewModel(muted: settings.muted, effects: settings.effects),
+  );
 }

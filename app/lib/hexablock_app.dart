@@ -9,12 +9,12 @@ import 'theme/game_theme.dart';
 import 'widgets/game_entry.dart';
 
 /// The HexaBlock Suite app. It opens on the home screen, whose games,
-/// app-bar buttons and settings pop-up `main` wired, playing the menus'
+/// buttons and settings pop-up `main` wired, playing the menus'
 /// music.
 final class HexaBlockApp extends StatelessWidget {
   /// Creates the app with the [games] it can play, the [comingSoon] titles
-  /// of those still being built, the home screen's [homeActions] and
-  /// [settings] pop-up, the presenter of its featured game
+  /// of those still being built, the home screen's [homeTopActions],
+  /// [homeNavActions] and [settings] pop-up, the presenter of its featured game
   /// ([homePresenterFor]), and the [music] of its screens, the home
   /// screen's being [menuTrack], all in [look].
   const HexaBlockApp({
@@ -26,7 +26,8 @@ final class HexaBlockApp extends StatelessWidget {
     required this.music,
     required this.menuTrack,
     this.comingSoon = const [],
-    this.homeActions = const [],
+    this.homeTopActions = const [],
+    this.homeNavActions = const [],
   });
 
   /// The colors and display font of every screen.
@@ -50,9 +51,11 @@ final class HexaBlockApp extends StatelessWidget {
   /// The titles of the games not playable yet.
   final List<String> comingSoon;
 
-  /// The home screen's app-bar buttons before settings (the account
-  /// button).
-  final List<Widget> homeActions;
+  /// The home screen's buttons beside its name (the leaderboard).
+  final List<Widget> homeTopActions;
+
+  /// The home screen's bottom-bar entries before settings (the account).
+  final List<Widget> homeNavActions;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -73,7 +76,8 @@ final class HexaBlockApp extends StatelessWidget {
         games: games,
         settings: settings,
         comingSoon: comingSoon,
-        actions: homeActions,
+        topActions: homeTopActions,
+        navActions: homeNavActions,
       ),
     ),
   );

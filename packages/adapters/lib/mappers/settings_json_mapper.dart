@@ -15,6 +15,7 @@ final class SettingsJsonMapper {
   String toJson(AppSettings settings) => jsonEncode({
     'muted': settings.muted,
     'featured': settings.featured.value,
+    'effects': settings.effects,
   });
 
   /// The settings [json] holds; the defaults for what it does not.
@@ -27,6 +28,7 @@ final class SettingsJsonMapper {
         final String game => GameId(game),
         _ => const AppSettings().featured,
       },
+      effects: decoded['effects'] != false,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:adapters/presenters/home/home_presenter.dart';
 import 'package:adapters/presenters/home/home_view_model.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
@@ -6,25 +8,32 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/featured_game_card.dart';
 import '../widgets/game_entry.dart';
+import '../widgets/game_picker.dart';
 import '../widgets/game_tile.dart';
-import '../widgets/home_dock.dart';
+import '../widgets/home_nav_bar.dart';
+import '../widgets/i_cell_style.dart';
+import '../widgets/neon_floor.dart';
 
-/// The home screen: the suite's name, the featured game, the other games,
-/// and the dock (APP-01).
+/// The home screen: the suite's name, the featured game, the game picker
+/// and the bottom bar (APP-01), drawn as the approved design's `Menu`
+/// board.
 ///
 /// The [IHomeView] of [HomePresenter]: the big card features the game the
 /// player tapped last, kept in the settings, so it is still featured when
 /// the app opens again, with a preview of its board; tapping another
-/// game's tile features it. Every game keeps its tile and its place, the
-/// featured one greyed: no carousel. It opens no game by itself, so a
-/// new game needs a new entry in `main` and no change here. The games still
-/// being built follow as greyed [comingSoon] tiles. The dock holds the
-/// [actions] `main` gives it (the leaderboard and account buttons) and the
-/// cogwheel that opens the [settings] pop-up (APP-10).
+/// game in the picker features it, the picker's highlight sliding to it and
+/// the card's content sliding in from that side. Every game keeps its place:
+/// no carousel. It opens no game by itself, so a new game needs a new entry
+/// in `main` and no change here. The games still being built follow as
+/// locked [comingSoon] tiles. `main` gives the [topActions] (the
+/// leaderboard, beside the name) and the [navActions] (the account, in the
+/// bottom bar between the games and the settings, which open the
+/// [settings] pop-up, APP-10). A neon floor lies under it all.
 final class HomeScreen extends StatefulWidget {
   /// Creates the menu of [games] in [look], featuring what [presenterFor]'s
-  /// presenter shows, with [comingSoon] listed but disabled, [actions] in
-  /// the dock and the cogwheel opening [settings].
+  /// presenter shows, with [comingSoon] listed but locked, [topActions]
+  /// beside the name, [navActions] in the bottom bar and its Settings entry
+  /// opening [settings].
   const HomeScreen({
     super.key,
     required this.games,
@@ -32,7 +41,8 @@ final class HomeScreen extends StatefulWidget {
     required this.presenterFor,
     this.look = GameTheme.neonArcade,
     this.comingSoon = const [],
-    this.actions = const [],
+    this.topActions = const [],
+    this.navActions = const [],
   });
 
   /// The games that can be played, in menu order.
@@ -41,10 +51,14 @@ final class HomeScreen extends StatefulWidget {
   /// The titles of the games not playable yet.
   final List<String> comingSoon;
 
-  /// The dock's buttons before settings, already wired by `main`.
-  final List<Widget> actions;
+  /// The buttons beside the suite's name, already wired by `main`.
+  final List<Widget> topActions;
 
-  /// Builds the settings pop-up the cogwheel opens, wired by `main`.
+  /// The bottom bar's entries between Games and Settings, already wired by
+  /// `main`.
+  final List<Widget> navActions;
+
+  /// Builds the settings pop-up the Settings entry opens, wired by `main`.
   final WidgetBuilder settings;
 
   /// The presenter of the featured game, showing on the view it is given.
@@ -64,8 +78,12 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// read.
   late String _featured = widget.games.first.id;
 
+  /// Whether the last change of game came from the right, so the card's
+  /// content slides in from that side.
+  bool _fromRight = true;
+
   /// The grey of a game still being built.
-  static const Color _unbuilt = Color(0xFF6B6F8F);
+  static const Color _unbuilt = Color(0xFF8A80B5);
 
   @override
   void initState() {
@@ -76,86 +94,81 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   @override
   void show(HomeViewModel viewModel) {
     if (!mounted) return;
-    setState(() => _featured = viewModel.featured);
+    setState(() {
+      _fromRight = _indexOf(viewModel.featured) >= _indexOf(_featured);
+      _featured = viewModel.featured;
+    });
   }
 
+  /// The place in the menu of the game [id]; the first if none is [id].
+  int _indexOf(String id) =>
+      max(0, widget.games.indexWhere((game) => game.id == id));
+
   /// The featured game; the first one if the kept id names no game here.
-  GameEntry get _featuredGame => widget.games.firstWhere(
-    (game) => game.id == _featured,
-    orElse: () => widget.games.first,
-  );
+  GameEntry get _featuredGame => widget.games[_indexOf(_featured)];
 
   @override
   Widget build(BuildContext context) {
     final look = widget.look;
     final featured = _featuredGame;
-    final text = Theme.of(context).textTheme;
     return look.onGround(
       Scaffold(
         backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-            child: Column(
+        body: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NeonFloor(look: look),
+            ),
+            Column(
               children: [
-                Text(
-                  'HexaBlock Suite',
-                  style: const TextStyle()
-                      .merge(text.headlineLarge)
-                      .copyWith(
-                        shadows: [Shadow(color: look.accent, blurRadius: 18)],
-                      ),
-                ),
                 Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      child: FeaturedGameCard(game: featured, look: look),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                      child: Column(
+                        children: [
+                          _header(look),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 32, 0, 24),
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: look.effects,
+                                builder: (context, _, _) => FeaturedGameCard(
+                                  game: featured,
+                                  look: look,
+                                  fromRight: _fromRight,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _picker(look, featured),
+                          const SizedBox(height: 24),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                Row(
-                  children: [
-                    for (final game in widget.games)
-                      _cell(
-                        GameTile(
-                          key: Key('tile-${game.id}'),
-                          title: game.title,
-                          emblem: game.emblem(44, look.cellStyle),
-                          look: look,
-                          onTap: () => _presenter.feature(game.id).ignore(),
-                          note: game.id == featured.id
-                              ? 'Featured'
-                              : 'Tap to feature',
-                          dimmed: game.id == featured.id,
-                        ),
-                      ),
-                    for (final title in widget.comingSoon)
-                      _cell(
-                        GameTile(
-                          title: title,
-                          emblem: GameEntry.emblemOf(
-                            44,
-                            look.cellStyle,
-                            _unbuilt,
-                          ),
-                          look: look,
-                          onTap: () {},
-                          note: 'Coming soon',
-                          dimmed: true,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                HomeDock(
+                HomeNavBar(
                   look: look,
-                  buttons: [
-                    ...widget.actions,
-                    IconButton(
+                  items: [
+                    HomeNavBar.item(
+                      key: const Key('games'),
+                      icon: const Icon(Icons.hexagon_outlined),
+                      label: 'Games',
+                      color: look.accent,
+                      onTap: () {},
+                    ),
+                    ...widget.navActions,
+                    HomeNavBar.item(
                       key: const Key('settings'),
                       icon: const Icon(Icons.settings),
-                      tooltip: 'Settings',
-                      onPressed: () => showDialog<void>(
+                      label: 'Settings',
+                      color: look.mutedText,
+                      onTap: () => showDialog<void>(
                         context: context,
                         builder: widget.settings,
                       ),
@@ -164,17 +177,117 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  /// [tile] in an equal share of the row, with a gap on each side.
-  Widget _cell(Widget tile) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      child: tile,
-    ),
+  /// The suite's logo and name, with the [HomeScreen.topActions] at the
+  /// right.
+  Widget _header(GameTheme look) => Row(
+    children: [
+      ValueListenableBuilder<bool>(
+        valueListenable: look.effects,
+        builder: (context, _, _) => CustomPaint(
+          size: const Size.square(44),
+          painter: _LogoPainter(look.cellStyle, [
+            look.accent,
+            look.linesPieces[5],
+            look.linesPieces[0],
+          ]),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          'HexaBlock Suite',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: GameTheme.displayFont,
+            fontVariations: const [FontVariation.weight(700)],
+            fontSize: 27,
+            height: 1,
+            color: Colors.white,
+            shadows: [
+              Shadow(
+                color: look.linesPieces[5].withValues(alpha: 0.45),
+                blurRadius: 14,
+              ),
+            ],
+          ),
+        ),
+      ),
+      ...widget.topActions,
+    ],
   );
+
+  /// The picker of every game, the featured one highlighted, and the games
+  /// still being built locked at its end.
+  Widget _picker(GameTheme look, GameEntry featured) => GamePicker(
+    look: look,
+    selected: widget.games.indexOf(featured),
+    color: featured.color,
+    choices: [
+      for (final game in widget.games)
+        GameTile(
+          key: Key('tile-${game.id}'),
+          title: _short(game.title),
+          emblem: game.emblem(40, look.cellStyle),
+          look: look,
+          onTap: () => _presenter.feature(game.id).ignore(),
+        ),
+      for (final title in widget.comingSoon)
+        GameTile(
+          key: Key('soon-$title'),
+          title: _short(title),
+          emblem: GameEntry.emblemOf(40, look.cellStyle, _unbuilt),
+          look: look,
+          onTap: () {},
+          locked: true,
+        ),
+    ],
+  );
+
+  /// A game's name without the suite's "Hexa", as the picker shows it.
+  static String _short(String title) =>
+      title.startsWith('Hexa ') ? title.substring(5) : title;
+}
+
+/// Paints the suite's logo: three hexagons, one above two, each drawn in
+/// the look's cell style in one of [_colors].
+final class _LogoPainter extends CustomPainter {
+  _LogoPainter(this._style, this._colors);
+
+  final ICellStyle _style;
+  final List<Color> _colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.width / 4 / cos(pi / 6) * 0.98;
+    final centers = [
+      Offset(size.width / 2, radius),
+      Offset(size.width / 4, size.height - radius),
+      Offset(size.width * 3 / 4, size.height - radius),
+    ];
+    for (var i = 0; i < centers.length; i++) {
+      final c = centers[i];
+      _style.paintCell(
+        canvas,
+        Path()..addPolygon([
+          for (var k = 0; k < 6; k++)
+            c +
+                Offset(
+                  radius * cos(pi / 180 * (60 * k - 90)),
+                  radius * sin(pi / 180 * (60 * k - 90)),
+                ),
+        ], true),
+        _colors[i],
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LogoPainter oldDelegate) => true;
 }

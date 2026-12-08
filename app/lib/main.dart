@@ -127,6 +127,7 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'theme/effects_switch.dart';
 import 'theme/game_theme.dart';
 import 'audio/audio_players_output.dart';
 import 'audio/screen_music.dart';
@@ -156,13 +157,12 @@ import 'widgets/settings_dialog.dart';
 /// Fit, its levels.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The bundled font's license joins the packages' on the settings
+  // The bundled fonts' license joins the packages' on the settings
   // pop-up's license page, as the SIL Open Font License asks.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Fredoka'], text);
+    yield LicenseEntryWithLineBreaks(const ['Fredoka', 'Nunito'], text);
   });
-  const look = GameTheme.neonArcade;
   // A puzzle board reads best upright: the app stays in portrait.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final appFolder = await getApplicationSupportDirectory();
@@ -273,6 +273,11 @@ Future<void> main() async {
   );
   final settings = await loadSettings.execute(const CurrentSettingsRequest());
   final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
+  // The visual effects follow the kept setting from the start, and change
+  // at once when the settings pop-up switches them (a Proxy cell style and
+  // the floor listen to [effects]).
+  final effects = EffectsSwitch(on: settings.effects);
+  final look = GameTheme.neonArcade.withEffects(effects.effects);
   final music = ScreenMusic(audio);
   const menuTrack = MusicTrack('menu');
 
@@ -789,12 +794,13 @@ Future<void> main() async {
           HomePresenter(loadSettings, saveSettings, view),
       settings: (_) => SettingsDialog(
         presenterFor: (view) =>
-            SettingsPresenter(loadSettings, saveSettings, audio, view),
+            SettingsPresenter(loadSettings, saveSettings, audio, effects, view),
       ),
       music: music,
       menuTrack: menuTrack,
-      homeActions: [
+      homeTopActions: [
         LeaderboardButton(
+          look: look,
           open: (_) => LeaderboardScreen(
             look: look,
             presenterFor: (view) => LeaderboardPresenter(
@@ -804,7 +810,10 @@ Future<void> main() async {
             ),
           ),
         ),
+      ],
+      homeNavActions: [
         AccountButton(
+          look: look,
           presenterFor: accountPresenter,
           open: (_) =>
               AccountScreen(look: look, presenterFor: accountPresenter),

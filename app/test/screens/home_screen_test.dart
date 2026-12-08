@@ -6,14 +6,17 @@ import 'package:domain/shared/game_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/home_screen.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/game_entry.dart';
 
 /// Opens the home screen on two games and one still being built, with its
-/// settings kept in [store].
+/// settings kept in [store], its visual effects off so its floor stands
+/// still and the screen settles.
 Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
   await tester.pumpWidget(
     MaterialApp(
       home: HomeScreen(
+        look: GameTheme.neonArcade.withEffects(ValueNotifier(false)),
         presenterFor: (view) => HomePresenter(store.load, store.save, view),
         games: [
           GameEntry(
@@ -37,10 +40,11 @@ Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
   await tester.pump();
 }
 
-/// The featured card's header, which names the game in capitals.
+/// The featured card's title naming [title].
 Finder _featuredTitle(String title) => find.descendant(
-  of: find.byKey(const Key('featured')),
-  matching: find.textContaining(title.toUpperCase()),
+  of: find.byKey(const Key('featured-title')),
+  matching: find.text(title),
+  matchRoot: true,
 );
 
 void main() {
@@ -59,7 +63,7 @@ void main() {
           find.text('HexaBlock Suite'),
           find.byKey(const Key('tile-lines')),
           find.byKey(const Key('tile-merge')),
-          find.text('Hexa Sort'),
+          find.byKey(const Key('soon-Hexa Sort')),
         ].map((found) => found.evaluate().length),
         [1, 1, 1, 1],
       );
@@ -135,28 +139,27 @@ void main() {
       await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
       // Act
-      await tester.tap(find.text('Hexa Sort'));
+      await tester.tap(find.byKey(const Key('soon-Hexa Sort')));
       await tester.pumpAndSettle();
 
       // Assert
       expect(_featuredTitle('Hexa Lines'), findsOneWidget);
     });
 
-    testWidgets(
-      'should_open_the_settings_pop_up_when_the_cogwheel_is_pressed',
-      (tester) async {
-        // Rule: APP-10.
-        // Arrange
-        await _openHome(tester, _FakeSettingsStore(const AppSettings()));
+    testWidgets('should_open_settings_when_settings_tab_is_tapped', (
+      tester,
+    ) async {
+      // Rule: APP-10.
+      // Arrange
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
-        // Act
-        await tester.tap(find.byKey(const Key('settings')));
-        await tester.pumpAndSettle();
+      // Act
+      await tester.tap(find.byKey(const Key('settings')));
+      await tester.pumpAndSettle();
 
-        // Assert
-        expect(find.text('Settings opened'), findsOneWidget);
-      },
-    );
+      // Assert
+      expect(find.text('Settings opened'), findsOneWidget);
+    });
   });
 }
 

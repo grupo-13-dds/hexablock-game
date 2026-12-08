@@ -83,5 +83,31 @@ void main() {
         [true, const GameId('lines')],
       );
     });
+
+    test('should_read_effects_on_when_file_has_no_effects_field', () async {
+      // Rule: APP-01.
+      // Arrange: a file written before the visual effects could be turned off.
+      await File(path).writeAsString('{"muted": true, "featured": "fit"}');
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.effects, isTrue);
+    });
+
+    test('should_keep_effects_off_when_written_and_read_back', () async {
+      // Rule: APP-01.
+      // Arrange
+      await JsonFileSettingsRepository(
+        path,
+      ).save(const AppSettings(effects: false));
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.effects, isFalse);
+    });
   });
 }

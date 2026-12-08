@@ -22,10 +22,10 @@ The design was iterated screen by screen until the member approved it. Without a
 
 | Design board | Flutter today |
 |---|---|
-| `Main` (visual system) | `app/lib/theme/game_theme.dart`, `glow_cell_style.dart` |
+| `Main` (visual system) | `app/lib/theme/game_theme.dart`, `neon_cell_style.dart`, `effects_cell_style.dart`, `neon_panel.dart`, `pill_button.dart`, `hex_icon_button.dart`, `neon_floor.dart` |
 | `Arranque` (cold-start splash) | none yet |
 | `Icono` (app icon) | the launcher icons under `app/android` and `app/ios` |
-| `Menu` | `home_screen.dart`, `featured_game_card.dart`, `game_tile.dart`, `home_dock.dart` |
+| `Menu` | `home_screen.dart`, `featured_game_card.dart`, `game_picker.dart`, `game_tile.dart`, `home_nav_bar.dart` |
 | `Lines`, `Merge`, `Fit` | `lines_screen.dart`, `merge_screen.dart`, `fit_screen.dart`, `match_header.dart`, `board_painter.dart`, `draggable_piece.dart` |
 | `Sort` | none yet: a locked "Próximamente" card and screen |
 | `Cuenta` | `account_screen.dart`, `account_button.dart` |
