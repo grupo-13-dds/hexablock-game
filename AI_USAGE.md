@@ -3009,6 +3009,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member chose a skill in the repository over only a memory note and a local copy, and chose the branch name.
 - **Lessons or limitations:** A skill in the repository is shared: the teammate can use it, it is remembered between sessions, and it works on a computer without the local copy. The skill points to the design instead of copying it because the design is too heavy, and because a copy would not follow a change made in the artifact, such as a new button color.
 
+### 220. A release build calls the deployed backend by default (2026-12-07, César Reyes)
+
+- **Task:** Entry 218 still left the address to a flag someone had to remember when building; the member did not want it set by hand.
+- **Branch / PR:** `feat/release-api-default`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "no quiero que … le cambiaste tú aquí manualmente a quién se conecta" (I don't want … you changed by hand what it connects to), then, out of three options Claude gave, "la opcion b" (option B: the default depends on the build mode).
+- **Result:** In `main.dart`, `_apiBaseUrl` without `HEXA_API_BASE_URL` is `http://localhost:3000` in a debug build and `https://hexablock-api-pro5.onrender.com` in any other; the flag still overrides it. Getting Started says so. No test: a Flutter test always runs in debug mode and cannot see the release branch, so the member approved checking it with a real release build.
+- **Verification:** format, analyze and the app's 120 tests pass; a release APK built with no flag holds only the deployed address (checked in its compiled code) and installed on the member's phone as an update.
+- **Team changes:** The member chose option B out of three, and did not want the address set by hand when building.
+- **Lessons or limitations:** The debug build uses this computer to tell the two apart and not overload the deployed API with tests.
+  
 ## Critical evaluation
 
 ### AI-assisted share of the code

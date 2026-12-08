@@ -1095,12 +1095,12 @@ On Windows, Flutter's plugins (such as `path_provider`) need Developer Mode turn
 
 To run it on an Android phone, install [Android Studio](https://developer.android.com/studio) (it brings the Android SDK; the first build also downloads the NDK), turn on USB debugging on the phone (Settings → About phone → tap Build number 7 times, then Developer options → USB debugging), connect it by USB and run `flutter run --release`. A Windows build also needs Visual Studio (not VS Code) with the "Desktop development with C++" workload.
 
-The games play offline. To sync progress with the [backend](https://github.com/grupo-13-dds/hexablock-backend), give the build its address; the default is `http://localhost:3000`, a backend running on the same computer:
+The games play offline. They sync progress with the [backend](https://github.com/grupo-13-dds/hexablock-backend) at an address chosen by the build: a debug build calls `http://localhost:3000`, a backend running on the same computer, and a release or profile build calls the deployed backend. `--dart-define=HEXA_API_BASE_URL=<url>` replaces either:
 
 ```bash
-flutter run -d windows --dart-define=HEXA_API_BASE_URL=http://localhost:3000
+flutter run -d windows                                             # debug: the backend on this computer
 flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000   # Android emulator: 10.0.2.2 is the computer
-flutter run --release --dart-define=HEXA_API_BASE_URL=https://hexablock-api-pro5.onrender.com   # the deployed backend
+flutter build apk --release                                        # the deployed backend, no flag needed
 ```
 
 The deployed backend is `https://hexablock-api-pro5.onrender.com`; `hexablock-api.onrender.com` is another project's service. Its free plan sleeps after 15 minutes idle, so the first call after that can take a minute. Only debug Android builds may use plain `http://`; a release build needs `https://`. A sync needs a signed-in player: the account screen, opened from the home screen, registers, signs in and signs out, and until a player signs in the app never calls the backend.

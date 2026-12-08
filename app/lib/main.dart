@@ -179,7 +179,8 @@ Future<void> main() async {
   );
   final seeds = Random.secure();
 
-  // The backend: its URL comes from the build, never from the adapters
+  // The backend: its URL comes from the build, never from the adapters; a
+  // debug build calls this computer and any other build the deployed backend
   // (`flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000` on
   // the Android emulator, whose 10.0.2.2 is the computer running it).
   final api = BackendApi.connectedTo(Uri.parse(_apiBaseUrl));
@@ -990,11 +991,14 @@ Future<void> main() async {
 }
 
 /// Where the backend is served, from the build's
-/// `--dart-define=HEXA_API_BASE_URL=<url>`; a backend running on this
-/// computer when the build names none.
+/// `--dart-define=HEXA_API_BASE_URL=<url>`. When the build names none, a
+/// debug build uses a backend running on this computer, and any other build
+/// (release or profile, run on a phone) the deployed backend.
 const _apiBaseUrl = String.fromEnvironment(
   'HEXA_API_BASE_URL',
-  defaultValue: 'http://localhost:3000',
+  defaultValue: kDebugMode
+      ? 'http://localhost:3000'
+      : 'https://hexablock-api-pro5.onrender.com',
 );
 
 /// The cells at [coords], laid out by [layout], for a home screen preview.
