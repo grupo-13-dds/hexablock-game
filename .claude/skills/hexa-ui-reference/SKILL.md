@@ -23,8 +23,8 @@ The design was iterated screen by screen until the member approved it. Without a
 | Design board | Flutter today |
 |---|---|
 | `Main` (visual system) | `app/lib/theme/game_theme.dart`, `neon_cell_style.dart`, `effects_cell_style.dart`, `neon_panel.dart`, `pill_button.dart` (with `i_pill_icon.dart`), `hex_icon_button.dart`, `neon_floor.dart`, `decorative_loop.dart` (any decorative loop: it follows the effects setting and reduced motion), `skeleton.dart` (server data loading: pulsing blocks, then a 300 ms fade), `neon_hex.dart` (one hexagon in the cell style), `player_avatar.dart`, `page_scaffold.dart` (the frame of a screen that is not a match) |
-| `Arranque` (cold-start splash) | none yet |
-| `Icono` (app icon) | the launcher icons under `app/android` and `app/ios` |
+| `Arranque` (cold-start splash) | `cold_start_splash.dart`, started by `main.dart`'s `runApp` while `_setUpApp` runs; the Android launch background is the theme's night |
+| `Icono` (app icon) | `app_icon.dart` (with `GameTheme.iconGround`); the Android `mipmap-*/ic_launcher.png` and `app/windows/runner/resources/app_icon.ico` are rendered from it |
 | `Menu` | `home_screen.dart`, `featured_game_card.dart`, `game_picker.dart`, `game_tile.dart`, `home_nav_bar.dart` |
 | `Lines`, `Merge`, `Fit` | `lines_screen.dart`, `merge_screen.dart`, `fit_screen.dart`, `match_scaffold.dart`, `match_title_bar.dart`, `match_header.dart`, `elapsed_time.dart`, `board_painter.dart`, `draggable_piece.dart`; the idle hand is `gesture_help.dart` (with `i_gesture_help.dart`, `no_gesture_help.dart`, `gesture_help_switch.dart`), `drag_gesture.dart`, `swipe_gesture.dart` (with `i_hand_gesture.dart`, `hand_spots.dart`) and `pointing_hand.dart`; the board's frame and the tray's slots are `GameTheme.framed` and `GameTheme.inSlot` |
 | `Sort` | none yet: a locked "Próximamente" card and screen |
