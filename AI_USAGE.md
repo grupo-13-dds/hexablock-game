@@ -2998,6 +2998,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
 - **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
 
+### 219. A release build calls the deployed backend by default (2026-12-07, César Reyes)
+
+- **Task:** Entry 218 still left the address to a flag someone had to remember when building; the member did not want it set by hand.
+- **Branch / PR:** `feat/release-api-default`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "no quiero que … le cambiaste tú aquí manualmente a quién se conecta" (I don't want … you changed by hand what it connects to), then, out of three options Claude gave, "la opcion b" (option B: the default depends on the build mode).
+- **Result:** In `main.dart`, `_apiBaseUrl` without `HEXA_API_BASE_URL` is `http://localhost:3000` in a debug build and `https://hexablock-api-pro5.onrender.com` in any other; the flag still overrides it. Getting Started says so. No test: a Flutter test always runs in debug mode and cannot see the release branch, so the member approved checking it with a real release build.
+- **Verification:** format, analyze and the app's 120 tests pass; a release APK built with no flag holds only the deployed address (checked in its compiled code) and installed on the member's phone as an update.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
