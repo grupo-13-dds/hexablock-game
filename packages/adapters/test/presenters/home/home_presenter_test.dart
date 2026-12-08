@@ -17,7 +17,7 @@ void main() {
     test('should_keep_and_show_the_game_when_it_is_picked', () async {
       // Rule: APP-01.
       // Arrange
-      final store = _FakeSettingsStore(const AppSettings(muted: true));
+      final store = _FakeSettingsStore(const AppSettings(musicMuted: true));
       final view = _FakeHomeView();
       final presenter = HomePresenter(store.load, store.save, view);
 
@@ -26,7 +26,7 @@ void main() {
 
       // Assert
       expect(
-        [store.kept.featured, store.kept.muted, view.shown.last.featured],
+        [store.kept.featured, store.kept.musicMuted, view.shown.last.featured],
         [const GameId('merge'), true, 'merge'],
       );
     });

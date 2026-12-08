@@ -3175,6 +3175,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** Names chosen by Claude under the member's delegation for this batch: `IUserContext`, `StoredUserContext`, `FakeUserContext`.
 - **Lessons or limitations:** The test of a new player whose name cannot be kept (no token stays) was not moved; the rollback test with an old token covers the same restore path.
 
+### 235. Music and sound effects muted on their own (2026-12-08, César Sánchez)
+
+- **Task:** Replace the one "Sound and music" switch with a switch for the music and another for the sound effects.
+- **Branch / PR:** `feat/audio-and-effects-settings-cesar-sanchez`, stacked on entry 234's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Also add a setting for turning music off and sound effects (different things)"
+- **Result:** `AppSettings.muted` becomes `musicMuted` and `soundsMuted`, with `withMusicMuted` and `withSoundsMuted`; `SettingsJsonMapper` writes both and reads a file from before, which held one `muted`, as both muted. `IAudioFacade.mute` and `unmute` become `muteMusic`, `unmuteMusic`, `muteSounds` and `unmuteSounds`; `AudioMixer` keeps one flag for each, and `SilentAudio` and the test stand-ins follow. `SettingsPresenter` gets `setMusicMuted` and `setSoundsMuted`, `SettingsViewModel` both values, and the settings screen a "Music" row and a "Sound effects" row. `main` starts the mixer with both kept values. Both settings already persisted in the settings file, and still do; the language has no choice yet (APP-11).
+- **Verification:** New tests: `should_keep_the_music_playing_when_the_sounds_are_muted`, `should_play_the_music_but_no_sound_when_the_sounds_are_muted`, `should_keep_and_apply_the_sounds_when_they_are_muted`, `should_mute_the_music_and_the_sounds_when_an_older_file_muted_the_sound` (seen failing with the old file read as unmuted), `should_keep_the_sounds_muted_when_the_toggle_is_turned_off`; the mute tests moved to the music switch. Format and analyze clean; application 125, adapters 273 (5 skipped) and app 203 tests pass.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `musicMuted`, `soundsMuted`, `withMusicMuted`, `withSoundsMuted`, `muteMusic`, `unmuteMusic`, `muteSounds`, `unmuteSounds`, `setMusicMuted`, `setSoundsMuted`, the JSON keys `musicMuted` and `soundsMuted`, and the row keys `music` and `sounds`.
+- **Lessons or limitations:** The settings file's format changed (high-risk item 1): an older app reading a new file finds no `muted` and plays sound; a new app reading an old file keeps the player's choice.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

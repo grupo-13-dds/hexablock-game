@@ -41,11 +41,11 @@ void main() {
       expect(output.log, ['music menu', 'music lines']);
     });
 
-    test('should_play_nothing_on_the_device_when_muted', () {
+    test('should_play_nothing_on_the_device_when_both_are_muted', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
-      final mixer = AudioMixer(output, muted: true);
+      final mixer = AudioMixer(output, musicMuted: true, soundsMuted: true);
 
       // Act
       mixer
@@ -62,10 +62,10 @@ void main() {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
-      final mixer = AudioMixer(output, muted: true)..playMusic(_lines);
+      final mixer = AudioMixer(output, musicMuted: true)..playMusic(_lines);
 
       // Act
-      mixer.unmute();
+      mixer.unmuteMusic();
 
       // Assert
       expect(output.log, ['music lines']);
@@ -109,12 +109,12 @@ void main() {
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)
         ..playMusic(_lines)
-        ..mute()
+        ..muteMusic()
         ..lowerMusic(_lines);
       output.log.clear();
 
       // Act
-      mixer.unmute();
+      mixer.unmuteMusic();
 
       // Assert
       expect(output.log, ['music lines']);
@@ -155,17 +155,32 @@ void main() {
       },
     );
 
-    test('should_pause_the_music_when_muted', () {
+    test('should_pause_the_music_when_the_music_is_muted', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)..playMusic(_menu);
 
       // Act
-      mixer.mute();
+      mixer.muteMusic();
 
       // Assert
       expect(output.log, ['music menu', 'pause']);
+    });
+
+    test('should_play_the_music_but_no_sound_when_the_sounds_are_muted', () {
+      // Rule: APP-10.
+      // Arrange
+      final output = _FakeSoundOutput();
+      final mixer = AudioMixer(output)..muteSounds();
+
+      // Act
+      mixer
+        ..playMusic(_menu)
+        ..play(SoundCue.place);
+
+      // Assert
+      expect(output.log, ['music menu']);
     });
   });
 }

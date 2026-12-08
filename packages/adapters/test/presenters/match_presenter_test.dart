@@ -1080,10 +1080,16 @@ final class _FakeAudio implements IAudioFacade {
   void raiseMusic(MusicTrack track) => log.add('raise music');
 
   @override
-  void mute() {}
+  void muteMusic() {}
 
   @override
-  void unmute() {}
+  void unmuteMusic() {}
+
+  @override
+  void muteSounds() {}
+
+  @override
+  void unmuteSounds() {}
 }
 
 /// A snapshot presenter of a Lines match whose choreographer hears every

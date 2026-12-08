@@ -1,18 +1,24 @@
-/// What the settings screen shows: whether the sound is muted, whether the
+/// What the settings screen shows: whether the music and the sound effects
+/// are muted, whether the
 /// visual effects are on and whether the gesture help shows.
 ///
 /// Immutable data, ready to draw; the language (APP-11) will join it.
 final class SettingsViewModel {
-  /// Creates the view model, the sound [muted] or not, the visual
+  /// Creates the view model, the music [musicMuted] or not, the sound
+  /// effects [soundsMuted] or not, the visual
   /// [effects] and the [gestureHelp] on or off.
   const SettingsViewModel({
-    required this.muted,
+    required this.musicMuted,
+    required this.soundsMuted,
     required this.effects,
     required this.gestureHelp,
   });
 
-  /// Whether the sound and the music are silenced.
-  final bool muted;
+  /// Whether the music is silenced.
+  final bool musicMuted;
+
+  /// Whether the short sounds are silenced.
+  final bool soundsMuted;
 
   /// Whether the decorative visual effects are on.
   final bool effects;

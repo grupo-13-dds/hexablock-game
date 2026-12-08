@@ -12,7 +12,7 @@ import 'settings_view_model.dart';
 ///
 /// The presenter of the settings screen: it reads and keeps the settings
 /// through the use cases `main` gives it, never the repository, and applies
-/// a change at once, so muting is heard (APP-10), the visual effects turn
+/// a change at once, so muting the music or the sounds is heard (APP-10), the visual effects turn
 /// on or off before the screen closes, and the next match opened shows the
 /// gesture help or not.
 final class SettingsPresenter {
@@ -43,15 +43,28 @@ final class SettingsPresenter {
   Future<void> refresh() async =>
       _show(await _load.execute(const CurrentSettingsRequest()));
 
-  /// Keeps the sound [muted] or not, applies it to the audio and shows the
+  /// Keeps the music [muted] or not, applies it to the audio and shows the
   /// settings kept.
-  Future<void> setMuted({required bool muted}) => _inTurn(() async {
+  Future<void> setMusicMuted({required bool muted}) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
-    final saved = await _save.execute(kept.withMuted(muted: muted));
-    if (saved.muted) {
-      _audio.mute();
+    final saved = await _save.execute(kept.withMusicMuted(muted: muted));
+    if (saved.musicMuted) {
+      _audio.muteMusic();
     } else {
-      _audio.unmute();
+      _audio.unmuteMusic();
+    }
+    _show(saved);
+  });
+
+  /// Keeps the sound effects [muted] or not, applies it to the audio and
+  /// shows the settings kept.
+  Future<void> setSoundsMuted({required bool muted}) => _inTurn(() async {
+    final kept = await _load.execute(const CurrentSettingsRequest());
+    final saved = await _save.execute(kept.withSoundsMuted(muted: muted));
+    if (saved.soundsMuted) {
+      _audio.muteSounds();
+    } else {
+      _audio.unmuteSounds();
     }
     _show(saved);
   });
@@ -89,7 +102,8 @@ final class SettingsPresenter {
 
   void _show(AppSettings settings) => _view.show(
     SettingsViewModel(
-      muted: settings.muted,
+      musicMuted: settings.musicMuted,
+      soundsMuted: settings.soundsMuted,
       effects: settings.effects,
       gestureHelp: settings.gestureHelp,
     ),

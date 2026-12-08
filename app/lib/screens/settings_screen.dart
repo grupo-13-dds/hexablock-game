@@ -46,7 +46,8 @@ final class _SettingsScreenState extends State<SettingsScreen>
     implements ISettingsView {
   late final SettingsPresenter _presenter = widget.presenterFor(this);
   SettingsViewModel _shown = const SettingsViewModel(
-    muted: false,
+    musicMuted: false,
+    soundsMuted: false,
     effects: true,
     gestureHelp: true,
   );
@@ -174,7 +175,8 @@ final class _SettingsScreenState extends State<SettingsScreen>
     child: panel,
   );
 
-  /// The sound, the visual effects and the gesture help, one row each.
+  /// The music, the sound effects, the visual effects and the gesture
+  /// help, one row each.
   Widget _switches() => NeonPanel(
     look: _look,
     rim: _look.boardRim,
@@ -182,10 +184,17 @@ final class _SettingsScreenState extends State<SettingsScreen>
     child: Column(
       children: [
         _switchRow(
-          key: const Key('sound'),
-          title: 'Sound and music',
-          value: !_shown.muted,
-          onChanged: (on) => _presenter.setMuted(muted: !on).ignore(),
+          key: const Key('music'),
+          title: 'Music',
+          value: !_shown.musicMuted,
+          onChanged: (on) => _presenter.setMusicMuted(muted: !on).ignore(),
+        ),
+        _rule(),
+        _switchRow(
+          key: const Key('sounds'),
+          title: 'Sound effects',
+          value: !_shown.soundsMuted,
+          onChanged: (on) => _presenter.setSoundsMuted(muted: !on).ignore(),
         ),
         _rule(),
         _switchRow(

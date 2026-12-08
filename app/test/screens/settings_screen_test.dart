@@ -53,7 +53,7 @@ NeonSwitch _switchOf(WidgetTester tester, String key) =>
 
 void main() {
   group('SettingsScreen', () {
-    testWidgets('should_keep_the_sound_muted_when_the_toggle_is_turned_off', (
+    testWidgets('should_keep_the_music_muted_when_the_toggle_is_turned_off', (
       tester,
     ) async {
       // Rule: APP-10.
@@ -62,13 +62,40 @@ void main() {
       await _open(tester, store);
 
       // Act
-      await tester.tap(find.byKey(const Key('sound')));
+      await tester.tap(find.byKey(const Key('music')));
       await tester.pump();
 
       // Assert
       expect(
-        [store.kept.muted, _switchOf(tester, 'sound').value],
-        [true, false],
+        [
+          store.kept.musicMuted,
+          store.kept.soundsMuted,
+          _switchOf(tester, 'music').value,
+        ],
+        [true, false, false],
+      );
+    });
+
+    testWidgets('should_keep_the_sounds_muted_when_the_toggle_is_turned_off', (
+      tester,
+    ) async {
+      // Rule: APP-10.
+      // Arrange
+      final store = _FakeSettingsStore();
+      await _open(tester, store);
+
+      // Act
+      await tester.tap(find.byKey(const Key('sounds')));
+      await tester.pump();
+
+      // Assert
+      expect(
+        [
+          store.kept.soundsMuted,
+          store.kept.musicMuted,
+          _switchOf(tester, 'sounds').value,
+        ],
+        [true, false, false],
       );
     });
 
@@ -135,7 +162,8 @@ void main() {
       // Arrange
       final store = _FakeSettingsStore()
         ..kept = const AppSettings(
-          muted: true,
+          musicMuted: true,
+          soundsMuted: true,
           effects: false,
           gestureHelp: false,
         );
@@ -146,10 +174,10 @@ void main() {
       // Assert
       expect(
         [
-          for (final key in ['sound', 'effects', 'gesture-help'])
+          for (final key in ['music', 'sounds', 'effects', 'gesture-help'])
             _switchOf(tester, key).value,
         ],
-        [false, false, false],
+        [false, false, false, false],
       );
     });
 

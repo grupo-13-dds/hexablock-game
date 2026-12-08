@@ -271,8 +271,9 @@ Future<Widget> _setUpApp() async {
     name: 'KeepMatch',
   );
 
-  // The settings and the audio (Facade pattern): the mixer starts muted
-  // when the player muted the sound last time (APP-10), and plays on the
+  // The settings and the audio (Facade pattern): the mixer starts with the
+  // music and the sounds muted when the player muted them last time
+  // (APP-10), each on its own, and plays on the
   // device through audioplayers. Each screen plays the music of its context.
   final settingsStore = JsonFileSettingsRepository(
     '${appFolder.path}${Platform.pathSeparator}settings.json',
@@ -290,7 +291,11 @@ Future<Widget> _setUpApp() async {
     name: 'SaveSettings',
   );
   final settings = await loadSettings.execute(const CurrentSettingsRequest());
-  final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
+  final audio = AudioMixer(
+    AudioPlayersOutput(),
+    musicMuted: settings.musicMuted,
+    soundsMuted: settings.soundsMuted,
+  );
   // The visual effects follow the kept setting from the start, and change
   // at once when the settings screen switches them (a Proxy cell style and
   // the floor listen to [effects]).

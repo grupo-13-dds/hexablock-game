@@ -12,7 +12,9 @@ void main() {
     test('should_give_the_kept_settings_when_loaded', () async {
       // Rule: APP-10.
       // Arrange
-      final repository = FakeSettingsRepository(const AppSettings(muted: true));
+      final repository = FakeSettingsRepository(
+        const AppSettings(musicMuted: true),
+      );
 
       // Act
       final settings = await LoadSettingsUseCase(
@@ -20,7 +22,7 @@ void main() {
       ).execute(const CurrentSettingsRequest());
 
       // Assert
-      expect(settings.muted, isTrue);
+      expect(settings.musicMuted, isTrue);
     });
   });
 
@@ -33,11 +35,11 @@ void main() {
       // Act
       final saved = await SaveSettingsUseCase(
         repository,
-      ).execute(const AppSettings().withMuted(muted: true));
+      ).execute(const AppSettings().withMusicMuted(muted: true));
 
       // Assert
-      expect(saved.muted, isTrue);
-      expect(repository.kept.muted, isTrue);
+      expect(saved.musicMuted, isTrue);
+      expect(repository.kept.musicMuted, isTrue);
     });
   });
 
@@ -61,11 +63,23 @@ void main() {
 
       // Act
       final changed = settings
-          .withMuted(muted: true)
+          .withMusicMuted(muted: true)
           .withFeatured(featured: const GameId('merge'));
 
       // Assert
       expect(changed.effects, isFalse);
+    });
+
+    test('should_keep_the_music_playing_when_the_sounds_are_muted', () {
+      // Rule: APP-10.
+      // Arrange
+      const settings = AppSettings();
+
+      // Act
+      final changed = settings.withSoundsMuted(muted: true);
+
+      // Assert
+      expect([changed.musicMuted, changed.soundsMuted], [false, true]);
     });
 
     test('should_default_to_gesture_help_on_when_settings_are_new', () {
@@ -87,7 +101,7 @@ void main() {
 
       // Act
       final changed = settings
-          .withMuted(muted: true)
+          .withMusicMuted(muted: true)
           .withFeatured(featured: const GameId('merge'))
           .withEffects(effects: false);
 
@@ -99,7 +113,8 @@ void main() {
       // Rule: APP-01.
       // Arrange
       const settings = AppSettings(
-        muted: true,
+        musicMuted: true,
+        soundsMuted: true,
         featured: GameId('fit'),
         effects: false,
       );
@@ -109,8 +124,14 @@ void main() {
 
       // Assert
       expect(
-        [changed.muted, changed.featured, changed.effects, changed.gestureHelp],
-        [true, const GameId('fit'), false, false],
+        [
+          changed.musicMuted,
+          changed.soundsMuted,
+          changed.featured,
+          changed.effects,
+          changed.gestureHelp,
+        ],
+        [true, true, const GameId('fit'), false, false],
       );
     });
   });
