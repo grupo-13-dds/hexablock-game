@@ -13,15 +13,17 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/defeat_overlay.dart';
 import '../widgets/elapsed_time.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/match_end_overlay.dart';
 import '../widgets/match_header.dart';
+import '../widgets/match_scaffold.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
-import '../widgets/game_entrance.dart';
-import '../widgets/match_scaffold.dart';
 import '../widgets/pill_button.dart';
-import '../widgets/defeat_overlay.dart';
-import '../widgets/match_end_overlay.dart';
+import '../widgets/score_count.dart';
+import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 
 /// The Merge screen: the board with its numbered tiles, the score, pause
@@ -153,18 +155,23 @@ final class _MergeScreenState extends State<MergeScreen>
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
-      result: 'Score: ${_shown.score}',
+      result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
       actionLabel: 'Keep playing',
       onAction: () => _keepPlaying(controls),
-      extraAction: TextButton(
-        key: const Key('victory-new-game'),
-        onPressed: _newGame,
-        child: const Text('New game'),
-      ),
+      extraActions: [
+        PillButton(
+          key: const Key('victory-new-game'),
+          label: 'New game',
+          look: widget.look,
+          height: 52,
+          primary: false,
+          onPressed: _newGame,
+        ),
+      ],
     ),
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.score,
+      result: ScoreToBest(score: _shown.score, best: _best, look: widget.look),
       onRetry: _newGame,
     ),
   );

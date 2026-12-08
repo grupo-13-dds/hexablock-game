@@ -27,6 +27,7 @@ import '../widgets/match_end_overlay.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
+import '../widgets/match_stat.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause, drawn as
 /// the approved design's `Fit` board in a [MatchScaffold], the level's
@@ -137,22 +138,59 @@ final class _FitScreenState extends State<FitScreen>
     });
   }
 
-  /// The victory pop-up, over the figure, once the level is won.
+  /// The victory pop-up, over the figure, once the level is won: its
+  /// stars, then its time and moves.
   Widget _end() => MatchEndOverlay(
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
+      title: '${widget.title} complete!',
       badge: StarRating(earned: _shown.stars, look: widget.look),
-      result: 'Stars: ${_shown.stars}',
+      result: _finalCounts(),
       actionLabel: widget.nextLabel,
       onAction: widget.onNext,
     ),
     // A level cannot be lost (FIT-08); a defeat would replay the level.
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.stars,
+      result: _finalCounts(),
       onRetry: _restart,
     ),
+  );
+
+  /// The level's time and moves as it ended, each in its panel (FIT-10,
+  /// FIT-11).
+  Widget _finalCounts() => Row(
+    children: [
+      Expanded(
+        child: _finalCount(
+          MatchStat(
+            key: const Key('final-time'),
+            label: 'TIME',
+            value: ElapsedTime.text(_shown.elapsed),
+            look: widget.look,
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: _finalCount(
+          MatchStat(
+            key: const Key('final-moves'),
+            label: 'MOVES',
+            value: '${_shown.moves}',
+            look: widget.look,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _finalCount(Widget stat) => NeonPanel(
+    look: widget.look,
+    rim: widget.look.boardRim,
+    padding: const EdgeInsets.all(12),
+    child: stat,
   );
 
   @override

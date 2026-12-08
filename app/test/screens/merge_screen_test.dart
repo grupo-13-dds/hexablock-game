@@ -523,6 +523,8 @@ void main() {
       // Rule: MRG-08, MRG-14.
       // Arrange
       final controls = await _openWonScreen(tester);
+      // The test's screen is short: the pop-up scrolls to its buttons.
+      await tester.ensureVisible(find.byKey(const Key('victory-new-game')));
 
       // Act
       await tester.tap(find.byKey(const Key('victory-new-game')));
@@ -635,7 +637,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the player is told, and can try again from the pop-up.

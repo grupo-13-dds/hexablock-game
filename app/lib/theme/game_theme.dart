@@ -44,6 +44,7 @@ final class GameTheme {
     required this.floorLine,
     required this.scoreGlow,
     required this.streak,
+    required this.danger,
     required this.richCell,
     required this.plainCell,
     required this.effects,
@@ -108,6 +109,7 @@ final class GameTheme {
     floorLine: Color(0x52FF3D9A),
     scoreGlow: Color(0xFFC46BFF),
     streak: Color(0xFFFF9A3D),
+    danger: Color(0xFFFF3D6E),
     richCell: NeonCellStyle(ground: _night, blurredGlow: true),
     plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
     effects: _effectsOn,
@@ -187,6 +189,9 @@ final class GameTheme {
   /// The rim and flame of Lines' streak badge (LIN-08).
   final Color streak;
 
+  /// A lost match: the rim and glow of the defeat pop-up's panel.
+  final Color danger;
+
   /// How a cell is drawn while the visual effects are on.
   final ICellStyle richCell;
 
@@ -226,6 +231,7 @@ final class GameTheme {
     floorLine: floorLine,
     scoreGlow: scoreGlow,
     streak: streak,
+    danger: danger,
     richCell: richCell,
     plainCell: plainCell,
     effects: effects,

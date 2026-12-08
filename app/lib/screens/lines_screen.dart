@@ -11,19 +11,21 @@ import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets/pause_overlay.dart';
-import '../widgets/game_entrance.dart';
-import '../widgets/match_scaffold.dart';
-import '../widgets/neon_panel.dart';
 import '../widgets/board_fill.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
-import '../widgets/match_header.dart';
+import '../widgets/defeat_overlay.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
-import '../widgets/defeat_overlay.dart';
+import '../widgets/game_entrance.dart';
 import '../widgets/match_end_overlay.dart';
+import '../widgets/match_header.dart';
+import '../widgets/match_scaffold.dart';
+import '../widgets/neon_panel.dart';
 import '../widgets/pause_on_leave.dart';
+import '../widgets/pause_overlay.dart';
+import '../widgets/score_count.dart';
+import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 
@@ -209,13 +211,13 @@ final class _LinesScreenState extends State<LinesScreen>
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
-      result: 'Score: ${_shown.score}',
+      result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
       actionLabel: 'New game',
       onAction: _newGame,
     ),
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.score,
+      result: ScoreToBest(score: _shown.score, best: _best, look: widget.look),
       onRetry: _newGame,
     ),
   );

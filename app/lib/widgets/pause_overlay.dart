@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import 'i_pill_icon.dart';
 import 'match_card.dart';
+import 'neon_panel.dart';
+import 'pill_button.dart';
 
 /// What a paused match shows over its board: the board darkened behind a
-/// card with "Paused", a big Resume button, then Restart and Back to menu.
+/// mint-rimmed panel with the pause sign, "Paused", a mint Resume button,
+/// then Restart and Back to menu in violet.
 ///
-/// Layout B of the pause screen, chosen by the team, drawn as a
-/// [MatchCard] in the look. Shared by every match screen, which passes what
-/// each choice does. Back to the menu leaves the match paused and kept, as
-/// the system's back does.
+/// The design's `Pausa` board, drawn in a [MatchCard], whose opening is
+/// the `Motion` board's pause. Shared by every match screen, which passes
+/// what each choice does. Back to the menu leaves the match paused and
+/// kept, as the system's back does.
 final class PauseOverlay extends StatelessWidget {
   /// Creates the overlay in [look]; [onResume], [onRestart] and [onMenu]
   /// run when the player picks each choice.
@@ -34,40 +38,99 @@ final class PauseOverlay extends StatelessWidget {
   final GameTheme look;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return MatchCard(
-      key: const Key('pause-overlay'),
-      look: look,
-      children: [
-        Text('Paused', style: text.headlineMedium),
-        const SizedBox(height: 22),
-        FilledButton.icon(
-          key: const Key('resume'),
-          onPressed: onResume,
-          style: FilledButton.styleFrom(
-            backgroundColor: look.accent,
-            foregroundColor: look.board,
-            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 16),
-            textStyle: text.titleLarge,
-          ),
-          icon: const Icon(Icons.play_arrow_rounded, size: 30),
-          label: const Text('Resume'),
+  Widget build(BuildContext context) => MatchCard(
+    key: const Key('pause-overlay'),
+    look: look,
+    children: [
+      const Spacer(),
+      NeonPanel(
+        look: look,
+        rim: look.accent.withValues(alpha: 0.7),
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _PauseSign(look: look)),
+            const SizedBox(height: 12),
+            Text(
+              'Paused',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: GameTheme.displayFont,
+                fontVariations: const [FontVariation.weight(700)],
+                fontSize: 30,
+                height: 1.1,
+                color: Colors.white,
+                shadows: [
+                  Shadow(
+                    color: look.accent.withValues(alpha: 0.32),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            // The match's time stands still while it is paused.
+            Text(
+              'The clock stops while you are here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: look.text.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: 20),
+            PillButton(
+              key: const Key('resume'),
+              label: 'Resume',
+              look: look,
+              height: 52,
+              icon: const IPillIcon.before(Icons.play_arrow_rounded),
+              onPressed: onResume,
+            ),
+            const SizedBox(height: 8),
+            PillButton(
+              key: const Key('restart'),
+              label: 'Restart',
+              look: look,
+              height: 52,
+              primary: false,
+              onPressed: onRestart,
+            ),
+            const SizedBox(height: 8),
+            PillButton(
+              key: const Key('back-to-menu'),
+              label: 'Back to menu',
+              look: look,
+              height: 52,
+              primary: false,
+              onPressed: onMenu,
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
-        TextButton.icon(
-          key: const Key('restart'),
-          onPressed: onRestart,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Restart'),
-        ),
-        TextButton.icon(
-          key: const Key('back-to-menu'),
-          onPressed: onMenu,
-          icon: const Icon(Icons.home_outlined),
-          label: const Text('Back to menu'),
-        ),
-      ],
-    );
-  }
+      ),
+      const Spacer(flex: 2),
+    ],
+  );
+}
+
+/// The pause sign on top of the panel: two bars in a mint-rimmed rounded
+/// square.
+final class _PauseSign extends StatelessWidget {
+  const _PauseSign({required this.look});
+
+  final GameTheme look;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 56,
+    height: 56,
+    decoration: BoxDecoration(
+      color: look.accent.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: look.accent.withValues(alpha: 0.6), width: 1.5),
+    ),
+    child: Icon(Icons.pause_rounded, size: 30, color: look.accent),
+  );
 }

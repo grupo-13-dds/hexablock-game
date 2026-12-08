@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import 'i_pill_icon.dart';
 
 /// A game button of the neon design: a pill with a 3D edge under it that
 /// sinks 3 pixels while pressed, like an arcade machine's button.
 ///
 /// The [primary] button is mint with dark text; the other one is violet
 /// with a lit rim. A button that is not [enabled] is faded and ignores
-/// taps, as a game still being built shows it. It is at least 52 pixels
-/// tall, above the 48 a finger needs.
+/// taps, as a game still being built shows it. An [icon] may stand before
+/// or after the label, such as Resume's play sign. It is at least 52
+/// pixels tall, above the 48 a finger needs.
 final class PillButton extends StatefulWidget {
   /// Creates the button saying [label], drawn in [look], that runs
-  /// [onPressed]; mint when [primary], faded and still unless [enabled].
+  /// [onPressed]; mint when [primary], faded and still unless [enabled];
+  /// with [icon] beside the label, none by default.
   const PillButton({
     super.key,
     required this.label,
@@ -20,6 +23,7 @@ final class PillButton extends StatefulWidget {
     this.primary = true,
     this.enabled = true,
     this.height = 60,
+    this.icon = IPillIcon.none,
   });
 
   /// What the button says.
@@ -39,6 +43,9 @@ final class PillButton extends StatefulWidget {
 
   /// Its height, the 3D edge left out.
   final double height;
+
+  /// The icon beside the label, and on which side.
+  final IPillIcon icon;
 
   @override
   State<PillButton> createState() => _PillButtonState();
@@ -62,6 +69,7 @@ final class _PillButtonState extends State<PillButton> {
     final look = widget.look;
     final edge = _pressed ? _pressedEdge : _edge;
     final shadow = widget.primary ? look.pressShadow : look.board;
+    final foreground = widget.primary ? look.board : look.text;
     final decoration = BoxDecoration(
       borderRadius: BorderRadius.circular(widget.height / 2),
       gradient: LinearGradient(
@@ -120,13 +128,22 @@ final class _PillButtonState extends State<PillButton> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 22),
             decoration: decoration,
-            child: Text(
-              widget.label,
-              style: TextStyle(
-                fontFamily: GameTheme.displayFont,
-                fontVariations: const [FontVariation.weight(600)],
-                fontSize: 21,
-                color: widget.primary ? look.board : look.text,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: widget.icon.around(
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: GameTheme.displayFont,
+                      fontVariations: const [FontVariation.weight(600)],
+                      fontSize: 21,
+                      color: foreground,
+                    ),
+                  ),
+                ),
+                foreground,
               ),
             ),
           ),

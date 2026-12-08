@@ -464,7 +464,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the same screen shows a new match, playing.
@@ -746,7 +746,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the player is told, and can try again from the pop-up.

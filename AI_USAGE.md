@@ -3053,6 +3053,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the streak reaches the screen through the view model rather than the screen reading the domain, Fit keeps a pair of turn buttons per piece instead of the design's shared turn buttons with a selected piece, Fit's stars show only once the level is won because FIT-12 gives none before, a short screen moves Fit's counters beside the buttons, and the title bar stays above the pop-ups so the back arrow always works.
 - **Lessons or limitations:** A design mock-up can show a number the rules do not have yet (Fit's stars during play); checking each HUD value against the specs before drawing it kept a rule from being invented.
 
+### 224. The neon 2.5D look, phase 3: the pause, victory and defeat pop-ups (2026-12-08, César Reyes)
+
+- **Task:** Restyle the pause, victory and defeat pop-ups to the approved design's `Pausa`, `Victoria` and `Derrota` boards, with the `Motion` board's pause entrance, stars and score count; only data the games already have. Stacked on #60.
+- **Branch / PR:** `feat/ui-neon-overlays`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the three pop-ups and what they share, keeping every action and test key.
+- **Result:** `MatchCard` becomes the pop-ups' veil and opening motion; the buttons are `PillButton`s, which take an icon through the new `IPillIcon` (Strategy, Null Object); the victory gets `VictoryEmblem`, `Confetti` (both looping through the new `DecorativeLoop`), `ScoreCount` and restyled `StarRating`; the defeat gets `ScoreToBest` and the new `GameTheme.danger`; Fit's pop-ups show its time and moves with `MatchStat`. The pop-ups were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `app` (163); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the trophy shows a star in every game instead of Merge's "2048", so no target value is written in the UI; no "new record" chip, since the screens cannot tell a new best from a tie; the defeat title is the generic "No moves left" (LIN-09, MRG-09) without the design's Lines-only sentence; the settings button of the pause waits for the settings screen; Fit's victory keeps its two actions (next level and menu) instead of adding the design's "Repeat".
+- **Lessons or limitations:** A shortcut the layers forbid can hide in a convenience type: `Optional` from the domain looked right for an optional icon, but widgets may not import the domain, and the import check caught it; a small type of the app's own did the job.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

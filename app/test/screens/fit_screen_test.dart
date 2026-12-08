@@ -517,7 +517,44 @@ void main() {
               .evaluate()
               .length,
           find
-              .descendant(of: popup, matching: find.text('Stars: 3'))
+              .descendant(
+                of: popup,
+                matching: find.bySemanticsLabel('3 of 3 stars'),
+              )
+              .evaluate()
+              .length,
+        ],
+        [1, 1],
+      );
+    });
+
+    testWidgets('should_show_the_moves_and_the_time_when_the_level_is_won', (
+      tester,
+    ) async {
+      // Rule: APP-07, FIT-10, FIT-11.
+      // Arrange
+      final controls = await _openScreen(tester);
+
+      // Act
+      await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
+      await controls.play(FitInput(1, _cellOf(const HexCoord(0, 1)), 0));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        [
+          find
+              .descendant(
+                of: find.byKey(const Key('final-moves')),
+                matching: find.text('2'),
+              )
+              .evaluate()
+              .length,
+          find
+              .descendant(
+                of: find.byKey(const Key('final-time')),
+                matching: find.text('0:00'),
+              )
               .evaluate()
               .length,
         ],
