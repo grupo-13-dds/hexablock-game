@@ -2998,7 +2998,18 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
 - **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
 
-### 219. A release build calls the deployed backend by default (2026-12-07, César Reyes)
+### 219. A skill that points to the approved UI design (2026-12-07, César Reyes)
+
+- **Task:** Keep the UI design approved in a claude.ai Design artifact usable as the reference for every later UI change, by any agent working on the repository.
+- **Branch / PR:** `chore/ui-reference-skill`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "y haz la 3 porque yo lo voy a proponer luego en una rama que tendrá su pr" (Translation: "and do option 3, because I'll propose it later in a branch with its own PR"), after Claude offered three ways to keep the design: a memory note, a local copy, or a project skill.
+- **Result:** A new skill, `hexa-ui-reference`, links the artifact and says how to read it, maps each design board to the screens and widgets under `app/lib`, lists the rules to take as is (theme colors, soft glow, skeleton loading, motion with no start delay, the cold-start splash) and what the team has not decided (Spanish text, new packages and fonts, rules not in the specs). AGENTS.md lists it in the skills table.
+- **Verification:** The board-to-code map was checked against the files in `app/lib`, the colors against `GameTheme.neonArcade`, and the fonts against `app/pubspec.yaml`; no code changed.
+- **Team changes:** The member chose a skill in the repository over only a memory note and a local copy, and chose the branch name.
+- **Lessons or limitations:** A skill in the repository is shared: the teammate can use it, it is remembered between sessions, and it works on a computer without the local copy. The skill points to the design instead of copying it because the design is too heavy, and because a copy would not follow a change made in the artifact, such as a new button color.
+
+### 220. A release build calls the deployed backend by default (2026-12-07, César Reyes)
 
 - **Task:** Entry 218 still left the address to a flag someone had to remember when building; the member did not want it set by hand.
 - **Branch / PR:** `feat/release-api-default`
@@ -3008,7 +3019,7 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Verification:** format, analyze and the app's 120 tests pass; a release APK built with no flag holds only the deployed address (checked in its compiled code) and installed on the member's phone as an update.
 - **Team changes:** The member chose option B out of three, and did not want the address set by hand when building.
 - **Lessons or limitations:** The debug build uses this computer to tell the two apart and not overload the deployed API with tests.
-
+  
 ## Critical evaluation
 
 ### AI-assisted share of the code
