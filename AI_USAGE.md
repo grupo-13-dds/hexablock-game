@@ -3025,11 +3025,11 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Task:** Close points 1 to 6 the reviewer left when approving #54: a victory sound heard twice, a kept-playing match not saved at once, a saved-match mapper that read a broken target as none, a misleading notice when resuming failed, a test name without `_when_`, and stale docs.
 - **Branch / PR:** `fix/merge-keep-playing-review-cesar-reyes`
 - **Tool:** Claude Code, `claude-opus-5-5`.
-- **Prompt:** "revisa los repositorios … dime si César dejó algún fix" (check the repositories … tell me if César left any fix), then the approved plan; when its `SoundCue?` broke rule 7, the member picked the Null Object over an `Optional`.
+- **Prompt:** "Dime si César dejó algún fix que deba de hacer o algo así parecido" (tell me if César left any fix I should make, or something like that), then the approved plan; when its `SoundCue?` broke rule 7, the member picked the Null Object over an `Optional`.
 - **Result:** `SoundCue.silence` with a silent `silence.wav`, played by Merge's "2048!" celebration, so only `MatchWon` plays the victory; `main` keeps Merge's match after a resume; the mapper's legacy arm needs both target fields missing; `_guard` gives whether the action worked, and the "no slide is left" notice needs it; one test renamed, two added; FitRules, TargetReached, the presenter, the keep decorator, APP-09 and three diagrams updated (their PNGs not re-rendered: the Mermaid CLI found no headless Chrome).
 - **Verification:** format and analyze clean; tests pass in `domain` (629), `application` (125), `adapters` (247, 5 skipped) and `app` (131).
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member chose the Null Object (`SoundCue.silence`) because the planned `SoundCue?` broke a rule in AGENTS.md.
+- **Lessons or limitations:** Returning nulls does not look good, so the Null Object pattern is used instead.
   
 ## Critical evaluation
 
