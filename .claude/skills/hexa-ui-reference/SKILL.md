@@ -26,10 +26,10 @@ The design was iterated screen by screen until the member approved it. Without a
 | `Arranque` (cold-start splash) | none yet |
 | `Icono` (app icon) | the launcher icons under `app/android` and `app/ios` |
 | `Menu` | `home_screen.dart`, `featured_game_card.dart`, `game_picker.dart`, `game_tile.dart`, `home_nav_bar.dart` |
-| `Lines`, `Merge`, `Fit` | `lines_screen.dart`, `merge_screen.dart`, `fit_screen.dart`, `match_scaffold.dart`, `match_title_bar.dart`, `match_header.dart`, `elapsed_time.dart`, `board_painter.dart`, `draggable_piece.dart`; the board's frame and the tray's slots are `GameTheme.framed` and `GameTheme.inSlot` |
+| `Lines`, `Merge`, `Fit` | `lines_screen.dart`, `merge_screen.dart`, `fit_screen.dart`, `match_scaffold.dart`, `match_title_bar.dart`, `match_header.dart`, `elapsed_time.dart`, `board_painter.dart`, `draggable_piece.dart`; the idle hand is `gesture_help.dart` (with `i_gesture_help.dart`, `no_gesture_help.dart`, `gesture_help_switch.dart`), `drag_gesture.dart`, `swipe_gesture.dart` (with `i_hand_gesture.dart`, `hand_spots.dart`) and `pointing_hand.dart`; the board's frame and the tray's slots are `GameTheme.framed` and `GameTheme.inSlot` |
 | `Sort` | none yet: a locked "Próximamente" card and screen |
 | `Cuenta` | `account_screen.dart` (on `page_scaffold.dart`), `account_button.dart` |
-| `Ajustes` | `settings_dialog.dart` (the design makes it a screen) |
+| `Ajustes` | `settings_screen.dart` (on `page_scaffold.dart`), `neon_switch.dart` |
 | `Pausa`, `Victoria`, `Derrota` | `pause_overlay.dart`, `victory_overlay.dart`, `defeat_overlay.dart`, `match_end_overlay.dart`, `match_card.dart` (the veil and the opening motion), `match_stat.dart`, `score_count.dart`, `score_to_best.dart`, `victory_emblem.dart`, `confetti.dart`, `star_rating.dart` |
 | `Niveles` | `level_grid_screen.dart` (on `match_scaffold.dart`, with the game screens' entrance), `star_rating.dart` (`StarRating.small`), `neon_hex.dart` |
 | `Ranking` | `leaderboard_screen.dart` (on `page_scaffold.dart`; its tabs are a `game_picker.dart`), `leaderboard_button.dart`, `player_avatar.dart` |
@@ -41,7 +41,7 @@ The design was iterated screen by screen until the member approved it. Without a
 - **Type.** Fredoka for titles, scores and game names (`GameTheme.displayFont`). Scores use tabular figures. Spanish labels have no "·" separators.
 - **Touch targets.** At least 48 dp. Game buttons are pill shaped with a 3D press.
 - **Loading.** Data that arrives from the server (ranking, sign-in, synced records) shows skeleton blocks shaped like the content, not a spinner. The blocks pulse slowly (1.8 s) and the content replaces them with a 300 ms fade.
-- **Gesture help.** After a while without input, a skin-colored pointing hand shows the gesture (drag in Lines and Fit, swipe in Merge). Ajustes has a switch to turn it off.
+- **Gesture help.** After 6 s without input, a skin-colored pointing hand shows the gesture once (drag in Lines and Fit, swipe in Merge, about 3.2 s), then waits again; any touch hides it. Under reduced motion it stands still. Ajustes has a switch to turn it off (`AppSettings.gestureHelp`, on by default).
 
 ## Motion
 
