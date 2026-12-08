@@ -35,13 +35,17 @@ final class SettingsPresenter {
   final IGestureHelpSwitch _gestureHelp;
   final ISettingsView _view;
 
+  /// The last change asked for; the next one waits for it, so two quick
+  /// taps never read the same settings and save over each other.
+  Future<void> _lastChange = Future<void>.value();
+
   /// Reads the settings and shows them.
   Future<void> refresh() async =>
       _show(await _load.execute(const CurrentSettingsRequest()));
 
   /// Keeps the sound [muted] or not, applies it to the audio and shows the
   /// settings kept.
-  Future<void> setMuted({required bool muted}) async {
+  Future<void> setMuted({required bool muted}) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
     final saved = await _save.execute(kept.withMuted(muted: muted));
     if (saved.muted) {
@@ -50,26 +54,37 @@ final class SettingsPresenter {
       _audio.unmute();
     }
     _show(saved);
-  }
+  });
 
   /// Keeps the visual [effects] on or off, applies them to the look and
   /// shows the settings kept.
-  Future<void> setEffects({required bool effects}) async {
+  Future<void> setEffects({required bool effects}) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
     final saved = await _save.execute(kept.withEffects(effects: effects));
     _effects.apply(on: saved.effects);
     _show(saved);
-  }
+  });
 
   /// Keeps the [gestureHelp] on or off, applies it to the matches and
   /// shows the settings kept.
-  Future<void> setGestureHelp({required bool gestureHelp}) async {
+  Future<void> setGestureHelp({required bool gestureHelp}) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
     final saved = await _save.execute(
       kept.withGestureHelp(gestureHelp: gestureHelp),
     );
     _gestureHelp.apply(on: saved.gestureHelp);
     _show(saved);
+  });
+
+  /// Runs [change] once every change asked for before it has ended, even
+  /// one that failed.
+  Future<void> _inTurn(Future<void> Function() change) {
+    final next = _lastChange.then(
+      (_) => change(),
+      onError: (Object _) => change(),
+    );
+    _lastChange = next;
+    return next;
   }
 
   void _show(AppSettings settings) => _view.show(
