@@ -70,7 +70,7 @@ final class GameEntry {
   }
 
   /// Opens the game's screen over the one [context] belongs to.
-  void openFrom(BuildContext context) =>
+  Future<void> openFrom(BuildContext context) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: open));
 
   /// The game's emblem, [size] pixels wide: four hexagons in its [color],

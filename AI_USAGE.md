@@ -3097,6 +3097,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the splash waits for its 650 ms entrance before handing over; it uses the default look, since the effects setting is not read yet; the Windows icon was regenerated too; Android keeps a single legacy icon, not an adaptive one; the icon's ground is a new `GameTheme` field.
 - **Lessons or limitations:** The repository has no `ios` or `web` folder, so only the Android and Windows icons exist to replace; an adaptive Android icon would need new files the scope did not cover.
 
+### 228. The neon 2.5D look, phase 7: the home card's stats (2026-12-08, César Reyes)
+
+- **Task:** Show each game's stats on the home screen's featured card, as the design's `Menu` board does, read through use cases, a presenter and a view model as the member asked in phase 1. Stacked on #64.
+- **Branch / PR:** `feat/ui-neon-menu-stats`
+- **Tool:** Claude Code, `claude-opus-5-5`, in the session the member left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with phase 1's decision that the card's stats go through use case, presenter and view model.
+- **Result:** `HomePresenter` reads each game's card from the `IFeaturedCard` that `main` gives for its id: `HighScoreCard` (the best score through `LoadProgressUseCase`, plus Merge's 2048 goal from `MergeRules.standardTarget`) and `LevelsCard` (the next level and the stars through `ListLevelsUseCase`); a game with none shows `NoFeaturedCard`. The card shows a status line and stat boxes, skeleton blocks while they are read, drops a card that arrives after the player featured another game, and is read again when the player comes back from the game, keeping its stats until the new ones arrive. Rendered at 390×844 and compared with the board.
+- **Verification:** format and analyze clean in the four packages; 263 adapters and 197 app tests pass; the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the card's port lives in the adapters' home presenter folder, with no new use case, since the progress and level use cases already give the data; a short card scales its stats down instead of clipping them; a card that fails to read shows no stats.
+- **Lessons or limitations:** The first render showed that a card read only when the home screen opens kept a stale best after a match, so Play now reads it again on the way back. The stats are local: a best synced from the server shows once it is on the device.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

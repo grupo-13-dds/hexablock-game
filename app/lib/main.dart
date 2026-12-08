@@ -18,6 +18,9 @@ import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
 import 'package:adapters/presenters/home/home_presenter.dart';
+import 'package:adapters/presenters/home/featured_stat_view.dart';
+import 'package:adapters/presenters/home/high_score_card.dart';
+import 'package:adapters/presenters/home/levels_card.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -104,6 +107,7 @@ import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_level_factory_source.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_scoring.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/lines/piece_color.dart';
@@ -111,6 +115,7 @@ import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
+import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
@@ -821,7 +826,35 @@ Future<Widget> _setUpApp() async {
 
   return HexaBlockApp(
     look: look,
-    homePresenterFor: (view) => HomePresenter(loadSettings, saveSettings, view),
+    homePresenterFor: (view) => HomePresenter(
+      loadSettings,
+      saveSettings,
+      view,
+      // Each game's featured card: what its own use cases can tell.
+      cards: {
+        linesGame.gameId.value: HighScoreCard(
+          loadProgress,
+          linesGame.gameId,
+          status: 'Endless',
+        ),
+        mergeGame.gameId.value: HighScoreCard(
+          loadProgress,
+          mergeGame.gameId,
+          status: 'Endless',
+          extra: const [
+            FeaturedStatView(
+              label: 'Goal',
+              value: '${MergeRules.standardTarget}',
+            ),
+          ],
+        ),
+        fitGame.value: LevelsCard(
+          listFitLevels,
+          fitGame,
+          maxStars: FitScoring.maxStars,
+        ),
+      },
+    ),
     settings: (_) => SettingsScreen(
       look: look,
       presenterFor: (view) => SettingsPresenter(

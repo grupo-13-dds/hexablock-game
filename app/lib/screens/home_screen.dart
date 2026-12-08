@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adapters/presenters/home/featured_card_view.dart';
 import 'package:adapters/presenters/home/home_presenter.dart';
 import 'package:adapters/presenters/home/home_view_model.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
@@ -82,6 +83,9 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// content slides in from that side.
   bool _fromRight = true;
 
+  /// What the featured card says of its game: loading until it is read.
+  FeaturedCardView _card = const FeaturedCardView.loading();
+
   /// The grey of a game still being built.
   static const Color _unbuilt = Color(0xFF8A80B5);
 
@@ -95,9 +99,19 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   void show(HomeViewModel viewModel) {
     if (!mounted) return;
     setState(() {
-      _fromRight = _indexOf(viewModel.featured) >= _indexOf(_featured);
+      if (viewModel.featured != _featured) {
+        _fromRight = _indexOf(viewModel.featured) >= _indexOf(_featured);
+      }
       _featured = viewModel.featured;
+      _card = viewModel.card;
     });
+  }
+
+  /// Opens [game] and, when the player comes back, reads its card again, so
+  /// a best just made shows at once.
+  Future<void> _play(GameEntry game) async {
+    await game.openFrom(context);
+    if (mounted) await _presenter.refresh();
   }
 
   /// The place in the menu of the game [id]; the first if none is [id].
@@ -140,7 +154,9 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                                 builder: (context, _, _) => FeaturedGameCard(
                                   game: featured,
                                   look: look,
+                                  card: _card,
                                   fromRight: _fromRight,
+                                  onPlay: () => _play(featured),
                                 ),
                               ),
                             ),
