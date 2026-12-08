@@ -45,23 +45,26 @@ void main() {
       },
     );
 
-    test('should_celebrate_the_tile_when_the_target_is_reached', () async {
-      // Rule: MRG-08.
-      // Arrange
-      const at = HexCoord(1, 0);
-      final choreographer = MergeChoreographer()
-        ..onEvent(TargetReached(at, MergeTile(2048)));
-      final player = FakeMotionPlayer();
+    test(
+      'should_celebrate_the_target_without_a_sound_when_merge_makes_it',
+      () async {
+        // Rule: MRG-08.
+        // Arrange
+        const at = HexCoord(1, 0);
+        final choreographer = MergeChoreographer()
+          ..onEvent(TargetReached(at, MergeTile(2048)));
+        final player = FakeMotionPlayer();
 
-      // Act
-      final beats = choreographer.takeBeats();
-      for (final beat in beats) {
-        await beat.motion.playOn(player);
-      }
+        // Act
+        final beats = choreographer.takeBeats();
+        for (final beat in beats) {
+          await beat.motion.playOn(player);
+        }
 
-      // Assert
-      expect([for (final beat in beats) beat.sound], [SoundCue.victory]);
-      expect(player.log, ['celebrate ${CellKey(at)} 2048!']);
-    });
+        // Assert
+        expect([for (final beat in beats) beat.sound], [SoundCue.silence]);
+        expect(player.log, ['celebrate ${CellKey(at)} 2048!']);
+      },
+    );
   });
 }

@@ -11,20 +11,29 @@ import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets/pause_overlay.dart';
 import '../widgets/board_fill.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
-import '../widgets/match_header.dart';
+import '../widgets/defeat_overlay.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
-import '../widgets/defeat_overlay.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
 import '../widgets/match_end_overlay.dart';
+import '../widgets/match_header.dart';
+import '../widgets/match_scaffold.dart';
+import '../widgets/neon_panel.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/pause_on_leave.dart';
+import '../widgets/pause_overlay.dart';
+import '../widgets/score_count.dart';
+import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 
-/// The Lines screen: the board, the tray, the score, pause and a new game.
+/// The Lines screen: the board, the tray, the score, the streak, pause and
+/// a new game, drawn as the approved design's `Lines` board in a
+/// [MatchScaffold].
 ///
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's actions back to it through its
@@ -32,6 +41,8 @@ import '../theme/game_theme.dart';
 /// it into the move and the rules decide it (AGENTS.md, rule 9). The player
 /// drags a tray piece onto the board. When the match ends, it shows the
 /// victory or defeat pop-up its phase calls for over the board (APP-07).
+/// While the match is played, [help] may show the drag after a while
+/// without input.
 final class LinesScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match and
   /// [showBest] shows the game's best score.
@@ -40,10 +51,15 @@ final class LinesScreen extends StatefulWidget {
     this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls; `main` builds it.
@@ -119,6 +135,9 @@ final class _LinesScreenState extends State<LinesScreen>
   int _restartsUnderway = 0;
 
   final GlobalKey _boardKey = GlobalKey();
+
+  /// Marks the tray, where the gesture help's drag starts.
+  final GlobalKey _trayKey = GlobalKey();
 
   /// The tray slots whose piece was dropped on the board and is being
   /// played: they show empty at once, not only once the move's motions are
@@ -204,34 +223,32 @@ final class _LinesScreenState extends State<LinesScreen>
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
-      result: 'Score: ${_shown.score}',
+      result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
       actionLabel: 'New game',
       onAction: _newGame,
     ),
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.score,
+      result: ScoreToBest(score: _shown.score, best: _best, look: widget.look),
       onRetry: _newGame,
     ),
   );
 
   @override
-  Widget build(BuildContext context) => widget.look.onGround(
-    Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Hexa Lines')),
-      body: PauseOnLeave(
-        onLeave: _pause,
-        child: FutureBuilder(
-          future: _match,
-          builder: (context, snapshot) => switch (snapshot.data) {
-            final controls? => _pausable(controls),
-            null when snapshot.hasError => Center(
-              child: Text('The match could not start: ${snapshot.error}'),
-            ),
-            null => const Center(child: CircularProgressIndicator()),
-          },
-        ),
+  Widget build(BuildContext context) => MatchScaffold(
+    look: widget.look,
+    title: 'Hexa Lines',
+    body: PauseOnLeave(
+      onLeave: _pause,
+      child: FutureBuilder(
+        future: _match,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final controls? => _pausable(controls),
+          null when snapshot.hasError => Center(
+            child: Text('The match could not start: ${snapshot.error}'),
+          ),
+          null => const Center(child: CircularProgressIndicator()),
+        },
       ),
     ),
   );
@@ -240,7 +257,12 @@ final class _LinesScreenState extends State<LinesScreen>
   /// victory or defeat pop-up once it is over.
   Widget _pausable(IMatchControls<LinesInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        board: _boardKey,
+        start: _trayKey,
+      ),
       // A lost match shows its pop-up once the board has filled.
       if (!_fill.isAnimating) Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
@@ -266,64 +288,67 @@ final class _LinesScreenState extends State<LinesScreen>
         min(
           (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
               bounds.width,
-          (constraints.maxHeight * 0.6 - GameTheme.framing) / bounds.height,
+          (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
         ),
       );
       return Column(
         children: [
           _header(controls),
-          DragTarget<int>(
-            key: const Key('board'),
-            onAcceptWithDetails: (details) =>
-                _drop(controls, details, bounds, scale),
-            // The losing fill repaints the board each time a row fills.
-            builder: (context, _, _) => AnimatedBuilder(
-              animation: _filledRows,
-              builder: (context, child) => widget.look.framed(
-                _motion.over(
-                  BoardPainter(
-                    cells: _shown.cells,
-                    // Two tear-offs of one method are equal, so the painter
-                    // would never repaint; while the fill runs, a new
-                    // function each time a row fills makes it repaint.
-                    fillOf: _fill.isAnimating
-                        ? (cell) => _fillOf(cell)
-                        : _fillOf,
-                    style: widget.look.cellStyle,
-                    scale: scale,
-                    topLeft: bounds.topLeft,
-                  ),
-                  _colorOf,
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ),
-              child: SizedBox.fromSize(
-                size: bounds.size * scale,
-                // Marks the board's box, so a drop can be measured from it.
-                child: KeyedSubtree(
-                  key: _boardKey,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          GameEntrance.board(_board(controls, bounds, scale)),
+          const SizedBox(height: 16),
           // The tray takes the height left under the board, so on a short
-          // screen its squares shrink instead of overflowing.
-          Flexible(child: _tray(scale)),
+          // screen its slots shrink instead of overflowing.
+          Flexible(child: GameEntrance.rise(_tray(scale))),
         ],
       );
     },
   );
 
-  /// The pause button, the best score, the time and the score, in the look.
+  /// The board in its frame, where tray pieces are dropped.
+  Widget _board(
+    IMatchControls<LinesInput> controls,
+    Rect bounds,
+    double scale,
+  ) => DragTarget<int>(
+    key: const Key('board'),
+    onAcceptWithDetails: (details) => _drop(controls, details, bounds, scale),
+    // The losing fill repaints the board each time a row fills.
+    builder: (context, _, _) => AnimatedBuilder(
+      animation: _filledRows,
+      builder: (context, child) => widget.look.framed(
+        _motion.over(
+          BoardPainter(
+            cells: _shown.cells,
+            // Two tear-offs of one method are equal, so the painter
+            // would never repaint; while the fill runs, a new
+            // function each time a row fills makes it repaint.
+            fillOf: _fill.isAnimating ? (cell) => _fillOf(cell) : _fillOf,
+            style: widget.look.cellStyle,
+            scale: scale,
+            topLeft: bounds.topLeft,
+          ),
+          _colorOf,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+      child: SizedBox.fromSize(
+        size: bounds.size * scale,
+        // Marks the board's box, so a drop can be measured from it.
+        child: KeyedSubtree(key: _boardKey, child: const SizedBox.expand()),
+      ),
+    ),
+  );
+
+  /// The pause button, the streak, the best score, the time and the
+  /// score, in the look.
   Widget _header(IMatchControls<LinesInput> controls) => MatchHeader(
     look: widget.look,
     buttons: [
       switch (_shown.phase) {
         PhaseView.playing => MatchHeader.squareButton(
           key: const Key('pause'),
-          icon: Icons.pause,
+          icon: Icons.pause_rounded,
           tooltip: 'Pause',
           look: widget.look,
           onPressed: () =>
@@ -333,54 +358,89 @@ final class _LinesScreenState extends State<LinesScreen>
         // the pause button is gone while a lost board fills.
         _ => const SizedBox(height: 52),
       },
+      // A streak shows from the first clearing turn: the next one in a row
+      // scores double (LIN-08).
+      if (_shown.streak > 0) _StreakBadge(_shown.streak, widget.look),
     ],
     corner: MatchHeader.bestAndTime(
       _best,
-      widget.look.accent,
+      widget.look.record,
       ElapsedTime(
         shown: _shown.elapsed,
         running: _shown.phase == PhaseView.playing,
         read: controls.elapsed,
+        style: MatchHeader.figures.copyWith(
+          fontSize: 15,
+          color: widget.look.mutedText,
+        ),
       ),
     ),
     headline: MatchHeader.score(_shown.score, widget.look),
   );
 
-  /// The largest side, in pixels, of the square each tray piece is drawn in.
-  static const double _slotSide = 140;
+  /// The tallest a tray slot is drawn, in pixels.
+  static const double _slotHeight = 96;
 
-  /// The tray: each slot takes an equal share of the width and keeps the
-  /// same square whether it holds a piece or not, so a piece leaving the
-  /// tray never moves the others. The whole square is the piece's handle.
-  Widget _tray(double boardScale) => Row(
-    children: [
-      for (var slot = 0; slot < _shown.tray.length; slot++)
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _slotSide),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child:
-                    _shown.usedSlots.contains(slot) ||
-                        _placing.contains(slot) ||
-                        _shown.phase != PhaseView.playing
-                    ? SizedBox(key: Key('tray-slot-$slot-unavailable'))
-                    : DraggablePiece(
-                        key: Key('tray-slot-$slot'),
-                        piece: _shown.tray[slot],
-                        slot: slot,
-                        style: widget.look.cellStyle,
-                        color: _colorOf(_shown.tray[slot].fill),
-                        traySize: boardScale * 0.5,
-                        boardScale: boardScale,
-                      ),
-              ),
+  /// The room between two tray slots, and inside the tray's panel.
+  static const double _slotGap = 10;
+  static const double _trayPadding = 12;
+
+  /// The tray: a panel of slots, each an equal share of the width, that
+  /// keep their size whether they hold a piece or not, so a piece leaving
+  /// the tray never moves the others. A short screen makes the slots
+  /// shorter. The whole slot is the piece's handle.
+  Widget _tray(double boardScale) => LayoutBuilder(
+    builder: (context, constraints) {
+      final height = max(
+        0.0,
+        min(_slotHeight, constraints.maxHeight - 2 * _trayPadding - 3),
+      );
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: NeonPanel(
+            key: _trayKey,
+            look: widget.look,
+            rim: widget.look.boardRim,
+            padding: const EdgeInsets.all(_trayPadding),
+            child: Row(
+              children: [
+                for (var slot = 0; slot < _shown.tray.length; slot++) ...[
+                  if (slot > 0) const SizedBox(width: _slotGap),
+                  Expanded(
+                    child: SizedBox(
+                      height: height,
+                      child: widget.look.inSlot(_slot(slot, boardScale)),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
-    ],
+      );
+    },
   );
+
+  /// What tray [slot] holds: its piece, or nothing once it is played.
+  Widget _slot(int slot, double boardScale) =>
+      _shown.usedSlots.contains(slot) ||
+          _placing.contains(slot) ||
+          _shown.phase != PhaseView.playing
+      ? SizedBox.expand(key: Key('tray-slot-$slot-unavailable'))
+      : Padding(
+          padding: const EdgeInsets.all(8),
+          child: DraggablePiece(
+            key: Key('tray-slot-$slot'),
+            piece: _shown.tray[slot],
+            slot: slot,
+            style: widget.look.cellStyle,
+            color: _colorOf(_shown.tray[slot].fill),
+            traySize: boardScale * 0.5,
+            boardScale: boardScale,
+          ),
+        );
 
   /// A cell's color: its piece's, or, on a lost board, its row's once the
   /// losing fill reaches it, or empty.
@@ -489,5 +549,50 @@ final class _LinesScreenState extends State<LinesScreen>
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('$what: $error')));
+  }
+}
+
+/// Lines' streak (LIN-08): a flame and the number of clearing turns in a
+/// row, in an orange glowing pill.
+final class _StreakBadge extends StatelessWidget {
+  const _StreakBadge(this.streak, this.look);
+
+  final int streak;
+  final GameTheme look;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = Color.alphaBlend(
+      Colors.white.withValues(alpha: 0.3),
+      look.streak,
+    );
+    return Container(
+      key: const Key('streak'),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: look.streak, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: look.streak.withValues(alpha: 0.35),
+            blurRadius: 12,
+            // A glow around the pill, not inside it.
+            blurStyle: BlurStyle.outer,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.local_fire_department_rounded, color: light, size: 18),
+          const SizedBox(width: 6),
+          Text(
+            'Streak $streak',
+            style: MatchHeader.figures.copyWith(color: light, fontSize: 15),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -13,16 +13,24 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/defeat_overlay.dart';
 import '../widgets/elapsed_time.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
+import '../widgets/match_end_overlay.dart';
 import '../widgets/match_header.dart';
+import '../widgets/match_scaffold.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/pause_overlay.dart';
-import '../widgets/defeat_overlay.dart';
-import '../widgets/match_end_overlay.dart';
+import '../widgets/pill_button.dart';
+import '../widgets/score_count.dart';
+import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 
 /// The Merge screen: the board with its numbered tiles, the score, pause
-/// and a new game.
+/// and a new game, drawn as the approved design's `Merge` board in a
+/// [MatchScaffold], with a "New game" button under the board.
 ///
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's swipes back to it through its
@@ -31,7 +39,9 @@ import '../widgets/victory_overlay.dart';
 /// direction its view model finds nearest to it, so the screen holds no
 /// grid math. Undo and redo take back or replay the last slide (MRG-10),
 /// with the same spawned tile. When the match ends, it shows the victory or
-/// defeat pop-up its phase calls for over the board (APP-07).
+/// defeat pop-up its phase calls for over the board (APP-07). While the
+/// match is played, [help] may show the swipes after a while without
+/// input.
 final class MergeScreen extends StatefulWidget {
   /// Creates the screen; [startMatch] starts each new match and
   /// [showBest] shows the game's best score.
@@ -40,6 +50,7 @@ final class MergeScreen extends StatefulWidget {
     this.look = GameTheme.neonArcade,
     required this.startMatch,
     required this.showBest,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
@@ -55,6 +66,10 @@ final class MergeScreen extends StatefulWidget {
   /// Reads the game's best score and shows it on the view it is given;
   /// `main` builds it (APP-04).
   final Future<void> Function(IHighScoreView view) showBest;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   @override
   State<MergeScreen> createState() => _MergeScreenState();
@@ -90,6 +105,9 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// The phase last shown, so the end of a match opens its screen once.
   PhaseView _phase = PhaseView.busy;
+
+  /// Marks the board's box, where the gesture help swipes.
+  final GlobalKey _boardKey = GlobalKey();
 
   /// How many restarts are under way. While one is, a pause is sent even
   /// though the screen shows the old match paused or over: it waits for the
@@ -149,39 +167,42 @@ final class _MergeScreenState extends State<MergeScreen>
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
-      result: 'Score: ${_shown.score}',
+      result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
       actionLabel: 'Keep playing',
       onAction: () => _keepPlaying(controls),
-      extraAction: TextButton(
-        key: const Key('victory-new-game'),
-        onPressed: _newGame,
-        child: const Text('New game'),
-      ),
+      extraActions: [
+        PillButton(
+          key: const Key('victory-new-game'),
+          label: 'New game',
+          look: widget.look,
+          height: 52,
+          primary: false,
+          onPressed: _newGame,
+        ),
+      ],
     ),
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.score,
+      result: ScoreToBest(score: _shown.score, best: _best, look: widget.look),
       onRetry: _newGame,
     ),
   );
 
   @override
-  Widget build(BuildContext context) => widget.look.onGround(
-    Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Hexa Merge')),
-      body: PauseOnLeave(
-        onLeave: _pause,
-        child: FutureBuilder(
-          future: _match,
-          builder: (context, snapshot) => switch (snapshot.data) {
-            final controls? => _pausable(controls),
-            null when snapshot.hasError => Center(
-              child: Text('The match could not start: ${snapshot.error}'),
-            ),
-            null => const Center(child: CircularProgressIndicator()),
-          },
-        ),
+  Widget build(BuildContext context) => MatchScaffold(
+    look: widget.look,
+    title: 'Hexa Merge',
+    body: PauseOnLeave(
+      onLeave: _pause,
+      child: FutureBuilder(
+        future: _match,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final controls? => _pausable(controls),
+          null when snapshot.hasError => Center(
+            child: Text('The match could not start: ${snapshot.error}'),
+          ),
+          null => const Center(child: CircularProgressIndicator()),
+        },
       ),
     ),
   );
@@ -190,7 +211,13 @@ final class _MergeScreenState extends State<MergeScreen>
   /// victory or defeat pop-up once it is over.
   Widget _pausable(IUndoControls<MergeInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        // The swipes start and end on the board.
+        board: _boardKey,
+        start: _boardKey,
+      ),
       Positioned.fill(child: _end(controls)),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
@@ -215,12 +242,13 @@ final class _MergeScreenState extends State<MergeScreen>
         min(
           (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
               bounds.width,
-          (constraints.maxHeight * 0.7 - GameTheme.framing) / bounds.height,
+          (constraints.maxHeight * 0.55 - GameTheme.framing) / bounds.height,
         ),
       );
       // The board sits under the header, where it always was; the swipe
-      // area is everything below the header, so a swipe below the board
-      // slides too and a drag on the header's buttons does not.
+      // area is everything between the header and the "New game" button,
+      // so a swipe below the board slides too and a drag on a button does
+      // not.
       return Column(
         children: [
           _header(controls),
@@ -231,29 +259,24 @@ final class _MergeScreenState extends State<MergeScreen>
               onPanUpdate: (details) => _swipe += details.delta,
               onPanEnd: (_) => _slide(controls),
               child: Align(
-                alignment: Alignment.topCenter,
-                child: KeyedSubtree(
-                  key: const Key('board'),
-                  // The numbers are painted, so a screen reader hears them
-                  // here.
-                  child: Semantics(
-                    label: 'Tiles: ${_shown.tiles.values.join(', ')}',
-                    child: widget.look.framed(
-                      _motion.over(
-                        BoardPainter(
-                          cells: _shown.cells,
-                          fillOf: _fillOf,
-                          style: widget.look.cellStyle,
-                          labelOf: _labelOf,
-                          scale: scale,
-                          topLeft: bounds.topLeft,
-                        ),
-                        _colorOfTile,
-                        labelOf: (value) => '$value',
-                        child: SizedBox.fromSize(size: bounds.size * scale),
-                      ),
-                    ),
-                  ),
+                alignment: const Alignment(0, -0.4),
+                child: GameEntrance.board(_board(scale, bounds)),
+              ),
+            ),
+          ),
+          GameEntrance.rise(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: SizedBox(
+                width: double.infinity,
+                child: PillButton(
+                  key: const Key('new-game'),
+                  label: 'New game',
+                  look: widget.look,
+                  primary: false,
+                  height: 52,
+                  enabled: _shown.phase == PhaseView.playing,
+                  onPressed: _newGame,
                 ),
               ),
             ),
@@ -261,6 +284,31 @@ final class _MergeScreenState extends State<MergeScreen>
         ],
       );
     },
+  );
+
+  /// The board in its frame, with its numbered tiles.
+  Widget _board(double scale, Rect bounds) => KeyedSubtree(
+    key: const Key('board'),
+    // The numbers are painted, so a screen reader hears them here.
+    child: Semantics(
+      label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+      child: widget.look.framed(
+        _motion.over(
+          BoardPainter(
+            cells: _shown.cells,
+            fillOf: _fillOf,
+            style: widget.look.cellStyle,
+            labelOf: _labelOf,
+            scale: scale,
+            topLeft: bounds.topLeft,
+          ),
+          _colorOfTile,
+          labelOf: (value) => '$value',
+          // Marks the board's box, where the gesture help swipes.
+          child: SizedBox.fromSize(key: _boardKey, size: bounds.size * scale),
+        ),
+      ),
+    ),
   );
 
   /// The pause, undo and redo buttons, the best score, the time and the
@@ -271,7 +319,7 @@ final class _MergeScreenState extends State<MergeScreen>
       PhaseView.playing => [
         MatchHeader.squareButton(
           key: const Key('pause'),
-          icon: Icons.pause,
+          icon: Icons.pause_rounded,
           tooltip: 'Pause',
           look: widget.look,
           onPressed: () =>
@@ -279,7 +327,7 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
         MatchHeader.squareButton(
           key: const Key('undo'),
-          icon: Icons.undo,
+          icon: Icons.undo_rounded,
           tooltip: 'Undo',
           look: widget.look,
           onPressed: () =>
@@ -287,7 +335,7 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
         MatchHeader.squareButton(
           key: const Key('redo'),
-          icon: Icons.redo,
+          icon: Icons.redo_rounded,
           tooltip: 'Redo',
           look: widget.look,
           onPressed: () =>
@@ -300,11 +348,15 @@ final class _MergeScreenState extends State<MergeScreen>
     },
     corner: MatchHeader.bestAndTime(
       _best,
-      widget.look.accent,
+      widget.look.record,
       ElapsedTime(
         shown: _shown.elapsed,
         running: _shown.phase == PhaseView.playing,
         read: controls.elapsed,
+        style: MatchHeader.figures.copyWith(
+          fontSize: 15,
+          color: widget.look.mutedText,
+        ),
       ),
     ),
     headline: MatchHeader.score(_shown.score, widget.look),
@@ -389,9 +441,13 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// Keeps playing the won match (MRG-08). A win whose move left no slide
   /// is final, so the match stays won: the player is told the game is over.
+  /// A resume that fails says only that it failed.
   Future<void> _keepPlaying(IUndoControls<MergeInput> controls) async {
-    await _guard('The match could not go on', controls.resume());
-    if (!mounted || _shown.phase != PhaseView.won) return;
+    final resumed = await _guard(
+      'The match could not go on',
+      controls.resume(),
+    );
+    if (!resumed || !mounted || _shown.phase != PhaseView.won) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         key: Key('no-slide-left'),
@@ -401,10 +457,14 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   /// Waits for [action], a call on the match's controls, and tells the player
-  /// if it fails, so a failing save never ends as an unhandled error.
-  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
-    (_) {},
-    onError: (Object error) => _showFailure(what, error),
+  /// if it fails, so a failing save never ends as an unhandled error. Gives
+  /// whether the action finished without failing.
+  Future<bool> _guard(String what, Future<Object?> action) => action.then<bool>(
+    (_) => true,
+    onError: (Object error) {
+      _showFailure(what, error);
+      return false;
+    },
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.

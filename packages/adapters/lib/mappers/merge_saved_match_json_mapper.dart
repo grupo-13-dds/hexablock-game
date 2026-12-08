@@ -85,7 +85,11 @@ final class MergeSavedMatchJsonMapper
       'random': {'seed': final int seed, 'step': final int step},
       'score': final int score,
       'merged': final List<Object?> merged,
-    } =>
+    }
+        // Only a state saved before the target fields existed has neither;
+        // one with a single or a broken target field is not a Merge state.
+        when !json.containsKey('madeTarget') &&
+            !json.containsKey('targetReached') =>
       _state(
         tiles,
         seed: seed,

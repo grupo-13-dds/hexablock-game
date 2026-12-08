@@ -12,6 +12,12 @@ import 'package:adapters/presenters/piece_view.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/pause_overlay.dart';
+import '../widgets/game_entrance.dart';
+import '../widgets/i_gesture_help.dart';
+import '../widgets/match_scaffold.dart';
+import '../widgets/match_title_bar.dart';
+import '../widgets/neon_panel.dart';
+import '../widgets/no_gesture_help.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
@@ -23,8 +29,11 @@ import '../widgets/match_end_overlay.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
+import '../widgets/match_stat.dart';
 
-/// The Fit screen: the figure, the tray, undo, redo and pause.
+/// The Fit screen: the figure, the tray, undo, redo and pause, drawn as
+/// the approved design's `Fit` board in a [MatchScaffold], the level's
+/// name beside the game's.
 ///
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's actions back to it through its
@@ -34,7 +43,8 @@ import '../theme/game_theme.dart';
 /// turning is not a move, FIT-10), then drags it onto the figure. Undo and
 /// redo take back or place again the last piece (FIT-09). When the level
 /// is won, the victory pop-up shows its stars and offers [nextLabel]
-/// (APP-07).
+/// (APP-07). While the level is played, [help] may show the drag after a
+/// while without input.
 final class FitScreen extends StatefulWidget {
   /// Creates the screen titled [title]; [startMatch] starts the level, and
   /// the victory button, labelled [nextLabel], runs [onNext].
@@ -45,6 +55,7 @@ final class FitScreen extends StatefulWidget {
     required this.startMatch,
     required this.nextLabel,
     required this.onNext,
+    this.help = const NoGestureHelp(),
   });
 
   /// The colors the screen draws with, given by `main`.
@@ -63,6 +74,10 @@ final class FitScreen extends StatefulWidget {
 
   /// What the victory pop-up's main button does.
   final VoidCallback onNext;
+
+  /// The gesture help laid over the match, given by `main` with this
+  /// game's gesture; none by default.
+  final IGestureHelp help;
 
   @override
   State<FitScreen> createState() => _FitScreenState();
@@ -107,6 +122,9 @@ final class _FitScreenState extends State<FitScreen>
 
   final GlobalKey _boardKey = GlobalKey();
 
+  /// Marks the tray, where the gesture help's drag starts.
+  final GlobalKey _trayKey = GlobalKey();
+
   /// The tray slots whose piece was dropped on the board and is being
   /// played: they show empty at once, not only once the move's motions are
   /// over, and come back if the move is refused.
@@ -131,42 +149,78 @@ final class _FitScreenState extends State<FitScreen>
     });
   }
 
-  /// The victory pop-up, over the figure, once the level is won.
+  /// The victory pop-up, over the figure, once the level is won: its
+  /// stars, then its time and moves.
   Widget _end() => MatchEndOverlay(
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
+      title: '${widget.title} complete!',
       badge: StarRating(earned: _shown.stars, look: widget.look),
-      result: 'Stars: ${_shown.stars}',
+      result: _finalCounts(),
       actionLabel: widget.nextLabel,
       onAction: widget.onNext,
     ),
     // A level cannot be lost (FIT-08); a defeat would replay the level.
     defeat: (_) => DefeatOverlay(
       look: widget.look,
-      score: _shown.stars,
+      result: _finalCounts(),
       onRetry: _restart,
     ),
   );
 
-  @override
-  Widget build(BuildContext context) => widget.look.onGround(
-    Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(widget.title)),
-      // Time spent away from the level never counts (FIT-11).
-      body: PauseOnLeave(
-        onLeave: _pause,
-        child: FutureBuilder(
-          future: _match,
-          builder: (context, snapshot) => switch (snapshot.data) {
-            final controls? => _pausable(controls),
-            null when snapshot.hasError => Center(
-              child: Text('The level could not start: ${snapshot.error}'),
-            ),
-            null => const Center(child: CircularProgressIndicator()),
-          },
+  /// The level's time and moves as it ended, each in its panel (FIT-10,
+  /// FIT-11).
+  Widget _finalCounts() => Row(
+    children: [
+      Expanded(
+        child: _finalCount(
+          MatchStat(
+            key: const Key('final-time'),
+            label: 'TIME',
+            value: ElapsedTime.text(_shown.elapsed),
+            look: widget.look,
+          ),
         ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: _finalCount(
+          MatchStat(
+            key: const Key('final-moves'),
+            label: 'MOVES',
+            value: '${_shown.moves}',
+            look: widget.look,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _finalCount(Widget stat) => NeonPanel(
+    look: widget.look,
+    rim: widget.look.boardRim,
+    padding: const EdgeInsets.all(12),
+    child: stat,
+  );
+
+  @override
+  Widget build(BuildContext context) => MatchScaffold(
+    look: widget.look,
+    title: 'Hexa Fit',
+    titleEnd: MatchTitleBar.tag(widget.title, widget.look),
+    // Time spent away from the level never counts (FIT-11).
+    body: PauseOnLeave(
+      onLeave: _pause,
+      child: FutureBuilder(
+        future: _match,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final controls? => _pausable(controls),
+          null when snapshot.hasError => Center(
+            child: Text('The level could not start: ${snapshot.error}'),
+          ),
+          null => const Center(child: CircularProgressIndicator()),
+        },
       ),
     ),
   );
@@ -175,7 +229,12 @@ final class _FitScreenState extends State<FitScreen>
   /// victory pop-up once it is won.
   Widget _pausable(IUndoControls<FitInput> controls) => Stack(
     children: [
-      _matchView(controls),
+      widget.help.over(
+        _matchView(controls),
+        active: _shown.phase == PhaseView.playing,
+        board: _boardKey,
+        start: _trayKey,
+      ),
       Positioned.fill(child: _end()),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
@@ -193,6 +252,10 @@ final class _FitScreenState extends State<FitScreen>
   Widget _matchView(IUndoControls<FitInput> controls) => LayoutBuilder(
     builder: (context, constraints) {
       final bounds = BoardPainter.boundsOfCells(_shown.cells);
+      // A short screen (a split screen, a small phone) lays the counters
+      // beside the stars instead of in their panel, and gives the board a
+      // smaller share, so every tray piece stays in sight.
+      final roomy = constraints.maxHeight >= _roomyHeight;
       // A screen too short for the frame draws no board rather than a
       // mirrored one.
       final scale = max(
@@ -200,7 +263,8 @@ final class _FitScreenState extends State<FitScreen>
         min(
           (constraints.maxWidth * BoardPainter.widthShare - GameTheme.framing) /
               bounds.width,
-          (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
+          (constraints.maxHeight * (roomy ? 0.5 : 0.42) - GameTheme.framing) /
+              bounds.height,
         ),
       );
       // The tray takes the height left under the board, so on a short
@@ -208,96 +272,156 @@ final class _FitScreenState extends State<FitScreen>
       // the drag of a piece.
       return Column(
         children: [
-          _header(controls),
-          DragTarget<int>(
-            key: const Key('board'),
-            onAcceptWithDetails: (details) =>
-                _drop(controls, details, bounds, scale),
-            builder: (context, _, _) => widget.look.framed(
-              _motion.over(
-                BoardPainter(
-                  cells: _shown.cells,
-                  fillOf: _fillOf,
-                  style: widget.look.cellStyle,
-                  scale: scale,
-                  topLeft: bounds.topLeft,
-                ),
-                _colorOf,
-                child: SizedBox.fromSize(
-                  size: bounds.size * scale,
-                  // Marks the board's box, so a drop can be measured from it.
-                  child: KeyedSubtree(
-                    key: _boardKey,
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Flexible(child: _tray(scale)),
+          _header(controls, roomy: roomy),
+          const SizedBox(height: 14),
+          GameEntrance.board(_board(controls, bounds, scale)),
+          const SizedBox(height: 14),
+          Flexible(child: GameEntrance.rise(_tray(scale))),
         ],
       );
     },
   );
 
-  /// The pause, undo and redo buttons, and the moves and the time, in the
-  /// look.
-  Widget _header(IUndoControls<FitInput> controls) => MatchHeader(
-    look: widget.look,
-    buttons: switch (_shown.phase) {
-      PhaseView.playing => [
-        MatchHeader.squareButton(
-          key: const Key('pause'),
-          icon: Icons.pause,
-          tooltip: 'Pause',
-          look: widget.look,
-          onPressed: () =>
-              _guard('The level could not pause', controls.pause()),
-        ),
-        MatchHeader.squareButton(
-          key: const Key('undo'),
-          icon: Icons.undo,
-          tooltip: 'Undo',
-          look: widget.look,
-          onPressed: () =>
-              _guard('The piece could not be taken back', controls.undo()),
-        ),
-        MatchHeader.squareButton(
-          key: const Key('redo'),
-          icon: Icons.redo,
-          tooltip: 'Redo',
-          look: widget.look,
-          onPressed: () =>
-              _guard('The piece could not be placed again', controls.redo()),
-        ),
-      ],
-      PhaseView.paused => [const SizedBox(height: 52)],
-      _ => [Text('Stars: ${_shown.stars}')],
-    },
-    // A level has no best: its counters take the corner, so the header is
-    // one row and the tray keeps its room; they shrink on a narrow screen.
-    headline: const SizedBox.shrink(),
-    corner: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Moves: ${_shown.moves}',
-            key: const Key('moves'),
-            style: Theme.of(context).textTheme.titleMedium,
+  /// The figure in its frame, where tray pieces are dropped.
+  Widget _board(IUndoControls<FitInput> controls, Rect bounds, double scale) =>
+      DragTarget<int>(
+        key: const Key('board'),
+        onAcceptWithDetails: (details) =>
+            _drop(controls, details, bounds, scale),
+        builder: (context, _, _) => widget.look.framed(
+          _motion.over(
+            BoardPainter(
+              cells: _shown.cells,
+              fillOf: _fillOf,
+              style: widget.look.cellStyle,
+              scale: scale,
+              topLeft: bounds.topLeft,
+            ),
+            _colorOf,
+            child: SizedBox.fromSize(
+              size: bounds.size * scale,
+              // Marks the board's box, so a drop can be measured from it.
+              child: KeyedSubtree(
+                key: _boardKey,
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
-          const SizedBox(width: 14),
-          // A paused or won level's time does not move (FIT-11).
-          ElapsedTime(
-            shown: _shown.elapsed,
-            running: _shown.phase == PhaseView.playing,
-            read: controls.elapsed,
-          ),
-        ],
-      ),
+        ),
+      );
+
+  /// The pause, undo and redo buttons, the stars once the level is won,
+  /// and a panel with the time and the moves, in the look.
+  Widget _header(IUndoControls<FitInput> controls, {required bool roomy}) =>
+      MatchHeader(
+        look: widget.look,
+        buttons: switch (_shown.phase) {
+          PhaseView.playing => [
+            MatchHeader.squareButton(
+              key: const Key('pause'),
+              icon: Icons.pause_rounded,
+              tooltip: 'Pause',
+              look: widget.look,
+              onPressed: () =>
+                  _guard('The level could not pause', controls.pause()),
+            ),
+            MatchHeader.squareButton(
+              key: const Key('undo'),
+              icon: Icons.undo_rounded,
+              tooltip: 'Undo',
+              look: widget.look,
+              onPressed: () =>
+                  _guard('The piece could not be taken back', controls.undo()),
+            ),
+            MatchHeader.squareButton(
+              key: const Key('redo'),
+              icon: Icons.redo_rounded,
+              tooltip: 'Redo',
+              look: widget.look,
+              onPressed: () => _guard(
+                'The piece could not be placed again',
+                controls.redo(),
+              ),
+            ),
+          ],
+          _ => [const SizedBox(height: 52)],
+        },
+        corner: roomy
+            ? _stars()
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _time(controls),
+                    const SizedBox(width: 14),
+                    _moves(),
+                    const SizedBox(width: 14),
+                    _stars(),
+                  ],
+                ),
+              ),
+        headline: roomy
+            ? Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: NeonPanel(
+                  look: widget.look,
+                  rim: widget.look.boardRim,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(child: _time(controls)),
+                        VerticalDivider(width: 1, color: widget.look.cellEdge),
+                        Expanded(child: _moves()),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            : const SizedBox.shrink(),
+      );
+
+  /// The level's stars, once it is won: a level gives them only then
+  /// (FIT-12), so a level being played shows none.
+  Widget _stars() => _shown.phase == PhaseView.won
+      ? _HudStars(earned: _shown.stars, look: widget.look)
+      : const SizedBox.shrink();
+
+  /// The body height from which the counters get their own panel.
+  static const double _roomyHeight = 500;
+
+  /// The level's playing time, under its label; a paused or won level's
+  /// time does not move (FIT-11).
+  Widget _time(IUndoControls<FitInput> controls) => _counter(
+    'TIME',
+    ElapsedTime(
+      shown: _shown.elapsed,
+      running: _shown.phase == PhaseView.playing,
+      read: controls.elapsed,
+      prefix: '',
+      style: _counterStyle,
     ),
+  );
+
+  /// The level's moves, under their label (FIT-10).
+  Widget _moves() => _counter(
+    'MOVES',
+    Text('${_shown.moves}', key: const Key('moves'), style: _counterStyle),
+  );
+
+  /// How a counter's number is drawn: large tabular figures.
+  TextStyle get _counterStyle =>
+      MatchHeader.figures.copyWith(fontSize: 24, color: widget.look.text);
+
+  /// A counter of the panel: [label] small over [value].
+  Widget _counter(String label, Widget value) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: MatchHeader.label(widget.look)),
+      const SizedBox(height: 2),
+      value,
+    ],
   );
 
   /// The largest side, in pixels, of the square each tray piece is drawn in.
@@ -326,7 +450,28 @@ final class _FitScreenState extends State<FitScreen>
   /// square, and an emptied slot keeps its square and its buttons' height,
   /// so turning or placing a piece never moves the others, and the tray
   /// never overflows. The whole square is the piece's handle.
-  Widget _tray(double boardScale) => LayoutBuilder(
+  Widget _tray(double boardScale) => Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: NeonPanel(
+        key: _trayKey,
+        look: widget.look,
+        rim: widget.look.boardRim,
+        padding: const EdgeInsets.all(_trayPadding),
+        child: _slots(boardScale),
+      ),
+    ),
+  );
+
+  /// The room inside the tray's panel.
+  static const double _trayPadding = 10;
+
+  /// The room between two slots of a row.
+  static const double _slotGap = 6;
+
+  /// The tray's slots, laid out in the room the panel leaves.
+  Widget _slots(double boardScale) => LayoutBuilder(
     builder: (context, constraints) {
       final perRow = max(1, min(_shown.tray.length, _slotsPerRow));
       final rows = max(1, (_shown.tray.length / perRow).ceil());
@@ -335,10 +480,14 @@ final class _FitScreenState extends State<FitScreen>
       final fitsHeight =
           (constraints.maxHeight - (rows - 1) * _rowSpacing) / rows -
           _turnButtonsHeight;
-      // Rounded down, so a full row's widths never add up past the tray's
-      // and push its last slot onto a row of its own.
+      // Rounded down, so a full row's widths and gaps never add up past
+      // the tray's and push its last slot onto a row of its own.
       final width = min(
-        min(_slotSide, (constraints.maxWidth / perRow).floorToDouble()),
+        min(
+          _slotSide,
+          ((constraints.maxWidth - (perRow - 1) * _slotGap) / perRow)
+              .floorToDouble(),
+        ),
         max(_smallestSlotSide, fitsHeight.floorToDouble()),
       );
       // Only a screen too short even for the smallest squares scrolls the
@@ -346,6 +495,7 @@ final class _FitScreenState extends State<FitScreen>
       return SingleChildScrollView(
         child: Wrap(
           alignment: WrapAlignment.center,
+          spacing: _slotGap,
           runSpacing: _rowSpacing,
           children: [
             for (var slot = 0; slot < _shown.tray.length; slot++)
@@ -393,13 +543,15 @@ final class _FitScreenState extends State<FitScreen>
                   children: [
                     IconButton(
                       key: Key('turn-left-$slot'),
-                      icon: const Icon(Icons.rotate_left),
+                      color: widget.look.text,
+                      icon: const Icon(Icons.rotate_left_rounded),
                       tooltip: 'Turn left',
                       onPressed: () => _turn(slot, 1),
                     ),
                     IconButton(
                       key: Key('turn-right-$slot'),
-                      icon: const Icon(Icons.rotate_right),
+                      color: widget.look.text,
+                      icon: const Icon(Icons.rotate_right_rounded),
                       tooltip: 'Turn right',
                       onPressed: () => _turn(slot, -1),
                     ),
@@ -411,9 +563,9 @@ final class _FitScreenState extends State<FitScreen>
         );
 
   /// [child] in a slot's square, at most [_slotSide] wide.
-  static Widget _slotSquare(Widget child) => ConstrainedBox(
+  Widget _slotSquare(Widget child) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: _slotSide),
-    child: AspectRatio(aspectRatio: 1, child: child),
+    child: AspectRatio(aspectRatio: 1, child: widget.look.inSlot(child)),
   );
 
   /// The piece in [slot], turned as the player left it.
@@ -557,4 +709,42 @@ final class _FitScreenState extends State<FitScreen>
       context,
     ).showSnackBar(SnackBar(content: Text('$what: $error')));
   }
+}
+
+/// The stars a won level gave (FIT-12), small in the heads-up display:
+/// lit in the look's record color, the rest dim.
+final class _HudStars extends StatelessWidget {
+  const _HudStars({required this.earned, required this.look});
+
+  final int earned;
+  final GameTheme look;
+
+  /// How many stars a level can give.
+  static const int _of = 3;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    key: const Key('stars'),
+    label: '$earned of $_of stars',
+    child: ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < _of; i++)
+            Icon(
+              Icons.star_rounded,
+              size: 26,
+              color: i < earned ? look.record : look.cellEdge,
+              shadows: [
+                if (i < earned)
+                  Shadow(
+                    color: look.record.withValues(alpha: 0.35),
+                    blurRadius: 6,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
 }

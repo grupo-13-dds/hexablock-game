@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:application/i_use_case.dart';
@@ -13,6 +15,7 @@ import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/account_screen.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/account_button.dart';
 
 /// A session kept in memory: the sign-ins keep the player they answer, and
@@ -68,6 +71,10 @@ final class _FakeUseCase<TInput, TOutput> implements IUseCase<TInput, TOutput> {
   Future<TOutput> execute(TInput input) => _run(input);
 }
 
+/// The look with its effects off, so the floor stands still and
+/// `pumpAndSettle` ends.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
+
 final _ana = RemoteResult.success(
   SignedInPlayer(
     playerId: 'player-1',
@@ -76,9 +83,24 @@ final _ana = RemoteResult.success(
   ),
 );
 
+/// A presenter whose session read answers only when [session] does; it
+/// never signs anybody in.
+AccountPresenter _waitingPresenter(
+  IAccountView view,
+  Future<Optional<String>> session,
+) => AccountPresenter(
+  readSession: _FakeUseCase((_) => session),
+  login: _FakeUseCase((_) async => _ana),
+  register: _FakeUseCase((_) async => _ana),
+  signOut: _FakeUseCase((_) async => const Optional<String>.none()),
+  view: view,
+);
+
 Future<void> _openScreen(WidgetTester tester, _FakeAccount account) async {
   await tester.pumpWidget(
-    MaterialApp(home: AccountScreen(presenterFor: account.presenterFor)),
+    MaterialApp(
+      home: AccountScreen(look: _still, presenterFor: account.presenterFor),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -155,7 +177,13 @@ void main() {
 
       // Assert
       expect(account.calls, ['login ana@example.com']);
-      expect(find.text('Signed in as ana'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('signed-in')),
+          matching: find.text('ana'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('should_show_the_message_when_the_password_is_wrong', (
@@ -216,6 +244,62 @@ void main() {
       expect(find.byKey(const Key('email')), findsOneWidget);
       expect(find.text('Signed out.'), findsOneWidget);
     });
+    testWidgets('should_show_the_skeleton_when_the_session_is_being_read', (
+      tester,
+    ) async {
+      // Rule: API-01.
+      // Arrange
+      final session = Completer<Optional<String>>();
+
+      // Act
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AccountScreen(
+            look: _still,
+            presenterFor: (view) => _waitingPresenter(view, session.future),
+          ),
+        ),
+      );
+
+      // Assert
+      expect(
+        [
+          find.byKey(const Key('skeleton')).evaluate().length,
+          find.byKey(const Key('email')).evaluate().length,
+        ],
+        [1, 0],
+      );
+    });
+
+    testWidgets(
+      'should_replace_the_skeleton_with_the_form_when_the_session_is_read',
+      (tester) async {
+        // Rule: API-01.
+        // Arrange
+        final session = Completer<Optional<String>>();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AccountScreen(
+              look: _still,
+              presenterFor: (view) => _waitingPresenter(view, session.future),
+            ),
+          ),
+        );
+
+        // Act
+        session.complete(const Optional.none());
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          [
+            find.byKey(const Key('skeleton')).evaluate().length,
+            find.byKey(const Key('email')).evaluate().length,
+          ],
+          [0, 1],
+        );
+      },
+    );
   });
 
   group('AccountButton', () {
@@ -227,8 +311,10 @@ void main() {
               actions: [
                 AccountButton(
                   presenterFor: account.presenterFor,
-                  open: (_) =>
-                      AccountScreen(presenterFor: account.presenterFor),
+                  open: (_) => AccountScreen(
+                    look: _still,
+                    presenterFor: account.presenterFor,
+                  ),
                 ),
               ],
             ),

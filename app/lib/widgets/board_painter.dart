@@ -122,7 +122,13 @@ final class BoardPainter extends CustomPainter {
           fontFamily: GameTheme.displayFont,
           fontVariations: const [FontVariation.weight(600)],
           fontSize: side * 0.6,
-          shadows: const [Shadow(blurRadius: 4)],
+          shadows: [
+            Shadow(
+              color: const Color(0x99000000),
+              offset: Offset(0, side * 0.04),
+            ),
+            const Shadow(color: Color(0x73000000), blurRadius: 6),
+          ],
         ),
       ),
       textDirection: TextDirection.ltr,

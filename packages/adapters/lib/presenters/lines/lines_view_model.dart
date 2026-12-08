@@ -4,7 +4,7 @@ import '../phase_view.dart';
 import '../piece_view.dart';
 
 /// What the Lines screen draws: the board, the filled cells, the tray, the
-/// score, the playing time and the match's phase.
+/// score, the streak, the playing time and the match's phase.
 ///
 /// Immutable data, ready to draw: the cells are polygons named by key and
 /// the fills are palette indexes, so the screen needs no grid math and no
@@ -17,6 +17,7 @@ final class LinesViewModel {
     required List<PieceView> tray,
     required Set<int> usedSlots,
     required this.score,
+    required this.streak,
     required this.elapsed,
     required this.phase,
   }) : cells = List.unmodifiable(cells),
@@ -39,6 +40,10 @@ final class LinesViewModel {
 
   /// The score so far.
   final int score;
+
+  /// How many turns in a row have cleared at least one line; 0 after a
+  /// turn that cleared nothing (LIN-08).
+  final int streak;
 
   /// The playing time so far, paused time excluded.
   final Duration elapsed;

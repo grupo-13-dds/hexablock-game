@@ -3,8 +3,8 @@ import '../merge_tile.dart';
 import 'i_merge_event.dart';
 import 'i_merge_event_visitor.dart';
 
-/// A merge made a tile of the target, [tile], at [at]: the milestone of an
-/// endless game, which goes on (MRG-08).
+/// A merge made the match's first tile of the target, [tile], at [at]: it
+/// wins the match, which the player may keep playing (MRG-08).
 ///
 /// Observer pattern: an event the session publishes to its observers.
 /// Visitor pattern: a concrete element of the Merge family.

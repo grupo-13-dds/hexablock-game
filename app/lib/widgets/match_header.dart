@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import 'hex_icon_button.dart';
 
-/// The top of a match screen: its buttons as rounded squares on the left,
-/// a [corner] on the right (the crown and the best score), and the
-/// [headline] large in the middle (the score).
+/// The heads-up display of a match screen, as the approved design's
+/// `Lines`, `Merge` and `Fit` boards draw it under the [MatchTitleBar]: a
+/// row of buttons on the left (pause, undo, redo) with a [corner] on the
+/// right (the best score, the time, the stars), and the [headline] under
+/// them (the score, or Fit's counters).
 ///
 /// Shared by the Lines, Merge and Fit screens; each passes its own buttons
 /// and numbers, so the header knows no game.
@@ -21,16 +24,16 @@ final class MatchHeader extends StatelessWidget {
   /// The colors it is drawn in.
   final GameTheme look;
 
-  /// The buttons at the top left, such as pause, undo and redo.
+  /// The buttons at the left, such as pause, undo and redo.
   final List<Widget> buttons;
 
-  /// What shows large in the middle: the score.
+  /// What shows large under the buttons: the score.
   final Widget headline;
 
-  /// What shows at the top right: the best score, or nothing.
+  /// What shows at the right of the buttons: the best score, or nothing.
   final Widget corner;
 
-  /// A rounded square button showing [icon], keyed [key], that runs
+  /// A square button of the design showing [icon], keyed [key], that runs
   /// [onPressed].
   static Widget squareButton({
     required Key key,
@@ -38,51 +41,59 @@ final class MatchHeader extends StatelessWidget {
     required String tooltip,
     required VoidCallback onPressed,
     required GameTheme look,
-  }) => Material(
-    color: look.card,
-    borderRadius: BorderRadius.circular(16),
-    child: IconButton(
-      key: key,
-      icon: Icon(icon, color: look.text),
-      iconSize: 28,
-      tooltip: tooltip,
-      padding: const EdgeInsets.all(12),
-      onPressed: onPressed,
-    ),
+  }) => HexIconButton(
+    key: key,
+    icon: Icon(icon, color: look.text, size: 26),
+    tooltip: tooltip,
+    look: look,
+    onPressed: onPressed,
   );
 
-  /// The best score at the top right: a crown and [score], in [accent].
-  static Widget best(int score, Color accent) => Builder(
-    builder: (context) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.workspace_premium, color: accent, size: 22),
-        const SizedBox(width: 4),
-        Text(
-          grouped(score),
-          key: const Key('best'),
-          style: const TextStyle()
-              .merge(Theme.of(context).textTheme.titleMedium)
-              .copyWith(color: accent),
-        ),
-      ],
-    ),
+  /// The best score: a star and [score], in [color], the look's record.
+  static Widget best(int score, Color color) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.star_rounded, color: color, size: 22),
+      const SizedBox(width: 4),
+      Text(
+        grouped(score),
+        key: const Key('best'),
+        style: figures.copyWith(color: color, fontSize: 18),
+      ),
+    ],
   );
 
   /// The best score, as [best] draws it, and the playing [time] beside it,
   /// shrunk together on a narrow screen.
-  static Widget bestAndTime(int score, Color accent, Widget time) => FittedBox(
+  static Widget bestAndTime(int score, Color color, Widget time) => FittedBox(
     fit: BoxFit.scaleDown,
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      children: [best(score, accent), const SizedBox(width: 14), time],
+      children: [best(score, color), const SizedBox(width: 14), time],
     ),
   );
 
-  /// [score] large, as the headline; when it goes up, the points gained
-  /// rise from it as "+N" and fade.
+  /// [score] large, as the headline, under a "Score" label; when it goes
+  /// up, the points gained rise from it as "+N" and fade.
   static Widget score(int score, GameTheme look) =>
       _Score(score: score, look: look);
+
+  /// Numbers in the display font, bold, with every digit the same width,
+  /// so a counter does not shake as it changes.
+  static const TextStyle figures = TextStyle(
+    fontFamily: GameTheme.displayFont,
+    fontVariations: [FontVariation.weight(700)],
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// A small label over a number, such as "SCORE" or "MOVES", in [look].
+  static TextStyle label(GameTheme look) => TextStyle(
+    fontFamily: GameTheme.bodyFont,
+    fontVariations: const [FontVariation.weight(800)],
+    fontSize: 11,
+    letterSpacing: 1.3,
+    color: look.mutedText,
+  );
 
   /// [value] with a comma between each group of three digits: "1,240".
   static String grouped(int value) {
@@ -96,14 +107,14 @@ final class MatchHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
             for (final button in buttons)
-              Padding(padding: const EdgeInsets.only(right: 8), child: button),
+              Padding(padding: const EdgeInsets.only(right: 10), child: button),
             // The corner takes the room the buttons leave and keeps to its
             // right edge, so it stays put whatever buttons show.
             Expanded(
@@ -156,51 +167,59 @@ final class _ScoreState extends State<_Score>
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final look = widget.look;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Text(
-          MatchHeader.grouped(widget.score),
-          key: const Key('score'),
-          style: const TextStyle()
-              .merge(text.displayMedium)
-              .copyWith(
-                color: look.text,
-                fontVariations: const [FontVariation.weight(700)],
-                shadows: [
-                  Shadow(
-                    color: look.accent.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                  ),
-                ],
-              ),
-        ),
-        // A Positioned must be the Stack's own child, so the rise animates
-        // inside it.
-        Positioned(
-          right: -56,
-          top: 4,
-          child: AnimatedBuilder(
-            animation: _rise,
-            builder: (context, _) => _rise.isAnimating
-                ? Transform.translate(
-                    offset: Offset(0, -28 * _rise.value),
-                    child: Opacity(
-                      opacity: 1 - _rise.value,
-                      child: Text(
-                        '+${MatchHeader.grouped(_gain)}',
-                        style: const TextStyle()
-                            .merge(text.titleLarge)
-                            .copyWith(color: look.accent),
-                      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('SCORE', style: MatchHeader.label(look)),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Text(
+                MatchHeader.grouped(widget.score),
+                key: const Key('score'),
+                style: MatchHeader.figures.copyWith(
+                  fontSize: 44,
+                  height: 1.1,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                      color: look.scoreGlow.withValues(alpha: 0.4),
+                      blurRadius: 14,
                     ),
-                  )
-                : const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+              // A Positioned must be the Stack's own child, so the rise
+              // animates inside it.
+              Positioned(
+                right: -64,
+                top: 6,
+                child: AnimatedBuilder(
+                  animation: _rise,
+                  builder: (context, _) => _rise.isAnimating
+                      ? Transform.translate(
+                          offset: Offset(0, -28 * _rise.value),
+                          child: Opacity(
+                            opacity: 1 - _rise.value,
+                            child: Text(
+                              '+${MatchHeader.grouped(_gain)}',
+                              style: MatchHeader.figures.copyWith(
+                                fontSize: 22,
+                                color: look.accent,
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

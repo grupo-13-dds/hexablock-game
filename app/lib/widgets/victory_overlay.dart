@@ -1,44 +1,54 @@
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
+import 'confetti.dart';
+import 'i_pill_icon.dart';
 import 'match_card.dart';
+import 'pill_button.dart';
+import 'victory_emblem.dart';
 
-/// The pop-up shown over a won match: its result, what to play next, or
-/// back to the menu (APP-07).
+/// The pop-up shown over a won match: the trophy, its [title], the
+/// match's result, what to play next, or back to the menu (APP-07).
 ///
-/// A match screen shows it over the board while its match is
-/// `PhaseView.won`, so it serves every game: Merge offers to keep playing
-/// with its score, and a new game as its [extraAction] (MRG-08); Fit the
-/// next level with its stars, drawn as a `StarRating` [badge]. It is a
-/// [MatchCard], as the pause is: the glowing title, the badge, the result,
-/// the main button in the accent, then the extra action, if any, and the
-/// menu.
+/// The design's `Victoria` board, drawn in a [MatchCard] that hides the
+/// board, with the confetti falling behind. A match screen shows it over
+/// the board while its match is `PhaseView.won`, so it serves every game:
+/// Merge shows its counted score and offers to keep playing, with a new
+/// game as one of its [extraActions] (MRG-08); Fit shows the level's stars as its
+/// [badge], then its time and moves, and offers the next level. The main
+/// button is mint; the extra actions, if any, and the menu are violet,
+/// side by side.
 final class VictoryOverlay extends StatelessWidget {
-  /// Creates the pop-up of a match won with [result]; the [actionLabel]
-  /// button calls [onAction].
+  /// Creates the pop-up of a match won, showing [result]; the
+  /// [actionLabel] button calls [onAction].
   const VictoryOverlay({
     super.key,
     required this.result,
     required this.actionLabel,
     required this.onAction,
+    this.title = 'You win!',
     this.look = GameTheme.neonArcade,
     this.badge = const SizedBox.shrink(),
-    this.extraAction = const SizedBox.shrink(),
+    this.extraActions = const [],
   });
 
   /// The colors the pop-up is drawn in.
   final GameTheme look;
 
-  /// What shows above the result, such as a Fit level's stars; nothing by
+  /// The headline: "You win!", or the level's "Level 6 complete!".
+  final String title;
+
+  /// What shows under the trophy, such as a Fit level's stars; nothing by
   /// default.
   final Widget badge;
 
-  /// The match's result, as the game counts it ("Score: 2048", "Stars: 3").
-  final String result;
+  /// The match's result, as the game counts it: a score, or a level's
+  /// time and moves.
+  final Widget result;
 
   /// What a game offers besides the main button and the menu, such as
-  /// Merge's new game; nothing by default.
-  final Widget extraAction;
+  /// Merge's new game, as violet buttons; none by default.
+  final List<Widget> extraActions;
 
   /// What the main button says: "Keep playing", "Next level".
   final String actionLabel;
@@ -49,42 +59,59 @@ final class VictoryOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final menu = PillButton(
+      key: const Key('menu'),
+      label: 'Menu',
+      look: look,
+      height: 52,
+      primary: false,
+      onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+    );
     return MatchCard(
       key: const Key('victory-overlay'),
       look: look,
+      veil: 0.94,
+      backdrop: Confetti(look: look),
       children: [
+        VictoryEmblem(look: look),
+        Center(child: badge),
+        const SizedBox(height: 12),
         Text(
-          'You win!',
-          style: const TextStyle()
-              .merge(text.displaySmall)
-              .copyWith(
-                color: look.accent,
-                shadows: [Shadow(color: look.accent, blurRadius: 24)],
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: GameTheme.displayFont,
+            fontVariations: const [FontVariation.weight(700)],
+            fontSize: 34,
+            height: 1.15,
+            color: Colors.white,
+            shadows: [
+              Shadow(
+                color: look.accent.withValues(alpha: 0.32),
+                blurRadius: 12,
               ),
-        ),
-        const SizedBox(height: 16),
-        badge,
-        const SizedBox(height: 8),
-        Text(result, style: text.headlineSmall),
-        const SizedBox(height: 24),
-        FilledButton(
-          key: const Key('victory-action'),
-          style: FilledButton.styleFrom(
-            backgroundColor: look.accent,
-            foregroundColor: look.board,
-            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
-            textStyle: text.titleLarge,
+            ],
           ),
+        ),
+        const SizedBox(height: 18),
+        result,
+        const Spacer(),
+        const SizedBox(height: 20),
+        PillButton(
+          key: const Key('victory-action'),
+          label: actionLabel,
+          look: look,
+          height: 52,
+          icon: const IPillIcon.after(Icons.chevron_right_rounded),
           onPressed: onAction,
-          child: Text(actionLabel),
         ),
         const SizedBox(height: 8),
-        extraAction,
-        TextButton(
-          onPressed: () =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
-          child: const Text('Menu'),
+        Row(
+          spacing: 12,
+          children: [
+            for (final action in [...extraActions, menu])
+              Expanded(child: action),
+          ],
         ),
       ],
     );

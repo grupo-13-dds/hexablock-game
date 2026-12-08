@@ -3019,7 +3019,95 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Verification:** format, analyze and the app's 120 tests pass; a release APK built with no flag holds only the deployed address (checked in its compiled code) and installed on the member's phone as an update.
 - **Team changes:** The member chose option B out of three, and did not want the address set by hand when building.
 - **Lessons or limitations:** The debug build uses this computer to tell the two apart and not overload the deployed API with tests.
+
+### 221. The follow-up of PR #54's review: Merge's keep playing (2026-12-08, César Reyes)
+
+- **Task:** Close points 1 to 6 the reviewer left when approving #54: a victory sound heard twice, a kept-playing match not saved at once, a saved-match mapper that read a broken target as none, a misleading notice when resuming failed, a test name without `_when_`, and stale docs.
+- **Branch / PR:** `fix/merge-keep-playing-review-cesar-reyes`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Dime si César dejó algún fix que deba de hacer o algo así parecido" (tell me if César left any fix I should make, or something like that), then the approved plan; when its `SoundCue?` broke rule 7, the member picked the Null Object over an `Optional`.
+- **Result:** `SoundCue.silence` with a silent `silence.wav`, played by Merge's "2048!" celebration, so only `MatchWon` plays the victory; `main` keeps Merge's match after a resume; the mapper's legacy arm needs both target fields missing; `_guard` gives whether the action worked, and the "no slide is left" notice needs it; one test renamed, two added; FitRules, TargetReached, the presenter, the keep decorator, APP-09 and three diagrams updated (their PNGs not re-rendered: the Mermaid CLI found no headless Chrome).
+- **Verification:** format and analyze clean; tests pass in `domain` (629), `application` (125), `adapters` (247, 5 skipped) and `app` (131).
+- **Team changes:** The member chose the Null Object (`SoundCue.silence`) because the planned `SoundCue?` broke a rule in AGENTS.md.
+- **Lessons or limitations:** Returning nulls does not look good, so the Null Object pattern is used instead.
   
+### 222. The neon 2.5D look, phase 1: visual system and home screen (2026-12-08, César Reyes)
+
+- **Task:** Start moving the app to the approved neon 2.5D design (`hexa-ui-reference`), keeping the layers clean so a later change of look touches one place; this branch covers the visual system and the home screen, stacked on #58.
+- **Branch / PR:** `feat/ui-neon-menu`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "quiero cambiar la ui del juego … debe de cumplir arquitectura clean … hazme todas las preguntas pertinentes" (I want to change the game's UI … it must follow Clean Architecture … ask me every relevant question), then the approved plan after eight questions, including a visual effects switch "por defecto encendido" (on by default).
+- **Result:** `NeonCellStyle` replaces `GlowCellStyle` (Strategy); `EffectsCellStyle` (Proxy) draws it with or without its blurred glow as the new `AppSettings.effects` says, applied at once through the `IEffectsSwitch` port the settings presenter calls; `GameTheme` gains the design's tokens and Nunito joins Fredoka; the home screen gets the design's header, card, sliding `GamePicker`, `NeonFloor` and `HomeNavBar`, with `NeonPanel`, `PillButton` and `HexIconButton` to reuse. Text stays in English; the card's stats wait for their own use case. The layers diagram's source is updated but its PNG not re-rendered (the Mermaid CLI found no headless Chrome).
+- **Verification:** format and analyze clean; tests pass in `application` (127), `adapters` (249, 5 skipped) and `app` (137); the home screen rendered to PNG and compared with the `Menu` board, effects on and off.
+- **Team changes:** The member set the scope (visual system and home screen only, English text, card stats in a later phase), added Nunito, chose a new cell style class over editing the old one, kept the theme passed by constructor, asked for a visual effects switch on by default and applied at once, and asked for the branch to be stacked on the latest open PR.
+- **Lessons or limitations:** "Going around the layers breaks the dependency rules; jumping from one layer to something very external is not good practice." (The member's words, translated.)
+
+### 223. The neon 2.5D look, phase 2: the game screens and their HUD (2026-12-08, César Reyes)
+
+- **Task:** Restyle the Lines, Merge and Fit screens and their heads-up display to the approved design's `Lines`, `Merge` and `Fit` boards, with the `Motion` board's "opening a game" transition; pop-ups and other screens wait for later phases. Stacked on #59.
+- **Branch / PR:** `feat/ui-neon-games`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: game screens, HUD, board frame, tray, buttons, floor and the opening transition, only data the games already have, no game rule changed.
+- **Result:** New `MatchScaffold`, `MatchTitleBar` and `GameEntrance` shared by the three screens; `MatchHeader` redrawn with `HexIconButton`s, the best score beside a star and the score under a label; `GameTheme` gains `scoreGlow`, `streak`, `inSlot` and a glowing `framed`; Lines shows its streak through a new `LinesViewModel.streak`, Merge gets a "New game" `PillButton`, Fit a time and moves panel. The screens were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `adapters` (251, 5 skipped) and `app` (145); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the streak reaches the screen through the view model rather than the screen reading the domain, Fit keeps a pair of turn buttons per piece instead of the design's shared turn buttons with a selected piece, Fit's stars show only once the level is won because FIT-12 gives none before, a short screen moves Fit's counters beside the buttons, and the title bar stays above the pop-ups so the back arrow always works.
+- **Lessons or limitations:** A design mock-up can show a number the rules do not have yet (Fit's stars during play); checking each HUD value against the specs before drawing it kept a rule from being invented.
+
+### 224. The neon 2.5D look, phase 3: the pause, victory and defeat pop-ups (2026-12-08, César Reyes)
+
+- **Task:** Restyle the pause, victory and defeat pop-ups to the approved design's `Pausa`, `Victoria` and `Derrota` boards, with the `Motion` board's pause entrance, stars and score count; only data the games already have. Stacked on #60.
+- **Branch / PR:** `feat/ui-neon-overlays`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the three pop-ups and what they share, keeping every action and test key.
+- **Result:** `MatchCard` becomes the pop-ups' veil and opening motion; the buttons are `PillButton`s, which take an icon through the new `IPillIcon` (Strategy, Null Object); the victory gets `VictoryEmblem`, `Confetti` (both looping through the new `DecorativeLoop`), `ScoreCount` and restyled `StarRating`; the defeat gets `ScoreToBest` and the new `GameTheme.danger`; Fit's pop-ups show its time and moves with `MatchStat`. The pop-ups were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `app` (163); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the trophy shows a star in every game instead of Merge's "2048", so no target value is written in the UI; no "new record" chip, since the screens cannot tell a new best from a tie; the defeat title is the generic "No moves left" (LIN-09, MRG-09) without the design's Lines-only sentence; the settings button of the pause waits for the settings screen; Fit's victory keeps its two actions (next level and menu) instead of adding the design's "Repeat".
+- **Lessons or limitations:** A shortcut the layers forbid can hide in a convenience type: `Optional` from the domain looked right for an optional icon, but widgets may not import the domain, and the import check caught it; a small type of the app's own did the job.
+
+### 225. The neon 2.5D look, phase 4: the account, leaderboard and level grid screens (2026-12-08, César Reyes)
+
+- **Task:** Restyle the account, leaderboard and level grid screens to the approved design's `Cuenta`, `Ranking` and `Niveles` boards, with skeleton blocks while server data loads and the `Motion` board's sliding tabs; only data the app already has. Stacked on #61.
+- **Branch / PR:** `feat/ui-neon-account-ranking-levels`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the three screens, one reusable skeleton widget, sliding ranking tabs, the level grid's locks, stars and current level, keeping every action, presenter wiring and test key.
+- **Result:** New `Skeleton` (pulsing blocks through `DecorativeLoop`, replaced with a 300 ms fade), `NeonHex`, `PlayerAvatar` and `PageScaffold`; `GameTheme` gains `skeleton`, `medals` and `avatars`; `StarRating.small` draws a level's stars; the leaderboard's games become `GamePicker` tabs, with a podium, rows and the player's own row kept in view; the level grid is a honeycomb in `MatchScaffold`. The screens were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `app` (174); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the account screen shows no saved records, since its view model has none; the ranking's tabs and avatars take the theme's colors instead of each game's, so the screen names no game; the ranking's subtitle is the game and the ranking ("Hexa Lines, Overall") instead of the board's per-game wording; Fit's level stays a dropdown, since the board has no level picker; the skeleton's pulse is a decorative loop, so it stands still with the effects off too.
+- **Lessons or limitations:** A test of a 300 ms fade fails at exactly 300 ms: the switcher removes the old child only once its animation reports done, a frame later, so the test waits just past the fade.
+
+### 226. The neon 2.5D look, phase 5: the settings screen and the gesture help (2026-12-08, César Reyes)
+
+- **Task:** Make Settings a full screen as the design's `Ajustes` board shows it, and add the gesture help: a new setting, on by default, through every layer, and a pointing hand that shows each game's gesture after a while without input. Stacked on #62.
+- **Branch / PR:** `feat/ui-neon-settings`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the settings screen keeping every control and key, the gesture help setting built like the visual effects setting, and a reusable hand whose gesture `main` gives each game.
+- **Result:** `SettingsScreen` on `PageScaffold` with a new `NeonSwitch`; `AppSettings.gestureHelp`, the mapper's default for old files, `SettingsPresenter.setGestureHelp` with the `IGestureHelpSwitch` port and `GestureHelpSwitch` in `main`; `GestureHelp` (with `NoGestureHelp` as the screens' default) waits 6 s, then `DragGesture` (Lines, Fit) or `SwipeGesture` (Merge) moves the `PointingHand` as the boards do; a touch hides it, and reduced motion shows it still. Settings, Lines and Merge were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `application` (130), `adapters` (254) and `app` (187); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the hand waits 6 s, the `Merge` board's idle time, for every game; the drag goes from the tray's first piece to the board's middle; the language stays a greyed-out English choice; the credits keep their current wording; the hand's colors are four new `GameTheme` fields.
+- **Lessons or limitations:** The first version kept the hand's state in the domain's `Optional`, which the import check rejects in a widget; a private hidden-or-shown state type does the same without crossing the layer.
+
+### 227. The neon 2.5D look, phase 6: the cold-start splash and the app icon (2026-12-08, César Reyes)
+
+- **Task:** Build the design's `Arranque` splash in Flutter, with no package, around `main`'s setup, set the native launch background to the theme's night color, and render the `Icono` board as the launcher icons. Stacked on #63.
+- **Branch / PR:** `feat/ui-neon-splash-icon`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: the splash only on a cold start, `main`'s setup behind it without changing any use case, no new dependency, and the icon rendered in a throwaway test at the sizes the platform folders hold.
+- **Result:** `main` shows a `ColdStartSplash` at once and hands it the app its setup returns; the logo drops in, breathes while loading, then grows and fades as the home screen fades in. `AppIcon` draws the icon with the cell style over a new `GameTheme.iconGround`; the Android mipmaps and the Windows `.ico` were rendered from it. Android's launch themes use the night color. The splash and the icon were rendered to PNG and compared with the boards.
+- **Verification:** format and analyze clean; 195 app tests pass; the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the splash waits for its 650 ms entrance before handing over; it uses the default look, since the effects setting is not read yet; the Windows icon was regenerated too; Android keeps a single legacy icon, not an adaptive one; the icon's ground is a new `GameTheme` field.
+- **Lessons or limitations:** The repository has no `ios` or `web` folder, so only the Android and Windows icons exist to replace; an adaptive Android icon would need new files the scope did not cover.
+
+### 228. The neon 2.5D look, phase 7: the home card's stats (2026-12-08, César Reyes)
+
+- **Task:** Show each game's stats on the home screen's featured card, as the design's `Menu` board does, read through use cases, a presenter and a view model as the member asked in phase 1. Stacked on #64.
+- **Branch / PR:** `feat/ui-neon-menu-stats`
+- **Tool:** Claude Code, `claude-opus-5-5`, in the session the member left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with phase 1's decision that the card's stats go through use case, presenter and view model.
+- **Result:** `HomePresenter` reads each game's card from the `IFeaturedCard` that `main` gives for its id: `HighScoreCard` (the best score through `LoadProgressUseCase`, plus Merge's 2048 goal from `MergeRules.standardTarget`) and `LevelsCard` (the next level and the stars through `ListLevelsUseCase`); a game with none shows `NoFeaturedCard`. The card shows a status line and stat boxes, skeleton blocks while they are read, drops a card that arrives after the player featured another game, and is read again when the player comes back from the game, keeping its stats until the new ones arrive. Rendered at 390×844 and compared with the board.
+- **Verification:** format and analyze clean in the four packages; 265 adapters and 197 app tests pass; the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the card's port lives in the adapters' home presenter folder, with no new use case, since the progress and level use cases already give the data; a short card scales its stats down instead of clipping them; a card that fails to read shows no stats, and a level game with no levels shows none either.
+- **Lessons or limitations:** The first render showed that a card read only when the home screen opens kept a stale best after a match, so Play now reads it again on the way back. The stats are local: a best synced from the server shows once it is on the device.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

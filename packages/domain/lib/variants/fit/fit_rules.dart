@@ -14,8 +14,9 @@ import 'fit_state.dart';
 import 'piece_id.dart';
 
 /// The rules of Hexa Fit: place a tray piece, turned as the player chose,
-/// exactly inside the figure; refill its slot; win when every piece is placed.
-/// A level cannot be lost.
+/// exactly inside the figure; win when every piece is placed. Every piece is
+/// offered at once (FIT-04), so a placed piece leaves its slot empty. A level
+/// cannot be lost.
 ///
 /// Template Method pattern: a concrete [TurnTemplate] that fills in validate,
 /// apply, replenish and evaluate. There is nothing to resolve, and the template scores
@@ -23,8 +24,9 @@ import 'piece_id.dart';
 /// a concrete `IGameRules`, with the scoring policy injected.
 final class FitRules
     extends TurnTemplate<PieceId, FitPlacement, FitState, IFitEvent> {
-  /// Creates the rules of the level [_levelId], scoring with `scoring`. The
-  /// tray refills from the state's own piece source.
+  /// Creates the rules of the level [_levelId], scoring with `scoring`. A
+  /// tray smaller than the level's pieces would refill from the state's own
+  /// piece source ([replenish]).
   FitRules(super.scoring, this._levelId);
 
   final LevelId _levelId;

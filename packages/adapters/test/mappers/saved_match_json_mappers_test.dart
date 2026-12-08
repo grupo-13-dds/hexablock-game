@@ -103,20 +103,40 @@ void main() {
       expect([read.targetReached, read.lastTurn.madeTarget], [true, true]);
     });
 
-    test('should_read_a_state_saved_before_the_target_was_recorded', () {
-      // Rule: MRG-08, MRG-13.
-      // Arrange: a state as the format kept it before the target fields.
-      final json =
-          mergeMapper.stateToJson(startedMerge(FakeClock()).copyState())
-            ..remove('madeTarget')
-            ..remove('targetReached');
+    test(
+      'should_read_the_target_as_not_reached_when_the_state_was_saved_before_the_target_fields',
+      () {
+        // Rule: MRG-08, MRG-13.
+        // Arrange: a state as the format kept it before the target fields.
+        final json =
+            mergeMapper.stateToJson(startedMerge(FakeClock()).copyState())
+              ..remove('madeTarget')
+              ..remove('targetReached');
 
-      // Act
-      final read = mergeMapper.stateFromJson(json);
+        // Act
+        final read = mergeMapper.stateFromJson(json);
 
-      // Assert
-      expect([read.targetReached, read.lastTurn.madeTarget], [false, false]);
-    });
+        // Assert
+        expect([read.targetReached, read.lastTurn.madeTarget], [false, false]);
+      },
+    );
+
+    test(
+      'should_throw_a_format_exception_when_only_one_target_field_is_saved',
+      () {
+        // Rule: MRG-13.
+        // Arrange: a state whose second target field was lost.
+        final json = mergeMapper.stateToJson(
+          startedMerge(FakeClock()).copyState(),
+        )..remove('targetReached');
+
+        // Act
+        void read() => mergeMapper.stateFromJson(json);
+
+        // Assert
+        expect(read, throwsFormatException);
+      },
+    );
 
     test('should_spawn_the_same_tiles_when_a_read_state_draws_on', () {
       // Rule: MRG-11, MRG-13.

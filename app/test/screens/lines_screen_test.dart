@@ -31,8 +31,13 @@ import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/screens/lines_screen.dart';
 import 'package:hexablock/widgets/board_painter.dart';
+
+/// The look with its visual effects off, so the floor stands still and a
+/// test can wait for the screen to settle.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -131,6 +136,7 @@ Future<void> _openFailingScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: LinesScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) async =>
             _FakeFailingMoveControls(await _start(view)),
@@ -221,6 +227,7 @@ Future<void> _loseMatch(
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduceMotion),
         child: LinesScreen(
+          look: _still,
           showBest: _noBest,
           startMatch: (view) async {
             recorder = _FakeRecordingView(view);
@@ -244,7 +251,49 @@ Future<void> _loseMatch(
 Future<void> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: LinesScreen(showBest: _noBest, startMatch: _start),
+      home: LinesScreen(look: _still, showBest: _noBest, startMatch: _start),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
+/// Shows the screen every view model with [streak] turns in a row that
+/// cleared lines, as after a run of clearing turns.
+final class _FakeStreakView implements IMatchView<LinesViewModel> {
+  _FakeStreakView(this._screen, this.streak);
+
+  final IMatchView<LinesViewModel> _screen;
+
+  final int streak;
+
+  @override
+  Future<void> play(IBoardMotion motion) => _screen.play(motion);
+
+  @override
+  void show(LinesViewModel viewModel) => _screen.show(
+    LinesViewModel(
+      cells: viewModel.cells,
+      fills: viewModel.fills,
+      tray: viewModel.tray,
+      usedSlots: viewModel.usedSlots,
+      score: viewModel.score,
+      streak: streak,
+      elapsed: viewModel.elapsed,
+      phase: viewModel.phase,
+    ),
+  );
+}
+
+/// Opens the screen on a match shown with a streak of [streak].
+Future<void> _openWithStreak(WidgetTester tester, int streak) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: LinesScreen(
+        look: _still,
+        showBest: _noBest,
+        startMatch: (view) => _start(_FakeStreakView(view, streak)),
+      ),
     ),
   );
   await tester.pump();
@@ -268,6 +317,36 @@ void main() {
         expect(tester.widget<Text>(find.byKey(const Key('score'))).data, '0');
       },
     );
+
+    testWidgets('should_show_the_streak_when_turns_in_a_row_cleared_lines', (
+      tester,
+    ) async {
+      // Rule: LIN-08.
+      // Arrange
+      // Act
+      await _openWithStreak(tester, 2);
+
+      // Assert
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('streak')),
+          matching: find.text('Streak 2'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('should_hide_the_streak_when_the_last_turn_cleared_nothing', (
+      tester,
+    ) async {
+      // Rule: LIN-08.
+      // Arrange
+      // Act
+      await _openWithStreak(tester, 0);
+
+      // Assert
+      expect(find.byKey(const Key('streak')), findsNothing);
+    });
 
     testWidgets('should_show_the_playing_time_when_the_match_starts', (
       tester,
@@ -364,6 +443,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            look: _still,
             showBest: _noBest,
             startMatch: (view) async {
               recorder = _FakeRecordingView(view);
@@ -384,7 +464,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the same screen shows a new match, playing.
@@ -439,7 +519,7 @@ void main() {
       // Act
       await tester.pumpWidget(
         MaterialApp(
-          home: LinesScreen(showBest: best, startMatch: _start),
+          home: LinesScreen(look: _still, showBest: best, startMatch: _start),
         ),
       );
       await tester.pump();
@@ -459,6 +539,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: LinesScreen(
+              look: _still,
               showBest: _noBest,
               startMatch: (view) async {
                 recorder = _FakeRecordingView(view);
@@ -574,6 +655,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: LinesScreen(
+              look: _still,
               showBest: _noBest,
               startMatch: (view) async {
                 final reopened = _FakeLostOnlyView(view);
@@ -642,6 +724,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            look: _still,
             showBest: _noBest,
             startMatch: (view) async {
               recorder = _FakeRecordingView(view);
@@ -663,7 +746,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the player is told, and can try again from the pop-up.
@@ -715,6 +798,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LinesScreen(
+            look: _still,
             showBest: _noBest,
             startMatch: (view) async =>
                 _FakeFailingControls(await _start(view)),

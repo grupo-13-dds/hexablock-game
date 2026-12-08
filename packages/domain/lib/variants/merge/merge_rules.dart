@@ -31,14 +31,17 @@ final class MergeRules
   /// How many tiles a game starts with.
   static const int startingTiles = 2;
 
+  /// The tile that wins a match unless a caller asks for another (MRG-08).
+  static const int standardTarget = 2048;
+
   /// Creates the rules, scoring with `scoring`. The match's first merge that
-  /// makes a tile of [_target], 2048 unless a caller asks for another
+  /// makes a tile of [_target], [standardTarget] unless a caller asks for another
   /// number, is announced as `TargetReached` and wins; the player may keep
   /// playing (MRG-08).
   /// [_directions] are the directions of the board's grid: the match is
   /// lost when a slide in none of them changes the board. The tiles spawn
   /// from the state's own source and generator.
-  MergeRules(super.scoring, this._directions, {int target = 2048})
+  MergeRules(super.scoring, this._directions, {int target = standardTarget})
     : _target = target;
 
   final int _target;

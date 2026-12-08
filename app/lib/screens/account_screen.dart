@@ -2,16 +2,25 @@ import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:flutter/material.dart';
+
 import '../theme/game_theme.dart';
+import '../widgets/neon_hex.dart';
+import '../widgets/neon_panel.dart';
+import '../widgets/page_scaffold.dart';
+import '../widgets/pill_button.dart';
+import '../widgets/player_avatar.dart';
+import '../widgets/skeleton.dart';
 
 /// The account screen: sign in, register or sign out (API-01).
 ///
 /// With nobody signed in it shows the email and password fields, and the
 /// username field too when the player chooses to create an account; with a
-/// player signed in it names them and offers to sign out. It only draws
-/// what its presenter shows (it is the presenter's [IAccountView]), the
-/// presenter's messages included. Provisional layout, plain Material, until
-/// the visual redesign.
+/// player signed in it names them and offers to sign out. While the
+/// session is read or a sign-in is on its way to the server, a pulsing
+/// [Skeleton] shaped like the signed-in card stands in. It only draws what
+/// its presenter shows (it is the presenter's [IAccountView]), the
+/// presenter's messages included. Drawn as the approved design's `Cuenta`
+/// board.
 final class AccountScreen extends StatefulWidget {
   /// Creates the screen whose actions run on the presenter [presenterFor]
   /// builds.
@@ -50,6 +59,8 @@ final class _AccountScreenState extends State<AccountScreen>
     message: '',
   );
 
+  GameTheme get _look => widget.look;
+
   @override
   void initState() {
     super.initState();
@@ -72,84 +83,295 @@ final class _AccountScreenState extends State<AccountScreen>
   }
 
   @override
-  Widget build(BuildContext context) => widget.look.onGround(
-    Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Account')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ...(_shown.signedIn ? _signedIn() : _form()),
-          if (_shown.busy) ...[
-            const SizedBox(height: 16),
-            const Center(child: CircularProgressIndicator()),
-          ],
-          if (_shown.message.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              _shown.message,
-              key: const Key('account-message'),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ],
+  Widget build(BuildContext context) => PageScaffold(
+    look: _look,
+    title: 'Account',
+    body: LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Skeleton(
+                look: _look,
+                loading: _shown.busy,
+                shape: _skeletonShape(),
+                child: _shown.signedIn ? _signedIn() : _form(),
+              ),
+              if (_shown.message.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    _shown.message,
+                    key: const Key('account-message'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _look.text,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 36),
+            ],
+          ),
+        ),
       ),
     ),
   );
 
-  List<Widget> _signedIn() => [
-    Text(
-      'Signed in as ${_shown.label}',
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.titleLarge,
-    ),
-    const SizedBox(height: 16),
-    FilledButton(
-      key: const Key('sign-out'),
-      onPressed: _shown.busy ? null : _presenter.signOut,
-      child: const Text('Sign out'),
-    ),
-  ];
+  /// The blocks that stand in for the signed-in card while the account is
+  /// on its way.
+  Widget _skeletonShape() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      NeonPanel(
+        look: _look,
+        rim: _look.boardRim,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        child: Row(
+          children: [
+            Skeleton.hex(_look, width: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: Skeleton.block(_look, height: 20),
+                  ),
+                  const SizedBox(height: 10),
+                  FractionallySizedBox(
+                    widthFactor: 0.85,
+                    child: Skeleton.block(_look, height: 14),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 22),
+      Center(child: Skeleton.block(_look, width: 220, height: 12)),
+    ],
+  );
 
-  List<Widget> _form() => [
-    TextField(
-      key: const Key('email'),
-      controller: _email,
-      keyboardType: TextInputType.emailAddress,
-      autocorrect: false,
-      decoration: const InputDecoration(labelText: 'Email'),
+  Widget _signedIn() => Column(
+    key: const Key('signed-in'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      NeonPanel(
+        look: _look,
+        rim: _look.accent.withValues(alpha: 0.7),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        child: Row(
+          children: [
+            PlayerAvatar(
+              username: _shown.label,
+              width: 56,
+              color: _look.accent,
+              look: _look,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _shown.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _display(22),
+                  ),
+                  Text(
+                    'Signed in',
+                    style: TextStyle(fontSize: 14, color: _look.mutedText),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        'Your bests sync with your account after each save.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 13, color: _look.mutedText),
+      ),
+      const SizedBox(height: 24),
+      PillButton(
+        key: const Key('sign-out'),
+        label: 'Sign out',
+        look: _look,
+        primary: false,
+        height: 52,
+        enabled: !_shown.busy,
+        onPressed: _presenter.signOut,
+      ),
+    ],
+  );
+
+  Widget _form() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Center(child: _logo()),
+      const SizedBox(height: 12),
+      Text(
+        _registering ? 'Create your account' : 'Sign in',
+        textAlign: TextAlign.center,
+        style: _display(24),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Save your records and appear on the leaderboard.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 14, color: _look.mutedText),
+      ),
+      const SizedBox(height: 18),
+      NeonPanel(
+        look: _look,
+        rim: _look.boardRim,
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _field(
+              key: const Key('email'),
+              label: 'Email',
+              hint: 'you@example.com',
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+            ),
+            if (_registering) ...[
+              const SizedBox(height: 14),
+              _field(
+                key: const Key('username'),
+                label: 'Username',
+                hint: 'How others see you on the leaderboard',
+                controller: _username,
+              ),
+            ],
+            const SizedBox(height: 14),
+            _field(
+              key: const Key('password'),
+              label: 'Password',
+              hint: 'Your password',
+              controller: _password,
+              secret: true,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
+      PillButton(
+        key: const Key('submit'),
+        label: _registering ? 'Create account' : 'Sign in',
+        look: _look,
+        height: 52,
+        enabled: !_shown.busy,
+        onPressed: _submit,
+      ),
+      const SizedBox(height: 6),
+      TextButton(
+        key: const Key('switch-form'),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          foregroundColor: _look.accent,
+        ),
+        onPressed: _shown.busy
+            ? null
+            : () => setState(() => _registering = !_registering),
+        child: Text(
+          _registering ? 'I already have an account' : 'Create an account',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+      ),
+    ],
+  );
+
+  /// The suite's three hexagons over the form, as the board draws them.
+  Widget _logo() => SizedBox(
+    width: 66,
+    height: 66,
+    child: Stack(
+      children: [
+        Positioned(left: 16.5, top: 0, child: _logoHex(_look.accent)),
+        Positioned(left: 0, top: 28, child: _logoHex(_look.linesPieces[5])),
+        Positioned(left: 33, top: 28, child: _logoHex(_look.linesPieces[0])),
+      ],
     ),
-    if (_registering)
+  );
+
+  Widget _logoHex(Color color) => NeonHex(width: 33, color: color, look: _look);
+
+  /// One labelled field of the form, its label above it.
+  Widget _field({
+    required Key key,
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    TextInputType keyboardType = TextInputType.text,
+    bool secret = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: _look.mutedText,
+        ),
+      ),
+      const SizedBox(height: 6),
       TextField(
-        key: const Key('username'),
-        controller: _username,
+        key: key,
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: secret,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Username'),
+        enableSuggestions: !secret,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: _look.text,
+        ),
+        cursorColor: _look.accent,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(
+            color: _look.mutedText.withValues(alpha: 0.55),
+            fontWeight: FontWeight.w600,
+          ),
+          filled: true,
+          fillColor: _look.board,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 15,
+          ),
+          enabledBorder: _border(_look.cellEdge),
+          focusedBorder: _border(_look.accent),
+        ),
       ),
-    TextField(
-      key: const Key('password'),
-      controller: _password,
-      obscureText: true,
-      autocorrect: false,
-      enableSuggestions: false,
-      decoration: const InputDecoration(labelText: 'Password'),
-    ),
-    const SizedBox(height: 16),
-    FilledButton(
-      key: const Key('submit'),
-      onPressed: _shown.busy ? null : _submit,
-      child: Text(_registering ? 'Register' : 'Sign in'),
-    ),
-    TextButton(
-      key: const Key('switch-form'),
-      onPressed: _shown.busy
-          ? null
-          : () => setState(() => _registering = !_registering),
-      child: Text(
-        _registering ? 'I already have an account' : 'Create an account',
-      ),
-    ),
-  ];
+    ],
+  );
+
+  static OutlineInputBorder _border(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: color, width: 1.5),
+  );
+
+  /// The display font at [size], white.
+  TextStyle _display(double size) => TextStyle(
+    fontFamily: GameTheme.displayFont,
+    fontVariations: const [FontVariation.weight(700)],
+    fontSize: size,
+    color: _look.text,
+  );
 
   void _submit() {
     if (_registering) {

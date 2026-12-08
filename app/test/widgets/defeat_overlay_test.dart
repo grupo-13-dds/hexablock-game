@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/defeat_overlay.dart';
 
 /// Opens a first screen, then a match screen on top of it showing the
-/// defeat pop-up; [onRetry] is what "Retry" calls.
+/// defeat pop-up; [onRetry] is what "Play again" calls.
 Future<void> _openDefeat(
   WidgetTester tester, {
   VoidCallback onRetry = _nothing,
@@ -14,8 +14,12 @@ Future<void> _openDefeat(
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  Scaffold(body: DefeatOverlay(score: 141, onRetry: onRetry)),
+              builder: (_) => Scaffold(
+                body: DefeatOverlay(
+                  result: const Text('Score: 141'),
+                  onRetry: onRetry,
+                ),
+              ),
             ),
           ),
           child: const Text('First screen'),
@@ -31,7 +35,10 @@ void _nothing() {}
 
 void main() {
   group('DefeatOverlay', () {
-    testWidgets('should_show_the_score_when_the_match_is_lost', (tester) async {
+    testWidgets('should_show_the_result_when_the_match_is_lost', (
+      tester,
+    ) async {
+      // Rule: APP-07.
       // Arrange
       // Act
       await _openDefeat(tester);
@@ -40,13 +47,16 @@ void main() {
       expect(find.text('Score: 141'), findsOneWidget);
     });
 
-    testWidgets('should_start_again_when_retry_is_pressed', (tester) async {
+    testWidgets('should_start_again_when_play_again_is_pressed', (
+      tester,
+    ) async {
+      // Rule: APP-07.
       // Arrange
       var retries = 0;
       await _openDefeat(tester, onRetry: () => retries++);
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert
@@ -56,11 +66,12 @@ void main() {
     testWidgets('should_return_to_the_first_screen_when_menu_is_pressed', (
       tester,
     ) async {
+      // Rule: APP-07.
       // Arrange
       await _openDefeat(tester);
 
       // Act
-      await tester.tap(find.text('Menu'));
+      await tester.tap(find.byKey(const Key('menu')));
       await tester.pumpAndSettle();
 
       // Assert

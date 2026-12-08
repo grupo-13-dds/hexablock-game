@@ -3,32 +3,49 @@ import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 
 import '../i_audio_facade.dart';
+import 'i_effects_switch.dart';
+import 'i_gesture_help_switch.dart';
 import 'i_settings_view.dart';
 import 'settings_view_model.dart';
 
 /// Shows the app's settings and changes them for the player.
 ///
-/// The presenter of the settings pop-up behind the home screen's cogwheel:
-/// it reads and keeps the settings through the use cases `main` gives it,
-/// never the repository, and applies a change of the sound to the audio at
-/// once, so muting is heard before the pop-up closes (APP-10).
+/// The presenter of the settings screen: it reads and keeps the settings
+/// through the use cases `main` gives it, never the repository, and applies
+/// a change at once, so muting is heard (APP-10), the visual effects turn
+/// on or off before the screen closes, and the next match opened shows the
+/// gesture help or not.
 final class SettingsPresenter {
   /// Creates the presenter reading with [_load], keeping with [_save],
-  /// muting [_audio] and showing on [_view].
-  SettingsPresenter(this._load, this._save, this._audio, this._view);
+  /// muting [_audio], switching the visual effects with [_effects] and the
+  /// gesture help with [_gestureHelp], and showing on [_view].
+  SettingsPresenter(
+    this._load,
+    this._save,
+    this._audio,
+    this._effects,
+    this._gestureHelp,
+    this._view,
+  );
 
   final IUseCase<CurrentSettingsRequest, AppSettings> _load;
   final IUseCase<AppSettings, AppSettings> _save;
   final IAudioFacade _audio;
+  final IEffectsSwitch _effects;
+  final IGestureHelpSwitch _gestureHelp;
   final ISettingsView _view;
+
+  /// The last change asked for; the next one waits for it, so two quick
+  /// taps never read the same settings and save over each other.
+  Future<void> _lastChange = Future<void>.value();
 
   /// Reads the settings and shows them.
   Future<void> refresh() async =>
-      _show(muted: (await _load.execute(const CurrentSettingsRequest())).muted);
+      _show(await _load.execute(const CurrentSettingsRequest()));
 
   /// Keeps the sound [muted] or not, applies it to the audio and shows the
   /// settings kept.
-  Future<void> setMuted({required bool muted}) async {
+  Future<void> setMuted({required bool muted}) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
     final saved = await _save.execute(kept.withMuted(muted: muted));
     if (saved.muted) {
@@ -36,9 +53,45 @@ final class SettingsPresenter {
     } else {
       _audio.unmute();
     }
-    _show(muted: saved.muted);
+    _show(saved);
+  });
+
+  /// Keeps the visual [effects] on or off, applies them to the look and
+  /// shows the settings kept.
+  Future<void> setEffects({required bool effects}) => _inTurn(() async {
+    final kept = await _load.execute(const CurrentSettingsRequest());
+    final saved = await _save.execute(kept.withEffects(effects: effects));
+    _effects.apply(on: saved.effects);
+    _show(saved);
+  });
+
+  /// Keeps the [gestureHelp] on or off, applies it to the matches and
+  /// shows the settings kept.
+  Future<void> setGestureHelp({required bool gestureHelp}) => _inTurn(() async {
+    final kept = await _load.execute(const CurrentSettingsRequest());
+    final saved = await _save.execute(
+      kept.withGestureHelp(gestureHelp: gestureHelp),
+    );
+    _gestureHelp.apply(on: saved.gestureHelp);
+    _show(saved);
+  });
+
+  /// Runs [change] once every change asked for before it has ended, even
+  /// one that failed.
+  Future<void> _inTurn(Future<void> Function() change) {
+    final next = _lastChange.then(
+      (_) => change(),
+      onError: (Object _) => change(),
+    );
+    _lastChange = next;
+    return next;
   }
 
-  void _show({required bool muted}) =>
-      _view.show(SettingsViewModel(muted: muted));
+  void _show(AppSettings settings) => _view.show(
+    SettingsViewModel(
+      muted: settings.muted,
+      effects: settings.effects,
+      gestureHelp: settings.gestureHelp,
+    ),
+  );
 }

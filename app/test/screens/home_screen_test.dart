@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:adapters/presenters/home/featured_card_view.dart';
+import 'package:adapters/presenters/home/featured_stat_view.dart';
 import 'package:adapters/presenters/home/home_presenter.dart';
+import 'package:adapters/presenters/home/i_featured_card.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
@@ -6,15 +11,23 @@ import 'package:domain/shared/game_id.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/home_screen.dart';
+import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/game_entry.dart';
 
 /// Opens the home screen on two games and one still being built, with its
-/// settings kept in [store].
-Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
+/// settings kept in [store], its visual effects off so its floor stands
+/// still and the screen settles; each game's card comes from [cards].
+Future<void> _openHome(
+  WidgetTester tester,
+  _FakeSettingsStore store, {
+  Map<String, IFeaturedCard> cards = const {},
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: HomeScreen(
-        presenterFor: (view) => HomePresenter(store.load, store.save, view),
+        look: GameTheme.neonArcade.withEffects(ValueNotifier(false)),
+        presenterFor: (view) =>
+            HomePresenter(store.load, store.save, view, cards: cards),
         games: [
           GameEntry(
             id: 'lines',
@@ -37,10 +50,11 @@ Future<void> _openHome(WidgetTester tester, _FakeSettingsStore store) async {
   await tester.pump();
 }
 
-/// The featured card's header, which names the game in capitals.
+/// The featured card's title naming [title].
 Finder _featuredTitle(String title) => find.descendant(
-  of: find.byKey(const Key('featured')),
-  matching: find.textContaining(title.toUpperCase()),
+  of: find.byKey(const Key('featured-title')),
+  matching: find.text(title),
+  matchRoot: true,
 );
 
 void main() {
@@ -59,7 +73,7 @@ void main() {
           find.text('HexaBlock Suite'),
           find.byKey(const Key('tile-lines')),
           find.byKey(const Key('tile-merge')),
-          find.text('Hexa Sort'),
+          find.byKey(const Key('soon-Hexa Sort')),
         ].map((found) => found.evaluate().length),
         [1, 1, 1, 1],
       );
@@ -135,32 +149,108 @@ void main() {
       await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
       // Act
-      await tester.tap(find.text('Hexa Sort'));
+      await tester.tap(find.byKey(const Key('soon-Hexa Sort')));
       await tester.pumpAndSettle();
 
       // Assert
       expect(_featuredTitle('Hexa Lines'), findsOneWidget);
     });
 
-    testWidgets(
-      'should_open_the_settings_pop_up_when_the_cogwheel_is_pressed',
-      (tester) async {
-        // Rule: APP-10.
-        // Arrange
-        await _openHome(tester, _FakeSettingsStore(const AppSettings()));
+    testWidgets('should_open_settings_when_settings_tab_is_tapped', (
+      tester,
+    ) async {
+      // Rule: APP-10.
+      // Arrange
+      await _openHome(tester, _FakeSettingsStore(const AppSettings()));
 
-        // Act
-        await tester.tap(find.byKey(const Key('settings')));
-        await tester.pumpAndSettle();
+      // Act
+      await tester.tap(find.byKey(const Key('settings')));
+      await tester.pumpAndSettle();
 
-        // Assert
-        expect(find.text('Settings opened'), findsOneWidget);
-      },
-    );
+      // Assert
+      expect(find.text('Settings opened'), findsOneWidget);
+    });
+
+    testWidgets('should_show_a_skeleton_then_the_stats_when_card_is_read', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      final card = _SlowCard();
+      await _openHome(
+        tester,
+        _FakeSettingsStore(const AppSettings()),
+        cards: {'lines': card},
+      );
+      final whileLoading = find.byKey(const Key('skeleton')).evaluate().length;
+
+      // Act
+      card.finish();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Assert
+      expect(
+        [
+          whileLoading,
+          find.text('4096').evaluate().length,
+          find.text('ENDLESS').evaluate().length,
+        ],
+        [1, 1, 1],
+      );
+    });
+
+    testWidgets('should_read_the_card_again_when_player_comes_back', (
+      tester,
+    ) async {
+      // Rule: APP-04.
+      // Arrange
+      final card = _CountingCard();
+      await _openHome(
+        tester,
+        _FakeSettingsStore(const AppSettings()),
+        cards: {'lines': card},
+      );
+      await tester.tap(find.byKey(const Key('play')));
+      await tester.pumpAndSettle();
+
+      // Act
+      Navigator.of(tester.element(find.text('Lines opened'))).pop();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(card.reads, 2);
+    });
   });
 }
 
 const _merge = GameId('merge');
+
+/// A card that counts how many times it is read.
+final class _CountingCard implements IFeaturedCard {
+  int reads = 0;
+
+  @override
+  Future<FeaturedCardView> read() async {
+    reads++;
+    return const FeaturedCardView(status: 'Endless', stats: []);
+  }
+}
+
+/// A card read only when the test calls [finish].
+final class _SlowCard implements IFeaturedCard {
+  final Completer<FeaturedCardView> _done = Completer();
+
+  void finish() => _done.complete(
+    const FeaturedCardView(
+      status: 'Endless',
+      stats: [FeaturedStatView(label: 'Best', value: '4096', record: true)],
+    ),
+  );
+
+  @override
+  Future<FeaturedCardView> read() => _done.future;
+}
 
 /// The settings kept in memory, behind the load and save use cases.
 final class _FakeSettingsStore {

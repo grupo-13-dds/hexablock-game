@@ -41,8 +41,14 @@ import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/fit/star_brackets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/theme/game_theme.dart';
+import 'package:hexablock/widgets/game_entrance.dart';
 import 'package:hexablock/screens/fit_screen.dart';
 import 'package:hexablock/widgets/draggable_piece.dart';
+
+/// The look with its visual effects off, so the floor stands still and a
+/// test can wait for the screen to settle.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
 
 /// A clock that never moves, so every win is in time.
 final class _FakeClock implements IClock {
@@ -206,6 +212,7 @@ Future<IUndoControls<FitInput>> _openLevel(
   await tester.pumpWidget(
     MaterialApp(
       home: FitScreen(
+        look: _still,
         title: 'Level 1',
         startMatch: (view) async => controls = wrap(
           UndoControls(
@@ -265,6 +272,8 @@ Future<IUndoControls<FitInput>> _openLevel(
   );
   await tester.pump();
   await tester.pump();
+  // The screen has entered: its tray has risen into place.
+  await tester.pump(GameEntrance.length);
   return controls;
 }
 
@@ -334,6 +343,11 @@ Future<void> _dropOnUpperCell(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// The heads-up display's counter keyed [key], showing [text].
+Finder _counter(String key, String text) => find.byWidgetPredicate(
+  (widget) => widget is Text && widget.key == Key(key) && widget.data == text,
+);
+
 void main() {
   group('FitScreen', () {
     testWidgets('should_show_the_figure_and_the_pieces_when_the_level_starts', (
@@ -353,6 +367,18 @@ void main() {
         ],
         [1, 1, 1],
       );
+    });
+
+    testWidgets('should_show_no_stars_when_the_level_is_being_played', (
+      tester,
+    ) async {
+      // Rule: FIT-12.
+      // Arrange
+      // Act
+      await _openScreen(tester);
+
+      // Assert: a level gives its stars only once it is won.
+      expect(find.byKey(const Key('stars')), findsNothing);
     });
 
     testWidgets('should_turn_the_piece_when_a_rotate_button_is_pressed', (
@@ -491,7 +517,44 @@ void main() {
               .evaluate()
               .length,
           find
-              .descendant(of: popup, matching: find.text('Stars: 3'))
+              .descendant(
+                of: popup,
+                matching: find.bySemanticsLabel('3 of 3 stars'),
+              )
+              .evaluate()
+              .length,
+        ],
+        [1, 1],
+      );
+    });
+
+    testWidgets('should_show_the_moves_and_the_time_when_the_level_is_won', (
+      tester,
+    ) async {
+      // Rule: APP-07, FIT-10, FIT-11.
+      // Arrange
+      final controls = await _openScreen(tester);
+
+      // Act
+      await controls.play(FitInput(0, _cellOf(const HexCoord(0, 0)), 0));
+      await controls.play(FitInput(1, _cellOf(const HexCoord(0, 1)), 0));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(
+        [
+          find
+              .descendant(
+                of: find.byKey(const Key('final-moves')),
+                matching: find.text('2'),
+              )
+              .evaluate()
+              .length,
+          find
+              .descendant(
+                of: find.byKey(const Key('final-time')),
+                matching: find.text('0:00'),
+              )
               .evaluate()
               .length,
         ],
@@ -513,8 +576,8 @@ void main() {
       // Assert
       expect(
         [
-          find.text('Moves: 1').evaluate().length,
-          find.text('Time: 0:00').evaluate().length,
+          _counter('moves', '1').evaluate().length,
+          _counter('time', '0:00').evaluate().length,
         ],
         [1, 1],
       );
@@ -584,6 +647,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: FitScreen(
+              look: _still,
               title: 'Level 1',
               startMatch: (view) async => throw StateError('no level'),
               nextLabel: 'Next level',
@@ -671,7 +735,7 @@ void main() {
         // Assert: the level shown starts again, and is being played.
         expect(
           [
-            find.text('Moves: 0').evaluate().length,
+            _counter('moves', '0').evaluate().length,
             find.byKey(const Key('pause')).evaluate().length,
           ],
           [1, 1],
@@ -713,7 +777,7 @@ void main() {
         // Assert: the restarted level is shown, and paused.
         expect(
           [
-            find.text('Moves: 0').evaluate().length,
+            _counter('moves', '0').evaluate().length,
             find.byKey(const Key('resume')).evaluate().length,
           ],
           [1, 1],
@@ -757,7 +821,7 @@ void main() {
       await tester.pump();
 
       // Assert
-      expect(find.text('Time: 1:05'), findsOneWidget);
+      expect(_counter('time', '1:05'), findsOneWidget);
     });
 
     testWidgets('should_redraw_only_the_time_when_the_clock_ticks', (
@@ -789,7 +853,7 @@ void main() {
       expect(
         [
           identical(boardPainter(), before),
-          find.text('Time: 0:07').evaluate().length,
+          _counter('time', '0:07').evaluate().length,
         ],
         [true, 1],
       );

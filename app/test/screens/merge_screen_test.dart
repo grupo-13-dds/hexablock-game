@@ -35,8 +35,14 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/theme/game_theme.dart';
+import 'package:hexablock/widgets/game_entrance.dart';
 import 'package:hexablock/screens/merge_screen.dart';
 import 'package:hexablock/widgets/board_painter.dart';
+
+/// The look with its visual effects off, so the floor stands still and a
+/// test can wait for the screen to settle.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -166,8 +172,12 @@ final class _FakeRecordingControls implements IUndoControls<MergeInput> {
 }
 
 /// Opens the screen on its match shown won, and gives back the controls
-/// that record what the victory pop-up asks for.
-Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
+/// that record what the victory pop-up asks for; with [resumeFails], the
+/// screen's resume fails, as it does when the device cannot keep the match.
+Future<_FakeRecordingControls> _openWonScreen(
+  WidgetTester tester, {
+  bool resumeFails = false,
+}) async {
   late _FakeRecordingControls controls;
   final match =
       InMemoryActiveMatch<
@@ -176,6 +186,7 @@ Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) async {
           final counter = _FakeCountingView(view);
@@ -191,7 +202,7 @@ Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
               phase: PhaseView.won,
             ),
           );
-          return controls;
+          return resumeFails ? _FakeFailingMoveControls(controls) : controls;
         },
       ),
     ),
@@ -214,6 +225,7 @@ Future<_FakeCountingView> _openFailingScreen(
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) async =>
             wrap(await _start(counter = _FakeCountingView(view), match)),
@@ -290,6 +302,7 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) => _start(counter = _FakeCountingView(view), match),
       ),
@@ -488,15 +501,66 @@ void main() {
       expect(find.byKey(const Key('no-slide-left')), findsOneWidget);
     });
 
+    testWidgets('should_not_say_no_slide_is_left_when_keep_playing_fails', (
+      tester,
+    ) async {
+      // Rule: MRG-08, MRG-14.
+      // Arrange
+      await _openWonScreen(tester, resumeFails: true);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-action')));
+      await tester.pump();
+
+      // Assert: only the failure is told.
+      expect(find.byKey(const Key('no-slide-left')), findsNothing);
+      expect(find.textContaining('The match could not go on'), findsOneWidget);
+    });
+
     testWidgets('should_start_a_new_game_when_new_game_is_pressed_on_a_win', (
       tester,
     ) async {
       // Rule: MRG-08, MRG-14.
       // Arrange
       final controls = await _openWonScreen(tester);
+      // The test's screen is short: the pop-up scrolls to its buttons.
+      await tester.ensureVisible(find.byKey(const Key('victory-new-game')));
 
       // Act
       await tester.tap(find.byKey(const Key('victory-new-game')));
+      await tester.pump();
+
+      // Assert
+      expect(controls.asked, ['restart']);
+    });
+
+    testWidgets('should_start_a_new_game_when_new_game_is_pressed_in_play', (
+      tester,
+    ) async {
+      // Rule: MRG-13.
+      // Arrange
+      late _FakeRecordingControls controls;
+      final match =
+          InMemoryActiveMatch<
+            UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+          >();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MergeScreen(
+            look: _still,
+            showBest: _noBest,
+            startMatch: (view) async => controls = _FakeRecordingControls(
+              await _start(_FakeCountingView(view), match),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(GameEntrance.length);
+
+      // Act
+      await tester.tap(find.byKey(const Key('new-game')));
       await tester.pump();
 
       // Assert
@@ -531,6 +595,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MergeScreen(
+            look: _still,
             showBest: _noBest,
             startMatch: (view) async =>
                 _FakeFailingControls(await _start(view, match)),
@@ -572,7 +637,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
 
       // Assert: the player is told, and can try again from the pop-up.

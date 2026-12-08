@@ -48,8 +48,8 @@ import 'i_match_view.dart';
 /// wait their turn, never a motion, so a pause acts at once even while a
 /// move is being shown. A pause or a resume reads the phase and acts in
 /// the same turn, and only a match being played is paused (only a paused
-/// one resumed): one already over would refuse it, and a refusal sounds
-/// like a refused move. The match is then shown paused or playing once the
+/// one resumed, or a won one its game lets the player keep playing): one
+/// already over would refuse it, and a refusal sounds like a refused move. The match is then shown paused or playing once the
 /// change being shown is over, so its motions and its end screen play out
 /// first. A pause asked during a restart (a screen asks one when it is
 /// left while a match being played is dealt again) waits for the deal, so

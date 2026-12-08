@@ -18,6 +18,9 @@ import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
 import 'package:adapters/presenters/home/home_presenter.dart';
+import 'package:adapters/presenters/home/featured_stat_view.dart';
+import 'package:adapters/presenters/home/high_score_card.dart';
+import 'package:adapters/presenters/home/levels_card.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
 import 'package:adapters/presenters/match_sound_observer.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
@@ -104,6 +107,7 @@ import 'package:domain/shared/level_stars_progress.dart';
 import 'package:domain/variants/fit/fit_factory.dart';
 import 'package:domain/variants/fit/fit_level_factory_source.dart';
 import 'package:domain/variants/fit/fit_placement.dart';
+import 'package:domain/variants/fit/fit_scoring.dart';
 import 'package:domain/variants/fit/fit_state.dart';
 import 'package:domain/variants/fit/piece_id.dart';
 import 'package:domain/variants/lines/piece_color.dart';
@@ -111,6 +115,7 @@ import 'package:domain/variants/lines/lines_factory.dart';
 import 'package:domain/variants/lines/lines_state.dart';
 import 'package:domain/variants/lines/place_piece.dart';
 import 'package:domain/variants/merge/merge_factory.dart';
+import 'package:domain/variants/merge/merge_rules.dart';
 import 'package:domain/variants/merge/merge_state.dart';
 import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
@@ -127,13 +132,19 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/level_grid_screen.dart';
 import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
+import 'screens/settings_screen.dart';
+import 'theme/effects_switch.dart';
 import 'theme/game_theme.dart';
 import 'audio/audio_players_output.dart';
 import 'audio/screen_music.dart';
 import 'widgets/account_button.dart';
+import 'widgets/cold_start_splash.dart';
+import 'widgets/drag_gesture.dart';
 import 'widgets/game_entry.dart';
+import 'widgets/gesture_help.dart';
+import 'widgets/gesture_help_switch.dart';
 import 'widgets/leaderboard_button.dart';
-import 'widgets/settings_dialog.dart';
+import 'widgets/swipe_gesture.dart';
 
 /// The composition root: it chooses which factory, repository, adapter and
 /// aspect each use case gets. It picks each game's factory, grid and layout,
@@ -142,7 +153,8 @@ import 'widgets/settings_dialog.dart';
 /// redos so that a match's end saves its progress (APP-09), gives each
 /// game's presenter its input and view-model mappers, gives Merge's and
 /// Fit's screens undo controls and Lines' screen plain match controls,
-/// lists the games on the home screen and starts the app.
+/// lists the games on the home screen and starts the app behind the
+/// cold-start splash, which shows while all of it is set up.
 ///
 /// It also connects the games to the backend: each game's save is followed
 /// by a sync of its progress (`SyncProgressAfterSaveUseCase`), and every game's
@@ -154,15 +166,21 @@ import 'widgets/settings_dialog.dart';
 /// once) or signs out; its leaderboard button opens the leaderboard
 /// screen, with one `RankedGame` per game: its reader, its label and, for
 /// Fit, its levels.
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // The bundled font's license joins the packages' on the settings
+  // The cold-start splash shows at once and stays while the app below is
+  // set up; it plays only here, when the process starts.
+  runApp(ColdStartSplash(look: GameTheme.neonArcade, app: _setUpApp()));
+}
+
+/// Sets up the app, as [main] describes it, and returns it to show.
+Future<Widget> _setUpApp() async {
+  // The bundled fonts' license joins the packages' on the settings
   // pop-up's license page, as the SIL Open Font License asks.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Fredoka'], text);
+    yield LicenseEntryWithLineBreaks(const ['Fredoka', 'Nunito'], text);
   });
-  const look = GameTheme.neonArcade;
   // A puzzle board reads best upright: the app stays in portrait.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final appFolder = await getApplicationSupportDirectory();
@@ -273,6 +291,30 @@ Future<void> main() async {
   );
   final settings = await loadSettings.execute(const CurrentSettingsRequest());
   final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
+  // The visual effects follow the kept setting from the start, and change
+  // at once when the settings screen switches them (a Proxy cell style and
+  // the floor listen to [effects]).
+  final effects = EffectsSwitch(on: settings.effects);
+  final look = GameTheme.neonArcade.withEffects(effects.effects);
+  // The gesture help follows the kept setting from the start, and the
+  // settings screen switches it for every match opened after. Each game's
+  // help shows the gesture that game is played with.
+  final gestureHelp = GestureHelpSwitch(on: settings.gestureHelp);
+  final dragHelp = GestureHelp(
+    gesture: DragGesture(look: look, label: 'Drag a piece onto the board'),
+    on: gestureHelp.on,
+  );
+  final swipeHelp = GestureHelp(
+    gesture: SwipeGesture(
+      look: look,
+      label: 'Swipe in any of the six directions',
+    ),
+    on: gestureHelp.on,
+  );
+  final fitHelp = GestureHelp(
+    gesture: DragGesture(look: look, label: 'Drag the piece into place'),
+    on: gestureHelp.on,
+  );
   final music = ScreenMusic(audio);
   const menuTrack = MusicTrack('menu');
 
@@ -590,11 +632,16 @@ Future<void> main() async {
     ),
     keepMerge,
   );
-  final resumeMerge = LoggedUseCase(
-    ResumeGameUseCase(mergeMatch),
-    logger,
-    clock,
-    name: 'ResumeGame',
+  // A resume is kept too: "Keep playing" resumes a won match, whose saved
+  // match the win deleted, so it must be written again at once (MRG-14).
+  final resumeMerge = KeepMatchAfterActionUseCase(
+    LoggedUseCase(
+      ResumeGameUseCase(mergeMatch),
+      logger,
+      clock,
+      name: 'ResumeGame',
+    ),
+    keepMerge,
   );
   final readMerge = LoggedUseCase(
     ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(mergeMatch),
@@ -777,216 +824,254 @@ Future<void> main() async {
     ),
   ];
 
-  runApp(
-    HexaBlockApp(
-      look: look,
-      homePresenterFor: (view) =>
-          HomePresenter(loadSettings, saveSettings, view),
-      settings: (_) => SettingsDialog(
-        presenterFor: (view) =>
-            SettingsPresenter(loadSettings, saveSettings, audio, view),
-      ),
-      music: music,
-      menuTrack: menuTrack,
-      homeActions: [
-        LeaderboardButton(
-          open: (_) => LeaderboardScreen(
-            look: look,
-            presenterFor: (view) => LeaderboardPresenter(
-              games: rankedGames,
-              readSession: readSession,
-              view: view,
+  return HexaBlockApp(
+    look: look,
+    homePresenterFor: (view) => HomePresenter(
+      loadSettings,
+      saveSettings,
+      view,
+      // Each game's featured card: what its own use cases can tell.
+      cards: {
+        linesGame.gameId.value: HighScoreCard(
+          loadProgress,
+          linesGame.gameId,
+          status: 'Endless',
+        ),
+        mergeGame.gameId.value: HighScoreCard(
+          loadProgress,
+          mergeGame.gameId,
+          status: 'Endless',
+          extra: const [
+            FeaturedStatView(
+              label: 'Goal',
+              value: '${MergeRules.standardTarget}',
             ),
-          ),
+          ],
         ),
-        AccountButton(
-          presenterFor: accountPresenter,
-          open: (_) =>
-              AccountScreen(look: look, presenterFor: accountPresenter),
+        fitGame.value: LevelsCard(
+          listFitLevels,
+          fitGame,
+          maxStars: FitScoring.maxStars,
         ),
-      ],
-      games: [
-        GameEntry(
-          id: linesGame.gameId.value,
-          title: 'Hexa Lines',
-          color: look.linesPieces[4],
-          // Lines' own board, radius 4, with a few pieces placed.
-          previewCells: _previewCells(layout, _hexagonOf(4)),
-          previewFills: {
-            for (final c in const [
-              HexCoord(0, 0),
-              HexCoord(1, 0),
-              HexCoord(2, 0),
-            ])
-              CellKey(c): look.linesPieces[4],
-            for (final c in const [HexCoord(-2, 1), HexCoord(-1, 1)])
-              CellKey(c): look.linesPieces[1],
-            for (final c in const [
-              HexCoord(1, -2),
-              HexCoord(2, -2),
-              HexCoord(1, -1),
-            ])
-              CellKey(c): look.linesPieces[3],
-            for (var q = -1; q <= 3; q++)
-              CellKey(HexCoord(q, -3)): look.linesPieces[5],
-            for (final c in const [
-              HexCoord(-3, 2),
-              HexCoord(-2, 2),
-              HexCoord(-3, 3),
-            ])
-              CellKey(c): look.linesPieces[2],
-            const CellKey(HexCoord(0, 3)): look.linesPieces[0],
-          },
-          open: (_) => music.play(
-            linesTrack,
-            LinesScreen(
-              look: look,
-              showBest: (view) => HighScorePresenter(
-                loadProgress,
-                linesGame.gameId,
-                view,
-              ).refresh(),
-              startMatch: (view) => MatchPresenter.start(
-                open: () => openLines.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                restart: () => startLines.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                play: playLines,
-                pause: pauseLines,
-                resume: resumeLines,
-                read: readLines,
-                elapsed: readElapsedLines,
-                inputMapper: const LinesInputMapper(),
-                mapper: const LinesViewModelMapper(layout),
-                view: view,
-                beats: linesChoreographer,
-                audio: audio,
-                music: linesTrack,
-              ),
-            ),
-          ),
-        ),
-        GameEntry(
-          id: mergeGame.gameId.value,
-          title: 'Hexa Merge',
-          color: look.mergeTiles[7],
-          // Merge's own board, radius 2, with a few numbered tiles.
-          previewCells: _previewCells(layout, _hexagonOf(2)),
-          previewFills: {
-            const CellKey(HexCoord(-1, 0)): look.mergeTiles[0],
-            const CellKey(HexCoord(1, -1)): look.mergeTiles[1],
-            const CellKey(HexCoord(0, 1)): look.mergeTiles[2],
-            const CellKey(HexCoord(1, 1)): look.mergeTiles[3],
-            const CellKey(HexCoord(-2, 2)): look.mergeTiles[0],
-            const CellKey(HexCoord(2, -2)): look.mergeTiles[5],
-          },
-          previewLabels: {
-            const CellKey(HexCoord(-1, 0)): '2',
-            const CellKey(HexCoord(1, -1)): '4',
-            const CellKey(HexCoord(0, 1)): '8',
-            const CellKey(HexCoord(1, 1)): '16',
-            const CellKey(HexCoord(-2, 2)): '2',
-            const CellKey(HexCoord(2, -2)): '64',
-          },
-          open: (_) => music.play(
-            mergeTrack,
-            MergeScreen(
-              look: look,
-              showBest: (view) => HighScorePresenter(
-                loadProgress,
-                mergeGame.gameId,
-                view,
-              ).refresh(),
-              startMatch: (view) async => UndoControls(
-                await MatchPresenter.start(
-                  open: () => openMerge.execute(
-                    StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                  ),
-                  restart: () => startMerge.execute(
-                    StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                  ),
-                  play: playMerge,
-                  pause: pauseMerge,
-                  resume: resumeMerge,
-                  read: readMerge,
-                  elapsed: readElapsedMerge,
-                  // Both mappers get the same directions, so a direction's
-                  // index names the same one in the view model and the move.
-                  inputMapper: MergeInputMapper(geometry.directions),
-                  mapper: MergeViewModelMapper(layout, geometry.directions),
-                  view: view,
-                  beats: mergeChoreographer,
-                  audio: audio,
-                  music: mergeTrack,
-                ),
-                undoMerge,
-                redoMerge,
-              ),
-            ),
-          ),
-        ),
-        GameEntry(
-          id: fitGame.value,
-          title: 'Hexa Fit',
-          color: look.fitPieces[0],
-          // Level 6's figure in play: three of its four pieces placed, as
-          // its own pieces tile it; the last piece's cells still empty.
-          previewCells: _previewCells(
-            layout,
-            _fitPreview.expand((piece) => piece),
-          ),
-          previewFills: {
-            for (var piece = 0; piece < 3; piece++)
-              for (final c in _fitPreview[piece])
-                CellKey(c): look.fitPieces[piece],
-          },
-          open: (_) => music.play(
-            menuTrack,
-            LevelGridScreen(
-              look: look,
-              title: 'Hexa Fit',
-              presenterFor: (view) =>
-                  LevelGridPresenter(listFitLevels, fitGame, view),
-              levelScreen: (level, nextLabel, onNext) => music.play(
-                fitTrack,
-                FitScreen(
-                  look: look,
-                  title: 'Level ${level.number}',
-                  startMatch: (view) async => UndoControls(
-                    await MatchPresenter.start(
-                      // A Fit level keeps no unfinished match: opening and
-                      // retrying both start the level.
-                      open: () => startFitLevel.execute(level.levelId),
-                      restart: () => startFitLevel.execute(level.levelId),
-                      play: playFit,
-                      pause: pauseFit,
-                      resume: resumeFit,
-                      read: readFit,
-                      elapsed: readElapsedFit,
-                      inputMapper: const FitInputMapper(),
-                      mapper: FitViewModelMapper(
-                        layout,
-                        turns: geometry.directions.length,
-                      ),
-                      view: view,
-                      beats: fitChoreographer,
-                      audio: audio,
-                      music: fitTrack,
-                    ),
-                    undoFit,
-                    redoFit,
-                  ),
-                  nextLabel: nextLabel,
-                  onNext: onNext,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      },
     ),
+    settings: (_) => SettingsScreen(
+      look: look,
+      presenterFor: (view) => SettingsPresenter(
+        loadSettings,
+        saveSettings,
+        audio,
+        effects,
+        gestureHelp,
+        view,
+      ),
+    ),
+    music: music,
+    menuTrack: menuTrack,
+    homeTopActions: [
+      LeaderboardButton(
+        look: look,
+        open: (_) => LeaderboardScreen(
+          look: look,
+          presenterFor: (view) => LeaderboardPresenter(
+            games: rankedGames,
+            readSession: readSession,
+            view: view,
+          ),
+        ),
+      ),
+    ],
+    homeNavActions: [
+      AccountButton(
+        look: look,
+        presenterFor: accountPresenter,
+        open: (_) => AccountScreen(look: look, presenterFor: accountPresenter),
+      ),
+    ],
+    games: [
+      GameEntry(
+        id: linesGame.gameId.value,
+        title: 'Hexa Lines',
+        color: look.linesPieces[4],
+        // Lines' own board, radius 4, with a few pieces placed.
+        previewCells: _previewCells(layout, _hexagonOf(4)),
+        previewFills: {
+          for (final c in const [
+            HexCoord(0, 0),
+            HexCoord(1, 0),
+            HexCoord(2, 0),
+          ])
+            CellKey(c): look.linesPieces[4],
+          for (final c in const [HexCoord(-2, 1), HexCoord(-1, 1)])
+            CellKey(c): look.linesPieces[1],
+          for (final c in const [
+            HexCoord(1, -2),
+            HexCoord(2, -2),
+            HexCoord(1, -1),
+          ])
+            CellKey(c): look.linesPieces[3],
+          for (var q = -1; q <= 3; q++)
+            CellKey(HexCoord(q, -3)): look.linesPieces[5],
+          for (final c in const [
+            HexCoord(-3, 2),
+            HexCoord(-2, 2),
+            HexCoord(-3, 3),
+          ])
+            CellKey(c): look.linesPieces[2],
+          const CellKey(HexCoord(0, 3)): look.linesPieces[0],
+        },
+        open: (_) => music.play(
+          linesTrack,
+          LinesScreen(
+            look: look,
+            help: dragHelp,
+            showBest: (view) => HighScorePresenter(
+              loadProgress,
+              linesGame.gameId,
+              view,
+            ).refresh(),
+            startMatch: (view) => MatchPresenter.start(
+              open: () => openLines.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+              ),
+              restart: () => startLines.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+              ),
+              play: playLines,
+              pause: pauseLines,
+              resume: resumeLines,
+              read: readLines,
+              elapsed: readElapsedLines,
+              inputMapper: const LinesInputMapper(),
+              mapper: const LinesViewModelMapper(layout),
+              view: view,
+              beats: linesChoreographer,
+              audio: audio,
+              music: linesTrack,
+            ),
+          ),
+        ),
+      ),
+      GameEntry(
+        id: mergeGame.gameId.value,
+        title: 'Hexa Merge',
+        color: look.mergeTiles[7],
+        // Merge's own board, radius 2, with a few numbered tiles.
+        previewCells: _previewCells(layout, _hexagonOf(2)),
+        previewFills: {
+          const CellKey(HexCoord(-1, 0)): look.mergeTiles[0],
+          const CellKey(HexCoord(1, -1)): look.mergeTiles[1],
+          const CellKey(HexCoord(0, 1)): look.mergeTiles[2],
+          const CellKey(HexCoord(1, 1)): look.mergeTiles[3],
+          const CellKey(HexCoord(-2, 2)): look.mergeTiles[0],
+          const CellKey(HexCoord(2, -2)): look.mergeTiles[5],
+        },
+        previewLabels: {
+          const CellKey(HexCoord(-1, 0)): '2',
+          const CellKey(HexCoord(1, -1)): '4',
+          const CellKey(HexCoord(0, 1)): '8',
+          const CellKey(HexCoord(1, 1)): '16',
+          const CellKey(HexCoord(-2, 2)): '2',
+          const CellKey(HexCoord(2, -2)): '64',
+        },
+        open: (_) => music.play(
+          mergeTrack,
+          MergeScreen(
+            look: look,
+            help: swipeHelp,
+            showBest: (view) => HighScorePresenter(
+              loadProgress,
+              mergeGame.gameId,
+              view,
+            ).refresh(),
+            startMatch: (view) async => UndoControls(
+              await MatchPresenter.start(
+                open: () => openMerge.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                restart: () => startMerge.execute(
+                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
+                ),
+                play: playMerge,
+                pause: pauseMerge,
+                resume: resumeMerge,
+                read: readMerge,
+                elapsed: readElapsedMerge,
+                // Both mappers get the same directions, so a direction's
+                // index names the same one in the view model and the move.
+                inputMapper: MergeInputMapper(geometry.directions),
+                mapper: MergeViewModelMapper(layout, geometry.directions),
+                view: view,
+                beats: mergeChoreographer,
+                audio: audio,
+                music: mergeTrack,
+              ),
+              undoMerge,
+              redoMerge,
+            ),
+          ),
+        ),
+      ),
+      GameEntry(
+        id: fitGame.value,
+        title: 'Hexa Fit',
+        color: look.fitPieces[0],
+        // Level 6's figure in play: three of its four pieces placed, as
+        // its own pieces tile it; the last piece's cells still empty.
+        previewCells: _previewCells(
+          layout,
+          _fitPreview.expand((piece) => piece),
+        ),
+        previewFills: {
+          for (var piece = 0; piece < 3; piece++)
+            for (final c in _fitPreview[piece])
+              CellKey(c): look.fitPieces[piece],
+        },
+        open: (_) => music.play(
+          menuTrack,
+          LevelGridScreen(
+            look: look,
+            title: 'Hexa Fit',
+            presenterFor: (view) =>
+                LevelGridPresenter(listFitLevels, fitGame, view),
+            levelScreen: (level, nextLabel, onNext) => music.play(
+              fitTrack,
+              FitScreen(
+                look: look,
+                help: fitHelp,
+                title: 'Level ${level.number}',
+                startMatch: (view) async => UndoControls(
+                  await MatchPresenter.start(
+                    // A Fit level keeps no unfinished match: opening and
+                    // retrying both start the level.
+                    open: () => startFitLevel.execute(level.levelId),
+                    restart: () => startFitLevel.execute(level.levelId),
+                    play: playFit,
+                    pause: pauseFit,
+                    resume: resumeFit,
+                    read: readFit,
+                    elapsed: readElapsedFit,
+                    inputMapper: const FitInputMapper(),
+                    mapper: FitViewModelMapper(
+                      layout,
+                      turns: geometry.directions.length,
+                    ),
+                    view: view,
+                    beats: fitChoreographer,
+                    audio: audio,
+                    music: fitTrack,
+                  ),
+                  undoFit,
+                  redoFit,
+                ),
+                nextLabel: nextLabel,
+                onNext: onNext,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 }
 
