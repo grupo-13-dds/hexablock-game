@@ -920,35 +920,34 @@ Future<Widget> _setUpApp() async {
             CellKey(c): look.linesPieces[2],
           const CellKey(HexCoord(0, 3)): look.linesPieces[0],
         },
-        open: (_) => music.play(
-          linesTrack,
-          LinesScreen(
-            look: look,
-            help: dragHelp,
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              linesGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) => MatchPresenter.start(
-              open: () => openLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
-              ),
-              restart: () => startLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
-              ),
-              play: playLines,
-              pause: pauseLines,
-              resume: resumeLines,
-              read: readLines,
-              elapsed: readElapsedLines,
-              inputMapper: const LinesInputMapper(),
-              mapper: const LinesViewModelMapper(layout),
-              view: view,
-              beats: linesChoreographer,
-              audio: audio,
-              music: linesTrack,
+        // Its presenter starts the game's music once the match is read,
+        // lowered when the match reopens paused (APP-10).
+        open: (_) => LinesScreen(
+          look: look,
+          help: dragHelp,
+          showBest: (view) => HighScorePresenter(
+            loadProgress,
+            linesGame.gameId,
+            view,
+          ).refresh(),
+          startMatch: (view) => MatchPresenter.start(
+            open: () => openLines.execute(
+              StartGameRequest(seed: seeds.nextInt(1 << 32)),
             ),
+            restart: () => startLines.execute(
+              StartGameRequest(seed: seeds.nextInt(1 << 32)),
+            ),
+            play: playLines,
+            pause: pauseLines,
+            resume: resumeLines,
+            read: readLines,
+            elapsed: readElapsedLines,
+            inputMapper: const LinesInputMapper(),
+            mapper: const LinesViewModelMapper(layout),
+            view: view,
+            beats: linesChoreographer,
+            audio: audio,
+            music: linesTrack,
           ),
         ),
       ),
@@ -974,41 +973,40 @@ Future<Widget> _setUpApp() async {
           const CellKey(HexCoord(-2, 2)): '2',
           const CellKey(HexCoord(2, -2)): '64',
         },
-        open: (_) => music.play(
-          mergeTrack,
-          MergeScreen(
-            look: look,
-            help: swipeHelp,
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              mergeGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) async => UndoControls(
-              await MatchPresenter.start(
-                open: () => openMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                restart: () => startMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                play: playMerge,
-                pause: pauseMerge,
-                resume: resumeMerge,
-                read: readMerge,
-                elapsed: readElapsedMerge,
-                // Both mappers get the same directions, so a direction's
-                // index names the same one in the view model and the move.
-                inputMapper: MergeInputMapper(geometry.directions),
-                mapper: MergeViewModelMapper(layout, geometry.directions),
-                view: view,
-                beats: mergeChoreographer,
-                audio: audio,
-                music: mergeTrack,
+        // Its presenter starts the game's music once the match is read,
+        // lowered when the match reopens paused (APP-10).
+        open: (_) => MergeScreen(
+          look: look,
+          help: swipeHelp,
+          showBest: (view) => HighScorePresenter(
+            loadProgress,
+            mergeGame.gameId,
+            view,
+          ).refresh(),
+          startMatch: (view) async => UndoControls(
+            await MatchPresenter.start(
+              open: () => openMerge.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
               ),
-              undoMerge,
-              redoMerge,
+              restart: () => startMerge.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+              ),
+              play: playMerge,
+              pause: pauseMerge,
+              resume: resumeMerge,
+              read: readMerge,
+              elapsed: readElapsedMerge,
+              // Both mappers get the same directions, so a direction's
+              // index names the same one in the view model and the move.
+              inputMapper: MergeInputMapper(geometry.directions),
+              mapper: MergeViewModelMapper(layout, geometry.directions),
+              view: view,
+              beats: mergeChoreographer,
+              audio: audio,
+              music: mergeTrack,
             ),
+            undoMerge,
+            redoMerge,
           ),
         ),
       ),

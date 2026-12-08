@@ -544,29 +544,60 @@ void main() {
       },
     );
 
-    test('should_lower_the_music_when_the_match_opens_paused', () async {
-      // Rule: APP-10.
+    test('should_still_say_the_beats_are_over_when_a_motion_fails', () async {
+      // Rule: PAT-10.
       // Arrange
+      final view = _FakeGatedView();
       final audio = _FakeAudio();
+      final presenter = await _startWithBeats(view, audio);
+      audio.log.clear();
+      view.gate = Completer<void>();
+      final played = presenter.play(_center);
+      await pumpEventQueue();
 
-      // Act
-      await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
+      // Act: the screen closes in the middle of the move's motion.
+      view.gate.completeError(StateError('the screen was closed'));
 
-      // Assert
-      expect(audio.log.last, 'lower music');
+      // Assert: a held jingle is played now, not after a later move.
+      await expectLater(played, throwsStateError);
+      expect(audio.log.last, 'beatsOver');
     });
 
-    test('should_leave_the_music_alone_when_the_match_opens_playing', () async {
-      // Rule: APP-10.
-      // Arrange
-      final audio = _FakeAudio();
+    test(
+      'should_lower_the_music_before_playing_it_when_the_match_opens_paused',
+      () async {
+        // Rule: APP-10.
+        // Arrange
+        final audio = _FakeAudio();
 
-      // Act
-      await _startWithBeats(_FakeGatedView(), audio);
+        // Act
+        await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
 
-      // Assert
-      expect(audio.log, isNot(contains('lower music')));
-    });
+        // Assert: the track never starts at full volume.
+        expect(audio.log.skip(audio.log.length - 2), [
+          'lower music',
+          'play music',
+        ]);
+      },
+    );
+
+    test(
+      'should_raise_the_music_before_playing_it_when_the_match_opens_playing',
+      () async {
+        // Rule: APP-10.
+        // Arrange
+        final audio = _FakeAudio();
+
+        // Act
+        await _startWithBeats(_FakeGatedView(), audio);
+
+        // Assert
+        expect(audio.log.skip(audio.log.length - 2), [
+          'raise music',
+          'play music',
+        ]);
+      },
+    );
 
     test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
       // Rule: PAT-10.
@@ -1015,13 +1046,13 @@ final class _FakeAudio implements IAudioFacade {
   void beatsOver() => log.add('beatsOver');
 
   @override
-  void playMusic(MusicTrack track) {}
+  void playMusic(MusicTrack track) => log.add('play music');
 
   @override
   void lowerMusic(MusicTrack track) => log.add('lower music');
 
   @override
-  void raiseMusic(MusicTrack track) {}
+  void raiseMusic(MusicTrack track) => log.add('raise music');
 
   @override
   void mute() {}

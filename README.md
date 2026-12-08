@@ -141,7 +141,7 @@ Screen → IMatchControls.play(FitInput) → MatchPresenter
   ActionResult accepted → ReadMatchUseCase → MatchSnapshot → IViewModelMapper → IMatchView.show
 ```
 
-The screen sends only its game's input, made of indexes (a tray slot, a cell, a turn), and gets back whether the move was accepted; it names no domain type. The presenter holds no session: every use case finds the match through the game's `IActiveMatch` slot, which `StartGameUseCase` filled when the match started.
+The screen sends only its game's input, made of indexes and cell keys (a tray slot, a cell, a turn), and gets back whether the move was accepted; it names no domain type. The presenter holds no session: every use case finds the match through the game's `IActiveMatch` slot, which `StartGameUseCase` filled when the match started.
 
 An undo travels the same way: `IUndoControls.undo()` → `MatchPresenter.apply` with the wrapped `UndoMoveUseCase` → `IUndoable.undo()` → the current phase with the session's history → `ResolvingState.resolveUndo` → `history.undo()` → the command restores its "before" snapshot through the engine → the restored board's outcome picks the next phase, announcing `StateRestored`.
 
@@ -256,7 +256,7 @@ The domain already follows this idea at its own scale: the rules draw randomness
 ### What changes to swap a framework or a database (ARC-05)
 
 - **Another database or storage:** write a new class that implements the port (for example `IProgressRepository`) in `packages/adapters`, and register it in `main`. The use cases, the engine and the games do not change.
-- **Another UI framework:** replace the screens, the widgets and the composition root. The presenters, the mappers, the use cases and the domain do not change. A screen speaks only adapter types: it sends its game's input (`LinesInput`, `MergeInput`, `FitInput`, made of indexes) through [`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), the game's [`IInputMapper`](packages/adapters/lib/mappers/i_input_mapper.dart) builds the move, and the view models carry only presentation values (`PhaseView`, cells and directions by index, fills as palette indexes). The import checker keeps it so: only `main` may import the domain or the application layer ([ARC-05](docs/requirements.md#clean-architecture-34)).
+- **Another UI framework:** replace the screens, the widgets and the composition root. The presenters, the mappers, the use cases and the domain do not change. A screen speaks only adapter types: it sends its game's input (`LinesInput`, `MergeInput`, `FitInput`, made of indexes and cell keys) through [`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), the game's [`IInputMapper`](packages/adapters/lib/mappers/i_input_mapper.dart) builds the move, and the view models carry only presentation values (`PhaseView`, cells by key and directions by index, fills as palette indexes). The import checker keeps it so: only `main` may import the domain or the application layer ([ARC-05](docs/requirements.md#clean-architecture-34)).
 
 ## Generic Engine
 

@@ -25,6 +25,9 @@ final class AudioMixer implements IAudioFacade {
   bool _muted;
   bool _lowered = false;
   Optional<MusicTrack> _track = const Optional.none();
+
+  /// A track lowered before it started playing: it starts lowered.
+  Optional<MusicTrack> _loweredBeforePlaying = const Optional.none();
   final List<SoundCue> _held = [];
 
   @override
@@ -46,20 +49,42 @@ final class AudioMixer implements IAudioFacade {
   void playMusic(MusicTrack track) {
     if (_plays(track)) return;
     _track = Optional.of(track);
-    if (_lowered) _raise();
+    final startsLowered = _isLoweredBeforePlaying(track);
+    _loweredBeforePlaying = const Optional.none();
+    if (startsLowered) {
+      _lower();
+    } else if (_lowered) {
+      _raise();
+    }
     if (!_muted) _output.playMusic(track);
   }
 
+  /// Lowers [track]'s music. A track not playing, such as the track of a
+  /// match that reopens paused before its music starts, is remembered and
+  /// starts lowered when it plays, unless it is raised first.
   @override
   void lowerMusic(MusicTrack track) {
-    if (!_plays(track) || _lowered) return;
-    _lowered = true;
-    _output.setMusicVolume(_loweredVolume);
+    if (_plays(track)) {
+      _lower();
+    } else {
+      _loweredBeforePlaying = Optional.of(track);
+    }
   }
 
+  /// Raises [track]'s music; a lowering remembered for it is forgotten.
   @override
   void raiseMusic(MusicTrack track) {
+    if (_isLoweredBeforePlaying(track)) {
+      _loweredBeforePlaying = const Optional.none();
+    }
     if (_plays(track) && _lowered) _raise();
+  }
+
+  /// Plays the music at a third of its volume, unless it already is.
+  void _lower() {
+    if (_lowered) return;
+    _lowered = true;
+    _output.setMusicVolume(_loweredVolume);
   }
 
   /// Plays the music at full volume again.
@@ -67,6 +92,12 @@ final class AudioMixer implements IAudioFacade {
     _lowered = false;
     _output.setMusicVolume(1);
   }
+
+  /// Whether [track] was lowered before it started playing.
+  bool _isLoweredBeforePlaying(MusicTrack track) => _loweredBeforePlaying.fold(
+    some: (lowered) => lowered == track,
+    none: () => false,
+  );
 
   /// Whether [track] is the screen's track, at full volume or lowered.
   bool _plays(MusicTrack track) =>

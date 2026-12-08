@@ -25,10 +25,13 @@ abstract interface class IAudioFacade {
   /// Lowers the music to a third of its volume when [track] is the one
   /// playing, as a paused match does (APP-10): a match lowers only its own
   /// game's music, so a pause heard after its screen was left never quiets
-  /// the menu's.
+  /// the menu's. When [track] is not playing, it starts lowered the next
+  /// time it plays, unless it is raised first: a match that reopens paused
+  /// never starts its music at full volume.
   void lowerMusic(MusicTrack track);
 
-  /// Plays the music at full volume again when [track] is the one lowered.
+  /// Plays the music at full volume again when [track] is the one lowered,
+  /// and forgets a lowering asked for [track] before it played.
   void raiseMusic(MusicTrack track);
 
   /// Silences every sound and the music until [unmute].

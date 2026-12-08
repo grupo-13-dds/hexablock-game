@@ -53,7 +53,7 @@ void main() {
       expect(next, [for (var i = 0; i < 5; i++) state.random.nextInt(1000)]);
     });
 
-    test('should_read_the_move_it_wrote', () {
+    test('should_read_the_same_move_when_it_reads_the_move_it_wrote', () {
       // Arrange
       const move = PlacePiece(2, HexCoord(1, -1));
 
@@ -151,7 +151,7 @@ void main() {
       expect(next, [for (var i = 0; i < 5; i++) state.random.nextInt(1000)]);
     });
 
-    test('should_read_the_move_it_wrote', () {
+    test('should_read_the_same_move_when_it_reads_the_move_it_wrote', () {
       // Arrange
       const move = SlideMove(HexDirection.southWest);
 

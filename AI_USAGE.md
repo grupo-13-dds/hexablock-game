@@ -3131,6 +3131,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member chose to drop the glow from the small stars only, after a side-by-side and a pixel difference showed it changes a 1–2 dp halo by at most 11 % brightness.
 - **Lessons or limitations:** A cost the raster thread does not show can still stall the screen: the GPU's own time (Impeller's Vulkan GPU tracing) and Android's present times (`dumpsys SurfaceFlinger --latency`) found it; the effects setting did not cover the star glow, which is why turning effects off seemed to help only partly.
 
+### 231. The stack review follow-up (checklist 7.7) and the sign-in log line (2026-12-08, César Sánchez)
+
+- **Task:** Close the four open points of the teammate's review of #50 (checklist item 7.7) and the deferred privacy note that a sign-in's log line names the player.
+- **Branch / PR:** `fix/stack-review-follow-up-cesar-sanchez`, stacked on entry 230's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."; "Begin the fixes on new branch(es) as needed, stack them."
+- **Result:** The patch saved on 2026-12-08 (`odd/patches/stack-review-follow-up-2026-12-08.patch`) applied as it was: `MatchPresenter._show` tells the audio the beats are over in a `finally`; the stale "indexes" docs say cell keys; five test names gain `_when_`. The full-volume burst on reopening a kept match is fixed as the member decided on 2026-12-08 ("the presenter starts it"): Lines and Merge no longer wrap their screens in `ScreenMusic`; `MatchPresenter.start` reads the match, lowers or raises the track by its phase, then plays it; `AudioMixer` starts a track lowered when it was lowered before it played. `SignedInPlayer.toString` names no one.
+- **Verification:** New tests seen failing first, then passing: `should_start_a_track_lowered_when_it_was_lowered_before_it_played`, `should_name_no_one_when_a_sign_in_result_is_logged`; the two presenter music tests changed to the new order. Format and analyze clean; application 131, adapters 267 (5 skipped) and app 197 tests pass.
+- **Team changes:** None beyond the member's 2026-12-08 decision on the music, which this follows; the other #50 items stay skipped as decided on 2026-12-03.
+- **Lessons or limitations:** Reading the saved patch again corrected two claims of the audit (entry 229): reading a plan back against the code before building it is cheaper than finding the gap after.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

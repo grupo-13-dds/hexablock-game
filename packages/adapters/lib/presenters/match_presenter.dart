@@ -138,15 +138,23 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       music,
     );
     await presenter._show();
-    await presenter._quietWhenPaused();
+    await presenter._playMusic();
     return presenter;
   }
 
-  /// A match reopened paused announces nothing, so the music its screen
-  /// started is lowered here, as a pause would.
-  Future<void> _quietWhenPaused() async {
+  /// Plays the match's music once the match is shown, lowered or raised
+  /// first by its phase. A match reopened paused announces nothing, so its
+  /// music is lowered here, as a pause would, and never starts at full
+  /// volume; a match that plays raises it, so a pause announced late by a
+  /// match left earlier does not quiet this one.
+  Future<void> _playMusic() async {
     final match = await _read.execute(const CurrentMatchRequest());
-    if (match.phase == MatchPhase.paused) _audio.lowerMusic(_music);
+    if (match.phase == MatchPhase.paused) {
+      _audio.lowerMusic(_music);
+    } else {
+      _audio.raiseMusic(_music);
+    }
+    _audio.playMusic(_music);
   }
 
   final Future<ActionResult> Function() _restart;
@@ -311,15 +319,20 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// Plays the beats of what happened since the last show, each beat's
   /// sound with its motion, then shows the match as it is once they are
   /// over (a pause may have come meanwhile) and tells the audio the beats
-  /// are over.
+  /// are over. It tells the audio even when a motion or the read fails,
+  /// such as when the screen closes in the middle of a move, so a jingle
+  /// held for the move never plays after a later one.
   Future<void> _show() async {
-    for (final beat in _beats.takeBeats()) {
-      _audio.play(beat.sound);
-      await _view.play(beat.motion);
+    try {
+      for (final beat in _beats.takeBeats()) {
+        _audio.play(beat.sound);
+        await _view.play(beat.motion);
+      }
+      _view.show(
+        _mapper.toViewModel(await _read.execute(const CurrentMatchRequest())),
+      );
+    } finally {
+      _audio.beatsOver();
     }
-    _view.show(
-      _mapper.toViewModel(await _read.execute(const CurrentMatchRequest())),
-    );
-    _audio.beatsOver();
   }
 }

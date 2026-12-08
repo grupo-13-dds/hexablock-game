@@ -70,7 +70,7 @@ void main() {
     );
 
     test(
-      'should_land_the_first_cell_on_the_cell_drawn_at_the_index_when_mapped',
+      'should_land_the_first_cell_on_the_cell_its_key_names_when_mapped',
       () {
         // Rule: LIN-04.
         // Arrange

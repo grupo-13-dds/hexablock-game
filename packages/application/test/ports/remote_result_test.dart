@@ -110,5 +110,23 @@ void main() {
       // Assert
       expect(text, isNot(contains('secret-jwt')));
     });
+
+    test('should_name_no_one_when_a_sign_in_result_is_logged', () {
+      // Rule: API-06.
+      // Arrange: what LoggedUseCase prints after a sign-in.
+      final result = RemoteResult.success(
+        SignedInPlayer(
+          playerId: 'player-41',
+          username: 'ana',
+          token: AccessToken('secret-jwt', DateTime.utc(2026)),
+        ),
+      );
+
+      // Act
+      final text = '$result';
+
+      // Assert
+      expect(text, allOf(isNot(contains('player-41')), isNot(contains('ana'))));
+    });
   });
 }
