@@ -3164,6 +3164,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** None; `AccountButton` and `MatchCard` lose their default look, so a caller now names the color.
 - **Lessons or limitations:** A search-and-replace of `look.accent` inside one file also changed the overlay that owns the look; the analyzer caught it before the tests ran.
 
+### 234. The sign-in keeper becomes the user context port (2026-12-08, César Sánchez)
+
+- **Task:** Turn `SignInKeeper`, a concrete class the sign-in use cases depended on, into a port, as the member proposed in the review of the audit (entry 229), keeping the current keeper as its implementation.
+- **Branch / PR:** `refactor/sign-in-port-cesar-sanchez`, stacked on entry 233's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "And remember the user context abstraction (Previously only SingInKeeper) and should work with current implementation as an implementation of that port"
+- **Result:** The application layer declares `IUserContext` with `keep(SignedInPlayer)`; `LogInUseCase` and `RegisterPlayerUseCase` depend on it. `StoredUserContext`, in the adapters' repositories, is the old keeper unchanged: it keeps the token, then the name, and puts the old token back when the name fails. `main` builds it over the same `JsonFileTokenStore` and `JsonFilePlayerNameStore`, so nothing changes on disk. `SignInKeeper` is gone. `ReadSessionUseCase` and `SignOutUseCase` still use the two stores directly.
+- **Verification:** The keeper's two rollback tests moved to `stored_user_context_test.dart`, with one new test that a sign-in keeps both; the use-case tests now check the player kept in a `FakeUserContext`, and the five that checked the token and the name separately became two. Format and analyze clean; application 124, adapters 270 (5 skipped) and app 202 tests pass; the import check finds no violation.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `IUserContext`, `StoredUserContext`, `FakeUserContext`.
+- **Lessons or limitations:** The test of a new player whose name cannot be kept (no token stays) was not moved; the rollback test with an old token covers the same restore path.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

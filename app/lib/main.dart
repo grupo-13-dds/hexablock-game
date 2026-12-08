@@ -61,6 +61,7 @@ import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_player_name_store.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:adapters/repositories/json_file_token_store.dart';
+import 'package:adapters/repositories/stored_user_context.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
@@ -89,7 +90,6 @@ import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_sign_in_use_case.dart';
-import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:application/use_cases/sign_out_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -758,15 +758,16 @@ Future<Widget> _setUpApp() async {
     clock,
     name: 'ReadSession',
   );
-  // Login and registration keep the token and the name together.
-  final keeper = SignInKeeper(tokens, names);
+  // Login and registration keep the player in one user context, its token
+  // and name together.
+  final user = StoredUserContext(tokens, names);
   final login = SyncProgressAfterSignInUseCase(
-    LoggedUseCase(LogInUseCase(auth, keeper), logger, clock, name: 'Login'),
+    LoggedUseCase(LogInUseCase(auth, user), logger, clock, name: 'Login'),
     syncs,
   );
   final register = SyncProgressAfterSignInUseCase(
     LoggedUseCase(
-      RegisterPlayerUseCase(auth, keeper),
+      RegisterPlayerUseCase(auth, user),
       logger,
       clock,
       name: 'RegisterPlayer',

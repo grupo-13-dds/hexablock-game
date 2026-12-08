@@ -1,18 +1,18 @@
+import 'package:application/ports/access_token.dart';
+import 'package:application/ports/i_player_name_store.dart';
+import 'package:application/ports/i_token_store.dart';
+import 'package:application/ports/i_user_context.dart';
+import 'package:application/ports/signed_in_player.dart';
 import 'package:domain/shared/optional.dart';
 
-import '../ports/access_token.dart';
-import '../ports/i_player_name_store.dart';
-import '../ports/i_token_store.dart';
-import '../ports/signed_in_player.dart';
-
-/// Keeps a signed-in player's token and username together on the device: both
-/// are kept, or the token kept before stays.
+/// The user context kept in the device's token and name stores: both are
+/// kept, or the token kept before stays.
 ///
-/// `LogInUseCase` and `RegisterPlayerUseCase` share it, so the two stores
-/// never hold the token of one player and the name of another.
-final class SignInKeeper {
-  /// Creates the keeper, writing to [_tokens] and [_names].
-  const SignInKeeper(this._tokens, this._names);
+/// Adapter of the `IUserContext` port, so the two stores never hold the
+/// token of one player and the name of another.
+final class StoredUserContext implements IUserContext {
+  /// Creates the context, writing to [_tokens] and [_names].
+  const StoredUserContext(this._tokens, this._names);
 
   final ITokenStore _tokens;
   final IPlayerNameStore _names;
@@ -23,7 +23,7 @@ final class SignInKeeper {
   /// before comes back (or none, when there was none) and the failure goes
   /// on. When that restoring fails too, its failure goes on instead: a token
   /// of one player kept beside the name of another is the worse problem.
-  /// Either way, the `LoggedUseCase` around the sign-in logs it.
+  @override
   Future<void> keep(SignedInPlayer player) async {
     final before = await _tokens.read();
     await _tokens.keep(player.token);
