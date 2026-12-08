@@ -1100,10 +1100,10 @@ The games play offline. To sync progress with the [backend](https://github.com/g
 ```bash
 flutter run -d windows --dart-define=HEXA_API_BASE_URL=http://localhost:3000
 flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000   # Android emulator: 10.0.2.2 is the computer
-flutter run --release --dart-define=HEXA_API_BASE_URL=https://<deployed backend>
+flutter run --release --dart-define=HEXA_API_BASE_URL=https://hexablock-api-pro5.onrender.com   # the deployed backend
 ```
 
-Only debug Android builds may use plain `http://`; a release build needs `https://`. A sync needs a signed-in player: the account screen, opened from the home screen, registers, signs in and signs out, and until a player signs in the app never calls the backend.
+The deployed backend is `https://hexablock-api-pro5.onrender.com`; `hexablock-api.onrender.com` is another project's service. Its free plan sleeps after 15 minutes idle, so the first call after that can take a minute. Only debug Android builds may use plain `http://`; a release build needs `https://`. A sync needs a signed-in player: the account screen, opened from the home screen, registers, signs in and signs out, and until a player signs in the app never calls the backend.
 
 ## Running Tests
 
