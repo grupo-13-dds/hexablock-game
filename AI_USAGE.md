@@ -2985,6 +2985,19 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Team changes:** The member chose the win with "Keep playing", approved the names, chose that a won match closed before keeping playing is forgotten, and chose shrinking the Fit tray over keeping its scroll.
 - **Lessons or limitations:** This way we don't touch the engine; we only add new classes.
 
+### 218. The deployed backend's address in Getting Started (2026-12-07, César Reyes)
+
+Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, not merged yet.
+
+- **Task:** On the phone the leaderboard did not load: the APK had been built without `HEXA_API_BASE_URL`, so it called `localhost`, the phone itself.
+- **Branch / PR:** `docs/public-api-url`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "vas a actualizar la app para que pueda leer el backend" (you will update the app so it can read the backend), then "pone esa nota … como que ahora para [conectar con] el servidor, tienen que poner esto a la hora de compilar" (write that note: to reach the server, they have to pass this when building).
+- **Result:** Getting Started names `hexablock-api-pro5.onrender.com` in place of `<deployed backend>`, and says the free plan sleeps. Claude first built the APK against `hexablock-api.onrender.com`, guessed from the service name; that service is another project's, which Claude noticed because its login asked for a username, and stopped the build before it was installed.
+- **Verification:** a release APK of `main` built with that address was installed on the member's phone, and the leaderboard loaded.
+- **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
+- **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3158,6 +3171,7 @@ Each result was found by one of these:
 | 212 | A clear grouped any row of three or more cleared cells into a line, so side-by-side lines also drew bars across them; Merge's swipe area covered the header; a screen left while opening skipped its pause | The `/code-review medium` of the J2 pull request | A line is a whole row of the board; the swipe area starts below the header; only a settled screen skips its pause (entry 212) |
 | 213 | A word-boundary sweep renamed every `recorder` to `converter`, including locals that really are recorders (a `PictureRecorder`, recording test views) | The extensibility review and `/code-review medium` of the rename branch | Those locals reverted; the sweep's leftovers renamed (entry 213) |
 | 214, 215 | A Fit restart guarded by a spinner, pause and resume racing a move's show, and a fix whose late pause could reach another screen's match | The member asked for the kept findings to be fixed, and four `/code-review medium` runs | Requests run one at a time in the presenter; Fit restarts through its controls (entry 215) |
+| 218 | The deployed backend's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | Claude, when that service's login asked for a username instead of an email | The build was stopped before it was installed; the real address, with its `-pro5` suffix, was checked and written in Getting Started |
 
 Lessons the member drew from this log:
 
