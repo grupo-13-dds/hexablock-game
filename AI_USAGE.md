@@ -2983,8 +2983,8 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Prompt:** "vas a actualizar la app para que pueda leer el backend" (you will update the app so it can read the backend), then "pone esa nota … como que ahora para [conectar con] el servidor, tienen que poner esto a la hora de compilar" (write that note: to reach the server, they have to pass this when building).
 - **Result:** Getting Started names `hexablock-api-pro5.onrender.com` in place of `<deployed backend>`, and says the free plan sleeps. Claude first built the APK against `hexablock-api.onrender.com`, guessed from the service name; that service is another project's, which Claude noticed because its login asked for a username, and stopped the build before it was installed.
 - **Verification:** a release APK of `main` built with that address was installed on the member's phone, and the leaderboard loaded.
-- **Team changes:** PENDIENTE
-- **Lessons or limitations:** PENDIENTE
+- **Team changes:** The member noticed the first APK was not the latest version and asked for `main`; asked not to push anything yet; chose to write the URL in the backend and the build command in the game's README.
+- **Lessons or limitations:** The app on the phone did not reach the backend because the server's address was never in the build. The first attempt with `hexablock-api.onrender.com` was wrong because it was another project's server, not ours.
 
 ## Critical evaluation
 
