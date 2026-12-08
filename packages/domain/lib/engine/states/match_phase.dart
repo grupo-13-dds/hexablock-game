@@ -21,7 +21,9 @@ enum MatchPhase {
   /// A play, an undo or a redo is being resolved.
   resolving,
 
-  /// The match was won; this is final.
+  /// The match was won. This is final, except for a victory the player may
+  /// keep playing (`ContinuableVictoryState`, Merge's MRG-08), whose resume
+  /// goes back to playing.
   victory,
 
   /// The match was lost; this is final.
@@ -30,8 +32,9 @@ enum MatchPhase {
   /// Whether a match in this phase stays kept for the player to come back
   /// to: every phase but [victory]. It does not say play can resume: a lost
   /// match is kept, but it only comes back on its game-over screen until a
-  /// new game replaces it (LIN-14, MRG-14); a won one is over for good, so
-  /// the application forgets it (MRG-14).
+  /// new game replaces it (LIN-14, MRG-14); a won one is forgotten by the
+  /// application, even one the player may keep playing, which is kept
+  /// again once played on (MRG-14).
   bool get isKept => switch (this) {
     victory => false,
     menu || playing || paused || resolving || gameOver => true,

@@ -161,6 +161,24 @@ void main() {
       },
     );
 
+    test('should_give_the_playing_time_when_the_match_has_run', () async {
+      // Arrange
+      final state = await _startedState();
+
+      // Act
+      final view = _mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: const Duration(seconds: 75),
+        ),
+      );
+
+      // Assert
+      expect(view.elapsed, const Duration(seconds: 75));
+    });
+
     test('should_pick_east_when_the_swipe_points_right', () async {
       // Rule: MRG-03.
       // Arrange

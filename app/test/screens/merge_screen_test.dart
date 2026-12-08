@@ -131,6 +131,76 @@ final class _FakeFailingMoveControls implements IUndoControls<MergeInput> {
   Future<bool> redo() async => throw StateError('disk full');
 }
 
+/// The controls of [_inner], recording each resume and restart, so a test
+/// sees which one a pop-up's button asked for.
+final class _FakeRecordingControls implements IUndoControls<MergeInput> {
+  _FakeRecordingControls(this._inner);
+
+  final IUndoControls<MergeInput> _inner;
+
+  final List<String> asked = [];
+
+  @override
+  Future<bool> play(MergeInput input) => _inner.play(input);
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<void> resume() async => asked.add('resume');
+
+  @override
+  Future<Duration> elapsed() => _inner.elapsed();
+
+  @override
+  Future<bool> restart() async {
+    asked.add('restart');
+    return true;
+  }
+
+  @override
+  Future<bool> undo() => _inner.undo();
+
+  @override
+  Future<bool> redo() => _inner.redo();
+}
+
+/// Opens the screen on its match shown won, and gives back the controls
+/// that record what the victory pop-up asks for.
+Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
+  late _FakeRecordingControls controls;
+  final match =
+      InMemoryActiveMatch<
+        UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+      >();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: MergeScreen(
+        showBest: _noBest,
+        startMatch: (view) async {
+          final counter = _FakeCountingView(view);
+          controls = _FakeRecordingControls(await _start(counter, match));
+          final shown = counter.last;
+          view.show(
+            MergeViewModel(
+              cells: shown.cells,
+              tiles: shown.tiles,
+              directions: shown.directions,
+              score: 2048,
+              elapsed: shown.elapsed,
+              phase: PhaseView.won,
+            ),
+          );
+          return controls;
+        },
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return controls;
+}
+
 /// Opens the screen on a match whose controls [wrap] makes fail.
 Future<_FakeCountingView> _openFailingScreen(
   WidgetTester tester,
@@ -388,6 +458,51 @@ void main() {
       // Assert
       expect(_numbersShown(tester), after);
     });
+    testWidgets('should_keep_playing_the_match_when_keep_playing_is_pressed', (
+      tester,
+    ) async {
+      // Rule: MRG-08.
+      // Arrange
+      final controls = await _openWonScreen(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-action')));
+      await tester.pump();
+
+      // Assert
+      expect(controls.asked, ['resume']);
+    });
+
+    testWidgets('should_say_the_game_is_over_when_a_win_cannot_go_on', (
+      tester,
+    ) async {
+      // Rule: MRG-08.
+      // Arrange: the fake controls leave the match won, as a final win does.
+      await _openWonScreen(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-action')));
+      await tester.pump();
+
+      // Assert
+      expect(find.byKey(const Key('no-slide-left')), findsOneWidget);
+    });
+
+    testWidgets('should_start_a_new_game_when_new_game_is_pressed_on_a_win', (
+      tester,
+    ) async {
+      // Rule: MRG-08, MRG-14.
+      // Arrange
+      final controls = await _openWonScreen(tester);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-new-game')));
+      await tester.pump();
+
+      // Assert
+      expect(controls.asked, ['restart']);
+    });
+
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
       tester,
     ) async {

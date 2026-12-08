@@ -1,6 +1,8 @@
 import 'package:domain/engine/commands/command_history.dart';
 import 'package:domain/engine/commands/move_command.dart';
+import 'package:domain/engine/continuable_won.dart';
 import 'package:domain/engine/events/i_domain_event.dart';
+import 'package:domain/engine/events/match_resumed.dart';
 import 'package:domain/engine/events/match_started.dart';
 import 'package:domain/engine/events/match_won.dart';
 import 'package:domain/engine/events/move_rejected.dart';
@@ -13,6 +15,7 @@ import 'package:domain/engine/undoable_game_session.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/i_game_rules.dart';
 import 'package:domain/engine/i_outcome.dart';
+import 'package:domain/engine/states/continuable_victory_state.dart';
 import 'package:domain/engine/states/game_over_state.dart';
 import 'package:domain/engine/states/i_match_state.dart';
 import 'package:domain/engine/states/match_phase.dart';
@@ -138,6 +141,82 @@ void main() {
       expect(ctx.current, isA<PlayingState<FakeCell, int, FakeState>>());
       expect(ctx.entered, [MatchPhase.playing]);
     });
+  });
+
+  group('ContinuableVictoryState', () {
+    test(
+      'should_go_back_to_playing_and_announce_when_the_player_keeps_playing',
+      () {
+        // Rule: MRG-08.
+        // Arrange
+        final ctx = FakeMatchContext();
+
+        // Act
+        final result = const ContinuableVictoryState<FakeCell, int, FakeState>()
+            .resume(ctx);
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(ctx.entered, [MatchPhase.playing]);
+        expect(ctx.events, [isA<MatchResumed>()]);
+      },
+    );
+
+    test('should_refuse_every_other_request_when_the_match_is_won', () {
+      // Rule: MRG-08, MRG-10.
+      // Arrange
+      const state = ContinuableVictoryState<FakeCell, int, FakeState>();
+      final ctx = FakeMatchContext();
+      final history = FakeCommandHistory(canUndo: true, canRedo: true);
+
+      // Act
+      final results = [
+        state.start(ctx),
+        state.pause(ctx),
+        state.play(ctx, 1),
+        state.undo(ctx, history),
+        state.redo(ctx, history),
+      ];
+
+      // Assert
+      expect([for (final r in results) r.accepted], everyElement(isFalse));
+      expect(ctx.entered, isEmpty);
+      expect(history.calls, isEmpty);
+    });
+
+    test('should_stop_the_clock_and_be_a_victory_when_it_is_current', () {
+      // Rule: MRG-08.
+      // Arrange
+      const state = ContinuableVictoryState<FakeCell, int, FakeState>();
+
+      // Act
+      final shown = [state.phase, state.clockRuns];
+
+      // Assert
+      expect(shown, [MatchPhase.victory, false]);
+    });
+  });
+
+  group('ContinuableWon', () {
+    test(
+      'should_end_in_a_victory_the_player_can_go_on_from_and_announce_the_win_when_it_leaves',
+      () {
+        // Rule: MRG-08.
+        // Arrange
+        final ctx = FakeMatchContext(state: FakeState(counter: 10));
+
+        // Act
+        final result = const ContinuableWon().leave(ctx, const []);
+
+        // Assert
+        expect(result.accepted, isTrue);
+        expect(
+          ctx.current,
+          isA<ContinuableVictoryState<FakeCell, int, FakeState>>(),
+        );
+        expect(ctx.events.whereType<MatchWon>(), hasLength(1));
+      },
+    );
   });
 
   group('ResolvingState', () {

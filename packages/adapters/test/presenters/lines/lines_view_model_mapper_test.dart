@@ -90,6 +90,25 @@ void main() {
       expect(view.fills[CellKey(anchor)], piece.fill.index);
     });
 
+    test('should_give_the_playing_time_when_the_match_has_run', () async {
+      // Arrange
+      final state = await _startedState();
+      const mapper = LinesViewModelMapper(HexBoardLayout());
+
+      // Act
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: const Duration(seconds: 75),
+        ),
+      );
+
+      // Assert
+      expect(view.elapsed, const Duration(seconds: 75));
+    });
+
     test('should_give_the_tray_and_its_used_slots_when_mapped', () async {
       // Arrange
       final state = await _startedState();

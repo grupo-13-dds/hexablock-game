@@ -20,12 +20,12 @@ final class BoardFill {
   }
 
   /// A board with no cells, before any match is lost.
-  const BoardFill.none() : rows = 0, _rowOf = const {};
+  const BoardFill.none() : _rows = 0, _rowOf = const {};
 
-  const BoardFill._(this.rows, this._rowOf);
+  const BoardFill._(this._rows, this._rowOf);
 
   /// How many rows the board has.
-  final int rows;
+  final int _rows;
 
   /// Each cell's row, counted from the bottom, by its key.
   final Map<CellKey, int> _rowOf;
@@ -34,25 +34,21 @@ final class BoardFill {
   /// whose centers differ only by rounding, share it.
   static int _heightOf(CellView cell) => (cell.polygon.center.y * 1000).round();
 
-  /// Whether [cell] is filled once the fill has gone [progress] of the way,
-  /// from 0 (nothing) to 1 (every row); a cell not on the board never is.
-  bool covers(CellKey cell, double progress) => switch (_rowOf[cell]) {
-    final row? => _reached(row, progress),
-    null => false,
-  };
+  /// How many rows, counted from the bottom, are filled once the fill has
+  /// gone [progress] of the way, from 0 (none) to 1 (every row). The screen
+  /// repaints the board only when this number changes.
+  int filledRows(double progress) => (progress * _rows).ceil();
 
-  /// The color [cell] shows once the fill has gone [progress] of the way:
-  /// [rowColor] of its row, counted from the bottom, once the fill covers
-  /// it, and [unfilled] before that or for a cell not on the board.
+  /// The color [cell] shows once the bottom [filledRows] rows are filled:
+  /// [rowColor] of its row, counted from the bottom, once its row is one of
+  /// them, and [unfilled] before that or for a cell not on the board.
   Color colorOf(
     CellKey cell,
-    double progress, {
+    int filledRows, {
     required Color unfilled,
     required Color Function(int row) rowColor,
   }) => switch (_rowOf[cell]) {
-    final row? when _reached(row, progress) => rowColor(row),
+    final row? when row < filledRows => rowColor(row),
     _ => unfilled,
   };
-
-  bool _reached(int row, double progress) => row < (progress * rows).ceil();
 }

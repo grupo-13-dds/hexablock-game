@@ -9,8 +9,10 @@ import 'current_match_request.dart';
 /// the match allowed it.
 ///
 /// It depends on `IPausable` alone (Interface Segregation), so one class
-/// resumes a match of any variant. The match decides: only its paused phase
-/// accepts a resume.
+/// resumes a match of any variant. The match decides: its paused state
+/// accepts a resume, and so does a Merge victory the player may keep
+/// playing (`ContinuableVictoryState`, MRG-08); every other state refuses
+/// it.
 final class ResumeGameUseCase
     implements IUseCase<CurrentMatchRequest, ActionResult> {
   /// Creates the use case, resuming the match [_match] holds.

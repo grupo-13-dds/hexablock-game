@@ -211,11 +211,14 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
   /// Pauses the match if it is being played, and shows it paused; the
   /// paused time is not counted.
   @override
-  Future<void> pause() => _showIfDone(MatchPhase.playing, _pause);
+  Future<void> pause() => _showIfDone(const {MatchPhase.playing}, _pause);
 
-  /// Resumes the match if it is paused, and shows it playing again.
+  /// Resumes the match if it is paused, or keeps playing it if it is won
+  /// and the match lets the player go on (Merge, MRG-08), and shows it
+  /// playing again.
   @override
-  Future<void> resume() => _showIfDone(MatchPhase.paused, _resume);
+  Future<void> resume() =>
+      _showIfDone(const {MatchPhase.paused, MatchPhase.victory}, _resume);
 
   /// Deals a new match with the restart `main` gave and shows it. Gives
   /// back whether it did: a restart asked while another change is being
@@ -256,18 +259,18 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
     return result;
   }
 
-  /// Runs [request] in its turn if the match is in [phase], the one phase
-  /// that accepts it, and once the change being shown is over, shows the
+  /// Runs [request] in its turn if the match is in one of [phases], those
+  /// that may accept it, and once the change being shown is over, shows the
   /// match as it is, without taking the beats: a move being shown keeps its
-  /// own. The match is shown even when it was not in [phase], so a screen
+  /// own. The match is shown even when it was not in [phases], so a screen
   /// left showing an older phase (a restart whose motion failed) catches up.
   Future<void> _showIfDone(
-    MatchPhase phase,
+    Set<MatchPhase> phases,
     IUseCase<CurrentMatchRequest, ActionResult> request,
   ) async {
     await _inTurn(() async {
       final now = await _read.execute(const CurrentMatchRequest());
-      if (now.phase == phase) {
+      if (phases.contains(now.phase)) {
         await request.execute(const CurrentMatchRequest());
       }
     });

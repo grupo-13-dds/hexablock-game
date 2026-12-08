@@ -203,41 +203,40 @@ final class _FitScreenState extends State<FitScreen>
           (constraints.maxHeight * 0.5 - GameTheme.framing) / bounds.height,
         ),
       );
-      // A turned piece can be taller than the room under the board, so the
-      // screen scrolls rather than overflow.
-      return SingleChildScrollView(
-        child: Column(
-          children: [
-            _header(controls),
-            DragTarget<int>(
-              key: const Key('board'),
-              onAcceptWithDetails: (details) =>
-                  _drop(controls, details, bounds, scale),
-              builder: (context, _, _) => widget.look.framed(
-                _motion.over(
-                  BoardPainter(
-                    cells: _shown.cells,
-                    fillOf: _fillOf,
-                    style: widget.look.cellStyle,
-                    scale: scale,
-                    topLeft: bounds.topLeft,
-                  ),
-                  _colorOf,
-                  child: SizedBox.fromSize(
-                    size: bounds.size * scale,
-                    // Marks the board's box, so a drop can be measured from it.
-                    child: KeyedSubtree(
-                      key: _boardKey,
-                      child: const SizedBox.expand(),
-                    ),
+      // The tray takes the height left under the board, so on a short
+      // screen its squares shrink instead of scrolling: a scroll would fight
+      // the drag of a piece.
+      return Column(
+        children: [
+          _header(controls),
+          DragTarget<int>(
+            key: const Key('board'),
+            onAcceptWithDetails: (details) =>
+                _drop(controls, details, bounds, scale),
+            builder: (context, _, _) => widget.look.framed(
+              _motion.over(
+                BoardPainter(
+                  cells: _shown.cells,
+                  fillOf: _fillOf,
+                  style: widget.look.cellStyle,
+                  scale: scale,
+                  topLeft: bounds.topLeft,
+                ),
+                _colorOf,
+                child: SizedBox.fromSize(
+                  size: bounds.size * scale,
+                  // Marks the board's box, so a drop can be measured from it.
+                  child: KeyedSubtree(
+                    key: _boardKey,
+                    child: const SizedBox.expand(),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            _tray(scale),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+          Flexible(child: _tray(scale)),
+        ],
       );
     },
   );
@@ -304,8 +303,16 @@ final class _FitScreenState extends State<FitScreen>
   /// The largest side, in pixels, of the square each tray piece is drawn in.
   static const double _slotSide = 140;
 
-  /// The height of a slot's row of turn buttons.
-  static const double _turnButtonsHeight = 40;
+  /// The height of a slot's row of turn buttons: Material's smallest touch
+  /// target. A slot narrower than the two buttons still shrinks them.
+  static const double _turnButtonsHeight = 48;
+
+  /// The smallest square a tray piece is drawn in, so a piece stays in view
+  /// and can be dragged on any screen.
+  static const double _smallestSlotSide = 40;
+
+  /// The room between two rows of the tray.
+  static const double _rowSpacing = 8;
 
   /// The most slots in one row of the tray. A level offers every piece at
   /// once (FIT-04), so a level with more pieces wraps them onto another row
@@ -314,26 +321,37 @@ final class _FitScreenState extends State<FitScreen>
 
   /// The tray: every piece of the level, at most [_slotsPerRow] to a row,
   /// each slot an equal share of the width with its piece drawn in a fixed
-  /// square, shrunk to fit when it is too big. A turned piece keeps its
+  /// square, shrunk to fit when it is too big, or when every row would not
+  /// fit in the height left under the board, down to [_smallestSlotSide]. A turned piece keeps its
   /// square, and an emptied slot keeps its square and its buttons' height,
   /// so turning or placing a piece never moves the others, and the tray
   /// never overflows. The whole square is the piece's handle.
   Widget _tray(double boardScale) => LayoutBuilder(
     builder: (context, constraints) {
       final perRow = max(1, min(_shown.tray.length, _slotsPerRow));
+      final rows = max(1, (_shown.tray.length / perRow).ceil());
+      // A slot is its square and its buttons, so the square is what each
+      // row has left once the buttons and the spacing are taken.
+      final fitsHeight =
+          (constraints.maxHeight - (rows - 1) * _rowSpacing) / rows -
+          _turnButtonsHeight;
       // Rounded down, so a full row's widths never add up past the tray's
       // and push its last slot onto a row of its own.
       final width = min(
-        _slotSide,
-        (constraints.maxWidth / perRow).floorToDouble(),
+        min(_slotSide, (constraints.maxWidth / perRow).floorToDouble()),
+        max(_smallestSlotSide, fitsHeight.floorToDouble()),
       );
-      return Wrap(
-        alignment: WrapAlignment.center,
-        runSpacing: 8,
-        children: [
-          for (var slot = 0; slot < _shown.tray.length; slot++)
-            SizedBox(width: width, child: _slot(slot, boardScale)),
-        ],
+      // Only a screen too short even for the smallest squares scrolls the
+      // tray; the board above it never moves.
+      return SingleChildScrollView(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          runSpacing: _rowSpacing,
+          children: [
+            for (var slot = 0; slot < _shown.tray.length; slot++)
+              SizedBox(width: width, child: _slot(slot, boardScale)),
+          ],
+        ),
       );
     },
   );
@@ -377,14 +395,12 @@ final class _FitScreenState extends State<FitScreen>
                       key: Key('turn-left-$slot'),
                       icon: const Icon(Icons.rotate_left),
                       tooltip: 'Turn left',
-                      visualDensity: VisualDensity.compact,
                       onPressed: () => _turn(slot, 1),
                     ),
                     IconButton(
                       key: Key('turn-right-$slot'),
                       icon: const Icon(Icons.rotate_right),
                       tooltip: 'Turn right',
-                      visualDensity: VisualDensity.compact,
                       onPressed: () => _turn(slot, -1),
                     ),
                   ],

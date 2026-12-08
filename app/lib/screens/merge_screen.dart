@@ -144,13 +144,19 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   /// The victory or defeat pop-up, over the board, while the match is over.
-  Widget _end() => MatchEndOverlay(
+  /// A won match offers to keep playing it, or a new game (MRG-08).
+  Widget _end(IUndoControls<MergeInput> controls) => MatchEndOverlay(
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
       result: 'Score: ${_shown.score}',
-      actionLabel: 'New game',
-      onAction: _newGame,
+      actionLabel: 'Keep playing',
+      onAction: () => _keepPlaying(controls),
+      extraAction: TextButton(
+        key: const Key('victory-new-game'),
+        onPressed: _newGame,
+        child: const Text('New game'),
+      ),
     ),
     defeat: (_) => DefeatOverlay(
       look: widget.look,
@@ -185,7 +191,7 @@ final class _MergeScreenState extends State<MergeScreen>
   Widget _pausable(IUndoControls<MergeInput> controls) => Stack(
     children: [
       _matchView(controls),
-      Positioned.fill(child: _end()),
+      Positioned.fill(child: _end(controls)),
       if (_shown.phase == PhaseView.paused)
         Positioned.fill(
           child: PauseOverlay(
@@ -288,14 +294,9 @@ final class _MergeScreenState extends State<MergeScreen>
               _guard('The slide could not be played again', controls.redo()),
         ),
       ],
-      PhaseView.paused => [const SizedBox(height: 52)],
-      _ => [
-        FilledButton(
-          key: const Key('new-game'),
-          onPressed: _newGame,
-          child: const Text('New game'),
-        ),
-      ],
+      // Paused, over or not shown yet: the pop-up over the board holds the
+      // buttons.
+      _ => [const SizedBox(height: 52)],
     },
     corner: MatchHeader.bestAndTime(
       _best,
@@ -383,6 +384,19 @@ final class _MergeScreenState extends State<MergeScreen>
         (Object error) => _showFailure('The match could not pause', error),
       ),
       onError: (Object _) {},
+    );
+  }
+
+  /// Keeps playing the won match (MRG-08). A win whose move left no slide
+  /// is final, so the match stays won: the player is told the game is over.
+  Future<void> _keepPlaying(IUndoControls<MergeInput> controls) async {
+    await _guard('The match could not go on', controls.resume());
+    if (!mounted || _shown.phase != PhaseView.won) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        key: Key('no-slide-left'),
+        content: Text('No slide is left: this game is over'),
+      ),
     );
   }
 

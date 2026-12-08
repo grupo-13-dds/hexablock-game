@@ -89,7 +89,12 @@ final class _LinesScreenState extends State<LinesScreen>
       AnimationController(vsync: this, duration: _fillLength)
         ..addStatusListener((_) {
           if (mounted) setState(() {});
-        });
+        })
+        ..addListener(() => _filledRows.value = _rows.filledRows(_fill.value));
+
+  /// How many rows the losing fill has filled, counted from the bottom. The
+  /// board repaints when it changes, once a row, not on every frame.
+  final ValueNotifier<int> _filledRows = ValueNotifier(0);
 
   /// The board's rows, found when the match is lost.
   BoardFill _rows = const BoardFill.none();
@@ -152,6 +157,7 @@ final class _LinesScreenState extends State<LinesScreen>
   void dispose() {
     _motion.dispose();
     _fill.dispose();
+    _filledRows.dispose();
     super.dispose();
   }
 
@@ -270,16 +276,16 @@ final class _LinesScreenState extends State<LinesScreen>
             key: const Key('board'),
             onAcceptWithDetails: (details) =>
                 _drop(controls, details, bounds, scale),
-            // The losing fill repaints the board on each of its frames.
+            // The losing fill repaints the board each time a row fills.
             builder: (context, _, _) => AnimatedBuilder(
-              animation: _fill,
+              animation: _filledRows,
               builder: (context, child) => widget.look.framed(
                 _motion.over(
                   BoardPainter(
                     cells: _shown.cells,
                     // Two tear-offs of one method are equal, so the painter
                     // would never repaint; while the fill runs, a new
-                    // function each frame makes it repaint.
+                    // function each time a row fills makes it repaint.
                     fillOf: _fill.isAnimating
                         ? (cell) => _fillOf(cell)
                         : _fillOf,
@@ -323,12 +329,9 @@ final class _LinesScreenState extends State<LinesScreen>
           onPressed: () =>
               _guard('The match could not pause', controls.pause()),
         ),
-        PhaseView.paused => const SizedBox(height: 52),
-        _ => FilledButton(
-          key: const Key('new-game'),
-          onPressed: _newGame,
-          child: const Text('Game over: new game'),
-        ),
+        // Over or not shown yet: the end pop-up offers a new game, and
+        // the pause button is gone while a lost board fills.
+        _ => const SizedBox(height: 52),
       },
     ],
     corner: MatchHeader.bestAndTime(
@@ -385,7 +388,7 @@ final class _LinesScreenState extends State<LinesScreen>
     final color? => _colorOf(color),
     null when _shown.phase == PhaseView.lost => _rows.colorOf(
       cell,
-      _fill.value,
+      _filledRows.value,
       unfilled: widget.look.emptyCell,
       rowColor: _colorOf,
     ),
