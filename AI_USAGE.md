@@ -3042,6 +3042,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member set the scope (visual system and home screen only, English text, card stats in a later phase), added Nunito, chose a new cell style class over editing the old one, kept the theme passed by constructor, asked for a visual effects switch on by default and applied at once, and asked for the branch to be stacked on the latest open PR.
 - **Lessons or limitations:** "Going around the layers breaks the dependency rules; jumping from one layer to something very external is not good practice." (The member's words, translated.)
 
+### 223. The neon 2.5D look, phase 2: the game screens and their HUD (2026-12-08, César Reyes)
+
+- **Task:** Restyle the Lines, Merge and Fit screens and their heads-up display to the approved design's `Lines`, `Merge` and `Fit` boards, with the `Motion` board's "opening a game" transition; pop-ups and other screens wait for later phases. Stacked on #59.
+- **Branch / PR:** `feat/ui-neon-games`
+- **Tool:** Claude Code, `claude-opus-5-5`, run as a side session the member started and left going.
+- **Prompt:** The member's approved stacked UI plan ("no me preguntes nada, toma la opción recomendada"; don't ask me anything, take the recommended option), with this phase's scope: game screens, HUD, board frame, tray, buttons, floor and the opening transition, only data the games already have, no game rule changed.
+- **Result:** New `MatchScaffold`, `MatchTitleBar` and `GameEntrance` shared by the three screens; `MatchHeader` redrawn with `HexIconButton`s, the best score beside a star and the score under a label; `GameTheme` gains `scoreGlow`, `streak`, `inSlot` and a glowing `framed`; Lines shows its streak through a new `LinesViewModel.streak`, Merge gets a "New game" `PillButton`, Fit a time and moves panel. The screens were rendered to PNG at 390 × 844 and compared with the boards.
+- **Verification:** format and analyze clean; tests pass in `adapters` (251, 5 skipped) and `app` (145); the import check finds no violation.
+- **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the streak reaches the screen through the view model rather than the screen reading the domain, Fit keeps a pair of turn buttons per piece instead of the design's shared turn buttons with a selected piece, Fit's stars show only once the level is won because FIT-12 gives none before, a short screen moves Fit's counters beside the buttons, and the title bar stays above the pop-ups so the back arrow always works.
+- **Lessons or limitations:** A design mock-up can show a number the rules do not have yet (Fit's stars during play); checking each HUD value against the specs before drawing it kept a rule from being invented.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

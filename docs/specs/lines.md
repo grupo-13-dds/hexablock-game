@@ -11,7 +11,7 @@ The rules of Hexa Lines (assignment §1.1), with the values the team approved on
 | LIN-05 | After a placement, every full line on any of the three axes is cleared. Lines that cross clear their shared cell once. | `LinesRules.resolve` |
 | LIN-06 | Each cell placed scores 1 point. | `LinesScoring` |
 | LIN-07 | Clearing `n` lines in one turn scores `10 × n × n` (combo): 10 for one line, 40 for two, 90 for three. | `LinesScoring` |
-| LIN-08 | From the second turn in a row that clears at least one line, the turn's points are doubled (streak). A turn that clears nothing resets the streak. | `LinesScoring.streakApplies`, `BonusMultiplierScoring`, `LinesState.streak` |
+| LIN-08 | From the second turn in a row that clears at least one line, the turn's points are doubled (streak). A turn that clears nothing resets the streak. | `LinesScoring.streakApplies`, `BonusMultiplierScoring`, `LinesState.streak`, shown as `LinesViewModel.streak` |
 | LIN-09 | The game ends when no piece in the tray fits anywhere on the board. After that, every move is refused. | `LinesRules.evaluate` |
 | LIN-10 | There is no undo (assignment §1.5). | `LinesFactory.createSession` (returns a `GameSession`, which has no history and does not implement `IUndoable`) |
 | LIN-11 | The same seed deals the same pieces, so a game can be replayed. | `SeededRandom`, made from the seed by `LinesFactory.createInitialState` and held by `LinesState` with its `LinesPieceSource`, which draws from it; `LinesRules.replenish` deals the trays |

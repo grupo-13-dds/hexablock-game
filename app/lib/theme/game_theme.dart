@@ -42,6 +42,8 @@ final class GameTheme {
     required this.buttonRim,
     required this.pressShadow,
     required this.floorLine,
+    required this.scoreGlow,
+    required this.streak,
     required this.richCell,
     required this.plainCell,
     required this.effects,
@@ -104,6 +106,8 @@ final class GameTheme {
     buttonRim: Color(0xFF7B5BE0),
     pressShadow: Color(0xFF0E8A6E),
     floorLine: Color(0x52FF3D9A),
+    scoreGlow: Color(0xFFC46BFF),
+    streak: Color(0xFFFF9A3D),
     richCell: NeonCellStyle(ground: _night, blurredGlow: true),
     plainCell: NeonCellStyle(ground: _night, blurredGlow: false),
     effects: _effectsOn,
@@ -177,6 +181,12 @@ final class GameTheme {
   /// The lines of the floor's grid.
   final Color floorLine;
 
+  /// The soft glow around a match's score.
+  final Color scoreGlow;
+
+  /// The rim and flame of Lines' streak badge (LIN-08).
+  final Color streak;
+
   /// How a cell is drawn while the visual effects are on.
   final ICellStyle richCell;
 
@@ -214,6 +224,8 @@ final class GameTheme {
     buttonRim: buttonRim,
     pressShadow: pressShadow,
     floorLine: floorLine,
+    scoreGlow: scoreGlow,
+    streak: streak,
     richCell: richCell,
     plainCell: plainCell,
     effects: effects,
@@ -233,15 +245,30 @@ final class GameTheme {
   static const double _rim = 1.5;
   static const double _room = 6;
 
-  /// [board] set in its tray: the board's color, a rim and a little room
-  /// around the cells, [framing] pixels in all.
+  /// [board] set in its tray: the board's color, a rim with a soft violet
+  /// glow, as the design's board frame, and a little room around the cells,
+  /// [framing] pixels in all.
   Widget framed(Widget board) => DecoratedBox(
     decoration: BoxDecoration(
       color: this.board,
       border: Border.all(color: boardRim, width: _rim),
       borderRadius: BorderRadius.circular(18),
+      boxShadow: [
+        BoxShadow(color: boardRim.withValues(alpha: 0.08), spreadRadius: 4),
+        BoxShadow(color: buttonRim.withValues(alpha: 0.16), blurRadius: 16),
+      ],
     ),
     child: Padding(padding: const EdgeInsets.all(_room), child: board),
+  );
+
+  /// A tray [piece] in its slot: a dark rounded box in the board's color,
+  /// as the design's trays hold each piece.
+  Widget inSlot(Widget piece) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: board,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: piece,
   );
 
   /// The Material theme in this look: dark, seeded with [accent], body

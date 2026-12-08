@@ -35,8 +35,14 @@ import 'package:domain/variants/merge/merge_tile.dart';
 import 'package:domain/variants/merge/slide_move.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/theme/game_theme.dart';
+import 'package:hexablock/widgets/game_entrance.dart';
 import 'package:hexablock/screens/merge_screen.dart';
 import 'package:hexablock/widgets/board_painter.dart';
+
+/// The look with its visual effects off, so the floor stands still and a
+/// test can wait for the screen to settle.
+final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
 
 /// A clock that never moves.
 final class _FakeClock implements IClock {
@@ -180,6 +186,7 @@ Future<_FakeRecordingControls> _openWonScreen(
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) async {
           final counter = _FakeCountingView(view);
@@ -218,6 +225,7 @@ Future<_FakeCountingView> _openFailingScreen(
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) async =>
             wrap(await _start(counter = _FakeCountingView(view), match)),
@@ -294,6 +302,7 @@ Future<_FakeCountingView> _openScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       home: MergeScreen(
+        look: _still,
         showBest: _noBest,
         startMatch: (view) => _start(counter = _FakeCountingView(view), match),
       ),
@@ -523,6 +532,39 @@ void main() {
       expect(controls.asked, ['restart']);
     });
 
+    testWidgets('should_start_a_new_game_when_new_game_is_pressed_in_play', (
+      tester,
+    ) async {
+      // Rule: MRG-13.
+      // Arrange
+      late _FakeRecordingControls controls;
+      final match =
+          InMemoryActiveMatch<
+            UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>
+          >();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MergeScreen(
+            look: _still,
+            showBest: _noBest,
+            startMatch: (view) async => controls = _FakeRecordingControls(
+              await _start(_FakeCountingView(view), match),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(GameEntrance.length);
+
+      // Act
+      await tester.tap(find.byKey(const Key('new-game')));
+      await tester.pump();
+
+      // Assert
+      expect(controls.asked, ['restart']);
+    });
+
     testWidgets('should_leave_a_margin_beside_the_board_when_it_is_drawn', (
       tester,
     ) async {
@@ -551,6 +593,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MergeScreen(
+            look: _still,
             showBest: _noBest,
             startMatch: (view) async =>
                 _FakeFailingControls(await _start(view, match)),

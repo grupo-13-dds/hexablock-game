@@ -19,7 +19,15 @@ final class ElapsedTime extends StatefulWidget {
     required this.shown,
     required this.running,
     required this.read,
+    this.prefix = 'Time: ',
+    this.style = const TextStyle(),
   });
+
+  /// What comes before the time: "Time: ", or nothing under a label.
+  final String prefix;
+
+  /// The text's style, laid over the theme's `titleMedium`.
+  final TextStyle style;
 
   /// The playing time the last view model showed.
   final Duration shown;
@@ -90,8 +98,10 @@ final class _ElapsedTimeState extends State<ElapsedTime> {
 
   @override
   Widget build(BuildContext context) => Text(
-    'Time: ${ElapsedTime.text(_time)}',
+    '${widget.prefix}${ElapsedTime.text(_time)}',
     key: const Key('time'),
-    style: Theme.of(context).textTheme.titleMedium,
+    style: const TextStyle()
+        .merge(Theme.of(context).textTheme.titleMedium)
+        .merge(widget.style),
   );
 }

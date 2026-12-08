@@ -155,6 +155,28 @@ void main() {
       expect([view.score, view.phase], [42, PhaseView.paused]);
     });
 
+    test('should_give_the_streak_when_turns_in_a_row_cleared_lines', () async {
+      // Rule: LIN-08.
+      // Arrange
+      final state = await _startedState()
+        ..cleared(1)
+        ..cleared(2);
+      const mapper = LinesViewModelMapper(HexBoardLayout());
+
+      // Act
+      final view = mapper.toViewModel(
+        MatchSnapshot(
+          state: state,
+          phase: MatchPhase.playing,
+          moves: 0,
+          elapsed: Duration.zero,
+        ),
+      );
+
+      // Assert
+      expect(view.streak, 2);
+    });
+
     test('should_draw_hexagons_when_given_the_hex_layout', () async {
       // Arrange
       final state = await _startedState();
