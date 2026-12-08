@@ -590,11 +590,16 @@ Future<void> main() async {
     ),
     keepMerge,
   );
-  final resumeMerge = LoggedUseCase(
-    ResumeGameUseCase(mergeMatch),
-    logger,
-    clock,
-    name: 'ResumeGame',
+  // A resume is kept too: "Keep playing" resumes a won match, whose saved
+  // match the win deleted, so it must be written again at once (MRG-14).
+  final resumeMerge = KeepMatchAfterActionUseCase(
+    LoggedUseCase(
+      ResumeGameUseCase(mergeMatch),
+      logger,
+      clock,
+      name: 'ResumeGame',
+    ),
+    keepMerge,
   );
   final readMerge = LoggedUseCase(
     ReadMatchUseCase<MergeTile, SlideMove, MergeState, IMergeEvent>(mergeMatch),

@@ -1,5 +1,5 @@
 ---
-title: Hexa Merge - updated 2026-12-03
+title: Hexa Merge - updated 2026-12-08
 ---
 classDiagram
     direction LR
@@ -137,5 +137,5 @@ classDiagram
     MergeRules ..> TilesSlid : emits
     MergeRules ..> TilesMerged : emits
     MergeRules ..> TileSpawned : emits in replenish
-    MergeRules ..> TargetReached : emits in apply, game goes on
+    MergeRules ..> TargetReached : emits in apply, first target only, which wins
     MergeState *-- MergeTile : board cells

@@ -389,9 +389,13 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// Keeps playing the won match (MRG-08). A win whose move left no slide
   /// is final, so the match stays won: the player is told the game is over.
+  /// A resume that fails says only that it failed.
   Future<void> _keepPlaying(IUndoControls<MergeInput> controls) async {
-    await _guard('The match could not go on', controls.resume());
-    if (!mounted || _shown.phase != PhaseView.won) return;
+    final resumed = await _guard(
+      'The match could not go on',
+      controls.resume(),
+    );
+    if (!resumed || !mounted || _shown.phase != PhaseView.won) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         key: Key('no-slide-left'),
@@ -401,10 +405,14 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   /// Waits for [action], a call on the match's controls, and tells the player
-  /// if it fails, so a failing save never ends as an unhandled error.
-  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
-    (_) {},
-    onError: (Object error) => _showFailure(what, error),
+  /// if it fails, so a failing save never ends as an unhandled error. Gives
+  /// whether the action finished without failing.
+  Future<bool> _guard(String what, Future<Object?> action) => action.then<bool>(
+    (_) => true,
+    onError: (Object error) {
+      _showFailure(what, error);
+      return false;
+    },
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.

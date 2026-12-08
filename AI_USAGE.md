@@ -3019,6 +3019,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Verification:** format, analyze and the app's 120 tests pass; a release APK built with no flag holds only the deployed address (checked in its compiled code) and installed on the member's phone as an update.
 - **Team changes:** The member chose option B out of three, and did not want the address set by hand when building.
 - **Lessons or limitations:** The debug build uses this computer to tell the two apart and not overload the deployed API with tests.
+
+### 221. The follow-up of PR #54's review: Merge's keep playing (2026-12-08, César Reyes)
+
+- **Task:** Close points 1 to 6 the reviewer left when approving #54: a victory sound heard twice, a kept-playing match not saved at once, a saved-match mapper that read a broken target as none, a misleading notice when resuming failed, a test name without `_when_`, and stale docs.
+- **Branch / PR:** `fix/merge-keep-playing-review-cesar-reyes`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "revisa los repositorios … dime si César dejó algún fix" (check the repositories … tell me if César left any fix), then the approved plan; when its `SoundCue?` broke rule 7, the member picked the Null Object over an `Optional`.
+- **Result:** `SoundCue.silence` with a silent `silence.wav`, played by Merge's "2048!" celebration, so only `MatchWon` plays the victory; `main` keeps Merge's match after a resume; the mapper's legacy arm needs both target fields missing; `_guard` gives whether the action worked, and the "no slide is left" notice needs it; one test renamed, two added; FitRules, TargetReached, the presenter, the keep decorator, APP-09 and three diagrams updated (their PNGs not re-rendered: the Mermaid CLI found no headless Chrome).
+- **Verification:** format and analyze clean; tests pass in `domain` (629), `application` (125), `adapters` (247, 5 skipped) and `app` (131).
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
   
 ## Critical evaluation
 

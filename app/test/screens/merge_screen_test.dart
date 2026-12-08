@@ -166,8 +166,12 @@ final class _FakeRecordingControls implements IUndoControls<MergeInput> {
 }
 
 /// Opens the screen on its match shown won, and gives back the controls
-/// that record what the victory pop-up asks for.
-Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
+/// that record what the victory pop-up asks for; with [resumeFails], the
+/// screen's resume fails, as it does when the device cannot keep the match.
+Future<_FakeRecordingControls> _openWonScreen(
+  WidgetTester tester, {
+  bool resumeFails = false,
+}) async {
   late _FakeRecordingControls controls;
   final match =
       InMemoryActiveMatch<
@@ -191,7 +195,7 @@ Future<_FakeRecordingControls> _openWonScreen(WidgetTester tester) async {
               phase: PhaseView.won,
             ),
           );
-          return controls;
+          return resumeFails ? _FakeFailingMoveControls(controls) : controls;
         },
       ),
     ),
@@ -486,6 +490,22 @@ void main() {
 
       // Assert
       expect(find.byKey(const Key('no-slide-left')), findsOneWidget);
+    });
+
+    testWidgets('should_not_say_no_slide_is_left_when_keep_playing_fails', (
+      tester,
+    ) async {
+      // Rule: MRG-08, MRG-14.
+      // Arrange
+      await _openWonScreen(tester, resumeFails: true);
+
+      // Act
+      await tester.tap(find.byKey(const Key('victory-action')));
+      await tester.pump();
+
+      // Assert: only the failure is told.
+      expect(find.byKey(const Key('no-slide-left')), findsNothing);
+      expect(find.textContaining('The match could not go on'), findsOneWidget);
     });
 
     testWidgets('should_start_a_new_game_when_new_game_is_pressed_on_a_win', (

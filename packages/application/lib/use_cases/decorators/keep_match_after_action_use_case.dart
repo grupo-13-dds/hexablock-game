@@ -13,7 +13,8 @@ import '../current_match_request.dart';
 /// `SaveProgressOnMatchEndUseCase`, and like it an application policy, not
 /// an aspect. `main` wraps every action of a game without levels that
 /// changes its match (the start, so a new game replaces the kept one; a
-/// move; an undo; a redo; a pause) with it and that game's logged
+/// move; an undo; a redo; a pause; Merge's resume, since keeping playing a
+/// won match resumes it) with it and that game's logged
 /// `KeepMatchUseCase`; since the actions are generic, one class covers
 /// every such game. A refused action changed nothing, so nothing is kept.
 /// The high score is not its business: `SaveProgressOnMatchEndUseCase`

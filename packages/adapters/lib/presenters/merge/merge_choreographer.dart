@@ -75,13 +75,14 @@ final class _MergeBeats implements IMergeEventVisitor {
     ),
   );
 
-  /// The target tile is celebrated over its cell; the match goes on
-  /// (MRG-08).
+  /// The target tile is celebrated over its cell, and the match is won
+  /// (MRG-08). The celebration is silent: `MatchSoundObserver` plays the
+  /// victory once, for the `MatchWon` that comes with it.
   @override
   void visitTargetReached(TargetReached event) => list.add(
     Beat(
       CelebrateMotion(CellKey(event.at), '${event.tile.value}!'),
-      SoundCue.victory,
+      SoundCue.silence,
     ),
   );
 }

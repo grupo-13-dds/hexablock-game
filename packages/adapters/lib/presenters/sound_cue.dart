@@ -35,4 +35,9 @@ enum SoundCue {
 
   /// The match lost.
   defeat,
+
+  /// Nothing heard: the cue of a beat that shows a motion with no sound of
+  /// its own. Null Object pattern: it plays like any cue, and its file is
+  /// silent, so no player asks whether a beat has a sound.
+  silence,
 }
