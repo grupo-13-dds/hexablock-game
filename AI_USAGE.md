@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-08
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -3107,6 +3107,17 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Verification:** format and analyze clean in the four packages; 265 adapters and 197 app tests pass; the import check finds no violation.
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the card's port lives in the adapters' home presenter folder, with no new use case, since the progress and level use cases already give the data; a short card scales its stats down instead of clipping them; a card that fails to read shows no stats, and a level game with no levels shows none either.
 - **Lessons or limitations:** The first render showed that a card read only when the home screen opens kept a stale best after a match, so Play now reads it again on the way back. The stats are local: a best synced from the server shows once it is on the device.
+
+### 229. How an invited member reads the UI design (2026-12-08, César Reyes)
+
+- **Task:** `hexa-ui-reference` only gave the owner's way to read the design, so a teammate's agent could not follow it.
+- **Branch / PR:** `docs/ui-reference-guest-access`
+- **Tool:** Claude Code, `claude-sonnet-5-5`.
+- **Prompt:** "cesar (aerolinko) puede ver el artefacto desde el repositorio? porque yo se lo compartí a su cuenta pero el link de eso lo puede ver su claude que trabaja desde el repositorio?" (can César (aerolinko) see the artifact from the repository? I shared it with their account, but can their Claude, working from the repository, see that link?)
+- **Result:** The skill's "Reading the design" section now separates the owner's tools from an invited member's `read_shared_artifact`.
+- **Verification:** Documentation only: checked against the connector's tool descriptions; not yet tried from an invited account.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
 
 ## Critical evaluation
 

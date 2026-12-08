@@ -13,8 +13,10 @@ The design was iterated screen by screen until the member approved it. Without a
 
 ## Reading the design
 
-- Claude Code with the artifacts connector reads it with `read_artifact`, or with `list_files` and then `read_file` on `project/<Board>.dc.html`. Each board's markup has its sizes and colors, and its `<style>` block has its animations.
-- The artifact is private to its owner. If you cannot open it, ask César Reyes, who owns it, to share it, and don't guess the design from this file alone.
+- Each board is the file `project/<Board>.dc.html`. Its markup has its sizes and colors, and its `<style>` block has its animations.
+- The owner, César Reyes, reads it from Claude Code with the artifacts connector: `read_artifact`, or `list_files` and then `read_file`.
+- An invited member needs Claude Code signed in to the claude.ai account that was invited, with the same connector. Call `read_shared_artifact` with the slug `6905bdc5-d4d6-4265-8d20-1cba83bcdd20` alone to get the title, then again with `files` and `artifact_title`. Each call asks you to approve the read.
+- The artifact is private. If you cannot open it, ask César Reyes to share it, and don't guess the design from this file alone.
 - Read the board for the screen you are touching. Also read `Motion.dc.html` (the motion spec) when the change moves anything.
 - The mock-ups are 390 × 844 px phones, so 1 px in the design is 1 logical pixel (dp) in Flutter.
 
