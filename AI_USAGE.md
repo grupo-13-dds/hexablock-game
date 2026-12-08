@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-08
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -16,6 +16,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5`; `claude-opus-5-5` in entries 160, 161, 164 to 168 | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez, César Reyes (entries 160, 161, 164 to 168) |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
+| Gemini (Google) | Gemini 4 Neon High | Independent audits of merged pull requests, used for many of the team's audits; each report is checked against the code by a Claude Code session before anything changes (entry 229) | César Sánchez |
 | gentle-ai | 4.3.1 | Configured César Sánchez's Claude Code workflow until 2026-12-01: the skill registry, session hooks and per-commit review agents. It is a harness around Claude, not a model. Dropped in entry 170 | César Sánchez |
 
 ## How we work with AI
@@ -3108,6 +3109,28 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the card's port lives in the adapters' home presenter folder, with no new use case, since the progress and level use cases already give the data; a short card scales its stats down instead of clipping them; a card that fails to read shows no stats, and a level game with no levels shows none either.
 - **Lessons or limitations:** The first render showed that a card read only when the home screen opens kept a stale best after a match, so Play now reads it again on the way back. The stats are local: a best synced from the server shows once it is on the device.
 
+### 229. Cross-check of a Gemini audit of #54–#65, and the lag measured on a phone (2026-12-08, César Sánchez)
+
+- **Task:** Check an outside audit of the merged pull requests #54–#65 (a brief written with Gemini 4 Neon High, which the member uses for many audits) against the repository and the project rules, sort its claims into real issues and non-issues, and find why the app lagged on the member's phone, worst when opening Fit's levels.
+- **Branch / PR:** None (audit and measurements; the fixes are entries 230 to 235)
+- **Tool:** Claude Code, `claude-opus-5-5`; the audit brief itself came from Gemini 4 Neon High.
+- **Prompt:** "Evaluate recent PRs and statement made by the following agentic report, maake cross-references as necessary and end with a report or plan of what truly has to be fixed in contrast with our rules and current state of the repo. DO NOT COMMIT OR PUSH anything. This is only audit and planning"; later "there is a clear performance issues, when opening the fit's levels the game hangs or lags for a bit"; "scores are on backend, can i connect my phone and you do all of that?"
+- **Result:** A verdict on every claim, with evidence: the brief's P0 cold-start crash is false (`runApp` gives the root a `View`, which provides `MediaQuery`), its "lifetime" animation leak is bounded to the splash, its five `CurvedAnimation` "leaks" are fields freed with their screen, and its settings refresh race cannot happen; real issues kept with a difficulty each. A probe test found a bug no review had: the splash rebuilds the whole app when the phone's animation setting changes. On the member's phone (profile builds, the Flutter timeline, Impeller's GPU tracing and Android's frame times), the lag had two causes: the audio package polled every player's position on every frame, so no screen ever stopped redrawing, and the blurred glow of the level grid's small stars cost about 20 ms of graphics work per frame.
+- **Verification:** CI's commands on `main` (`bca8205`): format and analyze clean, domain 629, application 130, adapters 266 (5 skipped), app 197 tests pass, the import check finds no violation; the phone measurements before and after each experiment are in entry 230.
+- **Team changes:** The member corrected two verdicts: an unfinished Fit level is never kept, so the splash rebuild only lands the player on Home ("Fit is not saved ever is it? Did you actually contrast with current rules and choices?"), and only possible, real issues stay ("Whole C: Only actually possible and real issues are to be considered here"). The member kept Fit's per-piece turn buttons against the design, chose to remove Merge's in-play New game button, and asked that docs wait for one pass before the release.
+- **Lessons or limitations:** Three of Claude's own calls were wrong and caught later: the first lag guess (a repaint boundary inside the screen entrance) changed nothing once measured; the audit said `beatsOver` already ran in a `finally` and that no test name lacked `_when_`, which the saved 7.7 patch showed false. The raster thread's time hid the GPU cost: only GPU tracing and the screen's present times showed it.
+
+### 230. Phone performance: the audio's position polling and the level grid's star glow (2026-12-08, César Sánchez)
+
+- **Task:** Remove the two causes of lag that entry 229 measured on the member's phone.
+- **Branch / PR:** `fix/perf-audio-and-star-glow-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Logged in my game account and i still lags heavily on fit level checking"; "Level grid is the one stuttering"; "from home to level grid"; then, after seeing the stars with and without their glow, "Huh, you cant even see it almost. Okay, approved since it ups performance" and "from small stars only, choose names and inform them after".
+- **Result:** `AudioPlayersOutput` turns off each player's position updater, which the app never reads. `StarRating.small` draws its stars without the blurred glow; the victory's large stars keep it (`_StarPainter.glowing`, a name Claude chose under the member's "choose names and inform them after").
+- **Verification:** On the phone (Pixel, Android 17, 120 Hz, profile builds): before, about 120 frames a second and 5 audio channel calls per frame even on a still screen; after, none on a still Home with effects off. The level grid's graphics work per frame went from 19.4 ms to 1.0 ms, and opening it from Home went from about 400 ms at 17 frames a second to a few 16–33 ms frames. Ruled out on the phone first: the cells' blur, the moving floor (with and without a repaint boundary) and the page transition's snapshot. The member heard music and sounds play with the audio change. CI's commands: see the pull request.
+- **Team changes:** The member chose to drop the glow from the small stars only, after a side-by-side and a pixel difference showed it changes a 1–2 dp halo by at most 11 % brightness.
+- **Lessons or limitations:** A cost the raster thread does not show can still stall the screen: the GPU's own time (Impeller's Vulkan GPU tracing) and Android's present times (`dumpsys SurfaceFlinger --latency`) found it; the effects setting did not cover the star glow, which is why turning effects off seemed to help only partly.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3176,6 +3199,9 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 131 | Proposed a `HexBoardPainter` in the Flutter app, which would have tied every screen to hexagons | The member ("Can this presenters make different boards? Like square or triangle ones?") | Replaced before any code by `IBoardLayout` (one class per grid) and a generic `BoardPainter`; a test draws Lines with a fake square layout |
 | 178–180 | Each class that absorbed a failure (the sync and keep-match wrappers, the save retry, `SignInKeeper`, the presenters, the sync gateway, `main`'s handlers) logged it itself, on top of the `LoggedUseCase` already wrapping the step that failed, so one failure was logged two or three times | A read-only scan of the application layer on 2026-12-02, then the member: "I want only a single loggedUseCase that should work for results (okay) errors and execution" | Entries 193 and 194: the aspect logs results, error types and time; the classes that tolerate a failure catch it silently |
 | 194, 214 | `HttpProgressSyncGateway` made a best its mapper refused fail the whole sync, on the reasoning that only a bug makes a Fit best with no level | The teammate's review of the stack on 2026-12-03: a best kept by an older build would stop every later sync | The gateway leaves such a best out again, silently (entry 214) |
+| 229 | The first explanation of the lag: the screen entrance repainting the board, to fix with a repaint boundary; measured on the phone, it changed nothing | The phone measurements Claude ran at the member's request | Withdrawn; the GPU tracing found the audio polling and the star glow (entry 230) |
+| 229 | Said `beatsOver` already ran in a `finally` and that no test name lacked `_when_` | The saved 7.7 patch, read again while planning the fixes | Both fixed in entry 231 |
+| 229 | The Gemini brief called a cold-start `MediaQuery` crash P0 and five `CurvedAnimation` fields leaks | A probe test of the splash mounted as `runApp` mounts it, and reading the fields' lifetimes | Turned down with that evidence |
 
 ### Engine redesign (entry 50)
 

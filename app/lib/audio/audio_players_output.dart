@@ -21,15 +21,20 @@ import 'package:flutter/widgets.dart';
 /// app goes to the background the music stops, and it plays on when the
 /// app comes back if it was playing and nothing paused it meanwhile
 /// (muting pauses it, and the mixer decides when it plays again). A sound
-/// that fails to play is skipped: a missing sound never stops a match. It
-/// lives as long as the app.
+/// that fails to play is skipped: a missing sound never stops a match. No
+/// player reports its position: the package asks for it on every frame
+/// while a player plays, which kept every screen redrawing 120 times a
+/// second, and the app never shows a position. It lives as long as the
+/// app.
 final class AudioPlayersOutput implements ISoundOutput {
   /// Creates the output and starts listening to the app's lifecycle.
   AudioPlayersOutput() {
     AppLifecycleListener(onHide: _hide, onShow: _show);
   }
 
-  final AudioPlayer _music = AudioPlayer()..setReleaseMode(ReleaseMode.loop);
+  final AudioPlayer _music = AudioPlayer()
+    ..positionUpdater = null
+    ..setReleaseMode(ReleaseMode.loop);
   final Map<SoundCue, AudioPlayer> _sounds = {};
   Future<void> _musicDone = Future.value();
   bool _musicOn = false;
@@ -45,6 +50,7 @@ final class AudioPlayersOutput implements ISoundOutput {
     final player = _sounds.putIfAbsent(
       cue,
       () => AudioPlayer()
+        ..positionUpdater = null
         ..setPlayerMode(PlayerMode.lowLatency)
         ..setAudioContext(_mixedIn),
     );
