@@ -119,6 +119,32 @@ void main() {
         ],
       );
     });
+
+    test(
+      'should_keep_both_changes_when_two_switches_are_tapped_at_once',
+      () async {
+        // Rule: APP-10.
+        // Arrange
+        final store = _FakeSettingsStore(const AppSettings());
+        final presenter = SettingsPresenter(
+          store.load,
+          store.save,
+          const SilentAudio(),
+          _FakeEffectsSwitch(),
+          _FakeGestureHelpSwitch(),
+          _FakeSettingsView(),
+        );
+
+        // Act
+        await Future.wait([
+          presenter.setMuted(muted: true),
+          presenter.setEffects(effects: false),
+        ]);
+
+        // Assert
+        expect([store.kept.muted, store.kept.effects], [true, false]);
+      },
+    );
   });
 }
 
