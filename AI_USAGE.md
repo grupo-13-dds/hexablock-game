@@ -3220,7 +3220,7 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
   - **Arrangement:** nine to twelve four-bar sections per track, 103 to 115 seconds. A quiet opening, a theme, an answer over a second progression, a breakdown, the theme again, and a close that thins out into the opening.
   - **Melodies:** a seeded generator over each key's pentatonic scale.
   - **Loop:** the reverb and every note still ringing at the end are folded onto the start, so the loop has no seam.
-  - **Level and encoding:** each track sits at about -21 dBFS, under the sound effects, with its rare peaks rounded off. It is encoded to OGG with `oggenc` and a fixed stream serial (430 to 560 KB each). Each note is rendered once and reused, so the four tracks render in about 20 seconds.
+  - **Level and encoding:** on the phone the member heard Fit's strum as much louder than the rest, although all four had the same average level. A phone's small speaker plays almost nothing below about 350 Hz, so the bass-heavy tracks lost most of their level while the guitar kept all of it; measured that way, Fit was 3 dB above the menus and Lines and 6 dB above Merge. Each track is now matched by its level through a phone-speaker filter (about -31 dB once the low end is removed), under the sound effects, with its rare peaks rounded off. It is encoded to OGG with `oggenc` and a fixed stream serial (430 to 560 KB each). Each note is rendered once and reused, so the four tracks render in about 20 seconds.
   - **App:** it plays `music/<track>.ogg`, and the old WAV tracks are gone.
   - **Credits:** the line for sounds and music says they were composed and synthesized by the team with Claude.
 - **Verification:**
