@@ -1,6 +1,6 @@
 /// What the settings screen shows: whether the music and the sound effects
-/// are muted, whether the
-/// visual effects are on and whether the gesture help shows.
+/// are muted, whether the visual effects are on and whether the gesture
+/// help shows.
 ///
 /// Immutable data, ready to draw; the language (APP-11) will join it.
 final class SettingsViewModel {

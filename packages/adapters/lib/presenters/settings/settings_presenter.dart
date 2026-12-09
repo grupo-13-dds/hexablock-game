@@ -12,9 +12,9 @@ import 'settings_view_model.dart';
 ///
 /// The presenter of the settings screen: it reads and keeps the settings
 /// through the use cases `main` gives it, never the repository, and applies
-/// a change at once, so muting the music or the sounds is heard (APP-10), the visual effects turn
-/// on or off before the screen closes, and the next match opened shows the
-/// gesture help or not.
+/// a change at once, so muting the music or the sounds is heard (APP-10),
+/// the visual effects turn on or off before the screen closes, and the next
+/// match opened shows the gesture help or not.
 final class SettingsPresenter {
   /// Creates the presenter reading with [_load], keeping with [_save],
   /// muting [_audio], switching the visual effects with [_effects] and the

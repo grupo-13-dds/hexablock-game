@@ -19,8 +19,9 @@ import '../widgets/neon_cell_style.dart';
 /// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
 /// skill): its colors come from the design's `Main` board, and its cells
 /// have volume. The decorative [effects] (every colored glow, the moving
-/// floor and the decorative loops) follow the player's setting; [neonArcade] keeps them on, and
-/// `main` gives the setting with [withEffects].
+/// floor and the decorative loops) follow the player's setting;
+/// [neonArcade] keeps them on, and `main` gives the setting with
+/// [withEffects].
 final class GameTheme {
   /// Creates a look from its colors.
   const GameTheme({
