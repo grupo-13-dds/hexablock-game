@@ -13,7 +13,7 @@ flowchart TB
             direction TB
             Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
             Presenters["MatchPresenter, IMatchView, HomePresenter and IHomeView (the featured game), IViewModelMapper,<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView, HighScorePresenter, IHighScoreView,<br/>IAudioFacade, AudioMixer, ISoundOutput, SilentAudio, MusicTrack,<br/>SettingsPresenter, ISettingsView, IEffectsSwitch, IGestureHelpSwitch,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
-            Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes only) to the game's move"]
+            Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes and cell keys only) to the game's move"]
             Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
             Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonFileSettingsRepository: the settings file,<br/>JsonLevelCatalog"]
             Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>ISavedMatchJsonMapper, LinesSavedMatchJsonMapper,<br/>MergeSavedMatchJsonMapper: a saved match's states and moves"]

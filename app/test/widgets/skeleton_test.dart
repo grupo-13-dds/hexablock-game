@@ -11,9 +11,13 @@ Widget _skeleton({required bool loading, bool disableAnimations = false}) =>
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Skeleton(
-          look: GameTheme.neonArcade,
+          effects: GameTheme.neonArcade.effects,
           loading: loading,
-          shape: Skeleton.block(GameTheme.neonArcade, width: 80, height: 16),
+          shape: Skeleton.block(
+            GameTheme.neonArcade.skeleton,
+            width: 80,
+            height: 16,
+          ),
           child: const Text('Rows'),
         ),
       ),

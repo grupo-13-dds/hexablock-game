@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/decorative_loop.dart';
 
 /// A loop in a look whose effects follow [effects], on a device that
@@ -11,7 +10,7 @@ Widget _loop(ValueNotifier<bool> effects, {bool disableAnimations = false}) =>
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: DecorativeLoop(
-          look: GameTheme.neonArcade.withEffects(effects),
+          effects: effects,
           period: const Duration(seconds: 1),
           builder: (context, progress, running) =>
               Text(running ? 'running' : 'still'),

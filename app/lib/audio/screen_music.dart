@@ -5,11 +5,13 @@ import 'package:flutter/widgets.dart';
 /// Plays each screen's own music while that screen is the one shown.
 ///
 /// The music changes with the context (APP-10): `main` wraps each screen
-/// with [play] and the track of its context, the menus' or a game's, so no
-/// code switches on the game. A screen's track starts when the screen
+/// with [play] and the track of its context, the menus' or Fit's levels',
+/// so no code switches on the game. A screen's track starts when the screen
 /// opens and again when the player comes back to it, so leaving a game
-/// brings back the menu's music. [routes] goes to the app's navigator,
-/// which tells each screen when it is shown.
+/// brings back the menu's music. Lines and Merge are not wrapped: a match
+/// of theirs can reopen paused, so their presenter starts the track once it
+/// has read the match, lowered when it is paused. [routes] goes to the
+/// app's navigator, which tells each screen when it is shown.
 final class ScreenMusic {
   /// Creates the music of the screens, played on [_audio].
   ScreenMusic(this._audio);

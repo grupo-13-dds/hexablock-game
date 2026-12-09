@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
 import 'i_pill_icon.dart';
+import '../theme/effects_scope.dart';
 
 /// A game button of the neon design: a pill with a 3D edge under it that
 /// sinks 3 pixels while pressed, like an arcade machine's button.
@@ -100,7 +101,7 @@ final class _PillButtonState extends State<PillButton> {
       border: widget.primary
           ? null
           : Border.all(color: widget.look.buttonRim, width: 1.5),
-      boxShadow: [
+      boxShadow: EffectsScope.glows(context, [
         BoxShadow(color: shadow, offset: Offset(0, edge)),
         BoxShadow(
           color: (widget.primary ? look.accent : look.buttonRim).withValues(
@@ -108,7 +109,7 @@ final class _PillButtonState extends State<PillButton> {
           ),
           blurRadius: 12,
         ),
-      ],
+      ]),
     );
     return Semantics(
       button: true,

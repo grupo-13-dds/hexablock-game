@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
@@ -19,17 +20,18 @@ import 'neon_hex.dart';
 /// "Loading".
 final class Skeleton extends StatelessWidget {
   /// Creates the stand-in [shape] for [child], shown while [loading], in
-  /// [look].
+  /// a pulse that follows [effects].
   const Skeleton({
     super.key,
-    required this.look,
+    required this.effects,
     required this.loading,
     required this.shape,
     required this.child,
   });
 
-  /// The colors it is drawn in, and whether its effects are on.
-  final GameTheme look;
+  /// Whether the player's visual effects are on, which let the blocks
+  /// pulse.
+  final ValueListenable<bool> effects;
 
   /// Whether the content is still on its way.
   final bool loading;
@@ -49,9 +51,9 @@ final class Skeleton extends StatelessWidget {
   /// The faintest the blocks get, halfway through a pulse.
   static const double _faintest = 0.4;
 
-  /// A rounded block [width] by [height] in [look], as round as [radius].
+  /// A rounded block [width] by [height] in [color], as round as [radius].
   static Widget block(
-    GameTheme look, {
+    Color color, {
     double width = double.infinity,
     required double height,
     double radius = 10,
@@ -59,18 +61,18 @@ final class Skeleton extends StatelessWidget {
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: look.skeleton,
+      color: color,
       borderRadius: BorderRadius.circular(radius),
     ),
   );
 
-  /// A hexagon [width] wide in [look], standing in for an avatar.
-  static Widget hex(GameTheme look, {required double width}) => ClipPath(
+  /// A hexagon [width] wide in [color], standing in for an avatar.
+  static Widget hex(Color color, {required double width}) => ClipPath(
     clipper: const _HexClipper(),
     child: Container(
       width: width,
       height: NeonHex.heightOf(width),
-      color: look.skeleton,
+      color: color,
     ),
   );
 
@@ -99,7 +101,7 @@ final class Skeleton extends StatelessWidget {
 
   /// [blocks] fading to [_faintest] and back every [pulse].
   Widget _pulsing(Widget blocks) => DecorativeLoop(
-    look: look,
+    effects: effects,
     period: pulse,
     builder: (context, progress, running) => AnimatedBuilder(
       animation: progress,

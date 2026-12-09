@@ -26,7 +26,7 @@ void main() {
       final settings = await repository.load();
 
       // Assert
-      expect(settings.muted, isFalse);
+      expect([settings.musicMuted, settings.soundsMuted], [false, false]);
     });
 
     test('should_give_back_the_kept_settings_when_reopened', () async {
@@ -34,14 +34,29 @@ void main() {
       // Arrange
       await JsonFileSettingsRepository(
         path,
-      ).save(const AppSettings(muted: true));
+      ).save(const AppSettings(soundsMuted: true));
 
       // Act
       final settings = await JsonFileSettingsRepository(path).load();
 
       // Assert
-      expect(settings.muted, isTrue);
+      expect([settings.musicMuted, settings.soundsMuted], [false, true]);
     });
+
+    test(
+      'should_mute_the_music_and_the_sounds_when_an_older_file_muted_the_sound',
+      () async {
+        // Rule: APP-10.
+        // Arrange: a file from when one switch muted the music and the sounds.
+        await File(path).writeAsString('{"muted": true}');
+
+        // Act
+        final settings = await JsonFileSettingsRepository(path).load();
+
+        // Assert
+        expect([settings.musicMuted, settings.soundsMuted], [true, true]);
+      },
+    );
 
     test('should_give_the_defaults_when_the_file_is_broken', () async {
       // Rule: APP-10.
@@ -52,7 +67,7 @@ void main() {
       final settings = await JsonFileSettingsRepository(path).load();
 
       // Assert
-      expect(settings.muted, isFalse);
+      expect(settings.musicMuted, isFalse);
     });
 
     test('should_give_back_the_featured_game_when_reopened', () async {
@@ -79,7 +94,7 @@ void main() {
 
       // Assert
       expect(
-        [settings.muted, settings.featured],
+        [settings.musicMuted, settings.featured],
         [true, const GameId('lines')],
       );
     });

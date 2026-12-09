@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-08
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -16,6 +16,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 | Claude (Anthropic), design assistant outside Claude Code | `claude-opus-5-5`, with review subagents on Claude Sonnet | Engine redesign and the change spec handed to Claude Code (entry 50); its mistakes are logged in the critical evaluation | César Sánchez |
 | Claude Code subagents (Anthropic) | `claude-sonnet-5-5`; `claude-opus-5-5` in entries 160, 161, 164 to 168 | Bounded code writers and reviewers launched by Claude Code with written instructions and a limited set of folders; their output is checked by the parent session before any commit | César Sánchez, César Reyes (entries 160, 161, 164 to 168) |
 | Engram (MCP server for Claude Code) | 3.6.0 | Persistent memory across Claude Code sessions: stores the decisions approved in a session so later sessions start from them | César Sánchez |
+| Gemini (Google) | Gemini 4 Neon High | Independent audits of merged pull requests, used for many of the team's audits; each report is checked against the code by a Claude Code session before anything changes (entry 229) | César Sánchez |
 | gentle-ai | 4.3.1 | Configured César Sánchez's Claude Code workflow until 2026-12-01: the skill registry, session hooks and per-commit review agents. It is a harness around Claude, not a model. Dropped in entry 170 | César Sánchez |
 
 ## How we work with AI
@@ -3108,6 +3109,94 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member approved the stacked UI plan up front and left the run going; choices taken under it: the card's port lives in the adapters' home presenter folder, with no new use case, since the progress and level use cases already give the data; a short card scales its stats down instead of clipping them; a card that fails to read shows no stats, and a level game with no levels shows none either.
 - **Lessons or limitations:** The first render showed that a card read only when the home screen opens kept a stale best after a match, so Play now reads it again on the way back. The stats are local: a best synced from the server shows once it is on the device.
 
+### 229. Cross-check of a Gemini audit of #54–#65, and the lag measured on a phone (2026-12-08, César Sánchez)
+
+- **Task:** Check an outside audit of the merged pull requests #54–#65 (a brief written with Gemini 4 Neon High, which the member uses for many audits) against the repository and the project rules, sort its claims into real issues and non-issues, and find why the app lagged on the member's phone, worst when opening Fit's levels.
+- **Branch / PR:** None (audit and measurements; the fixes are entries 230 to 235)
+- **Tool:** Claude Code, `claude-opus-5-5`; the audit brief itself came from Gemini 4 Neon High.
+- **Prompt:** "Evaluate recent PRs and statement made by the following agentic report, maake cross-references as necessary and end with a report or plan of what truly has to be fixed in contrast with our rules and current state of the repo. DO NOT COMMIT OR PUSH anything. This is only audit and planning"; later "there is a clear performance issues, when opening the fit's levels the game hangs or lags for a bit"; "scores are on backend, can i connect my phone and you do all of that?"
+- **Result:** A verdict on every claim, with evidence: the brief's P0 cold-start crash is false (`runApp` gives the root a `View`, which provides `MediaQuery`), its "lifetime" animation leak is bounded to the splash, its five `CurvedAnimation` "leaks" are fields freed with their screen, and its settings refresh race cannot happen; real issues kept with a difficulty each. A probe test found a bug no review had: the splash rebuilds the whole app when the phone's animation setting changes. On the member's phone (profile builds, the Flutter timeline, Impeller's GPU tracing and Android's frame times), the lag had two causes: the audio package polled every player's position on every frame, so no screen ever stopped redrawing, and the blurred glow of the level grid's small stars cost about 20 ms of graphics work per frame.
+- **Verification:** CI's commands on `main` (`bca8205`): format and analyze clean, domain 629, application 130, adapters 266 (5 skipped), app 197 tests pass, the import check finds no violation; the phone measurements before and after each experiment are in entry 230.
+- **Team changes:** The member corrected two verdicts: an unfinished Fit level is never kept, so the splash rebuild only lands the player on Home ("Fit is not saved ever is it? Did you actually contrast with current rules and choices?"), and only possible, real issues stay ("Whole C: Only actually possible and real issues are to be considered here"). The member kept Fit's per-piece turn buttons against the design, chose to remove Merge's in-play New game button, and asked that docs wait for one pass before the release.
+- **Lessons or limitations:** Three of Claude's own calls were wrong and caught later: the first lag guess (a repaint boundary inside the screen entrance) changed nothing once measured; the audit said `beatsOver` already ran in a `finally` and that no test name lacked `_when_`, which the saved 7.7 patch showed false. The raster thread's time hid the GPU cost: only GPU tracing and the screen's present times showed it.
+
+### 230. Phone performance: the audio's position polling and the level grid's star glow (2026-12-08, César Sánchez)
+
+- **Task:** Remove the two causes of lag that entry 229 measured on the member's phone.
+- **Branch / PR:** `fix/perf-audio-and-star-glow-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Logged in my game account and i still lags heavily on fit level checking"; "Level grid is the one stuttering"; "from home to level grid"; then, after seeing the stars with and without their glow, "Huh, you cant even see it almost. Okay, approved since it ups performance" and "from small stars only, choose names and inform them after".
+- **Result:** `AudioPlayersOutput` turns off each player's position updater, which the app never reads. `StarRating.small` draws its stars without the blurred glow; the victory's large stars keep it (`_StarPainter.glowing`, a name Claude chose under the member's "choose names and inform them after").
+- **Verification:** On the phone (Pixel, Android 17, 120 Hz, profile builds): before, about 120 frames a second and 5 audio channel calls per frame even on a still screen; after, none on a still Home with effects off. The level grid's graphics work per frame went from 19.4 ms to 1.0 ms, and opening it from Home went from about 400 ms at 17 frames a second to a few 16–33 ms frames. Ruled out on the phone first: the cells' blur, the moving floor (with and without a repaint boundary) and the page transition's snapshot. The member heard music and sounds play with the audio change. CI's commands: see the pull request.
+- **Team changes:** The member chose to drop the glow from the small stars only, after a side-by-side and a pixel difference showed it changes a 1–2 dp halo by at most 11 % brightness.
+- **Lessons or limitations:** A cost the raster thread does not show can still stall the screen: the GPU's own time (Impeller's Vulkan GPU tracing) and Android's present times (`dumpsys SurfaceFlinger --latency`) found it; the effects setting did not cover the star glow, which is why turning effects off seemed to help only partly.
+
+### 231. The stack review follow-up (checklist 7.7) and the sign-in log line (2026-12-08, César Sánchez)
+
+- **Task:** Close the four open points of the teammate's review of #50 (checklist item 7.7) and the deferred privacy note that a sign-in's log line names the player.
+- **Branch / PR:** `fix/stack-review-follow-up-cesar-sanchez`, stacked on entry 230's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."; "Begin the fixes on new branch(es) as needed, stack them."
+- **Result:** The patch saved on 2026-12-08 (`odd/patches/stack-review-follow-up-2026-12-08.patch`) applied as it was: `MatchPresenter._show` tells the audio the beats are over in a `finally`; the stale "indexes" docs say cell keys; five test names gain `_when_`. The full-volume burst on reopening a kept match is fixed as the member decided on 2026-12-08 ("the presenter starts it"): Lines and Merge no longer wrap their screens in `ScreenMusic`; `MatchPresenter.start` reads the match, lowers or raises the track by its phase, then plays it; `AudioMixer` starts a track lowered when it was lowered before it played. The stack's `/code-review medium` then found that a player who went back while the match opened heard the game's track on the home screen, and that the music waited for the opening beats: `IMatchView` gains `isOpen` (the screens answer `mounted`), and the presenter plays the music before the beats, only while its screen is open. `SignedInPlayer.toString` names no one.
+- **Verification:** New tests seen failing first, then passing: `should_start_a_track_lowered_when_it_was_lowered_before_it_played`, `should_play_no_music_when_the_screen_closed_while_opening`, `should_name_no_one_when_a_sign_in_result_is_logged`; the two presenter music tests changed to the new order. Format and analyze clean; application 131, adapters 267 (5 skipped) and app 197 tests pass.
+- **Team changes:** None beyond the member's 2026-12-08 decision on the music, which this follows; the other #50 items stay skipped as decided on 2026-12-03.
+- **Lessons or limitations:** Reading the saved patch again corrected two claims of the audit (entry 229): reading a plan back against the code before building it is cheaper than finding the gap after.
+
+### 232. The post-merge review fixes of pull requests 50 to 65 (2026-12-08, César Sánchez)
+
+- **Task:** Fix the issues the audit of pull requests 50 to 65 (entry 229) confirmed in the screens, and remove Merge's in-play "New game" button as the member decided.
+- **Branch / PR:** `fix/post-merge-review-cesar-sanchez`, stacked on entry 231's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."
+- **Result:** Merge no longer shows a "New game" button under the board; a new game starts from the pause, victory and defeat pop-ups. `GestureHelp` counts the fingers down and starts its 6 s wait only when the last one lifts, so a long press never shows the hand. `ColdStartSplash` builds its animations once and always keeps the same widget shape, so turning the phone's animations off mid-splash no longer rebuilds the app below it, and a tap during the fade reaches the home screen. `HomeScreen` reads the featured card again whenever a screen opened over it closes (its route's `secondaryAnimation` settles), not only after Play, so a best brought by signing in shows at once; the comment claiming a failed read kept the card is gone. Test stand-ins of the home tests now start with `_Fake`; two comments still called the settings screen a pop-up.
+- **Verification:** New tests seen failing first, then passing: `should_offer_no_new_game_when_the_match_is_played`, `should_not_show_the_hand_when_a_finger_stays_down`, `should_keep_the_app_when_the_device_turns_animations_off`, `should_pass_a_tap_to_the_app_when_the_splash_fades_out`, `should_read_the_card_again_when_settings_closes`; `should_show_the_hand_when_the_delay_passes_after_a_lift` passes. Format and analyze clean; adapters and app (202) tests pass.
+- **Team changes:** The member decided on 2026-12-08 to remove Merge's in-play button and keep Fit's per-piece turn buttons.
+- **Lessons or limitations:** The audit listed a missing text-scale cap; `HexaBlockApp` already caps it at 1.3, so nothing changed. Each audit point was checked against the code before any fix.
+
+### 233. Widgets ask only for the colors they use (2026-12-08, César Sánchez)
+
+- **Task:** Apply AGENTS.md rule 8 ("no whole object passed to read one field") to the widgets that the audit of pull requests 50 to 65 (entry 229) found taking the whole `GameTheme` to read one color or the effects switch.
+- **Branch / PR:** `refactor/narrow-theme-params-cesar-sanchez`, stacked on entry 232's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "It needs to address all PR 50 to 65 issues cleanly and turn down the ones that arent an issue."
+- **Result:** `DecorativeLoop` and `Skeleton` take the look's `effects`; `Skeleton.block` and `Skeleton.hex` a color; `MatchHeader.label` a color; `MatchTitleBar.tag` its color; `MatchStat` a `labelColor`; `MatchCard` a `veilColor`; `AccountButton` its label's `color`; Lines' streak badge and the pause sign a color. `GamePicker` and `MatchHeader` lose a `look` they never read. Widgets that read several of the look's colors keep the whole look.
+- **Verification:** No behavior changes, so no new test; the callers and tests were updated. Format and analyze clean; the app's 202 tests pass.
+- **Team changes:** None; `AccountButton` and `MatchCard` lose their default look, so a caller now names the color.
+- **Lessons or limitations:** A search-and-replace of `look.accent` inside one file also changed the overlay that owns the look; the analyzer caught it before the tests ran.
+
+### 234. The sign-in keeper becomes the user context port (2026-12-08, César Sánchez)
+
+- **Task:** Turn `SignInKeeper`, a concrete class the sign-in use cases depended on, into a port, as the member proposed in the review of the audit (entry 229), keeping the current keeper as its implementation.
+- **Branch / PR:** `refactor/sign-in-port-cesar-sanchez`, stacked on entry 233's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "And remember the user context abstraction (Previously only SingInKeeper) and should work with current implementation as an implementation of that port"
+- **Result:** The application layer declares `IUserContext` with `keep(SignedInPlayer)`; `LogInUseCase` and `RegisterPlayerUseCase` depend on it. `StoredUserContext`, in the adapters' repositories, is the old keeper unchanged: it keeps the token, then the name, and puts the old token back when the name fails. `main` builds it over the same `JsonFileTokenStore` and `JsonFilePlayerNameStore`, so nothing changes on disk. `SignInKeeper` is gone. `ReadSessionUseCase` and `SignOutUseCase` still use the two stores directly.
+- **Verification:** The keeper's two rollback tests moved to `stored_user_context_test.dart`, with one new test that a sign-in keeps both; the use-case tests now check the player kept in a `FakeUserContext`, and the five that checked the token and the name separately became two. Format and analyze clean; application 124, adapters 270 (5 skipped) and app 202 tests pass; the import check finds no violation.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `IUserContext`, `StoredUserContext`, `FakeUserContext`.
+- **Lessons or limitations:** The test of a new player whose name cannot be kept (no token stays) was not moved; the rollback test with an old token covers the same restore path.
+
+### 235. Music and sound effects muted on their own (2026-12-08, César Sánchez)
+
+- **Task:** Replace the one "Sound and music" switch with a switch for the music and another for the sound effects.
+- **Branch / PR:** `feat/audio-and-effects-settings-cesar-sanchez`, stacked on entry 234's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Also add a setting for turning music off and sound effects (different things)"
+- **Result:** `AppSettings.muted` becomes `musicMuted` and `soundsMuted`, with `withMusicMuted` and `withSoundsMuted`; `SettingsJsonMapper` writes both and reads a file from before, which held one `muted`, as both muted. `IAudioFacade.mute` and `unmute` become `muteMusic`, `unmuteMusic`, `muteSounds` and `unmuteSounds`; `AudioMixer` keeps one flag for each, and `SilentAudio` and the test stand-ins follow. `SettingsPresenter` gets `setMusicMuted` and `setSoundsMuted`, `SettingsViewModel` both values, and the settings screen a "Music" row and a "Sound effects" row. `main` starts the mixer with both kept values. Both settings already persisted in the settings file, and still do; the language has no choice yet (APP-11).
+- **Verification:** New tests: `should_keep_the_music_playing_when_the_sounds_are_muted`, `should_play_the_music_but_no_sound_when_the_sounds_are_muted`, `should_keep_and_apply_the_sounds_when_they_are_muted`, `should_mute_the_music_and_the_sounds_when_an_older_file_muted_the_sound` (seen failing with the old file read as unmuted), `should_keep_the_sounds_muted_when_the_toggle_is_turned_off`; the mute tests moved to the music switch. Format and analyze clean; application 125, adapters 273 (5 skipped) and app 203 tests pass.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `musicMuted`, `soundsMuted`, `withMusicMuted`, `withSoundsMuted`, `muteMusic`, `unmuteMusic`, `muteSounds`, `unmuteSounds`, `setMusicMuted`, `setSoundsMuted`, the JSON keys `musicMuted` and `soundsMuted`, and the row keys `music` and `sounds`.
+- **Lessons or limitations:** The settings file's format changed (high-risk item 1): an older app reading a new file finds no `muted` and plays sound; a new app reading an old file keeps the player's choice.
+
+### 236. The visual effects switch turns off every glow (2026-12-08, César Sánchez)
+
+- **Task:** Make the visual effects setting cover every decorative effect: until now it turned off only the cells' glow, the moving floor and the decorative loops, while about twenty blurred glows stayed on.
+- **Branch / PR:** `feat/audio-and-effects-settings-cesar-sanchez`, after entry 235's commit
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "and also one for the visual effects, aka, make the setting actually work"
+- **Result:** A new `EffectsScope` (an `InheritedNotifier` over the look's `effects`, the Observer pattern) sits over every route in `HexaBlockApp`; `EffectsScope.glows(context, [...])` gives a text's or a box's glows only while the effects are on, and rebuilds the widgets that asked when the switch turns. It now covers the glows of the panels, buttons, headers, titles, score, streak, pause, victory and defeat texts, game picker, leaderboard medals, gesture help caption and trail, and the board frame's blur; the victory stars glow only with the effects on; `BoardMotionPlayer` takes the `effects` and paints the combo word's glow only while they are on. Dark shadows that keep a text readable (the cells' numbers, the avatar's letter, the hand's drop shadow) stay. The cold-start splash keeps its glow: it shows before the setting is read. The settings row's subtitle becomes "Glows and moving decorations". The stack's `/code-review medium` also found three doc comments of this branch and entry 235's wrapped past 80 columns by hand; they were rewrapped.
+- **Verification:** New test `should_drop_a_glow_when_the_effects_turn_off_on_screen`, seen failing with the scope's switch bypassed, then passing. Format and analyze clean; the app's 204 tests pass.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: `EffectsScope`, `EffectsScope.isOn`, `EffectsScope.glows` (type parameter `TGlow`, for `Shadow` and `BoxShadow` lists), the file `theme/effects_scope.dart`, and `BoardMotionPlayer`'s `effects`.
+- **Lessons or limitations:** Whether the switch makes the phone smoother was not measured; the phone was disconnected, so the check waits for the member's next device session.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3176,6 +3265,10 @@ Outside the app, all of the following were written or drafted by Claude and revi
 | 131 | Proposed a `HexBoardPainter` in the Flutter app, which would have tied every screen to hexagons | The member ("Can this presenters make different boards? Like square or triangle ones?") | Replaced before any code by `IBoardLayout` (one class per grid) and a generic `BoardPainter`; a test draws Lines with a fake square layout |
 | 178–180 | Each class that absorbed a failure (the sync and keep-match wrappers, the save retry, `SignInKeeper`, the presenters, the sync gateway, `main`'s handlers) logged it itself, on top of the `LoggedUseCase` already wrapping the step that failed, so one failure was logged two or three times | A read-only scan of the application layer on 2026-12-02, then the member: "I want only a single loggedUseCase that should work for results (okay) errors and execution" | Entries 193 and 194: the aspect logs results, error types and time; the classes that tolerate a failure catch it silently |
 | 194, 214 | `HttpProgressSyncGateway` made a best its mapper refused fail the whole sync, on the reasoning that only a bug makes a Fit best with no level | The teammate's review of the stack on 2026-12-03: a best kept by an older build would stop every later sync | The gateway leaves such a best out again, silently (entry 214) |
+| 229 | The first explanation of the lag: the screen entrance repainting the board, to fix with a repaint boundary; measured on the phone, it changed nothing | The phone measurements Claude ran at the member's request | Withdrawn; the GPU tracing found the audio polling and the star glow (entry 230) |
+| 229 | Said `beatsOver` already ran in a `finally` and that no test name lacked `_when_` | The saved 7.7 patch, read again while planning the fixes | Both fixed in entry 231 |
+| 229 | The Gemini brief called a cold-start `MediaQuery` crash P0 and five `CurvedAnimation` fields leaks | A probe test of the splash mounted as `runApp` mounts it, and reading the fields' lifetimes | Turned down with that evidence |
+| 229 | Listed the app's text scale as uncapped | Reading `HexaBlockApp` while fixing entry 232 | Turned down: `MediaQuery.withClampedTextScaling` already caps it at 1.3 |
 
 ### Engine redesign (entry 50)
 

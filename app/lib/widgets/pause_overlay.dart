@@ -5,6 +5,7 @@ import 'i_pill_icon.dart';
 import 'match_card.dart';
 import 'neon_panel.dart';
 import 'pill_button.dart';
+import '../theme/effects_scope.dart';
 
 /// What a paused match shows over its board: the board darkened behind a
 /// mint-rimmed panel with the pause sign, "Paused", a mint Resume button,
@@ -40,7 +41,7 @@ final class PauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MatchCard(
     key: const Key('pause-overlay'),
-    look: look,
+    veilColor: look.board,
     children: [
       const Spacer(),
       NeonPanel(
@@ -51,7 +52,7 @@ final class PauseOverlay extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: _PauseSign(look: look)),
+            Center(child: _PauseSign(color: look.accent)),
             const SizedBox(height: 12),
             Text(
               'Paused',
@@ -62,12 +63,12 @@ final class PauseOverlay extends StatelessWidget {
                 fontSize: 30,
                 height: 1.1,
                 color: Colors.white,
-                shadows: [
+                shadows: EffectsScope.glows(context, [
                   Shadow(
                     color: look.accent.withValues(alpha: 0.32),
                     blurRadius: 12,
                   ),
-                ],
+                ]),
               ),
             ),
             const SizedBox(height: 6),
@@ -118,19 +119,19 @@ final class PauseOverlay extends StatelessWidget {
 /// The pause sign on top of the panel: two bars in a mint-rimmed rounded
 /// square.
 final class _PauseSign extends StatelessWidget {
-  const _PauseSign({required this.look});
+  const _PauseSign({required this.color});
 
-  final GameTheme look;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 56,
     height: 56,
     decoration: BoxDecoration(
-      color: look.accent.withValues(alpha: 0.12),
+      color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: look.accent.withValues(alpha: 0.6), width: 1.5),
+      border: Border.all(color: color.withValues(alpha: 0.6), width: 1.5),
     ),
-    child: Icon(Icons.pause_rounded, size: 30, color: look.accent),
+    child: Icon(Icons.pause_rounded, size: 30, color: color),
   );
 }

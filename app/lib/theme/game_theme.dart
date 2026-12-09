@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/effects_cell_style.dart';
+import 'effects_scope.dart';
 import '../widgets/i_cell_style.dart';
 import '../widgets/neon_cell_style.dart';
 
@@ -17,9 +18,10 @@ import '../widgets/neon_cell_style.dart';
 /// by casual block-puzzle games and credited on the settings screen. Since
 /// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
 /// skill): its colors come from the design's `Main` board, and its cells
-/// have volume. The decorative [effects] (the blurred glow and the moving
-/// floor) follow the player's setting; [neonArcade] keeps them on, and
-/// `main` gives the setting with [withEffects].
+/// have volume. The decorative [effects] (every colored glow, the moving
+/// floor and the decorative loops) follow the player's setting;
+/// [neonArcade] keeps them on, and `main` gives the setting with
+/// [withEffects].
 final class GameTheme {
   /// Creates a look from its colors.
   const GameTheme({
@@ -256,7 +258,8 @@ final class GameTheme {
   final ICellStyle plainCell;
 
   /// Whether the decorative visual effects are on: the blurred glow of the
-  /// cells and the moving floor.
+  /// cells, of the texts and of the boxes, the moving floor and the
+  /// decorative loops. Dark shadows that keep a text readable stay.
   final ValueListenable<bool> effects;
 
   /// How every board and piece cell is drawn: [richCell] or [plainCell],
@@ -318,18 +321,23 @@ final class GameTheme {
 
   /// [board] set in its tray: the board's color, a rim with a soft violet
   /// glow, as the design's board frame, and a little room around the cells,
-  /// [framing] pixels in all.
-  Widget framed(Widget board) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: this.board,
-      border: Border.all(color: boardRim, width: _rim),
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: [
-        BoxShadow(color: boardRim.withValues(alpha: 0.08), spreadRadius: 4),
-        BoxShadow(color: buttonRim.withValues(alpha: 0.16), blurRadius: 16),
-      ],
+  /// [framing] pixels in all. The glow's blur shows only while the visual
+  /// effects are on.
+  Widget framed(Widget board) => Builder(
+    builder: (context) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: this.board,
+        border: Border.all(color: boardRim, width: _rim),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(color: boardRim.withValues(alpha: 0.08), spreadRadius: 4),
+          ...EffectsScope.glows(context, [
+            BoxShadow(color: buttonRim.withValues(alpha: 0.16), blurRadius: 16),
+          ]),
+        ],
+      ),
+      child: Padding(padding: const EdgeInsets.all(_room), child: board),
     ),
-    child: Padding(padding: const EdgeInsets.all(_room), child: board),
   );
 
   /// A tray [piece] in its slot: a dark rounded box in the board's color,

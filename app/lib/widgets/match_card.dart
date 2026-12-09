@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/game_theme.dart';
-
 /// A pop-up over a match: the board darkened behind a veil, and [children]
 /// in a column over it, as the design's `Pausa`, `Victoria` and `Derrota`
 /// boards lay them out.
@@ -20,12 +18,12 @@ import '../theme/game_theme.dart';
 /// overshoot (420 ms, 80 ms later). With `MediaQuery.disableAnimations` it
 /// shows at once.
 final class MatchCard extends StatefulWidget {
-  /// Creates the pop-up holding [children], in [look], over a veil as dark
-  /// as [veil] (0 to 1), with [backdrop] behind the column.
+  /// Creates the pop-up holding [children] over a veil of [veilColor] as
+  /// dark as [veil] (0 to 1), with [backdrop] behind the column.
   const MatchCard({
     super.key,
     required this.children,
-    this.look = GameTheme.neonArcade,
+    required this.veilColor,
     this.veil = 0.62,
     this.backdrop = const SizedBox.shrink(),
   });
@@ -33,8 +31,8 @@ final class MatchCard extends StatefulWidget {
   /// What the pop-up shows, top to bottom.
   final List<Widget> children;
 
-  /// The colors it is drawn in.
-  final GameTheme look;
+  /// The veil's color: the look's board.
+  final Color veilColor;
 
   /// How much the veil hides the board, from 0 (not at all) to 1.
   final double veil;
@@ -88,7 +86,7 @@ final class _MatchCardState extends State<MatchCard>
       FadeTransition(
         opacity: _veil,
         child: ColoredBox(
-          color: widget.look.board.withValues(alpha: widget.veil),
+          color: widget.veilColor.withValues(alpha: widget.veil),
         ),
       ),
       widget.backdrop,

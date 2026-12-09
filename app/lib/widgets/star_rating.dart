@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/effects_scope.dart';
 import '../theme/game_theme.dart';
 
 /// A level's stars, drawn: [of] stars, the first [earned] lit in the
@@ -15,8 +16,8 @@ import '../theme/game_theme.dart';
 /// 250 ms). When the phone asks for less motion, they show at once. A
 /// screen reader hears "2 of 3 stars".
 ///
-/// [StarRating.small] draws them in a still row of small stars, as the
-/// `Niveles` board shows a level's best under its number.
+/// [StarRating.small] draws them in a still row of small stars without the
+/// glow, as the `Niveles` board shows a level's best under its number.
 final class StarRating extends StatefulWidget {
   /// Creates the rating of [earned] stars out of [of], drawn in [look].
   const StarRating({
@@ -126,6 +127,7 @@ final class _StarRatingState extends State<StarRating>
                   ),
                   painter: _StarPainter(
                     lit: i < widget.earned,
+                    glowing: widget.stamped && EffectsScope.isOn(context),
                     color: i < widget.earned || !widget.stamped
                         ? widget.look.record
                         : widget.look.mutedText,
@@ -152,11 +154,17 @@ final class _StarRatingState extends State<StarRating>
   );
 }
 
-/// One five-pointed star: lit with a glow, or a dim outline.
+/// One five-pointed star: lit, with a glow when [glowing], or a dim
+/// outline.
+///
+/// Only the large stars glow. A small star's glow is barely seen at its
+/// size, while its blur is costly: the level grid's lit stars kept its
+/// frames at about 20 ms of graphics work, against 1 ms without it.
 final class _StarPainter extends CustomPainter {
-  _StarPainter({required this.lit, required this.color});
+  _StarPainter({required this.lit, required this.glowing, required this.color});
 
   final bool lit;
+  final bool glowing;
   final Color color;
 
   @override
@@ -181,13 +189,15 @@ final class _StarPainter extends CustomPainter {
         const Color(0xFF000000).withValues(alpha: 0.4),
         color,
       );
-      canvas
-        ..drawPath(
+      if (glowing) {
+        canvas.drawPath(
           star,
           Paint()
             ..color = color.withValues(alpha: 0.35)
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, outer * 0.3),
-        )
+        );
+      }
+      canvas
         ..drawPath(star.shift(Offset(0, outer * 0.13)), Paint()..color = edge)
         ..drawPath(star, Paint()..color = color)
         ..drawPath(
@@ -213,5 +223,7 @@ final class _StarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StarPainter oldDelegate) =>
-      oldDelegate.lit != lit || oldDelegate.color != color;
+      oldDelegate.lit != lit ||
+      oldDelegate.glowing != glowing ||
+      oldDelegate.color != color;
 }

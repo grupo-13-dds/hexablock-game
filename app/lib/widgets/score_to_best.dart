@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/game_theme.dart';
 import 'match_header.dart';
 import 'match_stat.dart';
+import '../theme/effects_scope.dart';
 
 /// A lost match's score beside the game's best, and a bar of how close it
 /// came, as the design's `Derrota` board shows them.
@@ -88,7 +89,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
                   key: const Key('final-score'),
                   label: 'SCORE',
                   value: MatchHeader.grouped(widget.score),
-                  look: look,
+                  labelColor: look.mutedText,
                 ),
               ),
             ),
@@ -99,7 +100,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
                   key: const Key('best'),
                   label: 'BEST',
                   value: MatchHeader.grouped(widget.best),
-                  look: look,
+                  labelColor: look.mutedText,
                   color: look.record,
                 ),
               ),
@@ -123,12 +124,12 @@ final class _ScoreToBestState extends State<ScoreToBest>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
                   gradient: LinearGradient(colors: [look.accent, look.record]),
-                  boxShadow: [
+                  boxShadow: EffectsScope.glows(context, [
                     BoxShadow(
                       color: look.accent.withValues(alpha: 0.6),
                       blurRadius: 12,
                     ),
-                  ],
+                  ]),
                 ),
               ),
             ),

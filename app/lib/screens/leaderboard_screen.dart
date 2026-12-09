@@ -11,6 +11,7 @@ import '../widgets/neon_panel.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/skeleton.dart';
+import '../theme/effects_scope.dart';
 
 /// The leaderboard screen: pick a game, and a level for a level-based
 /// game, and see each player's position, username and best play, with the
@@ -146,7 +147,7 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
                 child: KeyedSubtree(
                   key: ValueKey(_shown.game),
                   child: Skeleton(
-                    look: _look,
+                    effects: _look.effects,
                     loading: _shown.busy,
                     shape: _skeletonShape(),
                     child: _ranking(),
@@ -171,7 +172,6 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
     child: SizedBox(
       height: 48,
       child: GamePicker(
-        look: _look,
         selected: _shown.game,
         color: _look.accent,
         choices: [
@@ -351,9 +351,9 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
             ],
           ),
           border: Border.all(color: medal.withValues(alpha: 0.7), width: 1.5),
-          boxShadow: [
+          boxShadow: EffectsScope.glows(context, [
             BoxShadow(color: medal.withValues(alpha: 0.22), blurRadius: 10),
-          ],
+          ]),
         ),
         child: Text('$position', style: _figures(24, _look.text)),
       ),
@@ -487,13 +487,17 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Skeleton.hex(_look, width: place == 0 ? 76 : 62),
+                      Skeleton.hex(_look.skeleton, width: place == 0 ? 76 : 62),
                       const SizedBox(height: 8),
-                      Skeleton.block(_look, width: 64, height: 12),
+                      Skeleton.block(_look.skeleton, width: 64, height: 12),
                       const SizedBox(height: 8),
-                      Skeleton.block(_look, width: 48, height: 14),
+                      Skeleton.block(_look.skeleton, width: 48, height: 14),
                       const SizedBox(height: 8),
-                      Skeleton.block(_look, height: _steps[place], radius: 14),
+                      Skeleton.block(
+                        _look.skeleton,
+                        height: _steps[place],
+                        radius: 14,
+                      ),
                     ],
                   ),
                 ),
@@ -509,14 +513,14 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Skeleton.block(_look, width: 22, height: 18),
+                  child: Skeleton.block(_look.skeleton, width: 22, height: 18),
                 ),
                 const SizedBox(width: 12),
-                Skeleton.hex(_look, width: 30),
+                Skeleton.hex(_look.skeleton, width: 30),
                 const SizedBox(width: 12),
-                Skeleton.block(_look, width: width, height: 15),
+                Skeleton.block(_look.skeleton, width: width, height: 15),
                 const Spacer(),
-                Skeleton.block(_look, width: 62, height: 18),
+                Skeleton.block(_look.skeleton, width: 62, height: 18),
               ],
             ),
           ),

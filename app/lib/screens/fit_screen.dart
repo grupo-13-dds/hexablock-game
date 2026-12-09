@@ -30,6 +30,7 @@ import '../widgets/pause_on_leave.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
 import '../widgets/match_stat.dart';
+import '../theme/effects_scope.dart';
 
 /// The Fit screen: the figure, the tray, undo, redo and pause, drawn as
 /// the approved design's `Fit` board in a [MatchScaffold], the level's
@@ -99,6 +100,7 @@ final class _FitScreenState extends State<FitScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    effects: widget.look.effects,
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
@@ -140,6 +142,9 @@ final class _FitScreenState extends State<FitScreen>
   Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
 
   @override
+  bool get isOpen => mounted;
+
+  @override
   void show(FitViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();
@@ -179,7 +184,7 @@ final class _FitScreenState extends State<FitScreen>
             key: const Key('final-time'),
             label: 'TIME',
             value: ElapsedTime.text(_shown.elapsed),
-            look: widget.look,
+            labelColor: widget.look.mutedText,
           ),
         ),
       ),
@@ -190,7 +195,7 @@ final class _FitScreenState extends State<FitScreen>
             key: const Key('final-moves'),
             label: 'MOVES',
             value: '${_shown.moves}',
-            look: widget.look,
+            labelColor: widget.look.mutedText,
           ),
         ),
       ),
@@ -208,7 +213,7 @@ final class _FitScreenState extends State<FitScreen>
   Widget build(BuildContext context) => MatchScaffold(
     look: widget.look,
     title: 'Hexa Fit',
-    titleEnd: MatchTitleBar.tag(widget.title, widget.look),
+    titleEnd: MatchTitleBar.tag(widget.title, widget.look.magenta),
     // Time spent away from the level never counts (FIT-11).
     body: PauseOnLeave(
       onLeave: _pause,
@@ -314,7 +319,6 @@ final class _FitScreenState extends State<FitScreen>
   /// and a panel with the time and the moves, in the look.
   Widget _header(IUndoControls<FitInput> controls, {required bool roomy}) =>
       MatchHeader(
-        look: widget.look,
         buttons: switch (_shown.phase) {
           PhaseView.playing => [
             MatchHeader.squareButton(
@@ -418,7 +422,7 @@ final class _FitScreenState extends State<FitScreen>
   Widget _counter(String label, Widget value) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(label, style: MatchHeader.label(widget.look)),
+      Text(label, style: MatchHeader.label(widget.look.mutedText)),
       const SizedBox(height: 2),
       value,
     ],
@@ -735,13 +739,13 @@ final class _HudStars extends StatelessWidget {
               Icons.star_rounded,
               size: 26,
               color: i < earned ? look.record : look.cellEdge,
-              shadows: [
+              shadows: EffectsScope.glows(context, [
                 if (i < earned)
                   Shadow(
                     color: look.record.withValues(alpha: 0.35),
                     blurRadius: 6,
                   ),
-              ],
+              ]),
             ),
         ],
       ),

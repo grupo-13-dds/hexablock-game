@@ -11,6 +11,7 @@ import '../widgets/match_scaffold.dart';
 import '../widgets/neon_hex.dart';
 import '../widgets/neon_panel.dart';
 import '../widgets/star_rating.dart';
+import '../theme/effects_scope.dart';
 
 /// The level grid of a level-based game: every level with its number, its
 /// best stars and a lock until it is unlocked (APP-02, FIT-16).
@@ -116,12 +117,12 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
                     fontSize: 26,
                     height: 1.15,
                     color: Colors.white,
-                    shadows: [
+                    shadows: EffectsScope.glows(context, [
                       Shadow(
                         color: _look.magenta.withValues(alpha: 0.32),
                         blurRadius: 12,
                       ),
-                    ],
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 6),

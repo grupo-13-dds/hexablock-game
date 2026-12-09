@@ -61,6 +61,7 @@ import 'package:adapters/repositories/in_memory_active_match.dart';
 import 'package:adapters/repositories/json_file_player_name_store.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:adapters/repositories/json_file_token_store.dart';
+import 'package:adapters/repositories/stored_user_context.dart';
 import 'package:adapters/repositories/json_file_saved_match_repository.dart';
 import 'package:adapters/repositories/json_level_catalog.dart';
 import 'package:application/aspects/logged_use_case.dart';
@@ -89,7 +90,6 @@ import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_sign_in_use_case.dart';
-import 'package:application/use_cases/sign_in_keeper.dart';
 import 'package:application/use_cases/sign_out_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
@@ -176,7 +176,7 @@ void main() {
 /// Sets up the app, as [main] describes it, and returns it to show.
 Future<Widget> _setUpApp() async {
   // The bundled fonts' license joins the packages' on the settings
-  // pop-up's license page, as the SIL Open Font License asks.
+  // screen's license page, as the SIL Open Font License asks.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Fredoka', 'Nunito'], text);
@@ -271,8 +271,9 @@ Future<Widget> _setUpApp() async {
     name: 'KeepMatch',
   );
 
-  // The settings and the audio (Facade pattern): the mixer starts muted
-  // when the player muted the sound last time (APP-10), and plays on the
+  // The settings and the audio (Facade pattern): the mixer starts with the
+  // music and the sounds muted when the player muted them last time
+  // (APP-10), each on its own, and plays on the
   // device through audioplayers. Each screen plays the music of its context.
   final settingsStore = JsonFileSettingsRepository(
     '${appFolder.path}${Platform.pathSeparator}settings.json',
@@ -290,7 +291,11 @@ Future<Widget> _setUpApp() async {
     name: 'SaveSettings',
   );
   final settings = await loadSettings.execute(const CurrentSettingsRequest());
-  final audio = AudioMixer(AudioPlayersOutput(), muted: settings.muted);
+  final audio = AudioMixer(
+    AudioPlayersOutput(),
+    musicMuted: settings.musicMuted,
+    soundsMuted: settings.soundsMuted,
+  );
   // The visual effects follow the kept setting from the start, and change
   // at once when the settings screen switches them (a Proxy cell style and
   // the floor listen to [effects]).
@@ -758,15 +763,16 @@ Future<Widget> _setUpApp() async {
     clock,
     name: 'ReadSession',
   );
-  // Login and registration keep the token and the name together.
-  final keeper = SignInKeeper(tokens, names);
+  // Login and registration keep the player in one user context, its token
+  // and name together.
+  final user = StoredUserContext(tokens, names);
   final login = SyncProgressAfterSignInUseCase(
-    LoggedUseCase(LogInUseCase(auth, keeper), logger, clock, name: 'Login'),
+    LoggedUseCase(LogInUseCase(auth, user), logger, clock, name: 'Login'),
     syncs,
   );
   final register = SyncProgressAfterSignInUseCase(
     LoggedUseCase(
-      RegisterPlayerUseCase(auth, keeper),
+      RegisterPlayerUseCase(auth, user),
       logger,
       clock,
       name: 'RegisterPlayer',
@@ -883,7 +889,7 @@ Future<Widget> _setUpApp() async {
     ],
     homeNavActions: [
       AccountButton(
-        look: look,
+        color: look.mutedText,
         presenterFor: accountPresenter,
         open: (_) => AccountScreen(look: look, presenterFor: accountPresenter),
       ),
@@ -920,35 +926,34 @@ Future<Widget> _setUpApp() async {
             CellKey(c): look.linesPieces[2],
           const CellKey(HexCoord(0, 3)): look.linesPieces[0],
         },
-        open: (_) => music.play(
-          linesTrack,
-          LinesScreen(
-            look: look,
-            help: dragHelp,
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              linesGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) => MatchPresenter.start(
-              open: () => openLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
-              ),
-              restart: () => startLines.execute(
-                StartGameRequest(seed: seeds.nextInt(1 << 32)),
-              ),
-              play: playLines,
-              pause: pauseLines,
-              resume: resumeLines,
-              read: readLines,
-              elapsed: readElapsedLines,
-              inputMapper: const LinesInputMapper(),
-              mapper: const LinesViewModelMapper(layout),
-              view: view,
-              beats: linesChoreographer,
-              audio: audio,
-              music: linesTrack,
+        // Its presenter starts the game's music once the match is read,
+        // lowered when the match reopens paused (APP-10).
+        open: (_) => LinesScreen(
+          look: look,
+          help: dragHelp,
+          showBest: (view) => HighScorePresenter(
+            loadProgress,
+            linesGame.gameId,
+            view,
+          ).refresh(),
+          startMatch: (view) => MatchPresenter.start(
+            open: () => openLines.execute(
+              StartGameRequest(seed: seeds.nextInt(1 << 32)),
             ),
+            restart: () => startLines.execute(
+              StartGameRequest(seed: seeds.nextInt(1 << 32)),
+            ),
+            play: playLines,
+            pause: pauseLines,
+            resume: resumeLines,
+            read: readLines,
+            elapsed: readElapsedLines,
+            inputMapper: const LinesInputMapper(),
+            mapper: const LinesViewModelMapper(layout),
+            view: view,
+            beats: linesChoreographer,
+            audio: audio,
+            music: linesTrack,
           ),
         ),
       ),
@@ -974,41 +979,40 @@ Future<Widget> _setUpApp() async {
           const CellKey(HexCoord(-2, 2)): '2',
           const CellKey(HexCoord(2, -2)): '64',
         },
-        open: (_) => music.play(
-          mergeTrack,
-          MergeScreen(
-            look: look,
-            help: swipeHelp,
-            showBest: (view) => HighScorePresenter(
-              loadProgress,
-              mergeGame.gameId,
-              view,
-            ).refresh(),
-            startMatch: (view) async => UndoControls(
-              await MatchPresenter.start(
-                open: () => openMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                restart: () => startMerge.execute(
-                  StartGameRequest(seed: seeds.nextInt(1 << 32)),
-                ),
-                play: playMerge,
-                pause: pauseMerge,
-                resume: resumeMerge,
-                read: readMerge,
-                elapsed: readElapsedMerge,
-                // Both mappers get the same directions, so a direction's
-                // index names the same one in the view model and the move.
-                inputMapper: MergeInputMapper(geometry.directions),
-                mapper: MergeViewModelMapper(layout, geometry.directions),
-                view: view,
-                beats: mergeChoreographer,
-                audio: audio,
-                music: mergeTrack,
+        // Its presenter starts the game's music once the match is read,
+        // lowered when the match reopens paused (APP-10).
+        open: (_) => MergeScreen(
+          look: look,
+          help: swipeHelp,
+          showBest: (view) => HighScorePresenter(
+            loadProgress,
+            mergeGame.gameId,
+            view,
+          ).refresh(),
+          startMatch: (view) async => UndoControls(
+            await MatchPresenter.start(
+              open: () => openMerge.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
               ),
-              undoMerge,
-              redoMerge,
+              restart: () => startMerge.execute(
+                StartGameRequest(seed: seeds.nextInt(1 << 32)),
+              ),
+              play: playMerge,
+              pause: pauseMerge,
+              resume: resumeMerge,
+              read: readMerge,
+              elapsed: readElapsedMerge,
+              // Both mappers get the same directions, so a direction's
+              // index names the same one in the view model and the move.
+              inputMapper: MergeInputMapper(geometry.directions),
+              mapper: MergeViewModelMapper(layout, geometry.directions),
+              view: view,
+              beats: mergeChoreographer,
+              audio: audio,
+              music: mergeTrack,
             ),
+            undoMerge,
+            redoMerge,
           ),
         ),
       ),

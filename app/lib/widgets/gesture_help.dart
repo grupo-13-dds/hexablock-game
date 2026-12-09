@@ -92,6 +92,10 @@ final class _HelpLayerState extends State<_HelpLayer>
 
   bool _reduceMotion = false;
 
+  /// The pointers on the match now: while any is down, as when the player
+  /// holds a piece to think, no wait runs and no hand shows.
+  final Set<int> _fingersDown = {};
+
   static Timer _noWait() => Timer(Duration.zero, () {})..cancel();
 
   @override
@@ -136,6 +140,10 @@ final class _HelpLayerState extends State<_HelpLayer>
     if (!_allowed) {
       _wait.cancel();
       _hide();
+      return;
+    }
+    if (_fingersDown.isNotEmpty) {
+      _wait.cancel();
       return;
     }
     if (!_wait.isActive && !_hand.isAnimating) _restartWait();
@@ -188,11 +196,19 @@ final class _HelpLayerState extends State<_HelpLayer>
     setState(() => _shown = const _NoHand());
   }
 
-  /// A touch anywhere on the match hides the hand and starts the wait
-  /// again.
-  void _touched(PointerDownEvent _) {
+  /// A touch anywhere on the match hides the hand; the wait starts again
+  /// only once the last finger lifts (see [_lifted]).
+  void _touched(PointerDownEvent event) {
+    _fingersDown.add(event.pointer);
     _hide();
     _wait.cancel();
+    _follow();
+  }
+
+  /// A finger lifted or a touch cancelled: once none is left, the whole
+  /// wait starts again.
+  void _lifted(PointerEvent event) {
+    _fingersDown.remove(event.pointer);
     _follow();
   }
 
@@ -200,6 +216,8 @@ final class _HelpLayerState extends State<_HelpLayer>
   Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
     onPointerDown: _touched,
+    onPointerUp: _lifted,
+    onPointerCancel: _lifted,
     child: Stack(
       children: [
         widget.child,

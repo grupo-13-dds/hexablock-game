@@ -4,6 +4,7 @@ import 'package:adapters/presenters/cell_fill.dart';
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/cell_transfer.dart';
 import 'package:adapters/presenters/i_motion_player.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
@@ -21,19 +22,24 @@ import 'board_painter.dart';
 /// at once.
 final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
   /// Creates the player, ticking with [vsync]; an emptied cell is drawn
-  /// in [empty], the board's empty-cell color, and each motion lasts
-  /// [length].
+  /// in [empty], the board's empty-cell color, a combo's word glows while
+  /// [effects] are on, and each motion lasts [length].
   BoardMotionPlayer(
     TickerProvider vsync, {
     required Color empty,
+    required ValueListenable<bool> effects,
     Duration length = const Duration(milliseconds: 220),
   }) : _empty = empty,
+       _effects = effects,
        _length = length,
        _controller = AnimationController(vsync: vsync, duration: length) {
     _controller.addListener(notifyListeners);
   }
 
   final Color _empty;
+
+  /// Whether the player's visual effects are on, read as a combo paints.
+  final ValueListenable<bool> _effects;
 
   /// One motion's length; a clear stretches it for its own run only.
   final Duration _length;
@@ -386,7 +392,9 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
           fontFamily: GameTheme.displayFont,
           fontVariations: const [FontVariation.weight(700)],
           fontSize: board.scale * 2.2,
-          shadows: const [Shadow(color: Color(0xFF3DFFD0), blurRadius: 12)],
+          shadows: _effects.value
+              ? const [Shadow(color: Color(0xFF3DFFD0), blurRadius: 12)]
+              : const [],
         ),
       ),
       textDirection: TextDirection.ltr,

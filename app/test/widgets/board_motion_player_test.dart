@@ -16,6 +16,7 @@ void main() {
         final player = BoardMotionPlayer(
           const TestVSync(),
           empty: Colors.black,
+          effects: ValueNotifier(true),
           length: const Duration(milliseconds: 100),
         );
         addTearDown(player.dispose);

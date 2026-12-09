@@ -17,7 +17,7 @@ void main() {
     test('should_keep_and_show_the_game_when_it_is_picked', () async {
       // Rule: APP-01.
       // Arrange
-      final store = _FakeSettingsStore(const AppSettings(muted: true));
+      final store = _FakeSettingsStore(const AppSettings(musicMuted: true));
       final view = _FakeHomeView();
       final presenter = HomePresenter(store.load, store.save, view);
 
@@ -26,7 +26,7 @@ void main() {
 
       // Assert
       expect(
-        [store.kept.featured, store.kept.muted, view.shown.last.featured],
+        [store.kept.featured, store.kept.musicMuted, view.shown.last.featured],
         [const GameId('merge'), true, 'merge'],
       );
     });
@@ -42,7 +42,7 @@ void main() {
         store.load,
         store.save,
         view,
-        cards: {'lines': _FixedCard(_best)},
+        cards: {'lines': _FakeFixedCard(_best)},
       );
 
       // Act
@@ -86,7 +86,7 @@ void main() {
         store.load,
         store.save,
         view,
-        cards: {'lines': _FailingCard()},
+        cards: {'lines': _FakeFailingCard()},
       );
 
       // Act
@@ -110,7 +110,7 @@ void main() {
         store.load,
         store.save,
         view,
-        cards: {'lines': _FixedCard(_best)},
+        cards: {'lines': _FakeFixedCard(_best)},
       );
       await presenter.refresh();
 
@@ -131,12 +131,12 @@ void main() {
         const AppSettings(featured: GameId('lines')),
       );
       final view = _FakeHomeView();
-      final slow = _SlowCard();
+      final slow = _FakeSlowCard();
       final presenter = HomePresenter(
         store.load,
         store.save,
         view,
-        cards: {'lines': slow, 'merge': _FixedCard(_best)},
+        cards: {'lines': slow, 'merge': _FakeFixedCard(_best)},
       );
       final first = presenter.refresh();
       await Future<void>.delayed(Duration.zero);
@@ -161,8 +161,8 @@ const _best = FeaturedCardView(
 );
 
 /// A card that is read at once.
-final class _FixedCard implements IFeaturedCard {
-  _FixedCard(this._view);
+final class _FakeFixedCard implements IFeaturedCard {
+  _FakeFixedCard(this._view);
 
   final FeaturedCardView _view;
 
@@ -171,13 +171,13 @@ final class _FixedCard implements IFeaturedCard {
 }
 
 /// A card whose reading fails.
-final class _FailingCard implements IFeaturedCard {
+final class _FakeFailingCard implements IFeaturedCard {
   @override
   Future<FeaturedCardView> read() async => throw StateError('no progress');
 }
 
 /// A card read only when the test calls [finish].
-final class _SlowCard implements IFeaturedCard {
+final class _FakeSlowCard implements IFeaturedCard {
   final Completer<FeaturedCardView> _done = Completer();
 
   void finish() => _done.complete(_best);

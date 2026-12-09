@@ -48,6 +48,9 @@ final class _FakeClock implements IClock {
 /// Shows each view model on the screen and keeps the last one, so a test
 /// can pick its next move from what the screen was shown.
 final class _FakeRecordingView implements IMatchView<LinesViewModel> {
+  @override
+  bool get isOpen => true;
+
   final List<IBoardMotion> played = [];
 
   @override
@@ -69,6 +72,9 @@ final class _FakeRecordingView implements IMatchView<LinesViewModel> {
 /// Shows the screen only a lost match, as when a kept match reopens on its
 /// game-over board, and keeps the last view model it was given.
 final class _FakeLostOnlyView implements IMatchView<LinesViewModel> {
+  @override
+  bool get isOpen => true;
+
   _FakeLostOnlyView(this._screen);
 
   final IMatchView<LinesViewModel> _screen;
@@ -261,6 +267,9 @@ Future<void> _openScreen(WidgetTester tester) async {
 /// Shows the screen every view model with [streak] turns in a row that
 /// cleared lines, as after a run of clearing turns.
 final class _FakeStreakView implements IMatchView<LinesViewModel> {
+  @override
+  bool get isOpen => true;
+
   _FakeStreakView(this._screen, this.streak);
 
   final IMatchView<LinesViewModel> _screen;

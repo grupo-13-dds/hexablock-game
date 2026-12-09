@@ -71,8 +71,14 @@ final class _FakeMusicAudio implements IAudioFacade {
   void raiseMusic(MusicTrack track) {}
 
   @override
-  void mute() {}
+  void muteMusic() {}
 
   @override
-  void unmute() {}
+  void unmuteMusic() {}
+
+  @override
+  void muteSounds() {}
+
+  @override
+  void unmuteSounds() {}
 }

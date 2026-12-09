@@ -23,6 +23,9 @@ final class SignedInPlayer {
   /// The token the calls that need a player send.
   final AccessToken token;
 
+  /// A line for the log that names no one: the logging aspect prints each
+  /// sign-in's result, and a device's log can be read by other apps and
+  /// tools, so it never carries the player's id or username.
   @override
-  String toString() => 'SignedInPlayer($playerId, $username)';
+  String toString() => 'a signed-in player';
 }

@@ -41,11 +41,11 @@ void main() {
       expect(output.log, ['music menu', 'music lines']);
     });
 
-    test('should_play_nothing_on_the_device_when_muted', () {
+    test('should_play_nothing_on_the_device_when_both_are_muted', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
-      final mixer = AudioMixer(output, muted: true);
+      final mixer = AudioMixer(output, musicMuted: true, soundsMuted: true);
 
       // Act
       mixer
@@ -62,10 +62,10 @@ void main() {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
-      final mixer = AudioMixer(output, muted: true)..playMusic(_lines);
+      final mixer = AudioMixer(output, musicMuted: true)..playMusic(_lines);
 
       // Act
-      mixer.unmute();
+      mixer.unmuteMusic();
 
       // Assert
       expect(output.log, ['music lines']);
@@ -84,21 +84,24 @@ void main() {
       expect(output.log, ['music lines', 'volume 0.33']);
     });
 
-    test('should_play_the_next_track_at_full_volume_after_a_lowered_one', () {
-      // Rule: APP-10.
-      // Arrange: a paused match is left for the menu.
-      final output = _FakeSoundOutput();
-      final mixer = AudioMixer(output)
-        ..playMusic(_lines)
-        ..lowerMusic(_lines);
-      output.log.clear();
+    test(
+      'should_play_the_next_track_at_full_volume_when_the_last_was_lowered',
+      () {
+        // Rule: APP-10.
+        // Arrange: a paused match is left for the menu.
+        final output = _FakeSoundOutput();
+        final mixer = AudioMixer(output)
+          ..playMusic(_lines)
+          ..lowerMusic(_lines);
+        output.log.clear();
 
-      // Act
-      mixer.playMusic(_menu);
+        // Act
+        mixer.playMusic(_menu);
 
-      // Assert
-      expect(output.log, ['volume 1.00', 'music menu']);
-    });
+        // Assert
+        expect(output.log, ['volume 1.00', 'music menu']);
+      },
+    );
 
     test('should_play_the_music_lowered_when_unmuted_during_a_pause', () {
       // Rule: APP-10.
@@ -106,12 +109,12 @@ void main() {
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)
         ..playMusic(_lines)
-        ..mute()
+        ..muteMusic()
         ..lowerMusic(_lines);
       output.log.clear();
 
       // Act
-      mixer.unmute();
+      mixer.unmuteMusic();
 
       // Assert
       expect(output.log, ['music lines']);
@@ -133,17 +136,51 @@ void main() {
       expect(output.log, isEmpty);
     });
 
-    test('should_pause_the_music_when_muted', () {
+    test(
+      'should_start_a_track_lowered_when_it_was_lowered_before_it_played',
+      () {
+        // Rule: APP-10.
+        // Arrange: a match reopens paused before its music starts.
+        final output = _FakeSoundOutput();
+        final mixer = AudioMixer(output)
+          ..playMusic(_menu)
+          ..lowerMusic(_lines);
+        output.log.clear();
+
+        // Act
+        mixer.playMusic(_lines);
+
+        // Assert
+        expect(output.log, ['volume 0.33', 'music lines']);
+      },
+    );
+
+    test('should_pause_the_music_when_the_music_is_muted', () {
       // Rule: APP-10.
       // Arrange
       final output = _FakeSoundOutput();
       final mixer = AudioMixer(output)..playMusic(_menu);
 
       // Act
-      mixer.mute();
+      mixer.muteMusic();
 
       // Assert
       expect(output.log, ['music menu', 'pause']);
+    });
+
+    test('should_play_the_music_but_no_sound_when_the_sounds_are_muted', () {
+      // Rule: APP-10.
+      // Arrange
+      final output = _FakeSoundOutput();
+      final mixer = AudioMixer(output)..muteSounds();
+
+      // Act
+      mixer
+        ..playMusic(_menu)
+        ..play(SoundCue.place);
+
+      // Assert
+      expect(output.log, ['music menu']);
     });
   });
 }

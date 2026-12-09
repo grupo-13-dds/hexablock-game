@@ -82,6 +82,9 @@ final class _FakeView implements IMatchView<LinesViewModel> {
 
   @override
   void show(LinesViewModel viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 /// More moves than any match needs, so a broken match fails the test.
@@ -98,6 +101,9 @@ final class _FakeMergeView implements IMatchView<MergeViewModel> {
 
   @override
   void show(MergeViewModel viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 /// Shows the presenter's snapshot itself, so a test reads exactly what a
@@ -146,6 +152,9 @@ final class _FakeSnapshotView implements IMatchView<MatchSnapshot<LinesState>> {
 
   @override
   void show(MatchSnapshot<LinesState> viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 const _factory = LinesFactory(HexGeometry());
@@ -544,29 +553,73 @@ void main() {
       },
     );
 
-    test('should_lower_the_music_when_the_match_opens_paused', () async {
-      // Rule: APP-10.
+    test('should_still_say_the_beats_are_over_when_a_motion_fails', () async {
+      // Rule: PAT-10.
       // Arrange
+      final view = _FakeGatedView();
       final audio = _FakeAudio();
+      final presenter = await _startWithBeats(view, audio);
+      audio.log.clear();
+      view.gate = Completer<void>();
+      final played = presenter.play(_center);
+      await pumpEventQueue();
 
-      // Act
-      await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
+      // Act: the screen closes in the middle of the move's motion.
+      view.gate.completeError(StateError('the screen was closed'));
 
-      // Assert
-      expect(audio.log.last, 'lower music');
+      // Assert: a held jingle is played now, not after a later move.
+      await expectLater(played, throwsStateError);
+      expect(audio.log.last, 'beatsOver');
     });
 
-    test('should_leave_the_music_alone_when_the_match_opens_playing', () async {
+    test(
+      'should_lower_the_music_before_playing_it_when_the_match_opens_paused',
+      () async {
+        // Rule: APP-10.
+        // Arrange
+        final audio = _FakeAudio();
+
+        // Act
+        await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
+
+        // Assert: the track never starts at full volume.
+        expect(audio.log.where((entry) => entry.endsWith(' music')), [
+          'lower music',
+          'play music',
+        ]);
+      },
+    );
+
+    test('should_play_no_music_when_the_screen_closed_while_opening', () async {
       // Rule: APP-10.
-      // Arrange
+      // Arrange: the player went back before the match was read.
       final audio = _FakeAudio();
+      final view = _FakeGatedView()..isOpen = false;
 
       // Act
-      await _startWithBeats(_FakeGatedView(), audio);
+      await _startWithBeats(view, audio);
 
-      // Assert
-      expect(audio.log, isNot(contains('lower music')));
+      // Assert: the screen below keeps its own music.
+      expect(audio.log, isNot(contains('play music')));
     });
+
+    test(
+      'should_raise_the_music_before_playing_it_when_the_match_opens_playing',
+      () async {
+        // Rule: APP-10.
+        // Arrange
+        final audio = _FakeAudio();
+
+        // Act
+        await _startWithBeats(_FakeGatedView(), audio);
+
+        // Assert
+        expect(audio.log.where((entry) => entry.endsWith(' music')), [
+          'raise music',
+          'play music',
+        ]);
+      },
+    );
 
     test('should_pause_and_show_it_when_asked_while_a_move_is_shown', () async {
       // Rule: PAT-10.
@@ -989,6 +1042,9 @@ final class _FakeGatedView implements IMatchView<MatchSnapshot<LinesState>> {
   Completer<void> gate = Completer<void>()..complete();
 
   @override
+  bool isOpen = true;
+
+  @override
   Future<void> play(IBoardMotion motion) {
     log.add('play');
     return gate.future;
@@ -1015,19 +1071,25 @@ final class _FakeAudio implements IAudioFacade {
   void beatsOver() => log.add('beatsOver');
 
   @override
-  void playMusic(MusicTrack track) {}
+  void playMusic(MusicTrack track) => log.add('play music');
 
   @override
   void lowerMusic(MusicTrack track) => log.add('lower music');
 
   @override
-  void raiseMusic(MusicTrack track) {}
+  void raiseMusic(MusicTrack track) => log.add('raise music');
 
   @override
-  void mute() {}
+  void muteMusic() {}
 
   @override
-  void unmute() {}
+  void unmuteMusic() {}
+
+  @override
+  void muteSounds() {}
+
+  @override
+  void unmuteSounds() {}
 }
 
 /// A snapshot presenter of a Lines match whose choreographer hears every

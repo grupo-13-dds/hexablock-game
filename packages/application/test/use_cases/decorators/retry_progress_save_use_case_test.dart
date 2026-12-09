@@ -227,7 +227,7 @@ void main() {
       },
     );
 
-    test('should_keep_a_bug_pending_like_any_failed_save', () async {
+    test('should_keep_the_best_pending_when_the_save_has_a_bug', () async {
       // Rule: APP-09.
       // Arrange
       final saves = RetryProgressSaveUseCase(_FakeBuggySave());

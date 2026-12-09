@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
 import 'decorative_loop.dart';
+import '../theme/effects_scope.dart';
 
 /// The trophy on top of the victory pop-up: a big lit hexagon in the
 /// look's record color with a glowing star in it, over mint rays that turn
@@ -69,7 +70,7 @@ final class _VictoryEmblemState extends State<VictoryEmblem>
           alignment: Alignment.center,
           children: [
             DecorativeLoop(
-              look: look,
+              effects: look.effects,
               period: const Duration(seconds: 14),
               builder: (context, turn, running) => RotationTransition(
                 turns: turn,
@@ -101,12 +102,12 @@ final class _VictoryEmblemState extends State<VictoryEmblem>
                       Icons.star_rounded,
                       size: 58,
                       color: look.record,
-                      shadows: [
+                      shadows: EffectsScope.glows(context, [
                         Shadow(
                           color: look.record.withValues(alpha: 0.8),
                           blurRadius: 8,
                         ),
-                      ],
+                      ]),
                     ),
                   ),
                 ),

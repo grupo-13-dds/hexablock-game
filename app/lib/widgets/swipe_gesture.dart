@@ -6,6 +6,7 @@ import '../theme/game_theme.dart';
 import 'hand_spots.dart';
 import 'i_hand_gesture.dart';
 import 'pointing_hand.dart';
+import '../theme/effects_scope.dart';
 
 /// The hand swiping across the board, as the approved design's `Merge`
 /// board shows it: over a dimmed board, it swipes from the middle three
@@ -154,8 +155,12 @@ final class SwipeGesture implements IHandGesture {
     );
   }
 
-  /// A mint trail [width] long, fading in from where the swipe started.
-  Widget _trail(double width) => Container(
+  /// A mint trail [width] long, fading in from where the swipe started,
+  /// glowing while the visual effects are on.
+  Widget _trail(double width) =>
+      Builder(builder: (context) => _trailBox(context, width));
+
+  Widget _trailBox(BuildContext context, double width) => Container(
     width: width,
     height: 6,
     decoration: BoxDecoration(
@@ -163,7 +168,9 @@ final class SwipeGesture implements IHandGesture {
       gradient: LinearGradient(
         colors: [look.accent.withValues(alpha: 0), look.accent],
       ),
-      boxShadow: [BoxShadow(color: look.accent, blurRadius: 10)],
+      boxShadow: EffectsScope.glows(context, [
+        BoxShadow(color: look.accent, blurRadius: 10),
+      ]),
     ),
   );
 

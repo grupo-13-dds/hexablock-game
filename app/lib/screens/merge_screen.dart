@@ -28,9 +28,11 @@ import '../widgets/score_count.dart';
 import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 
-/// The Merge screen: the board with its numbered tiles, the score, pause
-/// and a new game, drawn as the approved design's `Merge` board in a
-/// [MatchScaffold], with a "New game" button under the board.
+/// The Merge screen: the board with its numbered tiles, the score and
+/// pause, drawn as the approved design's `Merge` board in a
+/// [MatchScaffold]. A new game starts from the pause, the victory or the
+/// defeat, never from a button beside the board, where a slip of the
+/// finger would end the match.
 ///
 /// It only draws what its presenter shows (it is the presenter's
 /// [IMatchView]) and passes the player's swipes back to it through its
@@ -91,6 +93,7 @@ final class _MergeScreenState extends State<MergeScreen>
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
     this,
     empty: widget.look.emptyCell,
+    effects: widget.look.effects,
     // A Merge swipe plays three beats (slide, merge, new tile), so each is
     // quicker than a placement's.
     // A phone set to reduce motion shows each change at once.
@@ -148,6 +151,9 @@ final class _MergeScreenState extends State<MergeScreen>
 
   @override
   Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
+
+  @override
+  bool get isOpen => mounted;
 
   @override
   void show(MergeViewModel viewModel) {
@@ -246,9 +252,8 @@ final class _MergeScreenState extends State<MergeScreen>
         ),
       );
       // The board sits under the header, where it always was; the swipe
-      // area is everything between the header and the "New game" button,
-      // so a swipe below the board slides too and a drag on a button does
-      // not.
+      // area is everything under the header, so a swipe below the board
+      // slides too and a drag on a header button does not.
       return Column(
         children: [
           _header(controls),
@@ -261,23 +266,6 @@ final class _MergeScreenState extends State<MergeScreen>
               child: Align(
                 alignment: const Alignment(0, -0.4),
                 child: GameEntrance.board(_board(scale, bounds)),
-              ),
-            ),
-          ),
-          GameEntrance.rise(
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-              child: SizedBox(
-                width: double.infinity,
-                child: PillButton(
-                  key: const Key('new-game'),
-                  label: 'New game',
-                  look: widget.look,
-                  primary: false,
-                  height: 52,
-                  enabled: _shown.phase == PhaseView.playing,
-                  onPressed: _newGame,
-                ),
               ),
             ),
           ),
@@ -314,7 +302,6 @@ final class _MergeScreenState extends State<MergeScreen>
   /// The pause, undo and redo buttons, the best score, the time and the
   /// score, in the look.
   Widget _header(IUndoControls<MergeInput> controls) => MatchHeader(
-    look: widget.look,
     buttons: switch (_shown.phase) {
       PhaseView.playing => [
         MatchHeader.squareButton(
@@ -395,8 +382,9 @@ final class _MergeScreenState extends State<MergeScreen>
   }
 
   /// Deals a new match in place of this one, which also replaces the kept
-  /// match (new game, retry). If it fails, the player is told why and the
-  /// screen keeps its "new game" button, so they can try again. Leaving the
+  /// match (the pause's restart, the victory's new game, the defeat's
+  /// retry). If it fails, the player is told why and can try again from
+  /// the same pop-up. Leaving the
   /// screen or the app while it is dealt pauses the new match (see
   /// [_pause]), so it reopens paused (LIN-13, MRG-13).
   void _newGame() {

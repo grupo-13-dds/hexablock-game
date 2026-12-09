@@ -310,6 +310,7 @@ void main() {
             appBar: AppBar(
               actions: [
                 AccountButton(
+                  color: _still.mutedText,
                   presenterFor: account.presenterFor,
                   open: (_) => AccountScreen(
                     look: _still,
@@ -341,6 +342,7 @@ void main() {
             body: SizedBox(
               width: 120,
               child: AccountButton(
+                color: GameTheme.neonArcade.mutedText,
                 presenterFor: account.presenterFor,
                 open: (_) => AccountScreen(presenterFor: account.presenterFor),
               ),

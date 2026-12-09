@@ -90,8 +90,8 @@ final _level = FitLevel(
   ),
 );
 
-/// The index the view model gives the cell of [_level]'s figure at
-/// [coord]: the figure's order, which the board keeps.
+/// The key the view model gives the cell of [_level]'s figure at
+/// [coord].
 CellKey _cellOf(HexCoord coord) => CellKey(coord);
 
 /// The controls of [_inner], except that a placement is accepted only once

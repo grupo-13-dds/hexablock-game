@@ -176,7 +176,7 @@ void main() {
     ) async {
       // Rule: APP-01.
       // Arrange
-      final card = _SlowCard();
+      final card = _FakeSlowCard();
       await _openHome(
         tester,
         _FakeSettingsStore(const AppSettings()),
@@ -205,7 +205,7 @@ void main() {
     ) async {
       // Rule: APP-04.
       // Arrange
-      final card = _CountingCard();
+      final card = _FakeCountingCard();
       await _openHome(
         tester,
         _FakeSettingsStore(const AppSettings()),
@@ -221,13 +221,35 @@ void main() {
       // Assert
       expect(card.reads, 2);
     });
+
+    testWidgets('should_read_the_card_again_when_settings_closes', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange
+      final card = _FakeCountingCard();
+      await _openHome(
+        tester,
+        _FakeSettingsStore(const AppSettings()),
+        cards: {'lines': card},
+      );
+      await tester.tap(find.byKey(const Key('settings')));
+      await tester.pumpAndSettle();
+
+      // Act
+      Navigator.of(tester.element(find.text('Settings opened'))).pop();
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(card.reads, 2);
+    });
   });
 }
 
 const _merge = GameId('merge');
 
 /// A card that counts how many times it is read.
-final class _CountingCard implements IFeaturedCard {
+final class _FakeCountingCard implements IFeaturedCard {
   int reads = 0;
 
   @override
@@ -238,7 +260,7 @@ final class _CountingCard implements IFeaturedCard {
 }
 
 /// A card read only when the test calls [finish].
-final class _SlowCard implements IFeaturedCard {
+final class _FakeSlowCard implements IFeaturedCard {
   final Completer<FeaturedCardView> _done = Completer();
 
   void finish() => _done.complete(
