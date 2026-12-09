@@ -95,15 +95,20 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// screen knows its route.
   Animation<double> _covered = kAlwaysDismissedAnimation;
 
-  @override
-  void initState() {
-    super.initState();
-    _presenter.refresh().ignore();
-  }
+  /// The language the card was last read in; empty before the first.
+  String _language = '';
 
+  /// Reads the card when the screen appears, and again when the app's
+  /// language changes, so its texts follow it (APP-11), and listens for the
+  /// screens pushed over this one.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final language = Texts.of(context).localeName;
+    if (language != _language) {
+      _language = language;
+      _presenter.refresh().ignore();
+    }
     if (ModalRoute.of(context)?.secondaryAnimation case final covered?
         when covered != _covered) {
       _covered.removeStatusListener(_whenUncovered);
