@@ -37,5 +37,20 @@ void main() {
       // Assert
       expect(shown, const Locale('en'));
     });
+
+    test('should_follow_the_phone_when_its_language_changes_while_running', () {
+      // Rule: APP-11.
+      // Arrange
+      final language = LanguageSwitch(
+        AppLanguage.phone,
+        phone: const [Locale('en')],
+      );
+
+      // Act
+      language.didChangeLocales(const [Locale('es', 'AR')]);
+
+      // Assert
+      expect(language.locale.value, const Locale('es'));
+    });
   });
 }

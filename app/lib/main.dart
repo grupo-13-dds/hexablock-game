@@ -314,6 +314,8 @@ Future<Widget> _setUpApp() async {
     settings.language,
     phone: WidgetsBinding.instance.platformDispatcher.locales,
   );
+  // The app lives as long as the binding, so the switch is never removed.
+  WidgetsBinding.instance.addObserver(language);
   final texts = LocalizedTexts(language.locale);
   final dragHelp = GestureHelp(
     gesture: DragGesture(

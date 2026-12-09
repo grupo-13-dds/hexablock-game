@@ -45,9 +45,17 @@ final class _AccountButtonState extends State<AccountButton>
   /// What the button says once the session is read; "Sign in" until then.
   Optional<String> _label = const Optional.none();
 
+  /// The language the label was last read in; empty before the first.
+  String _language = '';
+
+  /// Reads the session when the button appears, and again when the app's
+  /// language changes, so the label follows it (APP-11).
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Texts.of(context).localeName;
+    if (language == _language) return;
+    _language = language;
     _presenter.refresh();
   }
 

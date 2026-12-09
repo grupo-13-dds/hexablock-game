@@ -263,7 +263,7 @@ final class _FakeEffectsSwitch implements IEffectsSwitch {
   void apply({required bool on}) => applied.add(on);
 }
 
-/// Records each time the gesture help is switched.
+/// Records each language applied.
 final class _FakeLanguageSwitch implements ILanguageSwitch {
   final List<AppLanguage> applied = [];
 
@@ -271,6 +271,7 @@ final class _FakeLanguageSwitch implements ILanguageSwitch {
   void apply(AppLanguage language) => applied.add(language);
 }
 
+/// Records each time the gesture help is switched.
 final class _FakeGestureHelpSwitch implements IGestureHelpSwitch {
   final List<bool> applied = [];
 
