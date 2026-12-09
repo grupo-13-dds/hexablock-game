@@ -137,18 +137,21 @@ final class MatchPresenter<TInput, TMove extends Object, TState, TViewModel>
       audio,
       music,
     );
-    await presenter._show();
     await presenter._playMusic();
+    await presenter._show();
     return presenter;
   }
 
-  /// Plays the match's music once the match is shown, lowered or raised
-  /// first by its phase. A match reopened paused announces nothing, so its
-  /// music is lowered here, as a pause would, and never starts at full
-  /// volume; a match that plays raises it, so a pause announced late by a
-  /// match left earlier does not quiet this one.
+  /// Plays the match's music once the match is open, before its opening
+  /// beats, lowered or raised first by its phase. A match reopened paused
+  /// announces nothing, so its music is lowered here, as a pause would, and
+  /// never starts at full volume; a match that plays raises it, so a pause
+  /// announced late by a match left earlier does not quiet this one. When
+  /// the player closed the screen while the match was opening, the screen
+  /// below keeps its music.
   Future<void> _playMusic() async {
     final match = await _read.execute(const CurrentMatchRequest());
+    if (!_view.isOpen) return;
     if (match.phase == MatchPhase.paused) {
       _audio.lowerMusic(_music);
     } else {

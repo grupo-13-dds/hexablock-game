@@ -54,6 +54,9 @@ final class _FakeClock implements IClock {
 /// whether a move was accepted: the presenter shows nothing new for a
 /// refused one.
 final class _FakeCountingView implements IMatchView<MergeViewModel> {
+  @override
+  bool get isOpen => true;
+
   final List<IBoardMotion> played = [];
 
   @override

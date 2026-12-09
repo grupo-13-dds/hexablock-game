@@ -184,6 +184,9 @@ final class _LinesScreenState extends State<LinesScreen>
   Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
 
   @override
+  bool get isOpen => mounted;
+
+  @override
   void show(LinesViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();

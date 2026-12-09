@@ -150,6 +150,9 @@ final class _MergeScreenState extends State<MergeScreen>
   Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
 
   @override
+  bool get isOpen => mounted;
+
+  @override
   void show(MergeViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();

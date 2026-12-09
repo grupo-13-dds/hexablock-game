@@ -50,6 +50,9 @@ final class _FakeMergeView implements IMatchView<MergeViewModel> {
 
   @override
   void show(MergeViewModel viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 const _geometry = HexGeometry();

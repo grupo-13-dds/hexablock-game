@@ -13,4 +13,8 @@ abstract interface class IMatchView<TViewModel> {
   /// Animates [motion] on the board as it is shown now; completes when the
   /// motion is over.
   Future<void> play(IBoardMotion motion);
+
+  /// Whether the screen is still open: a match whose screen closed while
+  /// it was opening starts no music over the screen below.
+  bool get isOpen;
 }

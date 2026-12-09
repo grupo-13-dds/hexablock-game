@@ -82,6 +82,9 @@ final class _FakeView implements IMatchView<LinesViewModel> {
 
   @override
   void show(LinesViewModel viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 /// More moves than any match needs, so a broken match fails the test.
@@ -98,6 +101,9 @@ final class _FakeMergeView implements IMatchView<MergeViewModel> {
 
   @override
   void show(MergeViewModel viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 /// Shows the presenter's snapshot itself, so a test reads exactly what a
@@ -146,6 +152,9 @@ final class _FakeSnapshotView implements IMatchView<MatchSnapshot<LinesState>> {
 
   @override
   void show(MatchSnapshot<LinesState> viewModel) => shown.add(viewModel);
+
+  @override
+  bool get isOpen => true;
 }
 
 const _factory = LinesFactory(HexGeometry());
@@ -574,12 +583,25 @@ void main() {
         await _startWithBeats(_FakeGatedView(), audio, pausedAtOpen: true);
 
         // Assert: the track never starts at full volume.
-        expect(audio.log.skip(audio.log.length - 2), [
+        expect(audio.log.where((entry) => entry.endsWith(' music')), [
           'lower music',
           'play music',
         ]);
       },
     );
+
+    test('should_play_no_music_when_the_screen_closed_while_opening', () async {
+      // Rule: APP-10.
+      // Arrange: the player went back before the match was read.
+      final audio = _FakeAudio();
+      final view = _FakeGatedView()..isOpen = false;
+
+      // Act
+      await _startWithBeats(view, audio);
+
+      // Assert: the screen below keeps its own music.
+      expect(audio.log, isNot(contains('play music')));
+    });
 
     test(
       'should_raise_the_music_before_playing_it_when_the_match_opens_playing',
@@ -592,7 +614,7 @@ void main() {
         await _startWithBeats(_FakeGatedView(), audio);
 
         // Assert
-        expect(audio.log.skip(audio.log.length - 2), [
+        expect(audio.log.where((entry) => entry.endsWith(' music')), [
           'raise music',
           'play music',
         ]);
@@ -1018,6 +1040,9 @@ final class _FakeGatedView implements IMatchView<MatchSnapshot<LinesState>> {
   final List<String> log = [];
   final List<MatchSnapshot<LinesState>> shown = [];
   Completer<void> gate = Completer<void>()..complete();
+
+  @override
+  bool isOpen = true;
 
   @override
   Future<void> play(IBoardMotion motion) {

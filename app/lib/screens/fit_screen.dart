@@ -140,6 +140,9 @@ final class _FitScreenState extends State<FitScreen>
   Future<void> play(IBoardMotion motion) => motion.playOn(_motion);
 
   @override
+  bool get isOpen => mounted;
+
+  @override
   void show(FitViewModel viewModel) {
     if (!mounted) return;
     _motion.clear();
