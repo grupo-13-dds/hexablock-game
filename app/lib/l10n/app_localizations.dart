@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditSounds.
   ///
   /// In en, this message translates to:
-  /// **'Sounds and music: made by the team.'**
+  /// **'Sounds and music: composed and synthesized by the team with Claude (AI), no samples from elsewhere.'**
   String get creditSounds;
 
   /// No description provided for @creditFonts.
