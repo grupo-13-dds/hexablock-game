@@ -14,6 +14,7 @@ import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/l10n/localized_texts.dart';
 import 'package:hexablock/screens/account_screen.dart';
 import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/account_button.dart';
@@ -34,6 +35,7 @@ final class _FakeAccount {
 
   AccountPresenter presenterFor(IAccountView view) => AccountPresenter(
     readSession: _FakeUseCase((_) async => signedIn),
+    texts: LocalizedTexts(ValueNotifier(const Locale('en'))),
     login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>((
       request,
     ) async {
@@ -90,6 +92,7 @@ AccountPresenter _waitingPresenter(
   Future<Optional<String>> session,
 ) => AccountPresenter(
   readSession: _FakeUseCase((_) => session),
+  texts: LocalizedTexts(ValueNotifier(const Locale('en'))),
   login: _FakeUseCase((_) async => _ana),
   register: _FakeUseCase((_) async => _ana),
   signOut: _FakeUseCase((_) async => const Optional<String>.none()),

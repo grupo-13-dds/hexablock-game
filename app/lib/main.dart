@@ -18,7 +18,7 @@ import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:adapters/presenters/high_score/high_score_presenter.dart';
 import 'package:adapters/presenters/home/home_presenter.dart';
-import 'package:adapters/presenters/home/featured_stat_view.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:adapters/presenters/home/high_score_card.dart';
 import 'package:adapters/presenters/home/levels_card.dart';
 import 'package:adapters/presenters/merge/merge_choreographer.dart';
@@ -126,6 +126,8 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'hexablock_app.dart';
+import 'l10n/language_switch.dart';
+import 'l10n/localized_texts.dart';
 import 'screens/account_screen.dart';
 import 'screens/fit_screen.dart';
 import 'screens/leaderboard_screen.dart';
@@ -305,19 +307,33 @@ Future<Widget> _setUpApp() async {
   // settings screen switches it for every match opened after. Each game's
   // help shows the gesture that game is played with.
   final gestureHelp = GestureHelpSwitch(on: settings.gestureHelp);
+  // The texts follow the kept language from the start (APP-11): the phone's
+  // when the player chose none, and change at once when the settings
+  // screen picks another. The presenters read theirs from [texts].
+  final language = LanguageSwitch(
+    settings.language,
+    phone: WidgetsBinding.instance.platformDispatcher.locales,
+  );
+  final texts = LocalizedTexts(language.locale);
   final dragHelp = GestureHelp(
-    gesture: DragGesture(look: look, label: 'Drag a piece onto the board'),
+    gesture: DragGesture(
+      look: look,
+      caption: (texts) => texts.dragPieceOntoBoard,
+    ),
     on: gestureHelp.on,
   );
   final swipeHelp = GestureHelp(
     gesture: SwipeGesture(
       look: look,
-      label: 'Swipe in any of the six directions',
+      caption: (texts) => texts.swipeSixDirections,
     ),
     on: gestureHelp.on,
   );
   final fitHelp = GestureHelp(
-    gesture: DragGesture(look: look, label: 'Drag the piece into place'),
+    gesture: DragGesture(
+      look: look,
+      caption: (texts) => texts.dragPieceIntoPlace,
+    ),
     on: gestureHelp.on,
   );
   final music = ScreenMusic(audio);
@@ -793,6 +809,7 @@ Future<Widget> _setUpApp() async {
     register: register,
     signOut: signOut,
     view: view,
+    texts: texts,
   );
 
   // The leaderboards: one reader per game with that game's mark mapper,
@@ -832,6 +849,7 @@ Future<Widget> _setUpApp() async {
 
   return HexaBlockApp(
     look: look,
+    locale: language.locale,
     homePresenterFor: (view) => HomePresenter(
       loadSettings,
       saveSettings,
@@ -841,22 +859,18 @@ Future<Widget> _setUpApp() async {
         linesGame.gameId.value: HighScoreCard(
           loadProgress,
           linesGame.gameId,
-          status: 'Endless',
+          texts,
         ),
         mergeGame.gameId.value: HighScoreCard(
           loadProgress,
           mergeGame.gameId,
-          status: 'Endless',
-          extra: const [
-            FeaturedStatView(
-              label: 'Goal',
-              value: '${MergeRules.standardTarget}',
-            ),
-          ],
+          texts,
+          goal: Optional.of(MergeRules.standardTarget),
         ),
         fitGame.value: LevelsCard(
           listFitLevels,
           fitGame,
+          texts,
           maxStars: FitScoring.maxStars,
         ),
       },
@@ -869,6 +883,7 @@ Future<Widget> _setUpApp() async {
         audio,
         effects,
         gestureHelp,
+        language,
         view,
       ),
     ),
@@ -883,6 +898,7 @@ Future<Widget> _setUpApp() async {
             games: rankedGames,
             readSession: readSession,
             view: view,
+            texts: texts,
           ),
         ),
       ),
@@ -1043,7 +1059,7 @@ Future<Widget> _setUpApp() async {
               FitScreen(
                 look: look,
                 help: fitHelp,
-                title: 'Level ${level.number}',
+                level: level.number,
                 startMatch: (view) async => UndoControls(
                   await MatchPresenter.start(
                     // A Fit level keeps no unfinished match: opening and

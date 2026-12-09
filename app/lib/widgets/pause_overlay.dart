@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'i_pill_icon.dart';
 import 'match_card.dart';
@@ -55,7 +56,7 @@ final class PauseOverlay extends StatelessWidget {
             Center(child: _PauseSign(color: look.accent)),
             const SizedBox(height: 12),
             Text(
-              'Paused',
+              Texts.of(context).paused,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: GameTheme.displayFont,
@@ -74,7 +75,7 @@ final class PauseOverlay extends StatelessWidget {
             const SizedBox(height: 6),
             // The match's time stands still while it is paused.
             Text(
-              'The clock stops while you are here.',
+              Texts.of(context).clockStops,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -84,7 +85,7 @@ final class PauseOverlay extends StatelessWidget {
             const SizedBox(height: 20),
             PillButton(
               key: const Key('resume'),
-              label: 'Resume',
+              label: Texts.of(context).resume,
               look: look,
               height: 52,
               icon: const IPillIcon.before(Icons.play_arrow_rounded),
@@ -93,7 +94,7 @@ final class PauseOverlay extends StatelessWidget {
             const SizedBox(height: 8),
             PillButton(
               key: const Key('restart'),
-              label: 'Restart',
+              label: Texts.of(context).restart,
               look: look,
               height: 52,
               primary: false,
@@ -102,7 +103,7 @@ final class PauseOverlay extends StatelessWidget {
             const SizedBox(height: 8),
             PillButton(
               key: const Key('back-to-menu'),
-              label: 'Back to menu',
+              label: Texts.of(context).backToMenu,
               look: look,
               height: 52,
               primary: false,

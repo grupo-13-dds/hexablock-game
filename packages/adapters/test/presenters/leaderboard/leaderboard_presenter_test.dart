@@ -17,6 +17,7 @@ import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
+import '../../support/fake_texts.dart';
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements ILeaderboardView {
@@ -128,6 +129,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_linesGame(_linesRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
@@ -152,6 +154,7 @@ void main() {
       final read = _linesRead();
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_linesGame(read)],
         readSession: const _FakeSession(Optional.none()),
         view: view,
@@ -170,6 +173,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_linesGame(_linesRead()), _fitGame(_fitRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
@@ -188,6 +192,7 @@ void main() {
       // Arrange
       final read = _fitRead();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_fitGame(read)],
         readSession: const _FakeSession(Optional.none()),
         view: _FakeView(),
@@ -206,6 +211,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_linesGame(_linesRead())],
         readSession: const _FakeSession(Optional.of('ben')),
         view: view,
@@ -226,6 +232,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [
           _linesGame(
             _FakeRead(
@@ -255,6 +262,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [
           _linesGame(
             _FakeRead(
@@ -289,6 +297,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [_linesGame(const _FakeFailingRead())],
         readSession: const _FakeSession(Optional.none()),
         view: view,
@@ -310,6 +319,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = LeaderboardPresenter(
+        texts: const FakeLeaderboardTexts(),
         games: [
           RankedGame(
             title: 'Hexa Fit',

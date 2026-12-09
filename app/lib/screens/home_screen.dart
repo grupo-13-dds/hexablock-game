@@ -6,6 +6,7 @@ import 'package:adapters/presenters/home/home_view_model.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/featured_game_card.dart';
 import '../widgets/game_entry.dart';
@@ -203,7 +204,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                     HomeNavBar.item(
                       key: const Key('games'),
                       icon: const Icon(Icons.hexagon_outlined),
-                      label: 'Games',
+                      label: Texts.of(context).games,
                       color: look.accent,
                       onTap: () {},
                     ),
@@ -211,7 +212,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                     HomeNavBar.item(
                       key: const Key('settings'),
                       icon: const Icon(Icons.settings),
-                      label: 'Settings',
+                      label: Texts.of(context).settings,
                       color: look.mutedText,
                       onTap: () => Navigator.of(
                         context,

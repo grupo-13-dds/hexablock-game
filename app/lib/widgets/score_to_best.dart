@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'match_header.dart';
 import 'match_stat.dart';
@@ -87,7 +88,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
               child: _box(
                 MatchStat(
                   key: const Key('final-score'),
-                  label: 'SCORE',
+                  label: Texts.of(context).scoreLabel,
                   value: MatchHeader.grouped(widget.score),
                   labelColor: look.mutedText,
                 ),
@@ -98,7 +99,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
               child: _box(
                 MatchStat(
                   key: const Key('best'),
-                  label: 'BEST',
+                  label: Texts.of(context).bestLabel,
                   value: MatchHeader.grouped(widget.best),
                   labelColor: look.mutedText,
                   color: look.record,
@@ -147,7 +148,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const TextSpan(text: ' points short of your best'),
+                TextSpan(text: Texts.of(context).pointsShortOfBest),
               ],
             ),
             key: const Key('to-best'),
@@ -155,7 +156,7 @@ final class _ScoreToBestState extends State<ScoreToBest>
           )
         else
           Text(
-            'This is your best score',
+            Texts.of(context).yourBestScore,
             key: const Key('to-best'),
             style: muted,
           ),

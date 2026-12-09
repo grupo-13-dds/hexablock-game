@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'hand_spots.dart';
 import 'i_hand_gesture.dart';
@@ -8,18 +10,18 @@ import 'pointing_hand.dart';
 /// The hand dragging a piece from the tray onto the board, as the approved
 /// design's `Lines` and `Fit` boards show it: it appears on the tray's
 /// first piece, presses it (a ring pulses at the fingertip), carries it to
-/// the board, rests there and fades, with [label] above the tray.
+/// the board, rests there and fades, with [caption]'s text above the tray.
 ///
 /// Strategy pattern: a concrete strategy of [IHandGesture].
 final class DragGesture implements IHandGesture {
-  /// Creates the drag in [look], captioned [label].
-  const DragGesture({required this.look, required this.label});
+  /// Creates the drag in [look], captioned by [caption].
+  const DragGesture({required this.look, required this.caption});
 
   /// The colors it is drawn in.
   final GameTheme look;
 
-  /// What the caption says, such as "Drag a piece onto the board".
-  final String label;
+  /// Picks the caption from the texts of the shown language.
+  final String Function(AppLocalizations texts) caption;
 
   /// The design's curve for the hand's travel.
   static const Curve _travel = Cubic(0.45, 0, 0.3, 1);
@@ -77,7 +79,12 @@ final class DragGesture implements IHandGesture {
         top: spots.start.top - 40,
         child: Opacity(
           opacity: opacity,
-          child: Center(child: PointingHand.caption(label, look)),
+          child: Center(
+            child: Builder(
+              builder: (context) =>
+                  PointingHand.caption(caption(Texts.of(context)), look),
+            ),
+          ),
         ),
       ),
       Positioned(

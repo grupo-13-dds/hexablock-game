@@ -213,7 +213,7 @@ Future<IUndoControls<FitInput>> _openLevel(
     MaterialApp(
       home: FitScreen(
         look: _still,
-        title: 'Level 1',
+        level: 1,
         startMatch: (view) async => controls = wrap(
           UndoControls(
             await MatchPresenter.start(
@@ -648,7 +648,7 @@ void main() {
           MaterialApp(
             home: FitScreen(
               look: _still,
-              title: 'Level 1',
+              level: 1,
               startMatch: (view) async => throw StateError('no level'),
               nextLabel: 'Next level',
               onNext: () {},

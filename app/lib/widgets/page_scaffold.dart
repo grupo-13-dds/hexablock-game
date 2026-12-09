@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'neon_floor.dart';
 import '../theme/effects_scope.dart';
@@ -74,7 +75,7 @@ final class PageScaffold extends StatelessWidget {
         key: const Key('back'),
         icon: Icon(Icons.arrow_back_rounded, color: look.text),
         iconSize: 26,
-        tooltip: 'Back',
+        tooltip: Texts.of(context).back,
         onPressed: () => Navigator.of(context).maybePop(),
       ),
       const SizedBox(width: 6),

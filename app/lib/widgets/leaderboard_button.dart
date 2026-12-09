@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'hex_icon_button.dart';
 
@@ -26,7 +27,7 @@ final class LeaderboardButton extends StatelessWidget {
   Widget build(BuildContext context) => HexIconButton(
     key: const Key('leaderboard'),
     icon: Icon(Icons.emoji_events_outlined, color: look.record),
-    tooltip: 'Leaderboard',
+    tooltip: Texts.of(context).leaderboard,
     look: look,
     onPressed: () =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: open)),

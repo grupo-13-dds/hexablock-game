@@ -1,8 +1,10 @@
 import 'package:adapters/presenters/settings/i_effects_switch.dart';
 import 'package:adapters/presenters/settings/i_gesture_help_switch.dart';
+import 'package:adapters/presenters/settings/i_language_switch.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 import 'package:flutter/material.dart';
@@ -15,13 +17,15 @@ import 'package:hexablock/widgets/neon_switch.dart';
 final GameTheme _still = GameTheme.neonArcade.withEffects(ValueNotifier(false));
 
 /// Opens the settings screen over [store], switching the effects with
-/// [effects] and the gesture help with [gestureHelp], and lets its panels
+/// [effects], the gesture help with [gestureHelp] and the language with
+/// [language], and lets its panels
 /// rise in.
 Future<void> _open(
   WidgetTester tester,
   _FakeSettingsStore store, {
   IEffectsSwitch effects = const _FakeIgnoredSwitch(),
   IGestureHelpSwitch gestureHelp = const _FakeIgnoredSwitch(),
+  ILanguageSwitch language = const _FakeIgnoredLanguage(),
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -33,6 +37,7 @@ Future<void> _open(
           const SilentAudio(),
           effects,
           gestureHelp,
+          language,
           view,
         ),
       ),
@@ -204,30 +209,23 @@ void main() {
       },
     );
 
-    testWidgets('should_keep_english_picked_when_spanish_is_tapped', (
+    testWidgets('should_keep_and_apply_spanish_when_espanol_is_tapped', (
       tester,
     ) async {
       // Rule: APP-11.
       // Arrange
       final store = _FakeSettingsStore();
-      await _open(tester, store);
+      final language = _FakeRecordingLanguage();
+      await _open(tester, store, language: language);
 
       // Act
-      await tester.tap(find.byKey(const Key('language-Español')));
-      await tester.pump();
+      await tester.tap(find.byKey(const Key('language-spanish')));
+      await tester.pumpAndSettle();
 
       // Assert
-      final english = tester.widget<Semantics>(
-        find
-            .ancestor(
-              of: find.byKey(const Key('language-English')),
-              matching: find.byType(Semantics),
-            )
-            .first,
-      );
       expect(
-        [english.properties.checked, english.properties.enabled],
-        [true, false],
+        [store.kept.language, ...language.applied],
+        [AppLanguage.spanish, AppLanguage.spanish],
       );
     });
   });
@@ -247,6 +245,22 @@ final class _FakeIgnoredSwitch implements IEffectsSwitch, IGestureHelpSwitch {
 
   @override
   void apply({required bool on}) {}
+}
+
+/// A language switch that records each language it is given.
+final class _FakeRecordingLanguage implements ILanguageSwitch {
+  final List<AppLanguage> applied = [];
+
+  @override
+  void apply(AppLanguage language) => applied.add(language);
+}
+
+/// A language switch whose changes go nowhere.
+final class _FakeIgnoredLanguage implements ILanguageSwitch {
+  const _FakeIgnoredLanguage();
+
+  @override
+  void apply(AppLanguage language) {}
 }
 
 /// The setting kept in memory, behind the load and save use cases.

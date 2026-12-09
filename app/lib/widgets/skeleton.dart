@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'decorative_loop.dart';
 import 'neon_hex.dart';
@@ -90,7 +91,7 @@ final class Skeleton extends StatelessWidget {
           ? KeyedSubtree(
               key: const Key('skeleton'),
               child: Semantics(
-                label: 'Loading',
+                label: Texts.of(context).loading,
                 container: true,
                 child: ExcludeSemantics(child: _pulsing(shape)),
               ),

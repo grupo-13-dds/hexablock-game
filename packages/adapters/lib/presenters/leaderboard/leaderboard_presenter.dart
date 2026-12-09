@@ -9,6 +9,7 @@ import 'package:application/use_cases/leaderboard_request.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/optional.dart';
 
+import 'i_leaderboard_texts.dart';
 import 'i_leaderboard_view.dart';
 import 'leaderboard_row_view.dart';
 import 'leaderboard_view_model.dart';
@@ -26,16 +27,18 @@ import 'ranked_game.dart';
 /// read has logged it.
 final class LeaderboardPresenter {
   /// Creates the presenter of [games], which knows the signed-in player
-  /// through [readSession] and shows on [view].
+  /// through [readSession] and shows on [view], its texts from [texts].
   ///
   /// Throws [ArgumentError] when [games] is empty.
   LeaderboardPresenter({
     required List<RankedGame> games,
     required IUseCase<CurrentSession, Optional<String>> readSession,
     required ILeaderboardView view,
+    required ILeaderboardTexts texts,
   }) : _games = List.unmodifiable(games),
        _readSession = readSession,
-       _view = view {
+       _view = view,
+       _texts = texts {
     if (games.isEmpty) {
       throw ArgumentError.value(games, 'games', 'must name a game');
     }
@@ -44,6 +47,7 @@ final class LeaderboardPresenter {
   final List<RankedGame> _games;
   final IUseCase<CurrentSession, Optional<String>> _readSession;
   final ILeaderboardView _view;
+  final ILeaderboardTexts _texts;
 
   /// The game shown, by its index in the games.
   int _game = 0;
@@ -72,7 +76,7 @@ final class LeaderboardPresenter {
       final levels = await _games[index].levels();
       _stages = levels.isEmpty ? const [LevelId.none] : levels;
     } catch (_) {
-      _show(busy: false, message: _unreadable);
+      _show(busy: false, message: _texts.unreadable);
       return;
     }
     await chooseBoard(0);
@@ -92,13 +96,13 @@ final class LeaderboardPresenter {
       );
     } catch (_) {
       _rows = const [];
-      _show(busy: false, message: _unreadable);
+      _show(busy: false, message: _texts.unreadable);
       return;
     }
     result.fold(
       onSuccess: (leaderboard) {
         _rows = _rowsOf(leaderboard, game, player);
-        _show(busy: false, message: _rows.isEmpty ? 'No scores yet.' : '');
+        _show(busy: false, message: _rows.isEmpty ? _texts.noScores : '');
       },
       onFailure: (failure) {
         _rows = const [];
@@ -129,10 +133,10 @@ final class LeaderboardPresenter {
       games: [for (final game in _games) game.title],
       game: _game,
       boards: _stages.length == 1 && _stages.single == LevelId.none
-          ? const ['Overall']
+          ? [_texts.overall]
           : [
               for (var level = 1; level <= _stages.length; level++)
-                'Level $level',
+                _texts.levelRanking(level),
             ],
       board: _board,
       rows: _rows,
@@ -141,10 +145,8 @@ final class LeaderboardPresenter {
     ),
   );
 
-  static const _unreadable = 'The ranking could not be read. Try again later.';
-
-  static String _messageFor(RemoteFailure failure) =>
+  String _messageFor(RemoteFailure failure) =>
       failure.kind == RemoteFailureKind.offline
-      ? 'Cannot reach the server. Check the connection and try again.'
-      : _unreadable;
+      ? _texts.offline
+      : _texts.unreadable;
 }

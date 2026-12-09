@@ -2,6 +2,7 @@ import 'package:adapters/presenters/home/featured_card_view.dart';
 import 'package:adapters/presenters/home/featured_stat_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'game_entry.dart';
 import 'neon_panel.dart';
@@ -207,7 +208,7 @@ final class _Content extends StatelessWidget {
       ),
       PillButton(
         key: const Key('play'),
-        label: 'Play',
+        label: Texts.of(context).play,
         look: look,
         onPressed: onPlay,
       ),

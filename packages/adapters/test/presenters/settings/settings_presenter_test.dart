@@ -2,12 +2,14 @@ import 'package:adapters/presenters/i_audio_facade.dart';
 import 'package:adapters/presenters/music_track.dart';
 import 'package:adapters/presenters/settings/i_effects_switch.dart';
 import 'package:adapters/presenters/settings/i_gesture_help_switch.dart';
+import 'package:adapters/presenters/settings/i_language_switch.dart';
 import 'package:adapters/presenters/settings/i_settings_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/settings/settings_view_model.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:adapters/presenters/sound_cue.dart';
 import 'package:application/i_use_case.dart';
+import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 import 'package:test/test.dart';
@@ -25,6 +27,7 @@ void main() {
         const SilentAudio(),
         _FakeEffectsSwitch(),
         _FakeGestureHelpSwitch(),
+        _FakeLanguageSwitch(),
         view,
       );
 
@@ -47,6 +50,7 @@ void main() {
         audio,
         _FakeEffectsSwitch(),
         _FakeGestureHelpSwitch(),
+        _FakeLanguageSwitch(),
         view,
       );
 
@@ -71,6 +75,7 @@ void main() {
         audio,
         _FakeEffectsSwitch(),
         _FakeGestureHelpSwitch(),
+        _FakeLanguageSwitch(),
         _FakeSettingsView(),
       );
 
@@ -100,6 +105,7 @@ void main() {
         const SilentAudio(),
         effects,
         _FakeGestureHelpSwitch(),
+        _FakeLanguageSwitch(),
         view,
       );
 
@@ -111,6 +117,36 @@ void main() {
       expect(store.kept.musicMuted, isTrue);
       expect(effects.applied, [false]);
       expect(view.shown.single.effects, isFalse);
+    });
+
+    test('should_keep_and_apply_the_language_when_spanish_is_picked', () async {
+      // Rule: APP-11.
+      // Arrange
+      final store = _FakeSettingsStore(const AppSettings());
+      final language = _FakeLanguageSwitch();
+      final view = _FakeSettingsView();
+      final presenter = SettingsPresenter(
+        store.load,
+        store.save,
+        const SilentAudio(),
+        _FakeEffectsSwitch(),
+        _FakeGestureHelpSwitch(),
+        language,
+        view,
+      );
+
+      // Act
+      await presenter.setLanguage(AppLanguage.spanish);
+
+      // Assert
+      expect(
+        [store.kept.language, language.applied, view.shown.single.language],
+        [
+          AppLanguage.spanish,
+          [AppLanguage.spanish],
+          AppLanguage.spanish,
+        ],
+      );
     });
 
     test('should_apply_gesture_help_off_when_player_turns_it_off', () async {
@@ -125,6 +161,7 @@ void main() {
         const SilentAudio(),
         _FakeEffectsSwitch(),
         gestureHelp,
+        _FakeLanguageSwitch(),
         view,
       );
 
@@ -160,6 +197,7 @@ void main() {
           const SilentAudio(),
           _FakeEffectsSwitch(),
           _FakeGestureHelpSwitch(),
+          _FakeLanguageSwitch(),
           _FakeSettingsView(),
         );
 
@@ -226,6 +264,13 @@ final class _FakeEffectsSwitch implements IEffectsSwitch {
 }
 
 /// Records each time the gesture help is switched.
+final class _FakeLanguageSwitch implements ILanguageSwitch {
+  final List<AppLanguage> applied = [];
+
+  @override
+  void apply(AppLanguage language) => applied.add(language);
+}
+
 final class _FakeGestureHelpSwitch implements IGestureHelpSwitch {
   final List<bool> applied = [];
 

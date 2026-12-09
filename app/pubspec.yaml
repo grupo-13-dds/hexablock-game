@@ -23,6 +23,9 @@ dependencies:
   domain:
     path: ../packages/domain
   audioplayers: ^6.8.1
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +34,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The translations' code comes from lib/l10n's ARB files (l10n.yaml).
+  generate: true
   # The levels of the level-based games, in the format agreed with the
   # backend (Q-4, HANDOFF.md section 3).
   assets:

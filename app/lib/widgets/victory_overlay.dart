@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'confetti.dart';
 import 'i_pill_icon.dart';
@@ -27,7 +28,7 @@ final class VictoryOverlay extends StatelessWidget {
     required this.result,
     required this.actionLabel,
     required this.onAction,
-    this.title = 'You win!',
+    required this.title,
     this.look = GameTheme.neonArcade,
     this.badge = const SizedBox.shrink(),
     this.extraActions = const [],
@@ -62,7 +63,7 @@ final class VictoryOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final menu = PillButton(
       key: const Key('menu'),
-      label: 'Menu',
+      label: Texts.of(context).menu,
       look: look,
       height: 52,
       primary: false,

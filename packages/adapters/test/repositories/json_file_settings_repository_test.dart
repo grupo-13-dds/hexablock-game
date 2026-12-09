@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:adapters/repositories/json_file_settings_repository.dart';
+import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:test/test.dart';
@@ -41,6 +42,32 @@ void main() {
 
       // Assert
       expect([settings.musicMuted, settings.soundsMuted], [false, true]);
+    });
+
+    test('should_give_back_the_language_when_reopened', () async {
+      // Rule: APP-11.
+      // Arrange
+      await JsonFileSettingsRepository(
+        path,
+      ).save(const AppSettings(language: AppLanguage.spanish));
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.language, AppLanguage.spanish);
+    });
+
+    test('should_follow_the_phone_when_the_file_names_no_language', () async {
+      // Rule: APP-11.
+      // Arrange: a file from before the language could be chosen.
+      await File(path).writeAsString('{"musicMuted": true}');
+
+      // Act
+      final settings = await JsonFileSettingsRepository(path).load();
+
+      // Assert
+      expect(settings.language, AppLanguage.phone);
     });
 
     test(

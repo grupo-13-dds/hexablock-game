@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'i_pill_icon.dart';
 import 'match_card.dart';
@@ -51,7 +52,7 @@ final class DefeatOverlay extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'No moves left',
+              Texts.of(context).noMovesLeft,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: GameTheme.displayFont,
@@ -76,7 +77,7 @@ final class DefeatOverlay extends StatelessWidget {
       const SizedBox(height: 20),
       PillButton(
         key: const Key('retry'),
-        label: 'Play again',
+        label: Texts.of(context).playAgain,
         look: look,
         height: 52,
         icon: const IPillIcon.before(Icons.replay_rounded),
@@ -85,7 +86,7 @@ final class DefeatOverlay extends StatelessWidget {
       const SizedBox(height: 8),
       PillButton(
         key: const Key('menu'),
-        label: 'Menu',
+        label: Texts.of(context).menu,
         look: look,
         height: 52,
         primary: false,

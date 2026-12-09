@@ -1,8 +1,10 @@
 import 'package:adapters/presenters/account/account_presenter.dart';
 import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import 'home_nav_bar.dart';
 
 /// The home screen's account entry, in its bottom bar: the signed-in
@@ -40,8 +42,8 @@ final class _AccountButtonState extends State<AccountButton>
     implements IAccountView {
   late final AccountPresenter _presenter = widget.presenterFor(this);
 
-  /// What the button says; "Sign in" until the session is read.
-  String _label = 'Sign in';
+  /// What the button says once the session is read; "Sign in" until then.
+  Optional<String> _label = const Optional.none();
 
   @override
   void initState() {
@@ -52,14 +54,17 @@ final class _AccountButtonState extends State<AccountButton>
   @override
   void show(AccountViewModel viewModel) {
     if (!mounted) return;
-    setState(() => _label = viewModel.label);
+    setState(() => _label = Optional.of(viewModel.label));
   }
 
   @override
   Widget build(BuildContext context) => HomeNavBar.item(
     key: const Key('account'),
     icon: const Icon(Icons.account_circle),
-    label: _label,
+    label: _label.fold(
+      some: (label) => label,
+      none: () => Texts.of(context).signIn,
+    ),
     color: widget.color,
     onTap: _openAccount,
   );

@@ -11,6 +11,8 @@ import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/presenters/piece_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/game_entrance.dart';
 import '../widgets/i_gesture_help.dart';
@@ -47,12 +49,12 @@ import '../theme/effects_scope.dart';
 /// (APP-07). While the level is played, [help] may show the drag after a
 /// while without input.
 final class FitScreen extends StatefulWidget {
-  /// Creates the screen titled [title]; [startMatch] starts the level, and
+  /// Creates the screen of level [level]; [startMatch] starts the level, and
   /// the victory button, labelled [nextLabel], runs [onNext].
   const FitScreen({
     super.key,
     this.look = GameTheme.neonArcade,
-    required this.title,
+    required this.level,
     required this.startMatch,
     required this.nextLabel,
     required this.onNext,
@@ -62,8 +64,8 @@ final class FitScreen extends StatefulWidget {
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
 
-  /// The level's name, shown on top.
-  final String title;
+  /// The level's number, shown on top.
+  final int level;
 
   /// Starts the level, shown on the view it is given, and gives back its
   /// controls, undo and redo included; `main` builds it.
@@ -101,6 +103,7 @@ final class _FitScreenState extends State<FitScreen>
     this,
     empty: widget.look.emptyCell,
     effects: widget.look.effects,
+    texts: () => Texts.of(context),
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
@@ -160,7 +163,9 @@ final class _FitScreenState extends State<FitScreen>
     phase: _shown.phase,
     victory: (_) => VictoryOverlay(
       look: widget.look,
-      title: '${widget.title} complete!',
+      title: Texts.of(
+        context,
+      ).levelComplete(Texts.of(context).levelNumber(widget.level)),
       badge: StarRating(earned: _shown.stars, look: widget.look),
       result: _finalCounts(),
       actionLabel: widget.nextLabel,
@@ -182,7 +187,7 @@ final class _FitScreenState extends State<FitScreen>
         child: _finalCount(
           MatchStat(
             key: const Key('final-time'),
-            label: 'TIME',
+            label: Texts.of(context).timeLabel,
             value: ElapsedTime.text(_shown.elapsed),
             labelColor: widget.look.mutedText,
           ),
@@ -193,7 +198,7 @@ final class _FitScreenState extends State<FitScreen>
         child: _finalCount(
           MatchStat(
             key: const Key('final-moves'),
-            label: 'MOVES',
+            label: Texts.of(context).movesLabel,
             value: '${_shown.moves}',
             labelColor: widget.look.mutedText,
           ),
@@ -213,7 +218,10 @@ final class _FitScreenState extends State<FitScreen>
   Widget build(BuildContext context) => MatchScaffold(
     look: widget.look,
     title: 'Hexa Fit',
-    titleEnd: MatchTitleBar.tag(widget.title, widget.look.magenta),
+    titleEnd: MatchTitleBar.tag(
+      Texts.of(context).levelNumber(widget.level),
+      widget.look.magenta,
+    ),
     // Time spent away from the level never counts (FIT-11).
     body: PauseOnLeave(
       onLeave: _pause,
@@ -222,7 +230,11 @@ final class _FitScreenState extends State<FitScreen>
         builder: (context, snapshot) => switch (snapshot.data) {
           final controls? => _pausable(controls),
           null when snapshot.hasError => Center(
-            child: Text('The level could not start: ${snapshot.error}'),
+            child: Text(
+              Texts.of(
+                context,
+              ).failure(Texts.of(context).levelNotStarted, '${snapshot.error}'),
+            ),
           ),
           null => const Center(child: CircularProgressIndicator()),
         },
@@ -246,7 +258,7 @@ final class _FitScreenState extends State<FitScreen>
           child: PauseOverlay(
             look: widget.look,
             onResume: () =>
-                _guard('The level could not resume', controls.resume()),
+                _guard((texts) => texts.levelNotResumed, controls.resume()),
             onRestart: _restart,
             onMenu: () => Navigator.of(context).maybePop(),
           ),
@@ -324,28 +336,26 @@ final class _FitScreenState extends State<FitScreen>
             MatchHeader.squareButton(
               key: const Key('pause'),
               icon: Icons.pause_rounded,
-              tooltip: 'Pause',
+              tooltip: Texts.of(context).pause,
               look: widget.look,
               onPressed: () =>
-                  _guard('The level could not pause', controls.pause()),
+                  _guard((texts) => texts.levelNotPaused, controls.pause()),
             ),
             MatchHeader.squareButton(
               key: const Key('undo'),
               icon: Icons.undo_rounded,
-              tooltip: 'Undo',
+              tooltip: Texts.of(context).undo,
               look: widget.look,
               onPressed: () =>
-                  _guard('The piece could not be taken back', controls.undo()),
+                  _guard((texts) => texts.pieceNotTakenBack, controls.undo()),
             ),
             MatchHeader.squareButton(
               key: const Key('redo'),
               icon: Icons.redo_rounded,
-              tooltip: 'Redo',
+              tooltip: Texts.of(context).redo,
               look: widget.look,
-              onPressed: () => _guard(
-                'The piece could not be placed again',
-                controls.redo(),
-              ),
+              onPressed: () =>
+                  _guard((texts) => texts.pieceNotPlacedAgain, controls.redo()),
             ),
           ],
           _ => [const SizedBox(height: 52)],
@@ -398,19 +408,19 @@ final class _FitScreenState extends State<FitScreen>
   /// The level's playing time, under its label; a paused or won level's
   /// time does not move (FIT-11).
   Widget _time(IUndoControls<FitInput> controls) => _counter(
-    'TIME',
+    Texts.of(context).timeLabel,
     ElapsedTime(
       shown: _shown.elapsed,
       running: _shown.phase == PhaseView.playing,
       read: controls.elapsed,
-      prefix: '',
+      wording: ElapsedTime.bare,
       style: _counterStyle,
     ),
   );
 
   /// The level's moves, under their label (FIT-10).
   Widget _moves() => _counter(
-    'MOVES',
+    Texts.of(context).movesLabel,
     Text('${_shown.moves}', key: const Key('moves'), style: _counterStyle),
   );
 
@@ -549,14 +559,14 @@ final class _FitScreenState extends State<FitScreen>
                       key: Key('turn-left-$slot'),
                       color: widget.look.text,
                       icon: const Icon(Icons.rotate_left_rounded),
-                      tooltip: 'Turn left',
+                      tooltip: Texts.of(context).turnLeft,
                       onPressed: () => _turn(slot, 1),
                     ),
                     IconButton(
                       key: Key('turn-right-$slot'),
                       color: widget.look.text,
                       icon: const Icon(Icons.rotate_right_rounded),
-                      tooltip: 'Turn right',
+                      tooltip: Texts.of(context).turnRight,
                       onPressed: () => _turn(slot, -1),
                     ),
                   ],
@@ -610,7 +620,7 @@ final class _FitScreenState extends State<FitScreen>
     _match
         .then<void>(
           (controls) => _guard(
-            'The level could not restart',
+            (texts) => texts.levelNotRestarted,
             controls.restart().then<void>(
               (restarted) {
                 if (!restarted) return keepTurns();
@@ -668,7 +678,7 @@ final class _FitScreenState extends State<FitScreen>
           }
         }
 
-        await _guard('The piece could not be placed', place());
+        await _guard((texts) => texts.pieceNotPlaced, place());
         return;
       }
     }
@@ -695,23 +705,33 @@ final class _FitScreenState extends State<FitScreen>
   void _pause() {
     if (_restartsUnderway == 0 && _settled.contains(_phase)) return;
     _match.then<void>(
-      (controls) => _guard('The level could not pause', controls.pause()),
+      (controls) => _guard((texts) => texts.levelNotPaused, controls.pause()),
       onError: (Object _) {},
     );
   }
 
   /// Waits for [action] and tells the player that [what] failed, and why,
   /// if it fails, so a failing save never ends as an unhandled error.
-  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
+  Future<void> _guard(
+    String Function(AppLocalizations texts) what,
+    Future<Object?> action,
+  ) => action.then<void>(
     (_) {},
     onError: (Object error) => _showFailure(what, error),
   );
 
-  void _showFailure(String what, Object error) {
+  void _showFailure(
+    String Function(AppLocalizations texts) what,
+    Object error,
+  ) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$what: $error')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          Texts.of(context).failure(what(Texts.of(context)), '$error'),
+        ),
+      ),
+    );
   }
 }
 
@@ -729,7 +749,7 @@ final class _HudStars extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     key: const Key('stars'),
-    label: '$earned of $_of stars',
+    label: Texts.of(context).starsOf(earned, _of),
     child: ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,

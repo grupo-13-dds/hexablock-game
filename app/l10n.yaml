@@ -1,0 +1,8 @@
+# Flutter's gen-l10n (APP-11): the texts of every screen in English and
+# neutral Latin American Spanish, generated into lib/l10n beside the ARB
+# files and formatted, so CI's format check passes.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+format: true

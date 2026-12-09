@@ -4,6 +4,7 @@ import 'package:adapters/presenters/cell_key.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/l10n/app_localizations.dart';
 import 'package:hexablock/widgets/board_motion_player.dart';
 
 void main() {
@@ -17,6 +18,7 @@ void main() {
           const TestVSync(),
           empty: Colors.black,
           effects: ValueNotifier(true),
+          texts: () => lookupAppLocalizations(const Locale('en')),
           length: const Duration(milliseconds: 100),
         );
         addTearDown(player.dispose);
