@@ -1,4 +1,4 @@
-import 'package:application/use_cases/app_language.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/l10n/language_switch.dart';
@@ -11,7 +11,7 @@ void main() {
         // Rule: APP-11.
         // Arrange
         final language = LanguageSwitch(
-          AppLanguage.phone,
+          LanguageView.phone,
           phone: const [Locale('fr'), Locale('es', 'MX'), Locale('en')],
         );
 
@@ -27,7 +27,7 @@ void main() {
       // Rule: APP-11.
       // Arrange
       final language = LanguageSwitch(
-        AppLanguage.phone,
+        LanguageView.phone,
         phone: const [Locale('fr'), Locale('de')],
       );
 
@@ -42,7 +42,7 @@ void main() {
       // Rule: APP-11.
       // Arrange
       final language = LanguageSwitch(
-        AppLanguage.phone,
+        LanguageView.phone,
         phone: const [Locale('en')],
       );
 

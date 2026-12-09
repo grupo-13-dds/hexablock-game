@@ -11,6 +11,7 @@ import 'package:domain/engine/events/listener_failed.dart';
 import 'package:application/use_cases/load_progress_use_case.dart';
 import 'package:adapters/presenters/audio_mixer.dart';
 import 'package:adapters/presenters/music_track.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/repositories/json_file_settings_repository.dart';
 import 'package:application/use_cases/current_settings_request.dart';
@@ -311,7 +312,7 @@ Future<Widget> _setUpApp() async {
   // when the player chose none, and change at once when the settings
   // screen picks another. The presenters read theirs from [texts].
   final language = LanguageSwitch(
-    settings.language,
+    LanguageView.of(settings.language),
     phone: WidgetsBinding.instance.platformDispatcher.locales,
   );
   // The app lives as long as the binding, so the switch is never removed.

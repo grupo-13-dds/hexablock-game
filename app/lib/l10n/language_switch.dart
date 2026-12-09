@@ -1,5 +1,5 @@
 import 'package:adapters/presenters/settings/i_language_switch.dart';
-import 'package:application/use_cases/app_language.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -20,12 +20,12 @@ final class LanguageSwitch
     implements ILanguageSwitch {
   /// Creates the switch showing [language], [phone] being the phone's
   /// languages in its order of preference.
-  LanguageSwitch(AppLanguage language, {required List<Locale> phone})
+  LanguageSwitch(LanguageView language, {required List<Locale> phone})
     : _language = language,
       _phone = phone,
       _locale = ValueNotifier(_localeOf(language, phone));
 
-  AppLanguage _language;
+  LanguageView _language;
   List<Locale> _phone;
   final ValueNotifier<Locale> _locale;
 
@@ -33,7 +33,7 @@ final class LanguageSwitch
   ValueListenable<Locale> get locale => _locale;
 
   @override
-  void apply(AppLanguage language) {
+  void apply(LanguageView language) {
     _language = language;
     _locale.value = _localeOf(language, _phone);
   }
@@ -49,11 +49,11 @@ final class LanguageSwitch
   static const Locale _english = Locale('en');
   static const Locale _spanish = Locale('es');
 
-  static Locale _localeOf(AppLanguage language, List<Locale> phone) =>
+  static Locale _localeOf(LanguageView language, List<Locale> phone) =>
       switch (language) {
-        AppLanguage.english => _english,
-        AppLanguage.spanish => _spanish,
-        AppLanguage.phone => _firstKnown(phone),
+        LanguageView.english => _english,
+        LanguageView.spanish => _spanish,
+        LanguageView.phone => _firstKnown(phone),
       };
 
   /// The first of [phone]'s languages the app has texts in; English when

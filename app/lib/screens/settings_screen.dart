@@ -1,7 +1,7 @@
 import 'package:adapters/presenters/settings/i_settings_view.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/settings/settings_view_model.dart';
-import 'package:application/use_cases/app_language.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -53,7 +53,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
     soundsMuted: false,
     effects: true,
     gestureHelp: true,
-    language: AppLanguage.phone,
+    language: LanguageView.phone,
   );
 
   /// Whether the kept settings were read: until then the switches are off
@@ -308,12 +308,12 @@ final class _SettingsScreenState extends State<SettingsScreen>
           child: Row(
             children: [
               _languageOption(
-                AppLanguage.phone,
+                LanguageView.phone,
                 Texts.of(context).phoneLanguage,
               ),
               // Each language is named in its own words, as phones do.
-              _languageOption(AppLanguage.english, 'English'),
-              _languageOption(AppLanguage.spanish, 'Español'),
+              _languageOption(LanguageView.english, 'English'),
+              _languageOption(LanguageView.spanish, 'Español'),
             ],
           ),
         ),
@@ -323,7 +323,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
 
   /// One language of the choice, named [name], rimmed in mint when it is
   /// the picked one; a tap picks it once the settings are read.
-  Widget _languageOption(AppLanguage language, String name) {
+  Widget _languageOption(LanguageView language, String name) {
     final picked = _shown.language == language;
     return Expanded(
       child: Semantics(

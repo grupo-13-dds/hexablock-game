@@ -1,4 +1,4 @@
-import 'package:application/use_cases/app_language.dart';
+import 'language_view.dart';
 
 /// Where the settings change the language of the app's texts (APP-11).
 ///
@@ -7,5 +7,5 @@ import 'package:application/use_cases/app_language.dart';
 /// shows its texts in that language at once.
 abstract interface class ILanguageSwitch {
   /// Shows the app's texts in [language].
-  void apply(AppLanguage language);
+  void apply(LanguageView language);
 }

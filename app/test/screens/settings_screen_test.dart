@@ -1,6 +1,7 @@
 import 'package:adapters/presenters/settings/i_effects_switch.dart';
 import 'package:adapters/presenters/settings/i_gesture_help_switch.dart';
 import 'package:adapters/presenters/settings/i_language_switch.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/silent_audio.dart';
 import 'package:application/i_use_case.dart';
@@ -225,7 +226,7 @@ void main() {
       // Assert
       expect(
         [store.kept.language, ...language.applied],
-        [AppLanguage.spanish, AppLanguage.spanish],
+        [AppLanguage.spanish, LanguageView.spanish],
       );
     });
   });
@@ -249,10 +250,10 @@ final class _FakeIgnoredSwitch implements IEffectsSwitch, IGestureHelpSwitch {
 
 /// A language switch that records each language it is given.
 final class _FakeRecordingLanguage implements ILanguageSwitch {
-  final List<AppLanguage> applied = [];
+  final List<LanguageView> applied = [];
 
   @override
-  void apply(AppLanguage language) => applied.add(language);
+  void apply(LanguageView language) => applied.add(language);
 }
 
 /// A language switch whose changes go nowhere.
@@ -260,7 +261,7 @@ final class _FakeIgnoredLanguage implements ILanguageSwitch {
   const _FakeIgnoredLanguage();
 
   @override
-  void apply(AppLanguage language) {}
+  void apply(LanguageView language) {}
 }
 
 /// The setting kept in memory, behind the load and save use cases.

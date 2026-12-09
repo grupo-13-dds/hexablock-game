@@ -1,4 +1,4 @@
-import 'package:application/use_cases/app_language.dart';
+import 'language_view.dart';
 
 /// What the settings screen shows: whether the music and the sound effects
 /// are muted, whether the visual effects are on, whether the gesture help
@@ -31,5 +31,5 @@ final class SettingsViewModel {
   final bool gestureHelp;
 
   /// The language of the app's texts (APP-11).
-  final AppLanguage language;
+  final LanguageView language;
 }

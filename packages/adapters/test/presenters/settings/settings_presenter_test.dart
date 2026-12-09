@@ -4,6 +4,7 @@ import 'package:adapters/presenters/settings/i_effects_switch.dart';
 import 'package:adapters/presenters/settings/i_gesture_help_switch.dart';
 import 'package:adapters/presenters/settings/i_language_switch.dart';
 import 'package:adapters/presenters/settings/i_settings_view.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/settings/settings_view_model.dart';
 import 'package:adapters/presenters/silent_audio.dart';
@@ -136,15 +137,15 @@ void main() {
       );
 
       // Act
-      await presenter.setLanguage(AppLanguage.spanish);
+      await presenter.setLanguage(LanguageView.spanish);
 
       // Assert
       expect(
         [store.kept.language, language.applied, view.shown.single.language],
         [
           AppLanguage.spanish,
-          [AppLanguage.spanish],
-          AppLanguage.spanish,
+          [LanguageView.spanish],
+          LanguageView.spanish,
         ],
       );
     });
@@ -265,10 +266,10 @@ final class _FakeEffectsSwitch implements IEffectsSwitch {
 
 /// Records each language applied.
 final class _FakeLanguageSwitch implements ILanguageSwitch {
-  final List<AppLanguage> applied = [];
+  final List<LanguageView> applied = [];
 
   @override
-  void apply(AppLanguage language) => applied.add(language);
+  void apply(LanguageView language) => applied.add(language);
 }
 
 /// Records each time the gesture help is switched.

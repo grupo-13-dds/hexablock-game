@@ -1,5 +1,4 @@
 import 'package:application/i_use_case.dart';
-import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 
@@ -8,6 +7,7 @@ import 'i_effects_switch.dart';
 import 'i_gesture_help_switch.dart';
 import 'i_language_switch.dart';
 import 'i_settings_view.dart';
+import 'language_view.dart';
 import 'settings_view_model.dart';
 
 /// Shows the app's settings and changes them for the player.
@@ -97,10 +97,12 @@ final class SettingsPresenter {
 
   /// Keeps the texts in [language], applies it to the app and shows the
   /// settings kept.
-  Future<void> setLanguage(AppLanguage language) => _inTurn(() async {
+  Future<void> setLanguage(LanguageView language) => _inTurn(() async {
     final kept = await _load.execute(const CurrentSettingsRequest());
-    final saved = await _save.execute(kept.withLanguage(language: language));
-    _language.apply(saved.language);
+    final saved = await _save.execute(
+      kept.withLanguage(language: language.setting),
+    );
+    _language.apply(LanguageView.of(saved.language));
     _show(saved);
   });
 
@@ -121,7 +123,7 @@ final class SettingsPresenter {
       soundsMuted: settings.soundsMuted,
       effects: settings.effects,
       gestureHelp: settings.gestureHelp,
-      language: settings.language,
+      language: LanguageView.of(settings.language),
     ),
   );
 }
