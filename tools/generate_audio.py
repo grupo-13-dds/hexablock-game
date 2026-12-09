@@ -4,11 +4,11 @@ Everything is synthesized here, so the audio needs no outside source or
 license. The sound effects are short plain tones (square, triangle and sine
 waves with short fades). The music is composed here too, by the team with
 Claude, in the styles the team picked from a page of proposals: synthwave
-for the menus, soft chiptune for Lines, a lo-fi beat for Merge and an
-acoustic strum for Fit. Each track runs about two minutes: a quiet opening,
-a theme, an answer over a second progression, the theme again and a
-thinning close, on band-limited synthesizers, a soft electric piano,
-plucked strings and soft drums, with a light reverb. It loops seamlessly:
+for the menus, soft chiptune for Lines, a lo-fi beat for Merge and deep
+focus, a soft minimal pulse, for Fit. Each track runs about two minutes: a
+quiet opening, a theme, an answer over a second progression, the theme
+again and a thinning close, on band-limited synthesizers, a soft electric
+piano and soft drums, with a light reverb. It loops seamlessly:
 the reverb and every note still ringing at its end are folded onto its
 start. Replace any file in app/assets/audio with one of the same name and
 no code changes. Run from the repository root:
@@ -127,8 +127,8 @@ EFFECTS = {
 
 # The music: one track per context `main` names, the menus and each game, in
 # the styles the member picked from the proposals page: synthwave for the
-# menus, soft chiptune for Lines, a lo-fi beat for Merge and an acoustic
-# strum for Fit. Each instrument is a small synthesizer below; every note
+# menus, soft chiptune for Lines, a lo-fi beat for Merge and deep focus for
+# Fit. Each instrument is a small synthesizer below; every note
 # is rendered once at full volume and reused, so a track renders in seconds.
 
 BEATS_PER_BAR = 4
@@ -231,26 +231,6 @@ def electric_piano(freq, seconds):
     return out
 
 
-def pluck(freq, seconds, damping, cutoff, seed):
-    """A plucked string, after Karplus and Strong: a burst of noise fed back
-    through a short delay and a gentle average, then a soft low-pass."""
-    count = int(RATE * seconds)
-    period = max(2, round(RATE / freq))
-    rng = random.Random(seed)
-    out = zeros(count)
-    for i in range(min(period, count)):
-        out[i] = rng.uniform(-1, 1)
-    for i in range(1, min(period, count)):
-        out[i] = 0.5 * (out[i] + out[i - 1])
-    for i in range(period, count):
-        out[i] = damping * 0.5 * (out[i - period] + out[i - period - 1])
-    lowpass(out, cutoff)
-    fade = int(RATE * 0.08)
-    for i in range(max(0, count - fade), count):
-        out[i] *= (count - i) / fade
-    return out
-
-
 def lowpass(samples, cutoff):
     a = 1 - math.exp(-2 * math.pi * cutoff / RATE)
     y = 0.0
@@ -308,12 +288,6 @@ def snare(seed):
     return body
 
 
-def brush(seed):
-    out = noise(0.45, seed)
-    bandpass(out, 2600, 0.5)
-    return decay(out, 0.03, 0.12)
-
-
 def hat(seed):
     out = noise(0.08, seed)
     smooth = array("d", out)
@@ -334,9 +308,9 @@ def cached(key, render):
 
 def drum(name, hit):
     """One of four takes of drum [name], so repeated hits vary a little."""
-    seed = {"kick": 1, "snare": 2, "brush": 3, "hat": 4}[name] * 10 + hit % 4
+    seed = {"kick": 1, "snare": 2, "hat": 4}[name] * 10 + hit % 4
     makers = {"kick": lambda: kick(), "snare": lambda: snare(seed),
-              "brush": lambda: brush(seed), "hat": lambda: hat(seed)}
+              "hat": lambda: hat(seed)}
     return cached(("drum", name, hit % 4), makers[name])
 
 
@@ -553,30 +527,36 @@ def lofi(mix, bar, chord, melody, drums, extras, index):
             frequency(midi), beats * beat)), bar.at(b), 0.1, 0.22)
 
 
-STRUM = [(0, False), (1, False), (1.5, True), (2.5, True), (3, False), (3.5, True)]
-
-
-def acoustic(mix, bar, chord, melody, drums, extras, index):
+def deep_focus(mix, bar, chord, melody, drums, extras, index):
+    """A soft four-on-the-floor kick, quiet hats, filtered chord stabs that
+    echo three times, each quieter and darker, and a bass that walks under
+    them; with [extras], a faint pad."""
     bass, voicing = chord
     beat = bar.beat
-    if drums == 2:
-        for b in (0, 2):
-            mix.add(drum("kick", index * 2 + b), bar.at(b), 0.55)
-    for b in (1, 3):
-        mix.add(drum("brush", index * 2 + b), bar.at(b), 0.18 if drums == 2 else 0.12, 0.3)
-    for at, up in STRUM:
-        strings = voicing[-3:][::-1] if up else voicing
-        for k, midi in enumerate(strings):
-            mix.add(cached(("string", midi), lambda: pluck(
-                frequency(midi), 1.1, 0.995, 3600, midi)),
-                bar.at(at) + k * 0.016, 0.035 if up else 0.055, 0.2)
-    for at, midi, gain in ((0, bass, 0.28), (2, bass + 7, 0.2)):
-        mix.add(cached(("bass string", midi), lambda: pluck(
-            frequency(midi), 1.2, 0.992, 900, midi + 1)), bar.at(at), gain)
+    for b in range(4):
+        if drums == 2 or b % 2 == 0:
+            mix.add(drum("kick", index * 4 + b), bar.at(b), 0.2)
+    for e in (1, 3, 5, 7):
+        mix.add(drum("hat", index * 8 + e), bar.at(e / 2), 0.045 if drums == 2 else 0.03)
+    stab = bar.at(0.5 + index % 2)
+    for echo in range(3):
+        cutoff = 1000 - echo * 250
+        for midi in voicing[1:]:
+            mix.add(cached(("stab", midi, echo, round(beat, 3)), lambda: tone(
+                "saw", frequency(midi), beat * 0.18, 0.005, 0.18, 0.0, 0.05,
+                cutoff=cutoff)), stab + echo * beat * 0.75, 0.06 * 0.45 ** echo, 0.15)
+    walk = bass + (5 if index % 2 else 7)
+    for at, midi, gain in ((0, bass, 0.13), (2.5, walk, 0.1)):
+        mix.add(cached(("deep bass", midi, round(beat, 3)), lambda: tone(
+            "round", frequency(midi), beat * 0.8, 0.02, 1.2, 0.0, 0.06)), bar.at(at), gain)
+    if extras:
+        for midi in voicing:
+            mix.add(cached(("deep pad", midi, round(beat, 3)), lambda: tone(
+                "saw", frequency(midi), beat * 4, 0.6, 2.0, 1.0, 0.6, cutoff=800)),
+                bar.start, 0.008, 0.3)
     for b, beats, midi in melody:
-        mix.add(cached(("whistle", midi, round(beats * beat, 3)), lambda: tone(
-            "sine", frequency(midi), beats * beat, 0.07, 2.5, 0.8, 0.12,
-            vibrato=7)), bar.at(b), 0.055, 0.3)
+        mix.add(cached(("keys", midi, round(beats * beat, 3)), lambda: electric_piano(
+            frequency(midi), beats * beat)), bar.at(b), 0.075, 0.22)
 
 
 C, CS, D, DS, E, F, FS, G, GS, A, AS, B = range(12)
@@ -603,13 +583,13 @@ TRACKS = [
      [(41, [52, 57, 60, 64]), (40, [55, 59, 62, 64]),
       (38, [53, 57, 60, 64]), (43, [53, 57, 59, 64])],
      lofi, 5),
-    # Fit: an acoustic strum, friendly and unhurried, in D major.
-    ("fit", 92, 0.55, 11, [D, E, FS, A, B], SPARSE + FLOWING[:3], (69, 81),
-     [(38, [50, 54, 57, 62, 66]), (35, [47, 54, 59, 62, 66]),
-      (43, [50, 55, 59, 62, 67]), (45, [52, 57, 61, 64, 69])],
-     [(43, [50, 55, 59, 62, 67]), (45, [52, 57, 61, 64, 69]),
-      (42, [49, 54, 57, 61, 66]), (35, [47, 54, 59, 62, 66])],
-     acoustic, 43),
+    # Fit: deep focus, a low and steady pulse to think to, in D minor.
+    ("fit", 108, 0.5, 12, [D, F, G, A, C], SPARSE + FLOWING[:1], (69, 81),
+     [(38, [57, 60, 62, 65]), (34, [57, 58, 62, 65]),
+      (43, [57, 58, 62, 65]), (45, [57, 60, 62, 64])],
+     [(34, [57, 58, 62, 65]), (36, [55, 60, 64, 67]),
+      (41, [57, 60, 64, 65]), (45, [57, 60, 62, 64])],
+     deep_focus, 71),
 ]
 
 
@@ -621,7 +601,8 @@ HEARD_LEVEL = 0.028
 def heard_level(track):
     """The track's average level as a phone's small speaker plays it: below
     about 350 Hz such a speaker gives almost nothing, so a bass-heavy track
-    sounds quieter than its plain level says, and a guitar louder. Matching
+    sounds quieter than its plain level says, and bright mid-range parts
+    louder. Matching
     this level, rather than the plain one, makes the four tracks sound
     equally loud on a phone."""
     w0 = 2 * math.pi * 350 / RATE
