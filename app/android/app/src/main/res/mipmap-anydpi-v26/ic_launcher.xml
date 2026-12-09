@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The adaptive launcher icon for Android 8 and later: the launcher cuts
      the two layers to its own shape. Rendered from AppIcon.ground and
-     AppIcon.mark; older versions use the full ic_launcher.png. -->
+     AppIcon.mark; older versions use the full ic_launcher.png. It has no
+     monochrome layer: the glowing mark has no clean one-color shape, so a
+     launcher theming its icons keeps this one in color. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
