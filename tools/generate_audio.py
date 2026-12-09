@@ -613,6 +613,32 @@ TRACKS = [
 ]
 
 
+# How loud every track sounds through a phone speaker: about -31 dBFS once
+# the bass a small speaker cannot play is taken away.
+HEARD_LEVEL = 0.028
+
+
+def heard_level(track):
+    """The track's average level as a phone's small speaker plays it: below
+    about 350 Hz such a speaker gives almost nothing, so a bass-heavy track
+    sounds quieter than its plain level says, and a guitar louder. Matching
+    this level, rather than the plain one, makes the four tracks sound
+    equally loud on a phone."""
+    w0 = 2 * math.pi * 350 / RATE
+    alpha = math.sin(w0) / (2 * 0.707)
+    cos = math.cos(w0)
+    a0 = 1 + alpha
+    b0, b1, a1, a2 = (1 + cos) / 2 / a0, -(1 + cos) / a0, -2 * cos / a0, (1 - alpha) / a0
+    heard = array("d", track)
+    for _ in range(2):
+        x1 = x2 = y1 = y2 = 0.0
+        for i, x in enumerate(heard):
+            y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2
+            x2, x1, y2, y1 = x1, x, y1, y
+            heard[i] = y
+    return math.sqrt(sum(s * s for s in heard) / len(heard))
+
+
 def compose(name, bpm, swing, sections, scale, rhythms, span, verse, bridge,
              play, seed):
     """[name]'s track: [sections] four-bar sections of the arrangement, the
@@ -648,10 +674,10 @@ def compose(name, bpm, swing, sections, scale, rhythms, span, verse, bridge,
     for i in range(tail):
         track[i] += track[length + i]
     del track[length:]
-    # About -21 dBFS on average, under the sound effects; rare peaks are
-    # rounded off rather than clipped.
-    level = math.sqrt(sum(s * s for s in track) / len(track))
-    scaled = (s * 0.09 / level for s in track)
+    # As loud as the other tracks through a phone's small speaker, under the
+    # sound effects; rare peaks are rounded off rather than clipped.
+    gain = HEARD_LEVEL / heard_level(track)
+    scaled = (s * gain for s in track)
     return name, [s if abs(s) < 0.7 else math.copysign(0.7 + 0.3 * math.tanh((abs(s) - 0.7) / 0.3), s) for s in scaled]
 
 
