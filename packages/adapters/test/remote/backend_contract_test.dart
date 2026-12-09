@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:adapters/mappers/fit_level_json_mapper.dart';
 import 'package:adapters/mappers/high_score_mark_mapper.dart';
 import 'package:adapters/mappers/level_stars_mark_mapper.dart';
 import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_auth_gateway.dart';
+import 'package:adapters/remote/http_level_gateway.dart';
 import 'package:adapters/remote/http_leaderboard_reader.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:application/ports/access_token.dart';
@@ -9,6 +13,7 @@ import 'package:application/ports/remote_failure.dart';
 import 'package:application/ports/remote_result.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
+import 'package:domain/geometry/hex_geometry.dart';
 import 'package:domain/shared/game_id.dart';
 import 'package:test/test.dart';
 
@@ -234,6 +239,32 @@ void main() {
         expect(first.best.score, 3);
         expect(first.best.elapsed, const Duration(seconds: 40));
         expect(first.best.levelId, LevelId('fit-1'));
+      },
+    );
+  });
+
+  group('HttpLevelGateway against the backend examples', () {
+    test(
+      'should_give_the_levels_and_their_revision_when_reading_example_06',
+      () async {
+        // Rule: FIT-18.
+        // Arrange
+        final example = ApiExample.named('06-list-levels');
+        final gateway = HttpLevelGateway(
+          BackendApi(example.answeringClient(), _base),
+          const GameId('fit'),
+          const FitLevelJsonMapper(HexGeometry()),
+        );
+
+        // Act
+        final file = _valueOf(await gateway.latest());
+
+        // Assert
+        expect(file.revision, 1);
+        expect(
+          jsonDecode(file.records),
+          (example.response['body']! as Map<String, Object?>)['levels'],
+        );
       },
     );
   });

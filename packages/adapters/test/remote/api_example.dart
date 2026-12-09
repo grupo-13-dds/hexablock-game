@@ -9,9 +9,9 @@ import 'package:test/test.dart';
 ///
 /// The files in `test/fixtures/api_examples/` are copies of the backend
 /// repository's `docs/api-examples/*.json` (grupo-13-dds/hexablock-backend,
-/// branch `feat/validate-fit-level-content`, commit 7854c4d), which the
-/// backend's own e2e test (`test/e2e/api-examples.e2e-spec.ts`) replays
-/// against the real API. Replaying the same files here is this client's
+/// branch `feat/validate-fit-level-content`, commit 7854c4d; `06-list-levels`
+/// from `main`, commit b3af4ea), which the backend's own e2e test
+/// (`test/e2e/api-examples.e2e-spec.ts`) replays against the real API. Replaying the same files here is this client's
 /// contract test (TST-07): if either side drifts from the examples, its own
 /// suite fails. Copy them again when the backend changes them.
 final class ApiExample {

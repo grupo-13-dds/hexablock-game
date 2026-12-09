@@ -20,7 +20,9 @@ import '../mappers/i_level_json_mapper.dart';
 /// playable. The bundled file is checked by this class's tests, so a level
 /// shipped with the app is never left out. It is given the file's
 /// text, not a path: reading the bundled asset belongs to the framework
-/// (`main`), and the same catalog can read the backend's list later (4.4).
+/// (`main`), and the same catalog reads the backend's list. A download is
+/// read with [JsonLevelCatalog.strict], which refuses the whole file
+/// instead of leaving a published level out (FIT-18).
 ///
 /// [TLevel] is the game's level type, the one [ILevelCatalog] already
 /// carries: `FitLevel` today, Sort's level type later (APP-05). Without it,
@@ -30,10 +32,31 @@ import '../mappers/i_level_json_mapper.dart';
 final class JsonLevelCatalog<TLevel extends Object>
     implements ILevelCatalog<TLevel> {
   /// Reads the levels in [json], a list of level records, with [mapper],
-  /// leaving out silently each record it cannot play.
+  /// leaving out silently each record it cannot play (FIT-17).
   ///
   /// Throws [FormatException] when [json] is not a JSON list.
-  factory JsonLevelCatalog(String json, ILevelJsonMapper<TLevel> mapper) {
+  factory JsonLevelCatalog(String json, ILevelJsonMapper<TLevel> mapper) =>
+      JsonLevelCatalog._read(json, mapper, _leaveOut);
+
+  /// Reads the levels in [json] like the default constructor, but refuses
+  /// the whole file when any published record would be left out: a
+  /// download from the backend is kept only when every level it publishes
+  /// loads (FIT-18). An unpublished record is still hidden.
+  ///
+  /// Throws [FormatException] when [json] is not a JSON list, or when a
+  /// published record is malformed, refused or repeats a `levelId`.
+  factory JsonLevelCatalog.strict(
+    String json,
+    ILevelJsonMapper<TLevel> mapper,
+  ) => JsonLevelCatalog._read(json, mapper, _refuse);
+
+  /// Reads [json] with [mapper], handing each record that cannot be played
+  /// to [leftOut], which skips it or refuses the file.
+  factory JsonLevelCatalog._read(
+    String json,
+    ILevelJsonMapper<TLevel> mapper,
+    void Function(Object? record, String why) leftOut,
+  ) {
     final records = switch (jsonDecode(json)) {
       final List<Object?> list => list,
       _ => throw FormatException('the level file must be a JSON list', json),
@@ -58,17 +81,21 @@ final class JsonLevelCatalog<TLevel extends Object>
           final levelId = LevelId(id.trim());
           // The first level that loads owns its id; a refused or malformed
           // record before it claims nothing, so a later copy stays playable.
-          if (ids.contains(levelId)) continue;
+          if (ids.contains(levelId)) {
+            leftOut(record, 'its levelId repeats an earlier level');
+            continue;
+          }
           try {
             levels.add(mapper.fromJson(levelId, content));
             ids.add(levelId);
             orders.add(order);
           } on FormatException {
-            // A refused level is left out; the others stay playable.
+            // A refused level is left out, or the file refused.
+            leftOut(record, 'its level is refused');
           }
         default:
-          // A malformed record is left out; the others stay playable.
-          continue;
+          // A malformed record is left out, or the file refused.
+          leftOut(record, 'it is not a level record');
       }
     }
     final byOrder = [for (var i = 0; i < ids.length; i++) i]
@@ -77,6 +104,15 @@ final class JsonLevelCatalog<TLevel extends Object>
   }
 
   JsonLevelCatalog._(this._levels);
+
+  /// Skips a record that cannot be played (FIT-17).
+  static void _leaveOut(Object? record, String why) {}
+
+  /// Refuses the file for a record that cannot be played (FIT-18).
+  static Never _refuse(Object? record, String why) => throw FormatException(
+    'a published record cannot be played: $why',
+    record,
+  );
 
   /// The playable levels by id, in the level order.
   final Map<LevelId, TLevel> _levels;
