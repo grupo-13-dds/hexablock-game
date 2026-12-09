@@ -312,6 +312,13 @@ final _sevenPieceLevel = FitLevel(
   ),
 );
 
+/// Turns the tray to the page that holds [slot], three slots to a page.
+Future<void> _showPageOf(WidgetTester tester, int slot) async {
+  await tester.tap(find.byKey(Key('tray-page-${slot ~/ 3}')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
 /// Drags tray slot 0 and drops it with the finger on the center of the
 /// upper cell of [_uprightLevel]'s board.
 Future<void> _dropOnUpperCell(WidgetTester tester) async {
@@ -422,43 +429,49 @@ void main() {
     });
 
     testWidgets(
-      'should_offer_every_piece_without_overflow_when_a_narrow_level_has_seven',
+      'should_offer_every_piece_on_its_page_without_overflow_when_a_narrow_level_has_seven',
       (tester) async {
         // Rule: FIT-04.
         // Arrange: a narrow phone, 320 by 640.
         tester.view.physicalSize = const Size(960, 1920);
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-
-        // Act
         await _openLevel(tester, _sevenPieceLevel, _FakeClock());
 
+        // Act
+        final shown = <int>[];
+        for (var slot = 0; slot < 7; slot++) {
+          await _showPageOf(tester, slot);
+          shown.add(find.byKey(Key('tray-slot-$slot')).evaluate().length);
+        }
+
         // Assert
-        expect([
-          for (var slot = 0; slot < 7; slot++)
-            find.byKey(Key('tray-slot-$slot')).evaluate().length,
-        ], everyElement(1));
+        expect(shown, everyElement(1));
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      'should_show_every_piece_on_screen_when_a_short_phone_has_seven',
+      'should_show_every_piece_on_screen_when_a_short_phone_turns_the_pages',
       (tester) async {
         // Rule: FIT-04.
         // Arrange: a short phone, 360 by 420.
         tester.view.physicalSize = const Size(1080, 1260);
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-
-        // Act
         await _openLevel(tester, _sevenPieceLevel, _FakeClock());
 
-        // Assert: every slot ends above the bottom of the screen.
-        expect([
-          for (var slot = 0; slot < 7; slot++)
+        // Act
+        final bottoms = <double>[];
+        for (var slot = 0; slot < 7; slot++) {
+          await _showPageOf(tester, slot);
+          bottoms.add(
             tester.getRect(find.byKey(Key('tray-slot-$slot'))).bottom,
-        ], everyElement(lessThanOrEqualTo(420)));
+          );
+        }
+
+        // Assert: every slot ends above the bottom of the screen.
+        expect(bottoms, everyElement(lessThanOrEqualTo(420)));
         expect(tester.takeException(), isNull);
       },
     );
@@ -471,16 +484,44 @@ void main() {
         tester.view.physicalSize = const Size(1080, 900);
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
+        await _openLevel(tester, _sevenPieceLevel, _FakeClock());
 
+        // Act
+        final widths = <double>[];
+        for (var slot = 0; slot < 7; slot++) {
+          await _showPageOf(tester, slot);
+          widths.add(tester.getSize(find.byKey(Key('tray-slot-$slot'))).width);
+        }
+
+        // Assert
+        expect(widths, everyElement(greaterThanOrEqualTo(40)));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'should_show_the_first_three_pieces_and_a_dot_per_page_when_a_level_has_seven',
+      (tester) async {
+        // Rule: FIT-04.
+        // Arrange
         // Act
         await _openLevel(tester, _sevenPieceLevel, _FakeClock());
 
         // Assert
-        expect([
-          for (var slot = 0; slot < 7; slot++)
-            tester.getSize(find.byKey(Key('tray-slot-$slot'))).width,
-        ], everyElement(greaterThanOrEqualTo(40)));
-        expect(tester.takeException(), isNull);
+        expect(
+          [
+            for (var slot = 0; slot < 7; slot++)
+              find.byKey(Key('tray-slot-$slot')).evaluate().length,
+          ],
+          [1, 1, 1, 0, 0, 0, 0],
+        );
+        expect(
+          [
+            for (var page = 0; page < 4; page++)
+              find.byKey(Key('tray-page-$page')).evaluate().length,
+          ],
+          [1, 1, 1, 0],
+        );
       },
     );
 

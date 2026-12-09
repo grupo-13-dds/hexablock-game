@@ -500,6 +500,12 @@ abstract class AppLocalizations {
   /// **'Turn right'**
   String get turnRight;
 
+  /// No description provided for @piecesPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces, page {page} of {pages}'**
+  String piecesPage(int page, int pages);
+
   /// No description provided for @tilesOnBoard.
   ///
   /// In en, this message translates to:
