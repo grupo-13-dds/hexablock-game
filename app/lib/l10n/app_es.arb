@@ -56,7 +56,7 @@
   "playerIsYou": "{username} (tú)",
   "chooseLevel": "Elige un nivel",
   "levelsCompleted": "{completed} de {total} completados",
-  "levelGridHint": "Completa un nivel para desbloquear el siguiente. Las estrellas premian pocos movimientos y poco tiempo.",
+  "levelGridHint": "Gana un nivel para abrir el siguiente. Rapidez y precisión dan estrellas.",
   "levelLocked": "Nivel {number}, bloqueado",
   "levelNext": "Nivel {number}, siguiente",
   "levelWithStars": "Nivel {number}, {stars, plural, =1{1 estrella} other{{stars} estrellas}}",

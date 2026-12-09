@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelGridHint.
   ///
   /// In en, this message translates to:
-  /// **'Complete a level to unlock the next. Stars reward few moves and little time.'**
+  /// **'Win a level to unlock the next. Speed and few moves earn stars.'**
   String get levelGridHint;
 
   /// No description provided for @levelLocked.

@@ -111,7 +111,7 @@
       }
     }
   },
-  "levelGridHint": "Complete a level to unlock the next. Stars reward few moves and little time.",
+  "levelGridHint": "Win a level to unlock the next. Speed and few moves earn stars.",
   "levelLocked": "Level {number}, locked",
   "@levelLocked": {
     "placeholders": {

@@ -193,7 +193,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get levelGridHint =>
-      'Completa un nivel para desbloquear el siguiente. Las estrellas premian pocos movimientos y poco tiempo.';
+      'Gana un nivel para abrir el siguiente. Rapidez y precisión dan estrellas.';
 
   @override
   String levelLocked(int number) {
