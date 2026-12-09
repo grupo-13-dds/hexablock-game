@@ -346,7 +346,8 @@ def encode(name, samples):
         target = ROOT / "music" / f"{name}.ogg"
         target.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            ["oggenc", "--quiet", "-q", "3", "-o", str(target), str(wav)],
+            # A fixed stream serial, so a run writes the same bytes.
+            ["oggenc", "--quiet", "-q", "3", "--serial", "1", "-o", str(target), str(wav)],
             check=True,
         )
 
@@ -356,10 +357,13 @@ def build(track):
 
 
 def main():
-    if shutil.which("oggenc") is None:
-        raise SystemExit("oggenc (vorbis-tools) is needed to encode the music")
     for name, samples in EFFECTS.items():
         save(f"sfx/{name}.wav", samples)
+    if shutil.which("oggenc") is None:
+        raise SystemExit(
+            f"wrote {len(EFFECTS)} effects; oggenc (vorbis-tools) is needed "
+            "to encode the music"
+        )
     with ProcessPoolExecutor() as pool:
         for name, samples in pool.map(build, TRACKS):
             encode(name, samples)
