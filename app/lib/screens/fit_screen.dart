@@ -432,7 +432,11 @@ final class _FitScreenState extends State<FitScreen>
   Widget _counter(String label, Widget value) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(label, style: MatchHeader.label(widget.look.mutedText)),
+      // A long label ("MOVIMIENTOS") shrinks rather than overflow.
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, style: MatchHeader.label(widget.look.mutedText)),
+      ),
       const SizedBox(height: 2),
       value,
     ],

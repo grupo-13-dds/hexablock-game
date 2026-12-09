@@ -39,7 +39,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timeLabel => 'TIEMPO';
 
   @override
-  String get movesLabel => 'JUGADAS';
+  String get movesLabel => 'MOVIMIENTOS';
 
   @override
   String bestScore(String score) {
@@ -83,7 +83,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get menu => 'Menú';
 
   @override
-  String get noMovesLeft => 'No quedan jugadas';
+  String get noMovesLeft => 'No quedan movimientos';
 
   @override
   String get playAgain => 'Jugar de nuevo';
@@ -193,7 +193,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get levelGridHint =>
-      'Completa un nivel para desbloquear el siguiente. Las estrellas premian pocas jugadas y poco tiempo.';
+      'Completa un nivel para desbloquear el siguiente. Las estrellas premian pocos movimientos y poco tiempo.';
 
   @override
   String levelLocked(int number) {

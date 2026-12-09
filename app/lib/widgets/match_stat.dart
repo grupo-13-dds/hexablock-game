@@ -36,7 +36,10 @@ final class MatchStat extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(label, style: MatchHeader.label(labelColor)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, style: MatchHeader.label(labelColor)),
+      ),
       const SizedBox(height: 4),
       FittedBox(
         fit: BoxFit.scaleDown,
