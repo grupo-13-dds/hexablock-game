@@ -31,7 +31,9 @@ final class GameEntrance extends StatefulWidget {
       scale: moved.drive(Tween<double>(begin: 0.9, end: 1)),
       child: child,
     ),
-    child: child,
+    // A boundary of its own, so the motion moves the part's drawing
+    // rather than drawing it again on every frame.
+    child: RepaintBoundary(child: child),
   );
 
   /// [child], the tray or the button under the board, rising 18 pixels.
@@ -47,7 +49,9 @@ final class GameEntrance extends StatefulWidget {
       ),
       child: child,
     ),
-    child: child,
+    // A boundary of its own, so the motion moves the part's drawing
+    // rather than drawing it again on every frame.
+    child: RepaintBoundary(child: child),
   );
 
   /// The design's fast-start curve, `cubic-bezier(.1, .9, .25, 1)`.
@@ -103,7 +107,10 @@ final class _GameEntranceState extends State<GameEntrance>
     entrance: _entrance,
     child: FadeTransition(
       opacity: _screen,
-      child: ScaleTransition(scale: _scale, child: widget.child),
+      child: ScaleTransition(
+        scale: _scale,
+        child: RepaintBoundary(child: widget.child),
+      ),
     ),
   );
 }

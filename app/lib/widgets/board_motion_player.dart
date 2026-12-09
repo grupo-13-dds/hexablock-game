@@ -191,12 +191,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
         ..translate(center.dx, center.dy)
         ..scale(1 + _landing * (1 - progress))
         ..translate(-center.dx, -center.dy);
-      board.style.paintCell(
+      board.paintCell(
         canvas,
-        board.outlineOf(fill.cell),
+        fill.cell,
         colorOf(fill.fill),
+        label: labelOf(fill.fill),
       );
-      board.paintLabel(canvas, labelOf(fill.fill), center);
       canvas.restore();
     }
   }
@@ -233,13 +233,12 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     }
     for (var i = 0; i < cells.length; i++) {
       if (phases[i] == 0) continue;
-      final outline = board.outlineOf(cells[i]);
-      board.style.paintCell(canvas, outline, _empty);
+      board.paintCell(canvas, cells[i], _empty);
       if (phases[i] < 1) {
         _flare(
           canvas,
           board,
-          outline,
+          cells[i],
           _colorOf(board, colorOf, cells[i]),
           phases[i],
         );
@@ -421,16 +420,17 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     text.dispose();
   }
 
-  /// The cell [outline] in [color] as the light passes it, [phase] of the
+  /// The cell [cell] in [color] as the light passes it, [phase] of the
   /// way: it brightens, swells by a third and fades, while five sparks fly
   /// out of it.
   void _flare(
     Canvas canvas,
     BoardPainter board,
-    Path outline,
+    CellKey cell,
     Color color,
     double phase,
   ) {
+    final outline = board.outlineOf(cell);
     final box = outline.getBounds();
     final center = box.center;
     final fade = 1 - phase;
@@ -442,7 +442,7 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
       ..translate(center.dx, center.dy)
       ..scale(1 + 0.35 * phase)
       ..translate(-center.dx, -center.dy);
-    board.style.paintCell(canvas, outline, color);
+    board.paintCell(canvas, cell, color);
     canvas
       ..drawPath(
         outline,
@@ -472,17 +472,18 @@ final class BoardMotionPlayer extends ChangeNotifier implements IMotionPlayer {
     double progress,
   ) {
     for (final transfer in transfers) {
-      board.style.paintCell(canvas, board.outlineOf(transfer.from), _empty);
+      board.paintCell(canvas, transfer.from, _empty);
     }
     for (final transfer in transfers) {
       final from = board.centerOf(transfer.from);
       final shift = (board.centerOf(transfer.to) - from) * progress;
-      board.style.paintCell(
+      board.paintCell(
         canvas,
-        board.outlineOf(transfer.from).shift(shift),
+        transfer.from,
         board.fillOf(transfer.from),
+        label: board.labelOf(transfer.from),
+        shift: shift,
       );
-      board.paintLabel(canvas, board.labelOf(transfer.from), from + shift);
     }
   }
 

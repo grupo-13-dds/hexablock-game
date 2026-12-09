@@ -3,29 +3,35 @@ import 'package:adapters/presenters/cell_view.dart';
 import 'package:adapters/presenters/hex_board_layout.dart';
 import 'package:adapters/presenters/polygon.dart';
 import 'package:domain/geometry/hex_coord.dart';
+import 'dart:math' show Point;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/widgets/board_painter.dart';
+import 'package:hexablock/widgets/cell_image_cache.dart';
 import 'package:hexablock/widgets/i_cell_style.dart';
 import 'package:hexablock/widgets/neon_cell_style.dart';
 
-/// A board of two cells, (0, 0) and (1, 0), drawn with the hex layout.
+/// A board of two cells, (0, 0) and (1, 0), drawn with the hex layout
+/// unless [cells] are given.
 BoardPainter _board({
   ICellStyle style = const NeonCellStyle(
     ground: Colors.black,
     blurredGlow: true,
   ),
+  List<CellView> cells = const [],
 }) => BoardPainter(
-  style: style,
-  cells: [
-    for (var q = 0; q < 2; q++)
-      CellView(
-        CellKey(HexCoord(q, 0)),
-        Polygon(const HexBoardLayout().cornersOf(HexCoord(q, 0))),
-      ),
-  ],
+  images: CellImageCache(style: style, effects: ValueNotifier(true)),
+  cells: cells.isNotEmpty
+      ? cells
+      : [
+          for (var q = 0; q < 2; q++)
+            CellView(
+              CellKey(HexCoord(q, 0)),
+              Polygon(const HexBoardLayout().cornersOf(HexCoord(q, 0))),
+            ),
+        ],
   fillOf: (_) => Colors.white,
   scale: 10,
   topLeft: Offset.zero,
@@ -63,7 +69,7 @@ void main() {
       expect(find, throwsStateError);
     });
 
-    test('should_draw_every_cell_through_its_style_when_painted', () {
+    test('should_draw_a_look_through_its_style_once_when_cells_share_it', () {
       // Rule: GEN-08.
       // Arrange
       final style = _FakeCellStyle();
@@ -71,6 +77,37 @@ void main() {
 
       // Act
       _board(style: style).paint(Canvas(recorder), const Size(40, 20));
+      recorder.endRecording().dispose();
+
+      // Assert
+      expect(style.colors, [Colors.white]);
+    });
+
+    test('should_draw_each_shape_through_its_style_when_the_cells_differ', () {
+      // Rule: GEN-08.
+      // Arrange
+      final style = _FakeCellStyle();
+      final recorder = PictureRecorder();
+      final up = Polygon(const [
+        Point(0.0, 1.0),
+        Point(0.5, 0.0),
+        Point(1.0, 1.0),
+      ]);
+      final down = Polygon(const [
+        Point(0.5, 0.0),
+        Point(1.0, 1.0),
+        Point(1.5, 0.0),
+      ]);
+      final board = _board(
+        style: style,
+        cells: [
+          CellView(const CellKey(HexCoord(0, 0)), up),
+          CellView(const CellKey(HexCoord(1, 0)), down),
+        ],
+      );
+
+      // Act
+      board.paint(Canvas(recorder), const Size(20, 10));
       recorder.endRecording().dispose();
 
       // Assert

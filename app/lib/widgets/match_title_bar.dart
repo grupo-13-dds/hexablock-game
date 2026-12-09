@@ -71,11 +71,15 @@ final class MatchTitleBar extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _display(context, look.accent, 22),
+          // Its own layer: a glowing text is blurred again whenever its
+          // layer is redrawn, and the clock below ticks every second.
+          child: RepaintBoundary(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _display(context, look.accent, 22),
+            ),
           ),
         ),
         end,

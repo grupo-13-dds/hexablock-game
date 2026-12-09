@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-09
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -3278,6 +3278,23 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member chose the layout with the team and named the branch. Names chosen by Claude: `verticalOnly` and the text key `piecesPage`.
 - **Lessons or limitations:** The first phone build came from `main` and replaced the newer music, icon and Spanish of the open stack; test builds now come from the top of the stack. Whether the tray turns to another page by itself after a page empties or after an undo is not decided, so it doesn't.
 
+### 242. Smoother boards: cell images and glows on their own layers (2026-12-09, César Sánchez)
+
+- **Task:** Remove the stutter in Merge when many tiles slide at once, when a full Merge game opens, and when a lost Lines board plays its losing animation.
+- **Branch / PR:** `perf/board-drawing-cesar-sanchez`, stacked on entry 241's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Also, on merge, when many pieces move at once, performance lags a tiny bit. Say there are 10 pieces that can move on a single slide, the game lags, when not too many ove, it's fine. Check possible solutions, performance is very important to me." Then "If fix one is limiting to newer board shapes the it is not a solution", "Game also lags a bit when openin that full merge game or a lost lines (full board per the losing animation) board. Doess fix 1 tackle both issues?", "Implement and get on my phone to check" and "Make a report on what causes/could be causing the lag and how worth it would be to fix".
+- **Result:**
+  - **Cell images:** `CellImageCache` draws each cell look (its shape from its corners, its color and its number) once through the look's `ICellStyle` and copies it afterwards. `BoardPainter` takes the cache instead of the style and gains `paintCell`, which `BoardMotionPlayer` now draws every cell through. Each game screen and the home preview owns one cache, dropped when the visual effects or the screen's density change. `GameEntrance` gives the board, the tray and the screen their own layers, so the opening animation moves them without redrawing them.
+  - **The measurement:** a temporary frame log in profile builds, and an adb script that opens a saved Merge game and plays six slides of about ten tiles, each undone, on the member's phone. The cell images made every frame about 30% cheaper but left the 27 hitches (frames over 16.7 ms).
+  - **The cause of the hitches:** one test build per suspect, systrace and Flutter's per-widget trace events showed that a blurred glow on text is blurred again whenever its layer is redrawn, at about 20 ms. The game clock redraws the header once a second, and a slide redraws it too. The glowing title, the score and Fit's stars now sit on their own layers.
+  - **Measured on the phone:** slide hitches went from 27 to 8, opening hitches from 21 to 3 or 4, and idle hitches from 9 in 10 s to 1.
+  - **Ruled out on the way:** the phone's accessibility service, the clock's variable-weight font, the clock's own drawing and the time read.
+  - **The report:** a claude.ai doc of what was fixed, six causes still open with their evidence, effort and expected gain, and an order of work.
+- **Verification:** `board_painter_test.dart` checks that same-shape cells draw their look once and that two triangle shapes draw one look each. Format, analyze and the 213 app tests pass. A clean profile build was installed on the member's phone, and each number above comes from the phone.
+- **Team changes:** The member rejected a cache tied to today's board shapes ("If fix one is limiting to newer board shapes the it is not a solution"), so the images are keyed on each cell's corners and any shape works. The member chose the name `CellImageCache` and the branch, asked for each fix to be measured before the next, and allowed the accessibility service to be switched off for one run. Names chosen by Claude: `paintCell` and the `images` parameter.
+- **Lessons or limitations:** (draft) A fix that makes every frame cheaper can leave the visible stutter untouched; only counting the slow frames showed it. A glowing text next to anything that changes needs its own layer. Five guesses were tested and dropped before the trace found the glow. The lost Lines board and the victory count were not measured yet.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3456,6 +3473,7 @@ Each result was found by one of these:
 | 213 | A word-boundary sweep renamed every `recorder` to `converter`, including locals that really are recorders (a `PictureRecorder`, recording test views) | The extensibility review and `/code-review medium` of the rename branch | Those locals reverted; the sweep's leftovers renamed (entry 213) |
 | 214, 215 | A Fit restart guarded by a spinner, pause and resume racing a move's show, and a fix whose late pause could reach another screen's match | The member asked for the kept findings to be fixed, and four `/code-review medium` runs | Requests run one at a time in the presenter; Fit restarts through its controls (entry 215) |
 | 218 | The deployed backend's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | Claude, when that service's login asked for a username instead of an email | The build was stopped before it was installed; the real address, with its `-pro5` suffix, was checked and written in Getting Started |
+| 242 | A first plan for cell images that worked only for the board shapes the app has today, and a cell-image fix expected to remove the slide stutter on its own | The member rejected the shape limit; the phone measurement showed the stutter unchanged after the cell images | Images keyed on each cell's corners; the stutter traced to the text glows and fixed on its own |
 
 Lessons the member drew from this log:
 

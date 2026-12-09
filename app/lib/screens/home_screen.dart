@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
+import '../widgets/cell_image_cache.dart';
 import '../widgets/featured_game_card.dart';
 import '../widgets/game_entry.dart';
 import '../widgets/game_picker.dart';
@@ -77,6 +78,12 @@ final class HomeScreen extends StatefulWidget {
 final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   late final HomePresenter _presenter = widget.presenterFor(this);
 
+  /// The images the preview's cells are copied from, each look drawn once.
+  late final CellImageCache _images = CellImageCache(
+    style: widget.look.cellStyle,
+    effects: widget.look.effects,
+  );
+
   /// The id of the featured game: the first game until the settings are
   /// read.
   late String _featured = widget.games.first.id;
@@ -104,6 +111,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _images.pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final language = Texts.of(context).localeName;
     if (language != _language) {
       _language = language;
@@ -119,6 +127,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   @override
   void dispose() {
     _covered.removeStatusListener(_whenUncovered);
+    _images.dispose();
     super.dispose();
   }
 
@@ -189,6 +198,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                                 builder: (context, _, _) => FeaturedGameCard(
                                   game: featured,
                                   look: look,
+                                  images: _images,
                                   card: _card,
                                   fromRight: _fromRight,
                                   onPlay: () => _play(featured),
