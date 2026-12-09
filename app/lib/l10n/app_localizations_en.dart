@@ -222,6 +222,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levels => 'Levels';
 
   @override
+  String get previousLevels => 'Previous levels';
+
+  @override
+  String get nextLevels => 'Next levels';
+
+  @override
   String levelNumber(int number) {
     return 'Level $number';
   }

@@ -141,6 +141,8 @@
   },
   "nextLevel": "Next level",
   "levels": "Levels",
+  "previousLevels": "Previous levels",
+  "nextLevels": "Next levels",
   "levelNumber": "Level {number}",
   "@levelNumber": {
     "placeholders": {

@@ -62,6 +62,8 @@
   "levelWithStars": "Nivel {number}, {stars, plural, =1{1 estrella} other{{stars} estrellas}}",
   "nextLevel": "Siguiente nivel",
   "levels": "Niveles",
+  "previousLevels": "Niveles anteriores",
+  "nextLevels": "Niveles siguientes",
   "levelNumber": "Nivel {number}",
   "turnLeft": "Girar a la izquierda",
   "turnRight": "Girar a la derecha",
