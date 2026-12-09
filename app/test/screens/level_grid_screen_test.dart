@@ -11,13 +11,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/level_grid_screen.dart';
 import 'package:hexablock/theme/game_theme.dart';
 
-/// Three levels in order, whose content no test reads.
+/// [count] levels in order, three unless told, whose content no test
+/// reads: `one`, `two`, `three`, then `level-4` and on.
 final class _FakeCatalog implements ILevelCatalog<Object> {
+  _FakeCatalog([this.count = 3]);
+
+  final int count;
+
   @override
   Future<List<LevelId>> levelIds() async => [
-    LevelId('one'),
-    LevelId('two'),
-    LevelId('three'),
+    for (var number = 1; number <= count; number++)
+      LevelId(switch (number) {
+        1 => 'one',
+        2 => 'two',
+        3 => 'three',
+        _ => 'level-$number',
+      }),
   ];
 
   @override
@@ -47,19 +56,20 @@ Future<InMemoryProgressRepository> _wonFirstLevel(int stars) async {
   return progress;
 }
 
-/// Opens the grid over [progress]; a level opens a page naming it, whose
-/// "Win" button calls the grid's next-level action.
+/// Opens the grid of [count] levels over [progress]; a level opens a page
+/// naming it, whose "Win" button calls the grid's next-level action.
 Future<void> _openGrid(
   WidgetTester tester,
-  InMemoryProgressRepository progress,
-) async {
+  InMemoryProgressRepository progress, {
+  int count = 3,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: LevelGridScreen(
         look: _still,
         title: 'Hexa Fit',
         presenterFor: (view) => LevelGridPresenter(
-          ListLevelsUseCase(_FakeCatalog(), progress),
+          ListLevelsUseCase(_FakeCatalog(count), progress),
           const GameId('fit'),
           view,
         ),
@@ -176,5 +186,50 @@ void main() {
       // Assert
       expect(find.text('Playing two'), findsOneWidget);
     });
+
+    testWidgets('should_show_no_page_arrows_when_there_are_fifteen_levels', (
+      tester,
+    ) async {
+      // Rule: APP-02.
+      // Arrange
+      // Act
+      await _openGrid(tester, InMemoryProgressRepository(), count: 15);
+
+      // Assert
+      expect(
+        [
+          find.byKey(const Key('level-15')).evaluate().length,
+          find.byKey(const Key('previous-levels')).evaluate().length,
+          find.byKey(const Key('next-levels')).evaluate().length,
+        ],
+        [1, 0, 0],
+      );
+    });
+
+    testWidgets(
+      'should_slide_to_the_next_fifteen_when_the_right_arrow_is_pressed',
+      (tester) async {
+        // Rule: APP-02.
+        // Arrange
+        await _openGrid(tester, InMemoryProgressRepository(), count: 20);
+        final before = find.byKey(const Key('level-16')).evaluate().length;
+
+        // Act
+        await tester.ensureVisible(find.byKey(const Key('next-levels')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('next-levels')));
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(
+          [
+            before,
+            find.byKey(const Key('level-16')).evaluate().length,
+            find.byKey(const Key('level-1')).evaluate().length,
+          ],
+          [0, 1, 0],
+        );
+      },
+    );
   });
 }
