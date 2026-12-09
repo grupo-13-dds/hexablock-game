@@ -3208,19 +3208,30 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** Names chosen by Claude under the member's delegation for this batch: `AppLanguage` (`phone`, `english`, `spanish`), `withLanguage`, `setLanguage`, the JSON key `language`, `ILanguageSwitch`, `LanguageSwitch`, `IAccountTexts`, `ILeaderboardTexts` (`levelRanking`), `IFeaturedCardTexts`, `LocalizedTexts`, `Texts`, `FakeAccountTexts`, `FakeLeaderboardTexts`, `FakeFeaturedCardTexts`, `HighScoreCard`'s `goal`, `FitScreen`'s `level`, the gestures' `caption`, `ElapsedTime`'s `wording` (`labelled`, `bare`), `BoardMotionPlayer`'s `texts`, the folder `app/lib/l10n`, the files `l10n.yaml`, `app_en.arb` and `app_es.arb`, and the row keys `language-phone`, `language-english` and `language-spanish`.
 - **Lessons or limitations:** The settings file's format grew a key (high-risk item 1): an older file reads as following the phone. The Spanish was written by Claude and has not been read by a native speaker outside the team. `HighScoreCard`'s free-form extra boxes are gone; a game wanting another box now needs a new named stat.
 
-### 238. Calm music that loops for half an hour (2026-12-08, César Sánchez)
+### 238. Music in four styles the team picked (2026-12-08, César Sánchez)
 
-- **Task:** Compose a better music set: the four tracks were eight-second loops of square-wave tones, tiring over a 20 to 30 minute session.
+- **Task:** Compose a better music set. The four tracks were eight-second loops of square-wave tones, tiring over a 20 to 30 minute session. A first rewrite, soft "ethereal" pads, was turned down by the member after listening.
 - **Branch / PR:** `feat/calm-music-cesar-sanchez`, stacked on entry 237's branch
 - **Tool:** Claude Code, `claude-opus-5-5`.
-- **Prompt:** "Also, if possible, compose a better song list, not just full tones that hurt the ears, if someone plays for 20-30min they should not be annoyed by the music, make it better."
-- **Result:** `tools/generate_audio.py` keeps its sound effects unchanged and now composes the music: for each context (menus, Lines, Merge, Fit) eight four-bar sections, 66 to 76 beats a minute, about 100 to 116 seconds each, over two four-chord progressions with seventh and sixth chords. Detuned sine pads swell in and breathe slowly, a round bass plays root and fifth, and a bell-like melody comes from the key's pentatonic scale, mostly in steps, with chord tones on strong beats. The melody is sparse at first, then a theme, an answer over the second progression, the theme again and a thinning close; quiet off-beat chimes come in the middle sections. A small Schroeder reverb is added, and its tail is folded onto the track's start so the loop has no seam. Each track sits at about -21 dBFS, under the sound effects, and is encoded to OGG with `oggenc` (about 190 KB each). The melodies come from a seeded generator, so a run rewrites the same files. The app plays `music/<track>.ogg`; the old WAV tracks are gone. The credits line for sounds and music now says they were composed and synthesized by the team with Claude.
-- **Verification:** The sound effects came out byte-identical. A measurement script checked each track's length, level and loop seam: the jump at the seam is no larger than one sample's usual step. Format and analyze clean; the app's 207 tests pass. Nobody has listened to the tracks yet: the phone was disconnected.
-- **Team changes:** Names chosen by Claude under the member's delegation for this batch: the branch, and the generator's functions (`compose`, `phrase`, `varied`, `add_keys`, `add_pad`, `add_bass`, `reverb`, `encode`, `write_wav`) and its `TRACKS` table.
-- **Review:** The branch's `/code-review medium` noted that the generator stopped before writing the sound effects when `oggenc` was missing; it now writes them first. Rerunning it showed that `oggenc` gives each file a random stream serial, so the OGG bytes changed on every run; the serial is now fixed, and two runs give identical files. It also noted that Windows plays OGG only with Microsoft's Web Media Extensions (installed by default except on N editions); the app ships for Android, which plays OGG natively and loops it without a gap, so OGG stays.
-- **Lessons or limitations:** Claude cannot hear the result, so whether it stays pleasant for half an hour is the member's call on a phone; the generator now needs `oggenc` on the PATH, and runs in about half a minute.
-
-## Critical evaluation
+- **Prompt:** "Also, if possible, compose a better song list, not just full tones that hurt the ears, if someone plays for 20-30min they should not be annoyed by the music, make it better.", then "Can you make an artifact with different music proposals? i did not like the "ethereal" music", then "Liked, Acoustic Strum for Fit, Synthwave for menu, Soft Chiptune for Lines, Lo-Fi Beat for Merge"
+- **Result:** Claude built a proposals page with six styles (lo-fi beat, soft chiptune, synthwave, bossa café, marimba puzzle and acoustic strum). Each plays live in the browser through the Web Audio API, and the member assigned styles to the menus and the games there. `tools/generate_audio.py` keeps its sound effects unchanged and now renders the four picks the same way:
+  - **Instruments:** band-limited wavetable synthesizers (saw, square, triangle), a soft FM electric piano, Karplus–Strong plucked strings, a whistle with vibrato, and noise drums (kick, snare, brush, hat).
+  - **Mix:** a reverb send.
+  - **Arrangement:** nine to twelve four-bar sections per track, 103 to 115 seconds. A quiet opening, a theme, an answer over a second progression, a breakdown, the theme again, and a close that thins out into the opening.
+  - **Melodies:** a seeded generator over each key's pentatonic scale.
+  - **Loop:** the reverb and every note still ringing at the end are folded onto the start, so the loop has no seam.
+  - **Level and encoding:** each track sits at about -21 dBFS, under the sound effects, with its rare peaks rounded off. It is encoded to OGG with `oggenc` and a fixed stream serial (430 to 560 KB each). Each note is rendered once and reused, so the four tracks render in about 20 seconds.
+  - **App:** it plays `music/<track>.ogg`, and the old WAV tracks are gone.
+  - **Credits:** the line for sounds and music says they were composed and synthesized by the team with Claude.
+- **Verification:**
+  - The sound effects came out byte-identical, and two runs give identical music files.
+  - A measurement script checked each track's length, level and loop seam: the jump at the seam is within the track's usual sample-to-sample steps.
+  - Format and analyze clean; the app's 208 tests pass.
+- **Review:**
+  - The branch's `/code-review medium` noted that the generator stopped before writing the sound effects when `oggenc` was missing; it now writes them first. Rerunning it showed that `oggenc` gives each file a random stream serial, so the OGG bytes changed on every run; the serial is now fixed.
+  - It also noted that Windows plays OGG only with Microsoft's Web Media Extensions, which every edition installs except the N editions. The app ships for Android, which plays OGG natively and loops it without a gap, so OGG stays.
+- **Team changes:** The member picked the four styles from the proposals page. Names chosen by Claude under the member's delegation for this batch: the branch, the generator's functions and classes (`compose`, `phrase`, `varied`, `tone`, `wavetable`, `electric_piano`, `pluck`, `room`, `Mix`, `Bar`, `synthwave`, `chiptune`, `lofi`, `acoustic`), `ARRANGEMENT` and `TRACKS`.
+- **Lessons or limitations:** Claude cannot hear what it composes, so a style is judged only by listening. A page of live proposals let the member choose by ear instead of from descriptions.
 
 ### AI-assisted share of the code
 
