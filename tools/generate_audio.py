@@ -179,7 +179,7 @@ def wavetable(shape, freq, cutoff):
     return _tables[key]
 
 
-def tone(shape, freq, seconds, attack, tau, sustain, release, cutoff=4000,
+def held_tone(shape, freq, seconds, attack, tau, sustain, release, cutoff=4000,
          vibrato=0.0, detune=1.0, pump=0.0):
     """A held note of [shape]: a linear [attack], a fall toward [sustain]
     with time constant [tau], a linear [release] after [seconds]. With
@@ -283,7 +283,7 @@ def snare(seed):
     body = noise(0.3, seed)
     bandpass(body, 1800, 0.7)
     decay(body, 0.002, 0.06)
-    ring = tone("triangle", 190, 0.12, 0.002, 0.03, 0.0, 0.02)
+    ring = held_tone("triangle", 190, 0.12, 0.002, 0.03, 0.0, 0.02)
     for i in range(len(ring)):
         body[i] += ring[i] * 0.5
     return body
@@ -459,21 +459,21 @@ def synthwave(mix, bar, chord, melody, drums, extras, index):
         if e % 2:
             mix.add(drum("hat", index * 8 + e), at, 0.07)
         midi = bass + (12 if e % 2 else 0)
-        mix.add(cached(("synth bass", midi, round(beat, 3)), lambda: tone(
+        mix.add(cached(("synth bass", midi, round(beat, 3)), lambda: held_tone(
             "saw", frequency(midi), beat * 0.45, 0.005, 0.18, 0.0, 0.05, cutoff=380)),
             at, 0.14)
         if extras:
             note = voicing[(e + index) % len(voicing)] + 12
-            mix.add(cached(("synth arp", note, round(beat, 3)), lambda: tone(
+            mix.add(cached(("synth arp", note, round(beat, 3)), lambda: held_tone(
                 "saw", frequency(note), beat * 0.3, 0.005, 0.18, 0.0, 0.05,
                 cutoff=1800)), at, 0.03, 0.15)
     for midi in voicing:
         for detune in (0.9954, 1.0046):
-            mix.add(cached(("synth pad", midi, detune, round(beat, 3)), lambda: tone(
+            mix.add(cached(("synth pad", midi, detune, round(beat, 3)), lambda: held_tone(
                 "saw", frequency(midi), beat * 4, 0.4, 2.0, 1.0, 0.6, cutoff=950,
                 detune=detune, pump=beat)), bar.start, 0.02, 0.3)
     for b, beats, midi in melody:
-        mix.add(cached(("synth lead", midi, beats, round(beat, 3)), lambda: tone(
+        mix.add(cached(("synth lead", midi, beats, round(beat, 3)), lambda: held_tone(
             "square", frequency(midi), beats * beat, 0.01, 1.5, 0.6, 0.07,
             cutoff=1500, vibrato=5)), bar.at(b), 0.05, 0.18)
 
@@ -491,14 +491,14 @@ def chiptune(mix, bar, chord, melody, drums, extras, index):
         if e % 2:
             mix.add(drum("hat", index * 8 + e), at, 0.07)
         midi = bass + (12 if e % 2 else 0)
-        mix.add(cached(("chip bass", midi, round(beat, 3)), lambda: tone(
+        mix.add(cached(("chip bass", midi, round(beat, 3)), lambda: held_tone(
             "triangle", frequency(midi), beat * 0.4, 0.005, 0.5, 0.6, 0.03)), at, 0.18)
         note = voicing[e % len(voicing)] + 12
-        mix.add(cached(("chip arp", note, round(beat, 3)), lambda: tone(
+        mix.add(cached(("chip arp", note, round(beat, 3)), lambda: held_tone(
             "square", frequency(note), beat * 0.3, 0.01, 1.5, 0.8, 0.07,
             cutoff=1300)), at, 0.028 if extras else 0.02, 0.18)
     for b, beats, midi in melody:
-        mix.add(cached(("chip lead", midi, beats, round(beat, 3)), lambda: tone(
+        mix.add(cached(("chip lead", midi, beats, round(beat, 3)), lambda: held_tone(
             "square", frequency(midi), beats * beat * 0.9, 0.01, 1.5, 0.7, 0.07,
             cutoff=1700, vibrato=5)), bar.at(b), 0.06, 0.18)
 
@@ -521,7 +521,7 @@ def lofi(mix, bar, chord, melody, drums, extras, index):
             mix.add(cached(("keys", midi, round(beat * 1.2, 3)), lambda: electric_piano(
                 frequency(midi), beat * 1.2)), bar.at(2.5), 0.035, 0.22)
     for at, midi, beats, gain in ((0, bass, 1.4, 0.3), (2.5, bass + 7, 0.9, 0.2)):
-        mix.add(cached(("lofi bass", midi, beats, round(beat, 3)), lambda: tone(
+        mix.add(cached(("lofi bass", midi, beats, round(beat, 3)), lambda: held_tone(
             "round", frequency(midi), beats * beat, 0.02, 1.2, 0.0, 0.06)), bar.at(at), gain)
     for b, beats, midi in melody:
         mix.add(cached(("keys", midi, round(beats * beat, 3)), lambda: electric_piano(
@@ -543,16 +543,16 @@ def deep_focus(mix, bar, chord, melody, drums, extras, index):
     for echo in range(3):
         cutoff = 1000 - echo * 250
         for midi in voicing[1:]:
-            mix.add(cached(("stab", midi, echo, round(beat, 3)), lambda: tone(
+            mix.add(cached(("stab", midi, echo, round(beat, 3)), lambda: held_tone(
                 "saw", frequency(midi), beat * 0.18, 0.005, 0.18, 0.0, 0.05,
                 cutoff=cutoff)), stab + echo * beat * 0.75, 0.06 * 0.45 ** echo, 0.15)
     walk = bass + (5 if index % 2 else 7)
     for at, midi, gain in ((0, bass, 0.13), (2.5, walk, 0.1)):
-        mix.add(cached(("deep bass", midi, round(beat, 3)), lambda: tone(
+        mix.add(cached(("deep bass", midi, round(beat, 3)), lambda: held_tone(
             "round", frequency(midi), beat * 0.8, 0.02, 1.2, 0.0, 0.06)), bar.at(at), gain)
     if extras:
         for midi in voicing:
-            mix.add(cached(("deep pad", midi, round(beat, 3)), lambda: tone(
+            mix.add(cached(("deep pad", midi, round(beat, 3)), lambda: held_tone(
                 "saw", frequency(midi), beat * 4, 0.6, 2.0, 1.0, 0.6, cutoff=800)),
                 bar.start, 0.008, 0.3)
     for b, beats, midi in melody:

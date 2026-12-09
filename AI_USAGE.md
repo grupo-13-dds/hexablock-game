@@ -3231,8 +3231,9 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
   - Format and analyze clean; the app's 208 tests pass.
 - **Review:**
   - The branch's `/code-review medium` noted that the generator stopped before writing the sound effects when `oggenc` was missing; it now writes them first. Rerunning it showed that `oggenc` gives each file a random stream serial, so the OGG bytes changed on every run; the serial is now fixed.
+  - The stack's later `/code-review medium` noted that the music's synthesizer note was named `tone` like the sound effects' older helper, which it silently replaced below its definition; it is now `held_tone`, and the files come out byte-identical.
   - It also noted that Windows plays OGG only with Microsoft's Web Media Extensions, which every edition installs except the N editions. The app ships for Android, which plays OGG natively and loops it without a gap, so OGG stays.
-- **Team changes:** The member picked the four styles from the proposals page. Names chosen by Claude under the member's delegation for this batch: the branch, the generator's functions and classes (`compose`, `phrase`, `varied`, `tone`, `wavetable`, `electric_piano`, `room`, `heard_level`, `Mix`, `Bar`, `synthwave`, `chiptune`, `lofi`, `deep_focus`), `ARRANGEMENT`, `TRACKS` and `HEARD_LEVEL`.
+- **Team changes:** The member picked the four styles from the proposals page. Names chosen by Claude under the member's delegation for this batch: the branch, the generator's functions and classes (`compose`, `phrase`, `varied`, `held_tone`, `wavetable`, `electric_piano`, `room`, `heard_level`, `Mix`, `Bar`, `synthwave`, `chiptune`, `lofi`, `deep_focus`), `ARRANGEMENT`, `TRACKS` and `HEARD_LEVEL`.
 - **Lessons or limitations:** Claude cannot hear what it composes, so a style is judged only by listening. A page of live proposals let the member choose by ear instead of from descriptions. Loudness has the same limit: matching tracks for a phone speaker can make a bass-heavy one loud on headphones, so each track's plain level is checked too.
 
 ### AI-assisted share of the code
