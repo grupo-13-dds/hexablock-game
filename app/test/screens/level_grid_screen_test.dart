@@ -20,18 +20,20 @@ final class _FakeCatalog implements ILevelCatalog<Object> {
 
   @override
   Future<List<LevelId>> levelIds() async => [
-    for (var number = 1; number <= count; number++)
-      LevelId(switch (number) {
-        1 => 'one',
-        2 => 'two',
-        3 => 'three',
-        _ => 'level-$number',
-      }),
+    for (var number = 1; number <= count; number++) _idOf(number),
   ];
 
   @override
   Future<Object> level(LevelId id) async => id;
 }
+
+/// The id of level [number] in the fake catalog.
+LevelId _idOf(int number) => LevelId(switch (number) {
+  1 => 'one',
+  2 => 'two',
+  3 => 'three',
+  _ => 'level-$number',
+});
 
 /// The look with its effects off, so the floor stands still and
 /// `pumpAndSettle` ends.
@@ -231,5 +233,41 @@ void main() {
         );
       },
     );
+
+    testWidgets('should_open_on_the_next_levels_page_when_fifteen_are_won', (
+      tester,
+    ) async {
+      // Rule: APP-02.
+      // Arrange
+      final progress = InMemoryProgressRepository();
+      await progress.save(
+        const GameId('fit'),
+        Progress(
+          bests: {
+            for (var number = 1; number <= 15; number++)
+              _idOf(number): GameResult(
+                1,
+                true,
+                const Duration(seconds: 40),
+                levelId: _idOf(number),
+              ),
+          },
+        ),
+      );
+
+      // Act
+      await _openGrid(tester, progress, count: 20);
+
+      // Assert
+      final sixteen = tester.widget<Semantics>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('level-16')),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      expect(sixteen.properties.label, 'Level 16, next');
+    });
   });
 }
