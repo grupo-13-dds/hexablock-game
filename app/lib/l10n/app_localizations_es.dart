@@ -327,7 +327,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Diseño: propio, inspirado en juegos del estilo de Block Blast.';
 
   @override
-  String get creditSounds => 'Sonidos y música: hechos por el equipo.';
+  String get creditSounds =>
+      'Sonidos y música: compuestos y sintetizados por el equipo con Claude (IA), sin muestras de otras fuentes.';
 
   @override
   String get creditFonts => 'Fuentes: Fredoka y Nunito (Open Font License).';

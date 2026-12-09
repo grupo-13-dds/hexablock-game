@@ -325,7 +325,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creditLook => 'Look: ours, inspired by Block Blast-style games.';
 
   @override
-  String get creditSounds => 'Sounds and music: made by the team.';
+  String get creditSounds =>
+      'Sounds and music: composed and synthesized by the team with Claude (AI), no samples from elsewhere.';
 
   @override
   String get creditFonts => 'Fonts: Fredoka and Nunito (Open Font License).';
