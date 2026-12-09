@@ -2,7 +2,8 @@
 
 Everything is synthesized here, so the audio needs no outside source or
 license. The sound effects are short plain tones (square, triangle and sine
-waves with short fades). The music is composed here too, by the team with
+waves with short fades), each as loud through a phone speaker as the
+others and a little above the music. The music is composed here too, by the team with
 Claude, in the styles the team picked from a page of proposals: synthwave
 for the menus, soft chiptune for Lines, a lo-fi beat for Merge and deep
 focus, a soft minimal pulse, for Fit. Each track runs about two minutes: a
@@ -597,6 +598,10 @@ TRACKS = [
 # the bass a small speaker cannot play is taken away.
 HEARD_LEVEL = 0.028
 
+# How loud every sound effect sounds through a phone speaker: about -23
+# dBFS, 8 dB above the music, so a move is heard over it without startling.
+EFFECT_HEARD_LEVEL = 0.07
+
 
 def heard_level(track):
     """The track's average level as a phone's small speaker plays it: below
@@ -682,7 +687,8 @@ def build(track):
 
 def main():
     for name, samples in EFFECTS.items():
-        save(f"sfx/{name}.wav", samples)
+        gain = EFFECT_HEARD_LEVEL / heard_level(samples)
+        save(f"sfx/{name}.wav", [s * gain for s in samples])
     if shutil.which("oggenc") is None:
         raise SystemExit(
             f"wrote {len(EFFECTS)} effects; oggenc (vorbis-tools) is needed "
