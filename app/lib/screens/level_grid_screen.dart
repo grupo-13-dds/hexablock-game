@@ -32,7 +32,8 @@ import '../theme/effects_scope.dart';
 /// fifteen at a time, with two round arrows under the board: pressing one
 /// slides the board to the fifteen before or after, and the arrow with no
 /// page beyond it is greyed out. With fifteen levels or fewer no arrow
-/// shows. The grid opens on the page of the next level to beat.
+/// shows. The board shows the page of the next level to beat when it
+/// opens, and slides to it when a level won moves it to another page.
 final class LevelGridScreen extends StatefulWidget {
   /// Creates the grid titled [title], whose levels [presenterFor] reads and
   /// whose levels open as [levelScreen] builds them.
@@ -71,8 +72,8 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
   /// The last view model the presenter showed; no levels until the first.
   LevelGridViewModel _shown = LevelGridViewModel(const []);
 
-  /// Slides the honeycomb between its pages of levels. Replaced once, when
-  /// the first levels arrive, by one that opens on the next level's page.
+  /// Slides the honeycomb between its pages of levels. Replaced while no
+  /// board uses it, so the board opens on the next level's page.
   PageController _pages = PageController();
 
   /// The page of levels on the board.
@@ -87,8 +88,10 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
   @override
   void show(LevelGridViewModel viewModel) {
     if (!mounted) return;
-    if (_shown.levels.isEmpty) _openOnNextLevel(viewModel.levels);
+    final next = _nextOf(viewModel.levels);
+    final moved = next != _nextOf(_shown.levels);
     setState(() => _shown = viewModel);
+    if (moved) _showPageOf(next);
   }
 
   @override
@@ -97,15 +100,22 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
     super.dispose();
   }
 
-  /// Starts the board on the page of the next level to beat, or on the
-  /// first page when every level is won or none is open.
-  void _openOnNextLevel(List<LevelView> levels) {
-    final next = levels.indexWhere(
-      (level) => level.unlocked && level.stars == 0,
-    );
-    _page = max(0, next) ~/ _perPage;
+  /// The index of the next level to beat, the one lit on the board: the
+  /// first open level with no stars; -1 when every open level is won.
+  static int _nextOf(List<LevelView> levels) =>
+      levels.indexWhere((level) => level.unlocked && level.stars == 0);
+
+  /// Shows the page holding the level at [index]: the board opens there, or
+  /// slides there if it is already drawn. With every level won (-1), the
+  /// board stays where it is.
+  void _showPageOf(int index) {
+    if (index < 0) return;
+    final page = index ~/ _perPage;
+    if (page == _page) return;
+    if (_pages.hasClients) return _turnTo(page);
+    _page = page;
     _pages.dispose();
-    _pages = PageController(initialPage: _page);
+    _pages = PageController(initialPage: page);
   }
 
   GameTheme get _look => widget.look;
@@ -247,9 +257,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
     final scale = inner / _designWidth;
     final shownAtOnce = min(levels.length, _perPage);
     final rows = (shownAtOnce + _perRow - 1) ~/ _perRow;
-    final current = levels.indexWhere(
-      (level) => level.unlocked && level.stars == 0,
-    );
+    final current = _nextOf(levels);
     final tile = 92 * scale;
     final height = rows == 0
         ? 0.0
