@@ -240,6 +240,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnRight => 'Girar a la derecha';
 
   @override
+  String piecesPage(int page, int pages) {
+    return 'Piezas, página $page de $pages';
+  }
+
+  @override
   String tilesOnBoard(String tiles) {
     return 'Fichas: $tiles';
   }

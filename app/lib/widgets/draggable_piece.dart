@@ -16,7 +16,9 @@ import 'i_cell_style.dart';
 /// ([dragAnchor]), so the whole piece stays in sight. Where it lands is read
 /// from the dragged piece itself, not from the finger: the board finds the
 /// cell under the piece's first footprint cell ([firstCellCenter]). The drag
-/// carries [slot].
+/// carries [slot]. With [verticalOnly], only a drag that starts up or
+/// down picks the piece up, so a sideways swipe over it can scroll what
+/// holds it.
 final class DraggablePiece extends StatelessWidget {
   /// Creates the draggable [piece] of tray [slot], painted with [color] in
   /// [style], [traySize] pixels per layout unit in the tray and
@@ -29,6 +31,7 @@ final class DraggablePiece extends StatelessWidget {
     required this.style,
     required this.traySize,
     required this.boardScale,
+    this.verticalOnly = false,
   });
 
   /// The piece to drag.
@@ -48,6 +51,9 @@ final class DraggablePiece extends StatelessWidget {
 
   /// Pixels per layout unit on the board, the size of the dragged piece.
   final double boardScale;
+
+  /// Whether only a drag that starts up or down picks the piece up.
+  final bool verticalOnly;
 
   /// How far below the dragged piece's lowest edge the finger is, in
   /// pixels: about a fingertip, so the finger never covers the piece.
@@ -73,6 +79,7 @@ final class DraggablePiece extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Draggable<int>(
     data: slot,
+    affinity: verticalOnly ? Axis.vertical : null,
     dragAnchorStrategy: (_, _, _) => dragAnchor(piece, boardScale),
     // Flutter looks for the board under the finger, which is below the
     // piece; this moves that look to the piece's first cell, so a drop on

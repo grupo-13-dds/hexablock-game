@@ -153,6 +153,13 @@
   },
   "turnLeft": "Turn left",
   "turnRight": "Turn right",
+  "piecesPage": "Pieces, page {page} of {pages}",
+  "@piecesPage": {
+    "placeholders": {
+      "page": {"type": "int"},
+      "pages": {"type": "int"}
+    }
+  },
   "tilesOnBoard": "Tiles: {tiles}",
   "@tilesOnBoard": {
     "placeholders": {

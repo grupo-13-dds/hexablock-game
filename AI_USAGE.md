@@ -3262,6 +3262,22 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** Names chosen by Claude under the member's delegation for this batch: the branch, `AppIcon.ground`, `AppIcon.mark`, and the files `ic_launcher_background.png` and `ic_launcher_foreground.png`.
 - **Lessons or limitations:** How a given launcher crops the icon (circle, squircle, rounded square) can only be seen on a phone.
 
+### 241. Fit's tray in pages of three (2026-12-09, César Sánchez)
+
+- **Task:** Fix Fit's tray, which changed shape from level to level with many pieces (one row of five on one level, four and one on another, a narrow tray on a third), after comparing layouts with the team.
+- **Branch / PR:** `feat/fit-tray-pages-cesar-sanchez`, stacked on entry 240's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "There's an issue with the fit's tray. Look at these images. Behavior with many pieces is inconsistent. Make an artifact for a proposal on how to fix", then "We have decided to go with pages" and "Change to pages, like me and my team discussed".
+- **Result:**
+  - **The causes, found in the code:** the `Wrap` chose the rows by width, so `_slotsPerRow` only sized the slots; the panel was only as wide as its slots; each piece was shrunk on its own, so hex sizes mixed and changed on a turn; and the board took its half of the height before the tray was measured.
+  - **The proposal:** a claude.ai page with two live phone mock-ups (today and a chosen layout) for every level and four screen sizes, comparing a grid, a carousel, pages, a pull-up drawer, one row and a featured piece. The team chose pages.
+  - **The spec first:** FIT-04 now says the tray shows the pieces in pages of three, in the level's order, turned by a sideways swipe or a page's dot.
+  - **The screen:** a full-width tray on every level, its height set before the board's, one hex size for every piece in every turn, pages in a `PageView` with a dot per page, and the turn buttons under each piece (2026-12-08) at a full 48 dp. `DraggablePiece` gains `verticalOnly`, so a sideways swipe over a piece turns the page; Lines is unchanged.
+  - **A detour:** a pull-up drawer was built first, at the member's request, and replaced by pages before any commit.
+- **Verification:** Three Fit tests that expected all seven pieces on screen now turn the pages; one new test checks the first page and the dots. Format, analyze and the 212 app tests pass. Installed on the member's phone as a profile build.
+- **Team changes:** The member chose the layout with the team and named the branch. Names chosen by Claude: `verticalOnly` and the text key `piecesPage`.
+- **Lessons or limitations:** The first phone build came from `main` and replaced the newer music, icon and Spanish of the open stack; test builds now come from the top of the stack. Whether the tray turns to another page by itself after a page empties or after an undo is not decided, so it doesn't.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

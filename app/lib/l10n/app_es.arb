@@ -67,6 +67,7 @@
   "levelNumber": "Nivel {number}",
   "turnLeft": "Girar a la izquierda",
   "turnRight": "Girar a la derecha",
+  "piecesPage": "Piezas, página {page} de {pages}",
   "tilesOnBoard": "Fichas: {tiles}",
   "noSlideLeft": "No queda ningún deslizamiento: la partida terminó",
   "failure": "{what}: {error}",
