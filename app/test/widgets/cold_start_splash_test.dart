@@ -134,7 +134,7 @@ void main() {
       // Act
       setup.complete(_app);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 3));
 
       // Assert
       expect(find.text('the app'), findsOneWidget);
@@ -158,6 +158,24 @@ void main() {
 
         // Let the pause end so no timer is left pending.
         await _handOver(tester);
+      },
+    );
+
+    testWidgets(
+      'should_hand_over_at_once_when_the_app_is_ready_after_the_minimum',
+      (tester) async {
+        // Rule: APP-01.
+        // Arrange: a setup slower than the entrance and the pause.
+        final setup = Completer<Widget>();
+        await tester.pumpWidget(_splash(setup.future));
+        await tester.pump(const Duration(seconds: 3));
+
+        // Act
+        setup.complete(_app);
+        await tester.pump();
+
+        // Assert
+        expect(find.text('the app'), findsOneWidget);
       },
     );
 
