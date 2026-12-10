@@ -3346,7 +3346,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Branch / PR:** `fix/splash-minimum-cesar-reyes`, stacked on #83's branch
 - **Tool:** Claude Code, `claude-sonnet-5-5`.
 - **Prompt:** "Make the minimum splash length (entrance + 1.5 s) start with the entrance and run while loading: await both the app and the minimum. A slow load adds nothing extra. Reduced motion behaves the same as normal (still waits the minimum)." (paraphrase of the written task)
-- **Result:** `ColdStartSplash` starts a 2.15 s timer with the entrance, cancelled on dispose, and hands over once both it and the app are done; APP-01's row in `docs/requirements.md` describes the timing.
+- **Result:** `ColdStartSplash` starts a 2.15 s timer on the first frame, cancelled on dispose, and hands over once it, the entrance and the app are done; APP-01's row in `docs/requirements.md` describes the timing.
 - **Verification:** The new test failed on the old code; the reduced-motion test got a longer wait. Format, analyze, the import check and the app tests pass.
 - **Team changes:** The member chose that the logo lasts as long as the load, with no extra time, and that reduced motion waits the same minimum.
 - **Lessons or limitations:** Now the pause runs while the app gets ready, so the logo does not stay longer than needed when the app loads slowly.

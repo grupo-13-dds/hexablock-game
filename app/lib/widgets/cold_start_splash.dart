@@ -124,8 +124,9 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// so a change of that setting never rebuilds the app from scratch.
   static const Animation<double> _unscaled = AlwaysStoppedAnimation(1);
 
-  /// Ends [_shortestSplash]; started with the entrance.
-  late final Timer _shortestSplashTimer;
+  /// Ends [_shortestSplash]; started on the first frame, when the entrance
+  /// starts to show.
+  Timer? _shortestSplashTimer;
   final Completer<void> _shortestSplashOver = Completer<void>();
 
   _Stage _stage = _Stage.loading;
@@ -145,7 +146,15 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     super.didChangeDependencies();
     if (_entranceStarted) return;
     _entranceStarted = true;
-    _shortestSplashTimer = Timer(_shortestSplash, _shortestSplashOver.complete);
+    // Counted from the first frame, not from this first build: on a slow
+    // device the first frame can come long after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _shortestSplashTimer = Timer(
+        _shortestSplash,
+        _shortestSplashOver.complete,
+      );
+    });
     if (MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
     } else {
@@ -164,9 +173,11 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   static final Duration _shortestSplash = _entranceLength + _hold;
 
   /// Shows [app], which is ready, once the splash has also shown for
-  /// [_shortestSplash], fading the splash out.
+  /// [_shortestSplash] and the entrance has played, fading the splash out.
   Future<void> _handOver(Widget app) async {
     await _shortestSplashOver.future;
+    if (!mounted) return;
+    await _entrance.forward();
     if (!mounted) return;
     setState(() {
       _app = app;
@@ -179,7 +190,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
 
   @override
   void dispose() {
-    _shortestSplashTimer.cancel();
+    _shortestSplashTimer?.cancel();
     _entrance.dispose();
     _exit.dispose();
     super.dispose();
