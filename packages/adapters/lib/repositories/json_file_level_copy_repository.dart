@@ -17,10 +17,11 @@ import 'package:application/ports/level_file.dart';
 /// whole. The bundled file's revision is the highest `revision` among its
 /// records.
 ///
-/// A copy that cannot be read (a file changed by hand, say) is passed over
-/// for the bundled levels, so the app always opens with levels. The use
-/// case writes the copy once per launch, after reading it, so no queue
-/// orders its reads and writes.
+/// A copy that cannot be read (a file changed by hand, bytes that are not
+/// text, a file the app may not open) is passed over for the bundled
+/// levels, so the app always opens with levels. The use case writes the
+/// copy once per launch, after reading it, so no queue orders its reads and
+/// writes.
 final class JsonFileLevelCopyRepository implements ILevelCopyRepository {
   /// Creates the repository for the copy at [_path], with [bundledRecords],
   /// the level records bundled with the app.
@@ -63,6 +64,9 @@ final class JsonFileLevelCopyRepository implements ILevelCopyRepository {
         _ => _bundled,
       };
     } on FormatException {
+      return _bundled;
+    } on FileSystemException {
+      // A copy that cannot be read as text, or at all.
       return _bundled;
     }
   }

@@ -55,5 +55,19 @@ void main() {
       expect(current.revision, 1);
       expect(current.records, bundled);
     });
+
+    test('should_give_the_bundled_levels_when_the_copy_is_not_text', () async {
+      // Rule: FIT-18.
+      // Arrange
+      final path = '${folder.path}/fit.json';
+      await File(path).writeAsBytes([0xff, 0xfe, 0xfd]);
+      final repository = JsonFileLevelCopyRepository(path, bundled);
+
+      // Act
+      final current = await repository.current();
+
+      // Assert
+      expect(current.records, bundled);
+    });
   });
 }
