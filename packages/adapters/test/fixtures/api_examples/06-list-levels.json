@@ -1,0 +1,49 @@
+{
+  "title": "List the levels changed after a revision; without sinceRevision, every level.",
+  "request": { "method": "GET", "path": "/api/v1/games/fit/levels?sinceRevision=0" },
+  "response": {
+    "status": 200,
+    "body": {
+      "gameId": "fit",
+      "latestRevision": 1,
+      "levels": [
+        {
+          "gameId": "fit",
+          "levelId": "fit-1",
+          "order": 1,
+          "title": "First steps",
+          "difficulty": 2,
+          "published": true,
+          "revision": 1,
+          "updatedAt": "2026-11-21T12:00:00.000Z",
+          "content": {
+            "figure": [
+              [0, 0],
+              [0, 1],
+              [0, 2],
+              [1, 2],
+              [2, 2]
+            ],
+            "pieces": [
+              [
+                [0, 0],
+                [1, -1],
+                [2, -2]
+              ],
+              [
+                [0, 0],
+                [0, 1]
+              ]
+            ],
+            "brackets": {
+              "minimumMoves": 2,
+              "secondMoveLimit": 5,
+              "firstTimeLimitSeconds": 30,
+              "secondTimeLimitSeconds": 60
+            }
+          }
+        }
+      ]
+    }
+  }
+}

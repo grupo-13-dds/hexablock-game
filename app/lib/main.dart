@@ -57,8 +57,10 @@ import 'package:adapters/presenters/undo_controls.dart';
 import 'package:adapters/remote/backend_api.dart';
 import 'package:adapters/remote/http_auth_gateway.dart';
 import 'package:adapters/remote/http_leaderboard_reader.dart';
+import 'package:adapters/remote/http_level_gateway.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
+import 'package:adapters/repositories/json_file_level_copy_repository.dart';
 import 'package:adapters/repositories/json_file_player_name_store.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
 import 'package:adapters/repositories/json_file_token_store.dart';
@@ -77,6 +79,7 @@ import 'package:application/use_cases/decorators/keep_match_after_action_use_cas
 import 'package:application/use_cases/keep_match_use_case.dart';
 import 'package:application/use_cases/open_game_use_case.dart';
 import 'package:application/use_cases/pause_game_use_case.dart';
+import 'package:application/use_cases/current_levels_request.dart';
 import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/decorators/save_progress_on_match_end_use_case.dart';
 import 'package:application/use_cases/decorators/sync_progress_after_save_use_case.dart';
@@ -87,6 +90,7 @@ import 'package:application/use_cases/read_session_use_case.dart';
 import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
 import 'package:application/use_cases/save_pending_progress_use_case.dart';
 import 'package:application/use_cases/redo_move_use_case.dart';
+import 'package:application/use_cases/refresh_levels_use_case.dart';
 import 'package:application/use_cases/register_player_use_case.dart';
 import 'package:application/use_cases/resume_game_use_case.dart';
 import 'package:application/use_cases/save_progress_use_case.dart';
@@ -437,13 +441,29 @@ Future<Widget> _setUpApp() async {
     name: 'OpenGame',
   );
 
-  // Fit: its levels come from the bundled file, read by the generic catalog
+  // Fit: its levels in use are the newer of the bundled file and the copy
+  // last downloaded from the backend (FIT-18), read by the generic catalog
   // with Fit's mapper. Each level's match starts through the logged
   // StartGameUseCase this function builds for the level's factory.
   const fitGame = FitFactory.id;
-  final fitLevels = JsonLevelCatalog(
+  const fitLevelMapper = FitLevelJsonMapper(geometry);
+  final fitLevelCopies = JsonFileLevelCopyRepository(
+    '${appFolder.path}${Platform.pathSeparator}levels'
+    '${Platform.pathSeparator}${fitGame.value}.json',
     await rootBundle.loadString('assets/levels/fit.json'),
-    const FitLevelJsonMapper(geometry),
+  );
+  final fitLevels = JsonLevelCatalog(
+    (await fitLevelCopies.current()).records,
+    fitLevelMapper,
+  );
+  final refreshFitLevels = LoggedUseCase(
+    RefreshLevelsUseCase(
+      HttpLevelGateway(api, fitGame, fitLevelMapper),
+      fitLevelCopies,
+    ),
+    logger,
+    clock,
+    name: 'RefreshLevels',
   );
   final listFitLevels = LoggedUseCase(
     ListLevelsUseCase(fitLevels, progress),
@@ -723,6 +743,15 @@ Future<Widget> _setUpApp() async {
           .then<void>((_) {}, onError: (Object _) {}),
     );
   }
+
+  // Fit's levels are asked for at launch the same way, not awaited and
+  // with nobody signed in; newer levels are kept for the next launch
+  // (FIT-18). A refresh that throws was logged by its LoggedUseCase.
+  unawaited(
+    refreshFitLevels
+        .execute(const CurrentLevelsRequest())
+        .then<void>((_) {}, onError: (Object _) {}),
+  );
 
   // The silent retry of the bests that could not be saved (the member chose
   // "10 seconds, and silent"): every 10 seconds, when the app is hidden (the

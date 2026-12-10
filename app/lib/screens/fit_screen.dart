@@ -616,7 +616,7 @@ final class _FitScreenState extends State<FitScreen>
   );
 
   /// One dot per page, the shown page's lit; a tap on a dot turns to its
-  /// page.
+  /// page, or jumps there on a phone set to reduce motion.
   Widget _dots() => SizedBox(
     height: _dotsHeight,
     child: Row(
@@ -630,11 +630,13 @@ final class _FitScreenState extends State<FitScreen>
             child: GestureDetector(
               key: Key('tray-page-$page'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => _pages.animateToPage(
-                page,
-                duration: _reduceMotion ? Duration.zero : _pageTurn,
-                curve: Curves.easeOutCubic,
-              ),
+              onTap: () => _reduceMotion
+                  ? _pages.jumpToPage(page)
+                  : _pages.animateToPage(
+                      page,
+                      duration: _pageTurn,
+                      curve: Curves.easeOutCubic,
+                    ),
               child: SizedBox(
                 width: _dotWidth,
                 height: _dotsHeight,

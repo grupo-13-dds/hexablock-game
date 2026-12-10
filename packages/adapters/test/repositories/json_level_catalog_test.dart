@@ -279,6 +279,49 @@ void main() {
       },
     );
   });
+
+  group('JsonLevelCatalog.strict', () {
+    test('should_refuse_the_file_when_a_published_level_is_refused', () async {
+      // Rule: FIT-18.
+      // Arrange
+      final json = jsonEncode([_record('a', 1), _record('b', 2, named: false)]);
+
+      // Act
+      JsonLevelCatalog<String> read() =>
+          JsonLevelCatalog.strict(json, _FakeNamedLevelMapper());
+
+      // Assert
+      expect(read, throwsFormatException);
+    });
+
+    test('should_hide_a_level_when_it_is_unpublished', () async {
+      // Rule: FIT-18.
+      // Arrange
+      final json = jsonEncode([
+        _record('a', 1),
+        _record('b', 2, published: false),
+      ]);
+
+      // Act
+      final catalog = JsonLevelCatalog.strict(json, _FakeNamedLevelMapper());
+
+      // Assert
+      expect(await catalog.levelIds(), [LevelId('a')]);
+    });
+
+    test('should_refuse_the_file_when_no_level_is_published', () async {
+      // Rule: FIT-18.
+      // Arrange
+      final json = jsonEncode([_record('a', 1, published: false)]);
+
+      // Act
+      JsonLevelCatalog<String> read() =>
+          JsonLevelCatalog.strict(json, _FakeNamedLevelMapper());
+
+      // Assert
+      expect(read, throwsFormatException);
+    });
+  });
 }
 
 /// Whether [level]'s pieces, each turned by some multiple of 60 degrees
