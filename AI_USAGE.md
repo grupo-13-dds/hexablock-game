@@ -3247,6 +3247,21 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** Names chosen by Claude under the member's delegation for this batch: the branch, the keys `previous-levels` and `next-levels`, and the texts `previousLevels` and `nextLevels`.
 - **Lessons or limitations:** Fit has fifteen levels today, so the arrows cannot be seen in the app until a sixteenth is added; only the widget tests have exercised them.
 
+### 240. An adaptive launcher icon, labelled HexaBlock (2026-12-08, César Sánchez)
+
+- **Task:** Fix the launcher icon, which a Pixel phone showed as a square inside a white circle, and decide on the "Suite" in the app's name.
+- **Branch / PR:** `fix/launcher-icon-cesar-sanchez`, stacked on entry 239's branch
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Also there is an issue where the app logo is just a square inside a white circle on the phone, can that be fixed? And can the name "Suite" be removed? (or is it unecessary)"
+- **Result:**
+  - **Why the white circle:** Android 8 and later want an adaptive icon, two layers the launcher cuts to its own shape. The app had only the full square icon (entry 227 kept a single legacy icon), so the launcher shrank it into a white circle.
+  - **The two layers:** `AppIcon` gains `AppIcon.ground` (the violet ground and its mint light) and `AppIcon.mark` (the three hexagons on see-through pixels). Both draw the logo in the middle 72 of the layer's 108 dp, which is the part a launcher shows.
+  - **The files:** the layers were rendered at the five densities by a throwaway test, as entry 227 rendered the full icon. `mipmap-anydpi-v26/ic_launcher.xml` names them, with no monochrome layer: the stack's `/code-review medium` noted that a themed launcher (Android 13) would tint the glowing foreground into one blurred shape, so a themed launcher keeps the icon in color. Android before 8 and Windows keep the full icon, which draws exactly as before.
+  - **The name:** the assignment names the app "HexaBlock Suite" ("…implementen HexaBlock Suite: una aplicación móvil…"), so the home screen keeps it. The launcher label, "hexablock" until now, becomes "HexaBlock", since a launcher cuts long labels anyway.
+- **Verification:** The existing `should_leave_no_see_through_pixel_when_rendered` still passes for the full icon. Both layers were looked at as images. Format and analyze clean.
+- **Team changes:** Names chosen by Claude under the member's delegation for this batch: the branch, `AppIcon.ground`, `AppIcon.mark`, and the files `ic_launcher_background.png` and `ic_launcher_foreground.png`.
+- **Lessons or limitations:** How a given launcher crops the icon (circle, squircle, rounded square) can only be seen on a phone.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code

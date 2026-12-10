@@ -2,7 +2,7 @@
     <!-- The backend connection (packages/adapters/lib/remote) needs the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="hexablock"
+        android:label="HexaBlock"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
