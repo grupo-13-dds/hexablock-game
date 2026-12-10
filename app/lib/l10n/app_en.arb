@@ -197,7 +197,7 @@
   "credits": "Credits",
   "licenses": "Licenses",
   "creditLook": "Look: ours, inspired by Block Blast-style games.",
-  "creditSounds": "Sounds and music: made by the team.",
+  "creditSounds": "Sounds and music: composed and synthesized by the team with Claude (AI), no samples from elsewhere.",
   "creditFonts": "Fonts: Fredoka and Nunito (Open Font License).",
   "creditTranslation": "Spanish text: written by the team with Claude (AI).",
   "creditLibraries": "Translations: Flutter's flutter_localizations and the intl package (BSD license).",

@@ -73,7 +73,7 @@ final class AudioPlayersOutput implements ISoundOutput {
   void playMusic(MusicTrack track) {
     _musicOn = true;
     _afterMusicDone(
-      () => _music.play(AssetSource('audio/music/${track.name}.wav')),
+      () => _music.play(AssetSource('audio/music/${track.name}.ogg')),
     );
   }
 
