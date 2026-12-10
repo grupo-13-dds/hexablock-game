@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -3324,6 +3324,21 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Team changes:** The member settled the open points: the revision decides, the work stays on the app side, and the strict check is a named constructor of the catalog rather than a new class. The member chose every name (`RefreshLevelsUseCase`, `ILevelGateway`, `ILevelCopyRepository`, `LevelFile`, `CurrentLevelsRequest`, `JsonLevelCatalog.strict`, the copy's path and the branch) and kept the 10 s timeout, so a sleeping server delivers the levels on a later launch.
 - **Lessons or limitations:** (draft) FIT-17's silent skipping, right for the bundled file, could not tell whether a download arrived whole, which is why the download needed its own strict reading. New levels show from the next launch, not at once. Uploading the levels needs an admin account on the deployed backend.
 
+### 245. Review fixes for the level refresh, and the tray dots under reduced motion (2026-12-10, César Sánchez)
+
+- **Task:** Answer cereandel's review of pull request 83 (entry 244) and fix the bug cereandel's review of pull request 79 found in the tray's page dots (entry 241).
+- **Branch / PR:** `feat/remote-fit-levels-cesar-sanchez`, pull request 83
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check for comments and bundle the comments fixes with the dots one"
+- **Result:**
+  - **FIT-16:** a completed level stays unlocked, so a level the backend inserts before it never locks a level the player already won. `LevelUnlockRule` checks the level itself as well as the one before it.
+  - **FIT-18:** a download with no playable level is thrown away; `JsonLevelCatalog.strict` refuses it. The bundled `fit.json` now carries the backend's record revisions (`fit-01` 1 to `fit-15` 15) instead of 1 for all, so its revision is 15, like the backend's, and a change to the bundled file raises the revisions of the records it changes.
+  - **Tray dots:** under reduced motion a dot now jumps to its page (`jumpToPage`), as the level grid does, instead of animating with a zero duration, which Flutter refuses with an assertion.
+  - **README:** the interface adapters row and the level builder row name `HttpLevelGateway`, `JsonFileLevelCopyRepository` and the downloaded copy.
+- **Verification:** RED first for each change: the unlock test failed, the empty-download test failed, and the dots test failed on Flutter's `duration > Duration.zero` assertion. Then format and analyze pass in every package and the app; `dart test` passes in `domain` (630), `application` (127) and `adapters` (284, 5 skipped), and `flutter test` in `app` (215). The bundled records were compared with the deployed backend's: they differ only in `updatedAt`, which the app does not read.
+- **Team changes:** The member chose the rules: won levels stay unlocked (rather than the backend only appending levels), and a download with no playable level is refused. The member asked for the dots fix in this pull request rather than a separate one.
+- **Lessons or limitations:** (draft) Entry 244 checked each download on its own but not against what the player already has: saved progress keyed by level id and the bundled file's revisions. No test checks that the bundled revisions are raised when `fit.json` changes; that stays a step in the release routine.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3503,6 +3518,8 @@ Each result was found by one of these:
 | 214, 215 | A Fit restart guarded by a spinner, pause and resume racing a move's show, and a fix whose late pause could reach another screen's match | The member asked for the kept findings to be fixed, and four `/code-review medium` runs | Requests run one at a time in the presenter; Fit restarts through its controls (entry 215) |
 | 218 | The deployed backend's address guessed from the service name, `hexablock-api.onrender.com`, which is another project's | Claude, when that service's login asked for a username instead of an email | The build was stopped before it was installed; the real address, with its `-pro5` suffix, was checked and written in Getting Started |
 | 242 | A first plan for cell images that worked only for the board shapes the app has today, and a cell-image fix expected to remove the slide stutter on its own | The member rejected the shape limit; the phone measurement showed the stutter unchanged after the cell images | Images keyed on each cell's corners; the stutter traced to the text glows and fixed on its own |
+| 244 | A level refresh that could re-lock a level already won when the backend inserts one, that a bundled file at revision 1 would let any download override, and that accepted a download with no playable level | cereandel's review of pull request 83 | Entry 245: won levels stay unlocked (FIT-16), the bundled records carry the backend's revisions, and an empty download is refused (FIT-18) |
+| 241 | Tray dots that animated with a zero duration under reduced motion, which Flutter refuses with an assertion | cereandel's review of pull request 79 | Entry 245: the dots jump to their page under reduced motion, with a test |
 
 Lessons the member drew from this log:
 

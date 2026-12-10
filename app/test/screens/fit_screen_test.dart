@@ -194,7 +194,8 @@ IUndoControls<FitInput> _unchanged(IUndoControls<FitInput> controls) =>
 /// Opens the screen on [level] and gives back its controls, to play
 /// placements as a drop would; [wrap] gives the screen other controls than
 /// the match's own, and a restart deals the level again only once
-/// [beforeDeal] completes, as when the device is slow to keep the match.
+/// [beforeDeal] completes, as when the device is slow to keep the match;
+/// [reduceMotion] stands for a phone set to reduce motion.
 Future<IUndoControls<FitInput>> _openLevel(
   WidgetTester tester,
   FitLevel level,
@@ -202,6 +203,7 @@ Future<IUndoControls<FitInput>> _openLevel(
   IUndoControls<FitInput> Function(IUndoControls<FitInput> controls) wrap =
       _unchanged,
   Future<void> Function() beforeDeal = _atOnce,
+  bool reduceMotion = false,
 }) async {
   late IUndoControls<FitInput> controls;
   final factory = FitFactory(level, _geometry);
@@ -211,62 +213,75 @@ Future<IUndoControls<FitInput>> _openLevel(
       >();
   await tester.pumpWidget(
     MaterialApp(
-      home: FitScreen(
-        look: _still,
-        level: 1,
-        startMatch: (view) async => controls = wrap(
-          UndoControls(
-            await MatchPresenter.start(
-              open: () => StartGameUseCase(
-                factory,
-                clock,
-                match,
-                SessionObservers(
-                  turns: const <IObserver<IFitEvent>>[],
-                  match: const [],
-                  failures: const [],
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reduceMotion),
+          child: FitScreen(
+            look: _still,
+            level: 1,
+            startMatch: (view) async => controls = wrap(
+              UndoControls(
+                await MatchPresenter.start(
+                  open: () => StartGameUseCase(
+                    factory,
+                    clock,
+                    match,
+                    SessionObservers(
+                      turns: const <IObserver<IFitEvent>>[],
+                      match: const [],
+                      failures: const [],
+                    ),
+                  ).execute(const StartGameRequest(seed: 0)),
+                  restart: () async {
+                    await beforeDeal();
+                    return StartGameUseCase(
+                      factory,
+                      clock,
+                      match,
+                      SessionObservers(
+                        turns: const <IObserver<IFitEvent>>[],
+                        match: const [],
+                        failures: const [],
+                      ),
+                    ).execute(const StartGameRequest(seed: 0));
+                  },
+                  play:
+                      ApplyMoveUseCase<
+                        PieceId,
+                        FitPlacement,
+                        FitState,
+                        IFitEvent
+                      >(match),
+                  pause: PauseGameUseCase(match),
+                  resume: ResumeGameUseCase(match),
+                  read:
+                      ReadMatchUseCase<
+                        PieceId,
+                        FitPlacement,
+                        FitState,
+                        IFitEvent
+                      >(match),
+                  elapsed: ReadElapsedTimeUseCase(match),
+                  inputMapper: const FitInputMapper(),
+                  mapper: FitViewModelMapper(
+                    const HexBoardLayout(),
+                    turns: _geometry.directions.length,
+                  ),
+                  view: view,
+                  beats: FitChoreographer(),
+                  audio: const SilentAudio(),
+                  music: const MusicTrack('test'),
                 ),
-              ).execute(const StartGameRequest(seed: 0)),
-              restart: () async {
-                await beforeDeal();
-                return StartGameUseCase(
-                  factory,
-                  clock,
-                  match,
-                  SessionObservers(
-                    turns: const <IObserver<IFitEvent>>[],
-                    match: const [],
-                    failures: const [],
-                  ),
-                ).execute(const StartGameRequest(seed: 0));
-              },
-              play:
-                  ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
-                    match,
-                  ),
-              pause: PauseGameUseCase(match),
-              resume: ResumeGameUseCase(match),
-              read:
-                  ReadMatchUseCase<PieceId, FitPlacement, FitState, IFitEvent>(
-                    match,
-                  ),
-              elapsed: ReadElapsedTimeUseCase(match),
-              inputMapper: const FitInputMapper(),
-              mapper: FitViewModelMapper(
-                const HexBoardLayout(),
-                turns: _geometry.directions.length,
+                UndoMoveUseCase(match),
+                RedoMoveUseCase(match),
               ),
-              view: view,
-              beats: FitChoreographer(),
-              audio: const SilentAudio(),
-              music: const MusicTrack('test'),
             ),
-            UndoMoveUseCase(match),
-            RedoMoveUseCase(match),
+            nextLabel: 'Next level',
+            onNext: () {},
           ),
         ),
-        nextLabel: 'Next level',
-        onNext: () {},
       ),
     ),
   );
@@ -522,6 +537,28 @@ void main() {
           ],
           [1, 1, 1, 0],
         );
+      },
+    );
+
+    testWidgets(
+      'should_show_the_tapped_page_when_a_dot_is_tapped_and_motion_is_reduced',
+      (tester) async {
+        // Rule: FIT-04.
+        // Arrange
+        await _openLevel(
+          tester,
+          _sevenPieceLevel,
+          _FakeClock(),
+          reduceMotion: true,
+        );
+
+        // Act
+        await tester.tap(find.byKey(const Key('tray-page-1')));
+        await tester.pump();
+
+        // Assert: the second page's first piece is shown at once.
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('tray-slot-3')), findsOneWidget);
       },
     );
 

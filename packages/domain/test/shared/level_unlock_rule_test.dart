@@ -54,6 +54,21 @@ void main() {
       },
     );
 
+    test(
+      'should_keep_a_completed_level_unlocked_when_the_level_before_it_is_not_completed',
+      () {
+        // Rule: FIT-16.
+        // Arrange: levels 1 and 3 won, level 2 added later before level 3.
+        final completed = {_one, _three};
+
+        // Act
+        final unlocked = rule.unlocked(_levels, completed);
+
+        // Assert: level 3 stays open, and so does level 4, which it unlocks.
+        expect(unlocked, {_one, _two, _three, _four});
+      },
+    );
+
     test('should_unlock_nothing_when_there_are_no_levels', () {
       // Rule: FIT-16.
       // Arrange

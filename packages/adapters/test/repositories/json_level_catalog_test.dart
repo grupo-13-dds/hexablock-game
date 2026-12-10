@@ -308,6 +308,19 @@ void main() {
       // Assert
       expect(await catalog.levelIds(), [LevelId('a')]);
     });
+
+    test('should_refuse_the_file_when_no_level_is_published', () async {
+      // Rule: FIT-18.
+      // Arrange
+      final json = jsonEncode([_record('a', 1, published: false)]);
+
+      // Act
+      JsonLevelCatalog<String> read() =>
+          JsonLevelCatalog.strict(json, _FakeNamedLevelMapper());
+
+      // Assert
+      expect(read, throwsFormatException);
+    });
   });
 }
 

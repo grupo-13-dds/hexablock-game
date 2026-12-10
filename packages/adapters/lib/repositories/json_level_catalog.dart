@@ -39,16 +39,24 @@ final class JsonLevelCatalog<TLevel extends Object>
       JsonLevelCatalog._read(json, mapper, _leaveOut);
 
   /// Reads the levels in [json] like the default constructor, but refuses
-  /// the whole file when any published record would be left out: a
-  /// download from the backend is kept only when every level it publishes
-  /// loads (FIT-18). An unpublished record is still hidden.
+  /// the whole file when any published record would be left out, or when
+  /// no level is playable: a download from the backend is kept only when
+  /// every level it publishes loads, and when it publishes one (FIT-18). An
+  /// unpublished record is still hidden.
   ///
-  /// Throws [FormatException] when [json] is not a JSON list, or when a
-  /// published record is malformed, refused or repeats a `levelId`.
+  /// Throws [FormatException] when [json] is not a JSON list, when a
+  /// published record is malformed, refused or repeats a `levelId`, or when
+  /// no record is published.
   factory JsonLevelCatalog.strict(
     String json,
     ILevelJsonMapper<TLevel> mapper,
-  ) => JsonLevelCatalog._read(json, mapper, _refuse);
+  ) {
+    final catalog = JsonLevelCatalog._read(json, mapper, _refuse);
+    if (catalog._levels.isEmpty) {
+      throw FormatException('the level file has no playable level', json);
+    }
+    return catalog;
+  }
 
   /// Reads [json] with [mapper], handing each record that cannot be played
   /// to [leftOut], which skips it or refuses the file.

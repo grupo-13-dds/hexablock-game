@@ -11,7 +11,7 @@ import 'backend_api.dart';
 
 /// Reads one level-based game's levels from the backend's public
 /// `GET /games/:gameId/levels`, and gives them back only when every
-/// published level loads (FIT-18).
+/// published level loads and at least one is published (FIT-18).
 ///
 /// Adapter pattern: the adapter. The backend's API ([BackendApi]) is the
 /// adaptee and the application's [ILevelGateway] the target. The backend
@@ -20,7 +20,8 @@ import 'backend_api.dart';
 /// and `latestRevision` as the [LevelFile]'s revision. Before giving them
 /// back it reads them with [JsonLevelCatalog.strict] and the game's
 /// [ILevelJsonMapper], so a download with a published level the app cannot
-/// play is a failure, like an answer of another shape.
+/// play, or with no level to play, is a failure, like an answer of another
+/// shape.
 ///
 /// [TLevel] is the game's level type, the mapper's: the gateway checks the
 /// levels as the catalog will read them.
