@@ -13,7 +13,8 @@ import 'neon_hex.dart';
 /// draws it: the logo's three hexagons drop in one after another, the name
 /// fades in under them and faint hexagons float behind; while [app] is
 /// still being set up the logo breathes, and once it is ready the logo
-/// grows and the splash fades out while the app fades in.
+/// stays 1.5 s more, then grows and the splash fades out while the app
+/// fades in.
 ///
 /// `main` shows it once, when the app's process starts, around the setup
 /// it runs; coming back to the app from the background never shows it
@@ -145,10 +146,17 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     }
   }
 
-  /// Shows [app] once the entrance has played, fading the splash out.
+  /// How long the logo stays on screen after the entrance has played,
+  /// before the splash fades out.
+  static const Duration _hold = Duration(milliseconds: 1500);
+
+  /// Shows [app] once the entrance has played and the logo has stayed
+  /// for [_hold], fading the splash out.
   Future<void> _handOver(Widget app) async {
     if (!mounted) return;
     await _entrance.forward();
+    if (!mounted) return;
+    await Future<void>.delayed(_hold);
     if (!mounted) return;
     setState(() {
       _app = app;
