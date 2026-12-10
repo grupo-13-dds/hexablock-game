@@ -23,6 +23,7 @@ import '../widgets/no_gesture_help.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/cell_image_cache.dart';
 import '../widgets/match_header.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
@@ -95,8 +96,15 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _images.pixelRatio = MediaQuery.devicePixelRatioOf(context);
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
   }
+
+  /// The images the board's cells are copied from, each look drawn once.
+  late final CellImageCache _images = CellImageCache(
+    style: widget.look.cellStyle,
+    effects: widget.look.effects,
+  );
 
   /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
@@ -144,6 +152,7 @@ final class _FitScreenState extends State<FitScreen>
   @override
   void dispose() {
     _motion.dispose();
+    _images.dispose();
     _pages.dispose();
     super.dispose();
   }
@@ -336,7 +345,7 @@ final class _FitScreenState extends State<FitScreen>
             BoardPainter(
               cells: _shown.cells,
               fillOf: _fillOf,
-              style: widget.look.cellStyle,
+              images: _images,
               scale: scale,
               topLeft: bounds.topLeft,
             ),
@@ -884,24 +893,28 @@ final class _HudStars extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     key: const Key('stars'),
     label: Texts.of(context).starsOf(earned, _of),
-    child: ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < _of; i++)
-            Icon(
-              Icons.star_rounded,
-              size: 26,
-              color: i < earned ? look.record : look.cellEdge,
-              shadows: EffectsScope.glows(context, [
-                if (i < earned)
-                  Shadow(
-                    color: look.record.withValues(alpha: 0.35),
-                    blurRadius: 6,
-                  ),
-              ]),
-            ),
-        ],
+    // Its own layer: the glowing stars are blurred again whenever their
+    // layer is redrawn, and the clock beside them ticks every second.
+    child: RepaintBoundary(
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < _of; i++)
+              Icon(
+                Icons.star_rounded,
+                size: 26,
+                color: i < earned ? look.record : look.cellEdge,
+                shadows: EffectsScope.glows(context, [
+                  if (i < earned)
+                    Shadow(
+                      color: look.record.withValues(alpha: 0.35),
+                      blurRadius: 6,
+                    ),
+                ]),
+              ),
+          ],
+        ),
       ),
     ),
   );

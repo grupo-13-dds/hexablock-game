@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
+import 'cell_image_cache.dart';
 import 'game_entry.dart';
 import 'neon_panel.dart';
 import 'pill_button.dart';
@@ -23,6 +24,7 @@ final class FeaturedGameCard extends StatelessWidget {
     super.key,
     required this.game,
     required this.look,
+    required this.images,
     required this.onPlay,
     this.card = const FeaturedCardView.loading(),
     this.fromRight = true,
@@ -33,6 +35,9 @@ final class FeaturedGameCard extends StatelessWidget {
 
   /// The colors and cell style it is drawn in.
   final GameTheme look;
+
+  /// The images the preview's cells are copied from.
+  final CellImageCache images;
 
   /// What Play does: the home screen opens the game and reads its card
   /// again when the player comes back.
@@ -80,6 +85,7 @@ final class FeaturedGameCard extends StatelessWidget {
           key: ValueKey(game.id),
           game: game,
           look: look,
+          images: images,
           card: card,
           onPlay: onPlay,
         ),
@@ -94,12 +100,14 @@ final class _Content extends StatelessWidget {
     super.key,
     required this.game,
     required this.look,
+    required this.images,
     required this.card,
     required this.onPlay,
   });
 
   final GameEntry game;
   final GameTheme look;
+  final CellImageCache images;
   final FeaturedCardView card;
   final VoidCallback onPlay;
 
@@ -151,6 +159,7 @@ final class _Content extends StatelessWidget {
                     builder: (context, constraints) => game.previewIn(
                       constraints.biggest.shortestSide.clamp(0, 300).toDouble(),
                       look,
+                      images,
                     ),
                   ),
                 ),

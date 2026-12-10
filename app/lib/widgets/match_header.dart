@@ -178,19 +178,23 @@ final class _ScoreState extends State<_Score>
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Text(
-                MatchHeader.grouped(widget.score),
-                key: const Key('score'),
-                style: MatchHeader.figures.copyWith(
-                  fontSize: 44,
-                  height: 1.1,
-                  color: Colors.white,
-                  shadows: EffectsScope.glows(context, [
-                    Shadow(
-                      color: look.scoreGlow.withValues(alpha: 0.4),
-                      blurRadius: 14,
-                    ),
-                  ]),
+              // Its own layer: a glowing text is blurred again whenever its
+              // layer is redrawn, and the clock beside it ticks every second.
+              RepaintBoundary(
+                child: Text(
+                  MatchHeader.grouped(widget.score),
+                  key: const Key('score'),
+                  style: MatchHeader.figures.copyWith(
+                    fontSize: 44,
+                    height: 1.1,
+                    color: Colors.white,
+                    shadows: EffectsScope.glows(context, [
+                      Shadow(
+                        color: look.scoreGlow.withValues(alpha: 0.4),
+                        blurRadius: 14,
+                      ),
+                    ]),
+                  ),
                 ),
               ),
               // A Positioned must be the Stack's own child, so the rise

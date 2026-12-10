@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/game_theme.dart';
 import 'board_painter.dart';
+import 'cell_image_cache.dart';
 import 'i_cell_style.dart';
 
 /// One playable game on the home screen: its id, its name, its color, a
@@ -51,8 +52,9 @@ final class GameEntry {
   final Map<CellKey, String> previewLabels;
 
   /// The game's preview, at most [size] pixels on each side: its board
-  /// drawn by the same painter as its screen, in [look].
-  Widget previewIn(double size, GameTheme look) {
+  /// drawn by the same painter as its screen, in [look], its cells copied
+  /// from [images].
+  Widget previewIn(double size, GameTheme look, CellImageCache images) {
     if (previewCells.isEmpty) return emblem(size * 0.6, look.cellStyle);
     final bounds = BoardPainter.boundsOfCells(previewCells);
     final scale = min(size / bounds.width, size * 0.8 / bounds.height);
@@ -62,7 +64,7 @@ final class GameEntry {
         cells: previewCells,
         fillOf: (cell) => previewFills[cell] ?? look.emptyCell,
         labelOf: (cell) => previewLabels[cell] ?? '',
-        style: look.cellStyle,
+        images: images,
         scale: scale,
         topLeft: bounds.topLeft,
       ),

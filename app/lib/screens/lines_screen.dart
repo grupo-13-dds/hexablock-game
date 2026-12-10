@@ -16,6 +16,7 @@ import '../l10n/texts.dart';
 import '../widgets/board_fill.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
+import '../widgets/cell_image_cache.dart';
 import '../widgets/defeat_overlay.dart';
 import '../widgets/draggable_piece.dart';
 import '../widgets/elapsed_time.dart';
@@ -88,8 +89,15 @@ final class _LinesScreenState extends State<LinesScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _images.pixelRatio = MediaQuery.devicePixelRatioOf(context);
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
   }
+
+  /// The images the board's cells are copied from, each look drawn once.
+  late final CellImageCache _images = CellImageCache(
+    style: widget.look.cellStyle,
+    effects: widget.look.effects,
+  );
 
   /// Plays the board's motions, drawn over the board.
   late final BoardMotionPlayer _motion = BoardMotionPlayer(
@@ -180,6 +188,7 @@ final class _LinesScreenState extends State<LinesScreen>
   @override
   void dispose() {
     _motion.dispose();
+    _images.dispose();
     _fill.dispose();
     _filledRows.dispose();
     super.dispose();
@@ -337,7 +346,7 @@ final class _LinesScreenState extends State<LinesScreen>
             // would never repaint; while the fill runs, a new
             // function each time a row fills makes it repaint.
             fillOf: _fill.isAnimating ? (cell) => _fillOf(cell) : _fillOf,
-            style: widget.look.cellStyle,
+            images: _images,
             scale: scale,
             topLeft: bounds.topLeft,
           ),
