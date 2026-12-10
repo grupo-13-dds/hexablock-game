@@ -19,9 +19,10 @@ const Widget _app = Directionality(
   child: Text('the app'),
 );
 
-/// Plays the entrance and the hand-over, frame by frame, for 2 seconds.
+/// Plays the entrance, the pause and the hand-over, frame by frame, for 4
+/// seconds.
 Future<void> _handOver(WidgetTester tester) async {
-  for (var frame = 0; frame < 40; frame++) {
+  for (var frame = 0; frame < 80; frame++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
@@ -133,11 +134,32 @@ void main() {
       // Act
       setup.complete(_app);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 2));
 
       // Assert
       expect(find.text('the app'), findsOneWidget);
     });
+
+    testWidgets(
+      'should_keep_the_splash_when_the_app_is_ready_before_the_pause_ends',
+      (tester) async {
+        // Rule: APP-01.
+        // Arrange
+        await tester.pumpWidget(_splash(Future.value(_app)));
+
+        // Act: the entrance (650 ms) has played, the pause has not ended.
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        // Assert
+        expect(_theSplash, findsOneWidget);
+        expect(find.text('the app'), findsNothing);
+
+        // Let the pause end so no timer is left pending.
+        await _handOver(tester);
+      },
+    );
 
     testWidgets('should_keep_the_app_when_the_device_turns_animations_off', (
       tester,
@@ -163,10 +185,11 @@ void main() {
       tester,
     ) async {
       // Rule: APP-01.
-      // Arrange: the entrance has played and the hand-over is under way.
+      // Arrange: the entrance and the pause have played and the hand-over
+      // is under way.
       final counts = _FakeCounts();
       await tester.pumpWidget(_splash(Future.value(_FakeCountedApp(counts))));
-      for (var frame = 0; frame < 15; frame++) {
+      for (var frame = 0; frame < 45; frame++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
