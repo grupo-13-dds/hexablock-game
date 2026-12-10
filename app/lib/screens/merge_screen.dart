@@ -10,6 +10,8 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
@@ -94,6 +96,7 @@ final class _MergeScreenState extends State<MergeScreen>
     this,
     empty: widget.look.emptyCell,
     effects: widget.look.effects,
+    texts: () => Texts.of(context),
     // A Merge swipe plays three beats (slide, merge, new tile), so each is
     // quicker than a placement's.
     // A phone set to reduce motion shows each change at once.
@@ -174,12 +177,13 @@ final class _MergeScreenState extends State<MergeScreen>
     victory: (_) => VictoryOverlay(
       look: widget.look,
       result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
-      actionLabel: 'Keep playing',
+      title: Texts.of(context).youWin,
+      actionLabel: Texts.of(context).keepPlaying,
       onAction: () => _keepPlaying(controls),
       extraActions: [
         PillButton(
           key: const Key('victory-new-game'),
-          label: 'New game',
+          label: Texts.of(context).newGame,
           look: widget.look,
           height: 52,
           primary: false,
@@ -205,7 +209,11 @@ final class _MergeScreenState extends State<MergeScreen>
         builder: (context, snapshot) => switch (snapshot.data) {
           final controls? => _pausable(controls),
           null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
+            child: Text(
+              Texts.of(
+                context,
+              ).failure(Texts.of(context).matchNotStarted, '${snapshot.error}'),
+            ),
           ),
           null => const Center(child: CircularProgressIndicator()),
         },
@@ -230,7 +238,7 @@ final class _MergeScreenState extends State<MergeScreen>
           child: PauseOverlay(
             look: widget.look,
             onResume: () =>
-                _guard('The match could not resume', controls.resume()),
+                _guard((texts) => texts.matchNotResumed, controls.resume()),
             onRestart: _newGame,
             onMenu: () => Navigator.of(context).maybePop(),
           ),
@@ -279,7 +287,7 @@ final class _MergeScreenState extends State<MergeScreen>
     key: const Key('board'),
     // The numbers are painted, so a screen reader hears them here.
     child: Semantics(
-      label: 'Tiles: ${_shown.tiles.values.join(', ')}',
+      label: Texts.of(context).tilesOnBoard(_shown.tiles.values.join(', ')),
       child: widget.look.framed(
         _motion.over(
           BoardPainter(
@@ -307,26 +315,26 @@ final class _MergeScreenState extends State<MergeScreen>
         MatchHeader.squareButton(
           key: const Key('pause'),
           icon: Icons.pause_rounded,
-          tooltip: 'Pause',
+          tooltip: Texts.of(context).pause,
           look: widget.look,
           onPressed: () =>
-              _guard('The match could not pause', controls.pause()),
+              _guard((texts) => texts.matchNotPaused, controls.pause()),
         ),
         MatchHeader.squareButton(
           key: const Key('undo'),
           icon: Icons.undo_rounded,
-          tooltip: 'Undo',
+          tooltip: Texts.of(context).undo,
           look: widget.look,
           onPressed: () =>
-              _guard('The slide could not be taken back', controls.undo()),
+              _guard((texts) => texts.slideNotTakenBack, controls.undo()),
         ),
         MatchHeader.squareButton(
           key: const Key('redo'),
           icon: Icons.redo_rounded,
-          tooltip: 'Redo',
+          tooltip: Texts.of(context).redo,
           look: widget.look,
           onPressed: () =>
-              _guard('The slide could not be played again', controls.redo()),
+              _guard((texts) => texts.slideNotPlayedAgain, controls.redo()),
         ),
       ],
       // Paused, over or not shown yet: the pop-up over the board holds the
@@ -376,7 +384,7 @@ final class _MergeScreenState extends State<MergeScreen>
     if (_swipe.distance < _minimumSwipe) return;
     if (_shown.phase != PhaseView.playing) return;
     _guard(
-      'The slide could not be played',
+      (texts) => texts.slideNotPlayed,
       controls.play(MergeInput(_shown.nearestTo(Point(_swipe.dx, _swipe.dy)))),
     );
   }
@@ -395,7 +403,7 @@ final class _MergeScreenState extends State<MergeScreen>
         .then<void>(
           (_) {},
           onError: (Object error) =>
-              _showFailure('A new game could not start', error),
+              _showFailure((texts) => texts.newGameNotStarted, error),
         );
   }
 
@@ -421,7 +429,7 @@ final class _MergeScreenState extends State<MergeScreen>
     if (_restartsUnderway == 0 && _settled.contains(_phase)) return;
     _match.then(
       (controls) => controls.pause().catchError(
-        (Object error) => _showFailure('The match could not pause', error),
+        (Object error) => _showFailure((texts) => texts.matchNotPaused, error),
       ),
       onError: (Object _) {},
     );
@@ -432,14 +440,14 @@ final class _MergeScreenState extends State<MergeScreen>
   /// A resume that fails says only that it failed.
   Future<void> _keepPlaying(IUndoControls<MergeInput> controls) async {
     final resumed = await _guard(
-      'The match could not go on',
+      (texts) => texts.matchNotGoingOn,
       controls.resume(),
     );
     if (!resumed || !mounted || _shown.phase != PhaseView.won) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        key: Key('no-slide-left'),
-        content: Text('No slide is left: this game is over'),
+      SnackBar(
+        key: const Key('no-slide-left'),
+        content: Text(Texts.of(context).noSlideLeft),
       ),
     );
   }
@@ -447,7 +455,10 @@ final class _MergeScreenState extends State<MergeScreen>
   /// Waits for [action], a call on the match's controls, and tells the player
   /// if it fails, so a failing save never ends as an unhandled error. Gives
   /// whether the action finished without failing.
-  Future<bool> _guard(String what, Future<Object?> action) => action.then<bool>(
+  Future<bool> _guard(
+    String Function(AppLocalizations texts) what,
+    Future<Object?> action,
+  ) => action.then<bool>(
     (_) => true,
     onError: (Object error) {
       _showFailure(what, error);
@@ -456,10 +467,17 @@ final class _MergeScreenState extends State<MergeScreen>
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.
-  void _showFailure(String what, Object error) {
+  void _showFailure(
+    String Function(AppLocalizations texts) what,
+    Object error,
+  ) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$what: $error')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          Texts.of(context).failure(what(Texts.of(context)), '$error'),
+        ),
+      ),
+    );
   }
 }

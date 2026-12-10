@@ -5,6 +5,7 @@ import 'package:domain/shared/game_id.dart';
 import 'featured_card_view.dart';
 import 'featured_stat_view.dart';
 import 'i_featured_card.dart';
+import 'i_featured_card_texts.dart';
 import 'no_featured_card.dart';
 
 /// The featured card of a level-based game: the next level to play, how far
@@ -16,11 +17,17 @@ import 'no_featured_card.dart';
 /// levels shows no stats.
 final class LevelsCard implements IFeaturedCard {
   /// Creates the card reading [_game]'s levels with [_list], each level
-  /// worth at most [maxStars].
-  const LevelsCard(this._list, this._game, {required this.maxStars});
+  /// worth at most [maxStars], its texts from [_texts].
+  const LevelsCard(
+    this._list,
+    this._game,
+    this._texts, {
+    required this.maxStars,
+  });
 
   final IUseCase<GameId, List<LevelEntry>> _list;
   final GameId _game;
+  final IFeaturedCardTexts _texts;
 
   /// The most stars one level gives.
   final int maxStars;
@@ -36,11 +43,14 @@ final class LevelsCard implements IFeaturedCard {
     final stars = levels.fold(0, (sum, level) => sum + level.stars);
     final reached = open.isEmpty ? levels.length : open.first;
     return FeaturedCardView(
-      status: open.isEmpty ? 'Every level won' : 'Next: level $reached',
+      status: open.isEmpty ? _texts.everyLevelWon : _texts.nextLevel(reached),
       stats: [
-        FeaturedStatView(label: 'Level', value: '$reached of ${levels.length}'),
         FeaturedStatView(
-          label: 'Stars',
+          label: _texts.level,
+          value: _texts.levelOf(reached, levels.length),
+        ),
+        FeaturedStatView(
+          label: _texts.stars,
           value: '★ $stars/${levels.length * maxStars}',
           record: true,
         ),

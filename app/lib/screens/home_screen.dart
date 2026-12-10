@@ -6,6 +6,7 @@ import 'package:adapters/presenters/home/home_view_model.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/featured_game_card.dart';
 import '../widgets/game_entry.dart';
@@ -94,15 +95,20 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
   /// screen knows its route.
   Animation<double> _covered = kAlwaysDismissedAnimation;
 
-  @override
-  void initState() {
-    super.initState();
-    _presenter.refresh().ignore();
-  }
+  /// The language the card was last read in; empty before the first.
+  String _language = '';
 
+  /// Reads the card when the screen appears, and again when the app's
+  /// language changes, so its texts follow it (APP-11), and listens for the
+  /// screens pushed over this one.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final language = Texts.of(context).localeName;
+    if (language != _language) {
+      _language = language;
+      _presenter.refresh().ignore();
+    }
     if (ModalRoute.of(context)?.secondaryAnimation case final covered?
         when covered != _covered) {
       _covered.removeStatusListener(_whenUncovered);
@@ -203,7 +209,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                     HomeNavBar.item(
                       key: const Key('games'),
                       icon: const Icon(Icons.hexagon_outlined),
-                      label: 'Games',
+                      label: Texts.of(context).games,
                       color: look.accent,
                       onTap: () {},
                     ),
@@ -211,7 +217,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
                     HomeNavBar.item(
                       key: const Key('settings'),
                       icon: const Icon(Icons.settings),
-                      label: 'Settings',
+                      label: Texts.of(context).settings,
                       color: look.mutedText,
                       onTap: () => Navigator.of(
                         context,

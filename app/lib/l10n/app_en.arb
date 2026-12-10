@@ -1,0 +1,247 @@
+{
+  "@@locale": "en",
+  "back": "Back",
+  "pause": "Pause",
+  "undo": "Undo",
+  "redo": "Redo",
+  "reload": "Reload",
+  "loading": "Loading",
+  "loadingApp": "Loading HexaBlock",
+  "scoreLabel": "SCORE",
+  "bestLabel": "BEST",
+  "timeLabel": "TIME",
+  "movesLabel": "MOVES",
+  "bestScore": "Best: {score}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOf": "Time: {time}",
+  "@timeOf": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "streak": "Streak {count}",
+  "@streak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comboNice": "Nice!",
+  "comboGreat": "Great!",
+  "comboSuperb": "Superb!",
+  "newGame": "New game",
+  "keepPlaying": "Keep playing",
+  "youWin": "You win!",
+  "levelComplete": "{level} complete!",
+  "@levelComplete": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "menu": "Menu",
+  "noMovesLeft": "No moves left",
+  "playAgain": "Play again",
+  "paused": "Paused",
+  "clockStops": "The clock stops while you are here.",
+  "resume": "Resume",
+  "restart": "Restart",
+  "backToMenu": "Back to menu",
+  "pointsShortOfBest": " points short of your best",
+  "yourBestScore": "This is your best score",
+  "starsOf": "{earned} of {total} stars",
+  "@starsOf": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "play": "Play",
+  "games": "Games",
+  "settings": "Settings",
+  "leaderboard": "Leaderboard",
+  "account": "Account",
+  "signedIn": "Signed in",
+  "syncNote": "Your bests sync with your account after each save.",
+  "signOut": "Sign out",
+  "createYourAccount": "Create your account",
+  "signIn": "Sign in",
+  "signInPitch": "Save your records and appear on the leaderboard.",
+  "email": "Email",
+  "emailHint": "you@example.com",
+  "username": "Username",
+  "usernameHint": "How others see you on the leaderboard",
+  "password": "Password",
+  "passwordHint": "Your password",
+  "createAccount": "Create account",
+  "haveAccount": "I already have an account",
+  "createAnAccount": "Create an account",
+  "yourPlace": "Your place",
+  "playerIsYou": "{username} (you)",
+  "@playerIsYou": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseLevel": "Choose a level",
+  "levelsCompleted": "{completed} of {total} completed",
+  "@levelsCompleted": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "levelGridHint": "Win a level to unlock the next. Speed and few moves earn stars.",
+  "levelLocked": "Level {number}, locked",
+  "@levelLocked": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "levelNext": "Level {number}, next",
+  "@levelNext": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "levelWithStars": "Level {number}, {stars, plural, =1{1 star} other{{stars} stars}}",
+  "@levelWithStars": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "stars": {
+        "type": "num"
+      }
+    }
+  },
+  "nextLevel": "Next level",
+  "levels": "Levels",
+  "levelNumber": "Level {number}",
+  "@levelNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "turnLeft": "Turn left",
+  "turnRight": "Turn right",
+  "tilesOnBoard": "Tiles: {tiles}",
+  "@tilesOnBoard": {
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "noSlideLeft": "No slide is left: this game is over",
+  "failure": "{what}: {error}",
+  "@failure": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "matchNotStarted": "The match could not start",
+  "levelNotStarted": "The level could not start",
+  "matchNotResumed": "The match could not resume",
+  "levelNotResumed": "The level could not resume",
+  "matchNotPaused": "The match could not pause",
+  "levelNotPaused": "The level could not pause",
+  "levelNotRestarted": "The level could not restart",
+  "newGameNotStarted": "A new game could not start",
+  "pieceNotPlaced": "The piece could not be placed",
+  "pieceNotTakenBack": "The piece could not be taken back",
+  "pieceNotPlacedAgain": "The piece could not be placed again",
+  "slideNotPlayed": "The slide could not be played",
+  "slideNotTakenBack": "The slide could not be taken back",
+  "slideNotPlayedAgain": "The slide could not be played again",
+  "matchNotGoingOn": "The match could not go on",
+  "music": "Music",
+  "soundEffects": "Sound effects",
+  "visualEffects": "Visual effects",
+  "visualEffectsDetail": "Glows and moving decorations",
+  "gestureHelp": "Gesture help",
+  "gestureHelpDetail": "A hand shows how to play when you leave the screen untouched for a few seconds",
+  "language": "Language",
+  "phoneLanguage": "Phone",
+  "credits": "Credits",
+  "licenses": "Licenses",
+  "creditLook": "Look: ours, inspired by Block Blast-style games.",
+  "creditSounds": "Sounds and music: made by the team.",
+  "creditFonts": "Fonts: Fredoka and Nunito (Open Font License).",
+  "creditTranslation": "Spanish text: written by the team with Claude (AI).",
+  "creditLibraries": "Translations: Flutter's flutter_localizations and the intl package (BSD license).",
+  "dragPieceOntoBoard": "Drag a piece onto the board",
+  "swipeSixDirections": "Swipe in any of the six directions",
+  "dragPieceIntoPlace": "Drag the piece into place",
+  "accountSignedIn": "Signed in.",
+  "accountSignedOut": "Signed out.",
+  "somethingWentWrong": "Something went wrong. Try again.",
+  "serverUnreachable": "Cannot reach the server. Check the connection and try again.",
+  "wrongCredentials": "Wrong email or password.",
+  "serverProblem": "The server had a problem. Try again later.",
+  "detailsRefused": "The server refused these details. Check them and try again.",
+  "emailTaken": "That email is already registered.",
+  "usernameTaken": "That username is already taken.",
+  "weakPassword": "The password is too short.",
+  "invalidEmail": "That email is not valid.",
+  "invalidUsername": "That username is not valid: use 3 to 20 letters, digits or underscores.",
+  "noScoresYet": "No scores yet.",
+  "overall": "Overall",
+  "rankingUnreadable": "The ranking could not be read. Try again later.",
+  "endless": "Endless",
+  "bestStat": "Best",
+  "goalStat": "Goal",
+  "everyLevelWon": "Every level won",
+  "nextLevelStatus": "Next: level {number}",
+  "@nextLevelStatus": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "levelStat": "Level",
+  "levelOf": "{reached} of {total}",
+  "@levelOf": {
+    "placeholders": {
+      "reached": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "starsStat": "Stars"
+}

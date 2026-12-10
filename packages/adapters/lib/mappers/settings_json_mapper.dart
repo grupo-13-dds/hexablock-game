@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:domain/shared/game_id.dart';
 
@@ -20,6 +21,7 @@ final class SettingsJsonMapper {
     'featured': settings.featured.value,
     'effects': settings.effects,
     'gestureHelp': settings.gestureHelp,
+    'language': settings.language.name,
   });
 
   /// The settings [json] holds; the defaults for what it does not.
@@ -42,6 +44,11 @@ final class SettingsJsonMapper {
       },
       effects: decoded['effects'] != false,
       gestureHelp: decoded['gestureHelp'] != false,
+      language: switch (decoded['language']) {
+        'english' => AppLanguage.english,
+        'spanish' => AppLanguage.spanish,
+        _ => AppLanguage.phone,
+      },
     );
   }
 }

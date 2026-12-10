@@ -4,6 +4,7 @@ import 'package:adapters/presenters/leaderboard/leaderboard_row_view.dart';
 import 'package:adapters/presenters/leaderboard/leaderboard_view_model.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_picker.dart';
 import '../widgets/hex_icon_button.dart';
@@ -102,14 +103,14 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
         : _shown.rows.where((row) => row.isPlayer).toList();
     return PageScaffold(
       look: _look,
-      title: 'Leaderboard',
+      title: Texts.of(context).leaderboard,
       subtitle: _shown.games.isEmpty
           ? ''
           : '${_shown.games[_shown.game]}, ${_shown.boards[_shown.board]}',
       end: HexIconButton(
         key: const Key('reload'),
         icon: Icon(Icons.refresh_rounded, color: _look.text),
-        tooltip: 'Reload',
+        tooltip: Texts.of(context).reload,
         look: _look,
         onPressed: () {
           if (!_shown.busy) _presenter.chooseBoard(_shown.board);
@@ -441,7 +442,7 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
                 ),
               ),
               Text(
-                'Your place',
+                Texts.of(context).yourPlace,
                 style: TextStyle(fontSize: 12, color: _look.mutedText),
               ),
             ],
@@ -529,8 +530,8 @@ final class _LeaderboardScreenState extends State<LeaderboardScreen>
   );
 
   /// [row]'s username, marked as the player's own when it is.
-  static String _nameOf(LeaderboardRowView row) =>
-      row.isPlayer ? '${row.username} (you)' : row.username;
+  String _nameOf(LeaderboardRowView row) =>
+      row.isPlayer ? Texts.of(context).playerIsYou(row.username) : row.username;
 
   /// Scores and positions: the display font with tabular figures.
   static TextStyle _figures(double size, Color color) => TextStyle(

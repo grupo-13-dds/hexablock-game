@@ -9,6 +9,7 @@ import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 
 import 'account_view_model.dart';
+import 'i_account_texts.dart';
 import 'i_account_view.dart';
 
 /// Shows who is signed in on this device, and signs a player in, registers
@@ -25,7 +26,7 @@ import 'i_account_view.dart';
 final class AccountPresenter {
   /// Creates the presenter that shows on [view], reading the session with
   /// [readSession], signing in with [login], registering with [register]
-  /// and signing out with [signOut].
+  /// and signing out with [signOut], its texts from [texts].
   AccountPresenter({
     required IUseCase<CurrentSession, Optional<String>> readSession,
     required IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> login,
@@ -33,20 +34,23 @@ final class AccountPresenter {
     register,
     required IUseCase<CurrentSession, Optional<String>> signOut,
     required IAccountView view,
+    required IAccountTexts texts,
   }) : _readSession = readSession,
        _login = login,
        _register = register,
        _signOut = signOut,
-       _view = view;
+       _view = view,
+       _texts = texts;
 
   final IUseCase<CurrentSession, Optional<String>> _readSession;
   final IUseCase<LogInRequest, RemoteResult<SignedInPlayer>> _login;
   final IUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>> _register;
   final IUseCase<CurrentSession, Optional<String>> _signOut;
   final IAccountView _view;
+  final IAccountTexts _texts;
 
   /// What was shown last: nobody signed in until the first [refresh].
-  AccountViewModel _shown = _signedOut('');
+  late AccountViewModel _shown = _signedOut('');
 
   /// Reads who is signed in and shows it; called when a view opens and when
   /// the player comes back to it.
@@ -89,7 +93,7 @@ final class AccountPresenter {
     _showNow(
       session.fold(
         some: (username) => _signedIn(username, ''),
-        none: () => _signedOut('Signed out.'),
+        none: () => _signedOut(_texts.signedOut),
       ),
     );
   });
@@ -101,7 +105,7 @@ final class AccountPresenter {
     final result = await signIn();
     _showNow(
       result.fold(
-        onSuccess: (player) => _signedIn(player.username, 'Signed in.'),
+        onSuccess: (player) => _signedIn(player.username, _texts.signedIn),
         onFailure: (failure) => AccountViewModel(
           signedIn: _shown.signedIn,
           label: _shown.label,
@@ -124,7 +128,7 @@ final class AccountPresenter {
           signedIn: _shown.signedIn,
           label: _shown.label,
           busy: false,
-          message: _unexpected,
+          message: _texts.unexpected,
         ),
       );
     }
@@ -152,40 +156,31 @@ final class AccountPresenter {
         message: message,
       );
 
-  static AccountViewModel _signedOut(String message) => AccountViewModel(
+  AccountViewModel _signedOut(String message) => AccountViewModel(
     signedIn: false,
-    label: 'Sign in',
+    label: _texts.signIn,
     busy: false,
     message: message,
   );
 
-  /// What the player is told when an action fails in a way no [RemoteFailure]
-  /// describes.
-  static const _unexpected = 'Something went wrong. Try again.';
-
   /// The plain message of [failure]: by its kind, and for a refusal by the
   /// backend's stable code (its `{code, message}` errors); the backend's own
   /// message is for logs, as `RemoteFailure` says.
-  static String _messageFor(RemoteFailure failure) => switch (failure.kind) {
-    RemoteFailureKind.offline =>
-      'Cannot reach the server. Check the connection and try again.',
-    RemoteFailureKind.unauthenticated => 'Wrong email or password.',
-    RemoteFailureKind.serverError =>
-      'The server had a problem. Try again later.',
-    RemoteFailureKind.rejected =>
-      _refusals[failure.code] ??
-          'The server refused these details. Check them and try again.',
+  String _messageFor(RemoteFailure failure) => switch (failure.kind) {
+    RemoteFailureKind.offline => _texts.offline,
+    RemoteFailureKind.unauthenticated => _texts.wrongCredentials,
+    RemoteFailureKind.serverError => _texts.serverProblem,
+    RemoteFailureKind.rejected => _refusalOf(failure.code),
   };
 
-  /// The backend's refusal codes for a sign-in or a registration, with what
-  /// the player is told.
-  static const _refusals = {
-    'EMAIL_ALREADY_REGISTERED': 'That email is already registered.',
-    'USERNAME_TAKEN': 'That username is already taken.',
-    'WEAK_PASSWORD': 'The password is too short.',
-    'INVALID_EMAIL': 'That email is not valid.',
-    'INVALID_USERNAME':
-        'That username is not valid: use 3 to 20 letters, digits or '
-        'underscores.',
+  /// What the player is told about the backend's refusal [code] for a
+  /// sign-in or a registration.
+  String _refusalOf(String code) => switch (code) {
+    'EMAIL_ALREADY_REGISTERED' => _texts.emailTaken,
+    'USERNAME_TAKEN' => _texts.usernameTaken,
+    'WEAK_PASSWORD' => _texts.weakPassword,
+    'INVALID_EMAIL' => _texts.invalidEmail,
+    'INVALID_USERNAME' => _texts.invalidUsername,
+    _ => _texts.refused,
   };
 }

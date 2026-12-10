@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/effects_scope.dart';
 import '../theme/game_theme.dart';
 
@@ -65,7 +66,7 @@ final class MatchTitleBar extends StatelessWidget {
           key: const Key('back'),
           icon: Icon(Icons.arrow_back_rounded, color: look.text),
           iconSize: 26,
-          tooltip: 'Back',
+          tooltip: Texts.of(context).back,
           onPressed: onBack,
         ),
         const SizedBox(width: 4),

@@ -11,6 +11,8 @@ import 'package:adapters/presenters/lines/lines_view_model.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../widgets/board_fill.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
@@ -94,6 +96,7 @@ final class _LinesScreenState extends State<LinesScreen>
     this,
     empty: widget.look.emptyCell,
     effects: widget.look.effects,
+    texts: () => Texts.of(context),
     // A phone set to reduce motion shows each change at once.
     length: _reduceMotion ? Duration.zero : const Duration(milliseconds: 220),
   );
@@ -229,7 +232,8 @@ final class _LinesScreenState extends State<LinesScreen>
     victory: (_) => VictoryOverlay(
       look: widget.look,
       result: ScoreCount(score: _shown.score, best: _best, look: widget.look),
-      actionLabel: 'New game',
+      title: Texts.of(context).youWin,
+      actionLabel: Texts.of(context).newGame,
       onAction: _newGame,
     ),
     defeat: (_) => DefeatOverlay(
@@ -250,7 +254,11 @@ final class _LinesScreenState extends State<LinesScreen>
         builder: (context, snapshot) => switch (snapshot.data) {
           final controls? => _pausable(controls),
           null when snapshot.hasError => Center(
-            child: Text('The match could not start: ${snapshot.error}'),
+            child: Text(
+              Texts.of(
+                context,
+              ).failure(Texts.of(context).matchNotStarted, '${snapshot.error}'),
+            ),
           ),
           null => const Center(child: CircularProgressIndicator()),
         },
@@ -275,7 +283,7 @@ final class _LinesScreenState extends State<LinesScreen>
           child: PauseOverlay(
             look: widget.look,
             onResume: () =>
-                _guard('The match could not resume', controls.resume()),
+                _guard((texts) => texts.matchNotResumed, controls.resume()),
             onRestart: _newGame,
             onMenu: () => Navigator.of(context).maybePop(),
           ),
@@ -353,10 +361,10 @@ final class _LinesScreenState extends State<LinesScreen>
         PhaseView.playing => MatchHeader.squareButton(
           key: const Key('pause'),
           icon: Icons.pause_rounded,
-          tooltip: 'Pause',
+          tooltip: Texts.of(context).pause,
           look: widget.look,
           onPressed: () =>
-              _guard('The match could not pause', controls.pause()),
+              _guard((texts) => texts.matchNotPaused, controls.pause()),
         ),
         // Over or not shown yet: the end pop-up offers a new game, and
         // the pause button is gone while a lost board fills.
@@ -480,7 +488,7 @@ final class _LinesScreenState extends State<LinesScreen>
       if (cell.polygon.contains(point)) {
         setState(() => _placing.add(slot));
         _guard(
-          'The piece could not be placed',
+          (texts) => texts.pieceNotPlaced,
           controls
               .play(LinesInput(slot, cell.key))
               .whenComplete(() => _placed(slot)),
@@ -508,7 +516,7 @@ final class _LinesScreenState extends State<LinesScreen>
         .then<void>(
           (_) {},
           onError: (Object error) =>
-              _showFailure('A new game could not start', error),
+              _showFailure((texts) => texts.newGameNotStarted, error),
         );
   }
 
@@ -534,7 +542,7 @@ final class _LinesScreenState extends State<LinesScreen>
     if (_restartsUnderway == 0 && _settled.contains(_phase)) return;
     _match.then(
       (controls) => controls.pause().catchError(
-        (Object error) => _showFailure('The match could not pause', error),
+        (Object error) => _showFailure((texts) => texts.matchNotPaused, error),
       ),
       onError: (Object _) {},
     );
@@ -542,17 +550,27 @@ final class _LinesScreenState extends State<LinesScreen>
 
   /// Waits for [action], a call on the match's controls, and tells the player
   /// if it fails, so a failing save never ends as an unhandled error.
-  Future<void> _guard(String what, Future<Object?> action) => action.then<void>(
+  Future<void> _guard(
+    String Function(AppLocalizations texts) what,
+    Future<Object?> action,
+  ) => action.then<void>(
     (_) {},
     onError: (Object error) => _showFailure(what, error),
   );
 
   /// Tells the player that [what] failed, and why, while the screen shows.
-  void _showFailure(String what, Object error) {
+  void _showFailure(
+    String Function(AppLocalizations texts) what,
+    Object error,
+  ) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$what: $error')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          Texts.of(context).failure(what(Texts.of(context)), '$error'),
+        ),
+      ),
+    );
   }
 }
 
@@ -589,7 +607,7 @@ final class _StreakBadge extends StatelessWidget {
           Icon(Icons.local_fire_department_rounded, color: light, size: 18),
           const SizedBox(width: 6),
           Text(
-            'Streak $streak',
+            Texts.of(context).streak(streak),
             style: MatchHeader.figures.copyWith(color: light, fontSize: 15),
           ),
         ],

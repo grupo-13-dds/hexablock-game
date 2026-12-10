@@ -3,6 +3,7 @@ import 'package:adapters/presenters/account/account_view_model.dart';
 import 'package:adapters/presenters/account/i_account_view.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/neon_hex.dart';
 import '../widgets/neon_panel.dart';
@@ -85,7 +86,7 @@ final class _AccountScreenState extends State<AccountScreen>
   @override
   Widget build(BuildContext context) => PageScaffold(
     look: _look,
-    title: 'Account',
+    title: Texts.of(context).account,
     body: LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -187,7 +188,7 @@ final class _AccountScreenState extends State<AccountScreen>
                     style: _display(22),
                   ),
                   Text(
-                    'Signed in',
+                    Texts.of(context).signedIn,
                     style: TextStyle(fontSize: 14, color: _look.mutedText),
                   ),
                 ],
@@ -198,14 +199,14 @@ final class _AccountScreenState extends State<AccountScreen>
       ),
       const SizedBox(height: 16),
       Text(
-        'Your bests sync with your account after each save.',
+        Texts.of(context).syncNote,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 13, color: _look.mutedText),
       ),
       const SizedBox(height: 24),
       PillButton(
         key: const Key('sign-out'),
-        label: 'Sign out',
+        label: Texts.of(context).signOut,
         look: _look,
         primary: false,
         height: 52,
@@ -221,13 +222,15 @@ final class _AccountScreenState extends State<AccountScreen>
       Center(child: _logo()),
       const SizedBox(height: 12),
       Text(
-        _registering ? 'Create your account' : 'Sign in',
+        _registering
+            ? Texts.of(context).createYourAccount
+            : Texts.of(context).signIn,
         textAlign: TextAlign.center,
         style: _display(24),
       ),
       const SizedBox(height: 4),
       Text(
-        'Save your records and appear on the leaderboard.',
+        Texts.of(context).signInPitch,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 14, color: _look.mutedText),
       ),
@@ -241,8 +244,8 @@ final class _AccountScreenState extends State<AccountScreen>
           children: [
             _field(
               key: const Key('email'),
-              label: 'Email',
-              hint: 'you@example.com',
+              label: Texts.of(context).email,
+              hint: Texts.of(context).emailHint,
               controller: _email,
               keyboardType: TextInputType.emailAddress,
             ),
@@ -250,16 +253,16 @@ final class _AccountScreenState extends State<AccountScreen>
               const SizedBox(height: 14),
               _field(
                 key: const Key('username'),
-                label: 'Username',
-                hint: 'How others see you on the leaderboard',
+                label: Texts.of(context).username,
+                hint: Texts.of(context).usernameHint,
                 controller: _username,
               ),
             ],
             const SizedBox(height: 14),
             _field(
               key: const Key('password'),
-              label: 'Password',
-              hint: 'Your password',
+              label: Texts.of(context).password,
+              hint: Texts.of(context).passwordHint,
               controller: _password,
               secret: true,
             ),
@@ -269,7 +272,9 @@ final class _AccountScreenState extends State<AccountScreen>
       const SizedBox(height: 18),
       PillButton(
         key: const Key('submit'),
-        label: _registering ? 'Create account' : 'Sign in',
+        label: _registering
+            ? Texts.of(context).createAccount
+            : Texts.of(context).signIn,
         look: _look,
         height: 52,
         enabled: !_shown.busy,
@@ -286,7 +291,9 @@ final class _AccountScreenState extends State<AccountScreen>
             ? null
             : () => setState(() => _registering = !_registering),
         child: Text(
-          _registering ? 'I already have an account' : 'Create an account',
+          _registering
+              ? Texts.of(context).haveAccount
+              : Texts.of(context).createAnAccount,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
       ),

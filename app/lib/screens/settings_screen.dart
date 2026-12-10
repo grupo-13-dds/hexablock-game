@@ -1,8 +1,11 @@
 import 'package:adapters/presenters/settings/i_settings_view.dart';
+import 'package:adapters/presenters/settings/language_view.dart';
 import 'package:adapters/presenters/settings/settings_presenter.dart';
 import 'package:adapters/presenters/settings/settings_view_model.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/neon_panel.dart';
 import '../widgets/neon_switch.dart';
@@ -15,8 +18,8 @@ import '../widgets/pill_button.dart';
 /// The [ISettingsView] of [SettingsPresenter]. Its first panel holds the
 /// switches: the sound (APP-10), the visual effects (the blurred glow and
 /// the moving floor) and the gesture help (the pointing hand a match shows
-/// after a while without input). The second shows the language choice,
-/// greyed out on English until Spanish exists (APP-11). The third holds the
+/// after a while without input). The second picks the language: the
+/// phone's, English or Spanish (APP-11). The third holds the
 /// credits, which say where every asset from outside the code comes from,
 /// and "Licenses", which opens the license of every package the app is
 /// built with. A change is kept and applied at once. The panels rise in
@@ -50,6 +53,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
     soundsMuted: false,
     effects: true,
     gestureHelp: true,
+    language: LanguageView.phone,
   );
 
   /// Whether the kept settings were read: until then the switches are off
@@ -118,11 +122,14 @@ final class _SettingsScreenState extends State<SettingsScreen>
     });
   }
 
-  /// Where each asset from outside the code comes from, one line each.
-  static const List<String> _credits = [
-    'Look: ours, inspired by Block Blast-style games.',
-    'Sounds and music: made by the team.',
-    'Fonts: Fredoka and Nunito (Open Font License).',
+  /// Where each asset from outside the code comes from, one line each, in
+  /// the shown language.
+  List<String> _credits(AppLocalizations texts) => [
+    texts.creditLook,
+    texts.creditSounds,
+    texts.creditFonts,
+    texts.creditTranslation,
+    texts.creditLibraries,
   ];
 
   GameTheme get _look => widget.look;
@@ -130,7 +137,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) => PageScaffold(
     look: _look,
-    title: 'Settings',
+    title: Texts.of(context).settings,
     body: CustomScrollView(
       slivers: [
         SliverFillRemaining(
@@ -185,32 +192,30 @@ final class _SettingsScreenState extends State<SettingsScreen>
       children: [
         _switchRow(
           key: const Key('music'),
-          title: 'Music',
+          title: Texts.of(context).music,
           value: !_shown.musicMuted,
           onChanged: (on) => _presenter.setMusicMuted(muted: !on).ignore(),
         ),
         _rule(),
         _switchRow(
           key: const Key('sounds'),
-          title: 'Sound effects',
+          title: Texts.of(context).soundEffects,
           value: !_shown.soundsMuted,
           onChanged: (on) => _presenter.setSoundsMuted(muted: !on).ignore(),
         ),
         _rule(),
         _switchRow(
           key: const Key('effects'),
-          title: 'Visual effects',
-          subtitle: 'Glows and moving decorations',
+          title: Texts.of(context).visualEffects,
+          subtitle: Texts.of(context).visualEffectsDetail,
           value: _shown.effects,
           onChanged: (on) => _presenter.setEffects(effects: on).ignore(),
         ),
         _rule(),
         _switchRow(
           key: const Key('gesture-help'),
-          title: 'Gesture help',
-          subtitle:
-              'A hand shows how to play when you leave the screen '
-              'untouched for a few seconds',
+          title: Texts.of(context).gestureHelp,
+          subtitle: Texts.of(context).gestureHelpDetail,
           value: _shown.gestureHelp,
           onChanged: (on) =>
               _presenter.setGestureHelp(gestureHelp: on).ignore(),
@@ -280,9 +285,9 @@ final class _SettingsScreenState extends State<SettingsScreen>
     ),
   );
 
-  /// The language choice: a placeholder until Spanish exists (APP-11). It
-  /// shows the two languages with English picked, greyed out, and changes
-  /// nothing.
+  /// The language choice (APP-11): the phone's language, English or
+  /// Spanish, the picked one rimmed in mint. A pick is kept and the app
+  /// redraws in it at once.
   Widget _language() => NeonPanel(
     key: const Key('language'),
     look: _look,
@@ -291,65 +296,70 @@ final class _SettingsScreenState extends State<SettingsScreen>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading('Language'),
+        _heading(Texts.of(context).language),
         const SizedBox(height: 10),
-        Opacity(
-          opacity: 0.5,
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: _look.board,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _look.cellEdge),
-            ),
-            child: Row(
-              children: [
-                _languageOption('Español', picked: false),
-                _languageOption('English', picked: true),
-              ],
-            ),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: _look.board,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _look.cellEdge),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Spanish coming soon',
-          style: TextStyle(fontSize: 13, color: _look.mutedText),
+          child: Row(
+            children: [
+              _languageOption(
+                LanguageView.phone,
+                Texts.of(context).phoneLanguage,
+              ),
+              // Each language is named in its own words, as phones do.
+              _languageOption(LanguageView.english, 'English'),
+              _languageOption(LanguageView.spanish, 'Español'),
+            ],
+          ),
         ),
       ],
     ),
   );
 
-  /// One language of the choice, rimmed in mint when [picked].
-  Widget _languageOption(String language, {required bool picked}) => Expanded(
-    child: Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: picked,
-      enabled: false,
-      child: Container(
-        key: Key('language-$language'),
-        height: 40,
-        alignment: Alignment.center,
-        decoration: picked
-            ? BoxDecoration(
-                color: _look.accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: _look.accent.withValues(alpha: 0.7),
-                  width: 1.5,
-                ),
-              )
-            : null,
-        child: Text(
-          language,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: picked ? Colors.white : _look.mutedText,
+  /// One language of the choice, named [name], rimmed in mint when it is
+  /// the picked one; a tap picks it once the settings are read.
+  Widget _languageOption(LanguageView language, String name) {
+    final picked = _shown.language == language;
+    return Expanded(
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: picked,
+        button: true,
+        child: GestureDetector(
+          key: Key('language-${language.name}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: _read ? () => _presenter.setLanguage(language).ignore() : null,
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            decoration: picked
+                ? BoxDecoration(
+                    color: _look.accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _look.accent.withValues(alpha: 0.7),
+                      width: 1.5,
+                    ),
+                  )
+                : null,
+            child: Text(
+              name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: picked ? Colors.white : _look.mutedText,
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   /// The credits and the button to the licenses.
   Widget _creditsPanel(BuildContext context) => NeonPanel(
@@ -359,9 +369,12 @@ final class _SettingsScreenState extends State<SettingsScreen>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KeyedSubtree(key: const Key('credits'), child: _heading('Credits')),
+        KeyedSubtree(
+          key: const Key('credits'),
+          child: _heading(Texts.of(context).credits),
+        ),
         const SizedBox(height: 8),
-        for (final credit in _credits)
+        for (final credit in _credits(Texts.of(context)))
           Text(
             credit,
             style: TextStyle(
@@ -373,7 +386,7 @@ final class _SettingsScreenState extends State<SettingsScreen>
         const SizedBox(height: 14),
         PillButton(
           key: const Key('licenses'),
-          label: 'Licenses',
+          label: Texts.of(context).licenses,
           look: _look,
           primary: false,
           height: 48,

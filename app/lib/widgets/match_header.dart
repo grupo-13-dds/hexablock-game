@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'hex_icon_button.dart';
 import '../theme/effects_scope.dart';
@@ -170,7 +171,10 @@ final class _ScoreState extends State<_Score>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('SCORE', style: MatchHeader.label(look.mutedText)),
+          Text(
+            Texts.of(context).scoreLabel,
+            style: MatchHeader.label(look.mutedText),
+          ),
           Stack(
             clipBehavior: Clip.none,
             children: [

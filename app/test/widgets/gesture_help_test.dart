@@ -41,9 +41,9 @@ Future<void> _openMatch(
 }
 
 GestureHelp _drag({bool on = true}) => GestureHelp(
-  gesture: const DragGesture(
+  gesture: DragGesture(
     look: GameTheme.neonArcade,
-    label: 'Drag a piece onto the board',
+    caption: (_) => 'Drag a piece onto the board',
   ),
   on: ValueNotifier(on),
 );
@@ -153,7 +153,10 @@ void main() {
     ) async {
       // Rule: APP-01.
       // Arrange
-      const gesture = DragGesture(look: GameTheme.neonArcade, label: 'Drag');
+      final gesture = DragGesture(
+        look: GameTheme.neonArcade,
+        caption: (_) => 'Drag',
+      );
       await _openMatch(
         tester,
         GestureHelp(gesture: gesture, on: ValueNotifier(true)),
@@ -191,7 +194,10 @@ void main() {
       await _openMatch(
         tester,
         GestureHelp(
-          gesture: const DragGesture(look: GameTheme.neonArcade, label: 'Drag'),
+          gesture: DragGesture(
+            look: GameTheme.neonArcade,
+            caption: (_) => 'Drag',
+          ),
           on: on,
         ),
       );
@@ -260,9 +266,9 @@ void main() {
       await _openMatch(
         tester,
         GestureHelp(
-          gesture: const SwipeGesture(
+          gesture: SwipeGesture(
             look: GameTheme.neonArcade,
-            label: 'Swipe in any of the six directions',
+            caption: (_) => 'Swipe in any of the six directions',
           ),
           on: ValueNotifier(true),
         ),

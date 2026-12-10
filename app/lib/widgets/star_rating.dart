@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/effects_scope.dart';
 import '../theme/game_theme.dart';
 
@@ -101,7 +102,7 @@ final class _StarRatingState extends State<StarRating>
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '${widget.earned} of ${widget.of} stars',
+    label: Texts.of(context).starsOf(widget.earned, widget.of),
     child: AnimatedBuilder(
       animation: _pop,
       builder: (context, _) => Row(

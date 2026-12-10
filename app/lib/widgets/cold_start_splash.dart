@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'decorative_loop.dart';
 import 'neon_floor.dart';
@@ -222,7 +223,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
       ],
     );
     return Semantics(
-      label: 'Loading HexaBlock',
+      label: Texts.of(context).loadingApp,
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: look.screen),
         child: Stack(

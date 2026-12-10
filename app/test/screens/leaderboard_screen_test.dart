@@ -18,6 +18,7 @@ import 'package:domain/shared/game_id.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexablock/l10n/localized_texts.dart';
 import 'package:hexablock/screens/leaderboard_screen.dart';
 import 'package:hexablock/theme/game_theme.dart';
 import 'package:hexablock/widgets/leaderboard_button.dart';
@@ -82,6 +83,7 @@ Widget _screen(
     presenterFor: (view) => LeaderboardPresenter(
       games: games,
       readSession: _FakeSession(player),
+      texts: LocalizedTexts(ValueNotifier(const Locale('en'))),
       view: view,
     ),
   ),

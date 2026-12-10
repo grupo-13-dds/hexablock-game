@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'hand_spots.dart';
 import 'i_hand_gesture.dart';
@@ -11,18 +13,18 @@ import '../theme/effects_scope.dart';
 /// The hand swiping across the board, as the approved design's `Merge`
 /// board shows it: over a dimmed board, it swipes from the middle three
 /// times (right, up-left and down-left), each swipe leaving a mint trail,
-/// with [label] at the board's foot.
+/// with [caption]'s text at the board's foot.
 ///
 /// Strategy pattern: a concrete strategy of [IHandGesture].
 final class SwipeGesture implements IHandGesture {
-  /// Creates the swipes in [look], captioned [label].
-  const SwipeGesture({required this.look, required this.label});
+  /// Creates the swipes in [look], captioned by [caption].
+  const SwipeGesture({required this.look, required this.caption});
 
   /// The colors it is drawn in.
   final GameTheme look;
 
-  /// What the caption says, such as "Swipe in any of the six directions".
-  final String label;
+  /// Picks the caption from the texts of the shown language.
+  final String Function(AppLocalizations texts) caption;
 
   /// The design's curve for each stroke.
   static const Curve _stroke = Cubic(0.45, 0, 0.3, 1);
@@ -137,7 +139,12 @@ final class SwipeGesture implements IHandGesture {
           top: board.bottom - 46,
           child: Opacity(
             opacity: veil,
-            child: Center(child: PointingHand.caption(label, look)),
+            child: Center(
+              child: Builder(
+                builder: (context) =>
+                    PointingHand.caption(caption(Texts.of(context)), look),
+              ),
+            ),
           ),
         ),
         Positioned(

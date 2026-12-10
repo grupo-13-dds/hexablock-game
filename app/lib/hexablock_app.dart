@@ -1,9 +1,11 @@
 import 'package:adapters/presenters/home/home_presenter.dart';
 import 'package:adapters/presenters/home/i_home_view.dart';
 import 'package:adapters/presenters/music_track.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'audio/screen_music.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
 import 'theme/effects_scope.dart';
 import 'theme/game_theme.dart';
@@ -17,10 +19,12 @@ final class HexaBlockApp extends StatelessWidget {
   /// of those still being built, the home screen's [homeTopActions],
   /// [homeNavActions] and [settings] screen, the presenter of its featured game
   /// ([homePresenterFor]), and the [music] of its screens, the home
-  /// screen's being [menuTrack], all in [look].
+  /// screen's being [menuTrack], all in [look] and in the language of
+  /// [locale].
   const HexaBlockApp({
     super.key,
     this.look = GameTheme.neonArcade,
+    required this.locale,
     required this.games,
     required this.settings,
     required this.homePresenterFor,
@@ -33,6 +37,9 @@ final class HexaBlockApp extends StatelessWidget {
 
   /// The colors and display font of every screen.
   final GameTheme look;
+
+  /// The language every screen speaks; the app redraws when it changes.
+  final ValueListenable<Locale> locale;
 
   /// The games that can be played, in menu order.
   final List<GameEntry> games;
@@ -59,8 +66,16 @@ final class HexaBlockApp extends StatelessWidget {
   final List<Widget> homeNavActions;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: locale,
+    builder: (context, shown, _) => _app(shown),
+  );
+
+  Widget _app(Locale shown) => MaterialApp(
     title: 'HexaBlock Suite',
+    locale: shown,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: look.materialTheme(),
     // Large system text still grows, up to 1.3 times, so no screen's layout
     // breaks on a phone set to its largest text; every route sees whether

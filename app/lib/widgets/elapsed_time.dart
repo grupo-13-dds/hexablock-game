@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/texts.dart';
+
 /// A match's playing time as "Time: m:ss", ticking every second while the
 /// match is played.
 ///
@@ -19,12 +22,20 @@ final class ElapsedTime extends StatefulWidget {
     required this.shown,
     required this.running,
     required this.read,
-    this.prefix = 'Time: ',
+    this.wording = ElapsedTime.labelled,
     this.style = const TextStyle(),
   });
 
-  /// What comes before the time: "Time: ", or nothing under a label.
-  final String prefix;
+  /// Words the time in the shown language: [labelled] ("Time: 1:05"),
+  /// or [bare] under a label of its own.
+  final String Function(AppLocalizations texts, String time) wording;
+
+  /// The time after its label, as in "Time: 1:05".
+  static String labelled(AppLocalizations texts, String time) =>
+      texts.timeOf(time);
+
+  /// The time alone, for a clock under a label of its own.
+  static String bare(AppLocalizations texts, String time) => time;
 
   /// The text's style, laid over the theme's `titleMedium`.
   final TextStyle style;
@@ -98,7 +109,7 @@ final class _ElapsedTimeState extends State<ElapsedTime> {
 
   @override
   Widget build(BuildContext context) => Text(
-    '${widget.prefix}${ElapsedTime.text(_time)}',
+    widget.wording(Texts.of(context), ElapsedTime.text(_time)),
     key: const Key('time'),
     style: const TextStyle()
         .merge(Theme.of(context).textTheme.titleMedium)

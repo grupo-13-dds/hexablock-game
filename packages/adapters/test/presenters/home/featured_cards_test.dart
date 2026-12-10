@@ -1,5 +1,4 @@
 import 'package:adapters/presenters/home/featured_card_view.dart';
-import 'package:adapters/presenters/home/featured_stat_view.dart';
 import 'package:adapters/presenters/home/high_score_card.dart';
 import 'package:adapters/presenters/home/levels_card.dart';
 import 'package:application/i_use_case.dart';
@@ -7,12 +6,14 @@ import 'package:application/use_cases/level_entry.dart';
 import 'package:domain/engine/game_result.dart';
 import 'package:domain/engine/level_id.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
+import '../../support/fake_texts.dart';
 
 void main() {
   group('HighScoreCard', () {
-    test('should_show_best_score_then_extras_when_game_was_played', () async {
+    test('should_show_best_score_then_goal_when_game_was_played', () async {
       // Rule: APP-04.
       // Arrange
       final card = HighScoreCard(
@@ -22,8 +23,8 @@ void main() {
           ),
         ),
         const GameId('merge'),
-        status: 'Endless',
-        extra: const [FeaturedStatView(label: 'Goal', value: '2048')],
+        const FakeFeaturedCardTexts(),
+        goal: Optional.of(2048),
       );
 
       // Act
@@ -39,7 +40,7 @@ void main() {
       final card = HighScoreCard(
         _FakeProgress(Progress()),
         const GameId('lines'),
-        status: 'Endless',
+        const FakeFeaturedCardTexts(),
       );
 
       // Act
@@ -62,6 +63,7 @@ void main() {
           _level(4, unlocked: false),
         ]),
         const GameId('fit'),
+        const FakeFeaturedCardTexts(),
         maxStars: 3,
       );
 
@@ -82,6 +84,7 @@ void main() {
       final card = LevelsCard(
         _FakeLevels([_level(1, stars: 2), _level(2, stars: 3)]),
         const GameId('fit'),
+        const FakeFeaturedCardTexts(),
         maxStars: 3,
       );
 
@@ -102,6 +105,7 @@ void main() {
       final card = LevelsCard(
         _FakeLevels(const []),
         const GameId('fit'),
+        const FakeFeaturedCardTexts(),
         maxStars: 3,
       );
 

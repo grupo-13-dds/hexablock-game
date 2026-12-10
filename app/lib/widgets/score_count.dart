@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import 'match_header.dart';
 import 'neon_panel.dart';
@@ -72,7 +73,10 @@ final class _ScoreCountState extends State<ScoreCount>
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          Text('SCORE', style: MatchHeader.label(look.mutedText)),
+          Text(
+            Texts.of(context).scoreLabel,
+            style: MatchHeader.label(look.mutedText),
+          ),
           AnimatedBuilder(
             animation: _counted,
             builder: (context, _) => FittedBox(
@@ -95,7 +99,7 @@ final class _ScoreCountState extends State<ScoreCount>
             ),
           ),
           Text(
-            'Best: ${MatchHeader.grouped(widget.best)}',
+            Texts.of(context).bestScore(MatchHeader.grouped(widget.best)),
             key: const Key('best'),
             style: TextStyle(
               fontSize: 14,

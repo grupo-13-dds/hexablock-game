@@ -5,6 +5,8 @@ import 'package:adapters/presenters/levels/level_grid_presenter.dart';
 import 'package:adapters/presenters/levels/level_grid_view_model.dart';
 import 'package:adapters/presenters/levels/level_view.dart';
 import 'package:flutter/material.dart';
+
+import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_entrance.dart';
 import '../widgets/match_scaffold.dart';
@@ -109,7 +111,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Choose a level',
+                  Texts.of(context).chooseLevel,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: GameTheme.displayFont,
@@ -127,7 +129,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$completed of ${levels.length} completed',
+                  Texts.of(context).levelsCompleted(completed, levels.length),
                   key: const Key('completed'),
                   style: TextStyle(fontSize: 14, color: _look.mutedText),
                 ),
@@ -147,8 +149,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
                     vertical: 14,
                   ),
                   child: Text(
-                    'Complete a level to unlock the next. Stars reward few '
-                    'moves and little time.',
+                    Texts.of(context).levelGridHint,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15.5,
@@ -239,7 +240,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
     final Widget face;
     if (!level.unlocked) {
       final dim = _look.mutedText.withValues(alpha: 0.6);
-      label = 'Level $number, locked';
+      label = Texts.of(context).levelLocked(number);
       face = NeonHex(
         width: width,
         color: _look.emptyCell,
@@ -254,9 +255,8 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
       );
     } else {
       label = current
-          ? 'Level $number, next'
-          : 'Level $number, ${level.stars} '
-                '${level.stars == 1 ? 'star' : 'stars'}';
+          ? Texts.of(context).levelNext(number)
+          : Texts.of(context).levelWithStars(number, level.stars);
       face = NeonHex(
         width: width,
         color: current ? _look.accent : _look.buttonRim,
@@ -307,7 +307,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
       MaterialPageRoute<void>(
         builder: (_) => widget.levelScreen(
           levels[index],
-          hasNext ? 'Next level' : 'Levels',
+          hasNext ? Texts.of(context).nextLevel : Texts.of(context).levels,
           () {
             Navigator.of(context).pop();
             if (hasNext) _open(index + 1);

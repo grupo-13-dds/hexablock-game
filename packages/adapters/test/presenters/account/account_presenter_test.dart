@@ -14,6 +14,7 @@ import 'package:application/use_cases/log_in_request.dart';
 import 'package:application/use_cases/register_player_request.dart';
 import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
+import '../../support/fake_texts.dart';
 
 /// Keeps every view model the presenter shows.
 final class _FakeView implements IAccountView {
@@ -54,6 +55,7 @@ AccountPresenter _presenter(
   Optional<String> session = const Optional.none(),
   IUseCase<CurrentSession, Optional<String>> signOut = const _FakeNoSignOut(),
 }) => AccountPresenter(
+  texts: const FakeAccountTexts(),
   readSession: _FakeUseCase<CurrentSession, Optional<String>>(session),
   login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(answer),
   register: _FakeUseCase<RegisterPlayerRequest, RemoteResult<SignedInPlayer>>(
@@ -252,6 +254,7 @@ void main() {
             RemoteResult.success(_ana),
           );
       final presenter = AccountPresenter(
+        texts: const FakeAccountTexts(),
         readSession: _FakeUseCase<CurrentSession, Optional<String>>(
           const Optional.none(),
         ),
@@ -331,6 +334,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = AccountPresenter(
+        texts: const FakeAccountTexts(),
         readSession: _FakeUseCase<CurrentSession, Optional<String>>(
           const Optional.none(),
         ),
@@ -378,6 +382,7 @@ void main() {
       // Arrange
       final view = _FakeView();
       final presenter = AccountPresenter(
+        texts: const FakeAccountTexts(),
         readSession:
             const _FakeFailingUseCase<CurrentSession, Optional<String>>(),
         login: _FakeUseCase<LogInRequest, RemoteResult<SignedInPlayer>>(

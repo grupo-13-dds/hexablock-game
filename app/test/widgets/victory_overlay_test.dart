@@ -23,6 +23,7 @@ Future<void> _openVictory(
               builder: (_) => Scaffold(
                 body: VictoryOverlay(
                   look: _still,
+                  title: 'You win!',
                   result: const Text('Score: 2048'),
                   actionLabel: 'New game',
                   onAction: onAction,
@@ -113,6 +114,7 @@ void main() {
           home: Scaffold(
             body: VictoryOverlay(
               look: look,
+              title: 'You win!',
               result: const SizedBox.shrink(),
               actionLabel: 'New game',
               onAction: _nothing,
