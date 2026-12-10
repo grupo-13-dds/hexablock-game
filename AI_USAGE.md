@@ -3295,7 +3295,18 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Team changes:** The member rejected a cache tied to today's board shapes ("If fix one is limiting to newer board shapes the it is not a solution"), so the images are keyed on each cell's corners and any shape works. The member chose the name `CellImageCache` and the branch, asked for each fix to be measured before the next, and allowed the accessibility service to be switched off for one run. Names chosen by Claude: `paintCell` and the `images` parameter.
 - **Lessons or limitations:** (draft) A fix that makes every frame cheaper can leave the visible stutter untouched; only counting the slow frames showed it. A glowing text next to anything that changes needs its own layer. Five guesses were tested and dropped before the trace found the glow. The lost Lines board and the victory count were not measured yet.
 
-### 243. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
+### 243. A longer cold-start splash (2026-12-10, César Reyes)
+
+- **Task:** Keep the cold-start splash on screen 1.5 s longer.
+- **Branch / PR:** `feat/splash-hold-cesar-reyes`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "quiero agregar que el fat screen tarde 1.5seg mas"
+- **Result:** `ColdStartSplash` waits `_hold` (1.5 s) with the logo breathing between the entrance and the hand-over, also when the device asks for less motion, so the splash shows at least about 2.8 s instead of 1.3 s. This departs from the approved motion spec's timing.
+- **Verification:** One new test checks the splash stays while the pause runs; three tests got longer waits. Format, analyze and the 214 app tests pass.
+
+### 244. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
+
+Numbered 244 because entry 243 reached `main` first, in pull request 82.
 
 - **Task:** Let the backend add or remove Fit levels after release: the app keeps its 15 bundled levels and, when the backend publishes a newer revision, downloads it, checks it and uses it (checklist 9.1, app side only).
 - **Branch / PR:** `feat/remote-fit-levels-cesar-sanchez`, off `perf/board-drawing-cesar-sanchez`
