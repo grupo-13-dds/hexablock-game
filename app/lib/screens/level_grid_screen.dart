@@ -27,6 +27,13 @@ import '../theme/effects_scope.dart';
 /// honeycomb in the board's frame, the next level to beat lit in mint, the
 /// locked ones grey with a lock, and the stars earned of every level shown
 /// at the top right. It opens with the game screens' entrance.
+///
+/// The honeycomb holds at most fifteen levels. A game with more shows them
+/// fifteen at a time, with two round arrows under the board: pressing one
+/// slides the board to the fifteen before or after, and the arrow with no
+/// page beyond it is greyed out. With fifteen levels or fewer no arrow
+/// shows. The board shows the page of the next level to beat when it
+/// opens, and slides to it when a level won moves it to another page.
 final class LevelGridScreen extends StatefulWidget {
   /// Creates the grid titled [title], whose levels [presenterFor] reads and
   /// whose levels open as [levelScreen] builds them.
@@ -65,6 +72,13 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
   /// The last view model the presenter showed; no levels until the first.
   LevelGridViewModel _shown = LevelGridViewModel(const []);
 
+  /// Slides the honeycomb between its pages of levels. Replaced while no
+  /// board uses it, so the board opens on the next level's page.
+  PageController _pages = PageController();
+
+  /// The page of levels on the board.
+  int _page = 0;
+
   @override
   void initState() {
     super.initState();
@@ -74,7 +88,34 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
   @override
   void show(LevelGridViewModel viewModel) {
     if (!mounted) return;
+    final next = _nextOf(viewModel.levels);
+    final moved = next != _nextOf(_shown.levels);
     setState(() => _shown = viewModel);
+    if (moved) _showPageOf(next);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// The index of the next level to beat, the one lit on the board: the
+  /// first open level with no stars; -1 when every open level is won.
+  static int _nextOf(List<LevelView> levels) =>
+      levels.indexWhere((level) => level.unlocked && level.stars == 0);
+
+  /// Shows the page holding the level at [index]: the board opens there, or
+  /// slides there if it is already drawn. With every level won (-1), the
+  /// board stays where it is.
+  void _showPageOf(int index) {
+    if (index < 0) return;
+    final page = index ~/ _perPage;
+    if (page == _page) return;
+    if (_pages.hasClients) return _turnTo(page);
+    _page = page;
+    _pages.dispose();
+    _pages = PageController(initialPage: page);
   }
 
   GameTheme get _look => widget.look;
@@ -88,6 +129,12 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
 
   /// How many levels stand in a row of the honeycomb.
   static const int _perRow = 3;
+
+  /// How many levels the honeycomb holds at a time.
+  static const int _perPage = 15;
+
+  /// How long the board takes to slide to another page.
+  static const Duration _slide = Duration(milliseconds: 320);
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +186,7 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
                     (constraints.maxWidth - 32).clamp(0, _widest).toDouble(),
                   ),
                 ),
+                if (_pageCount > 1) ...[const SizedBox(height: 14), _arrows()],
                 const SizedBox(height: 18),
                 NeonPanel(
                   look: _look,
@@ -195,39 +243,131 @@ final class _LevelGridScreenState extends State<LevelGridScreen>
     ),
   );
 
+  /// How many pages of levels there are: one for fifteen or fewer.
+  int get _pageCount =>
+      max(1, (_shown.levels.length + _perPage - 1) ~/ _perPage);
+
   /// The levels laid as a honeycomb [width] wide in the board's frame,
   /// three to a row, every other row shifted half a level, as the
-  /// `Niveles` board lays them.
+  /// `Niveles` board lays them. With more than one page, the board is as
+  /// tall as a full page and slides from page to page.
   Widget _honeycomb(double width) {
     final levels = _shown.levels;
     final inner = max(0.0, width - GameTheme.framing);
     final scale = inner / _designWidth;
-    final rows = (levels.length + _perRow - 1) ~/ _perRow;
-    final current = levels.indexWhere(
-      (level) => level.unlocked && level.stars == 0,
-    );
+    final shownAtOnce = min(levels.length, _perPage);
+    final rows = (shownAtOnce + _perRow - 1) ~/ _perRow;
+    final current = _nextOf(levels);
     final tile = 92 * scale;
     final height = rows == 0
         ? 0.0
         : (14 + (rows - 1) * 88 + 16) * scale + NeonHex.heightOf(tile);
+    Widget page(int number) => Stack(
+      children: [
+        for (
+          var index = number * _perPage;
+          index < min(levels.length, (number + 1) * _perPage);
+          index++
+        )
+          Positioned(
+            left:
+                ((index % _perPage ~/ _perRow).isOdd ? 58 : 8) * scale +
+                index % _perRow * 100 * scale,
+            top: (14 + index % _perPage ~/ _perRow * 88) * scale,
+            child: _tile(index, tile, scale, current: index == current),
+          ),
+      ],
+    );
     return _look.framed(
       SizedBox(
         width: inner,
         height: height,
-        child: Stack(
-          children: [
-            for (var index = 0; index < levels.length; index++)
-              Positioned(
-                left:
-                    ((index ~/ _perRow).isOdd ? 58 : 8) * scale +
-                    index % _perRow * 100 * scale,
-                top: (14 + index ~/ _perRow * 88) * scale,
-                child: _tile(index, tile, scale, current: index == current),
+        child: _pageCount == 1
+            ? page(0)
+            : PageView.builder(
+                controller: _pages,
+                itemCount: _pageCount,
+                onPageChanged: (number) => setState(() => _page = number),
+                itemBuilder: (context, number) => page(number),
               ),
-          ],
+      ),
+    );
+  }
+
+  /// The two round arrows under the board, each greyed out when no page
+  /// lies beyond it.
+  Widget _arrows() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      _arrow(
+        key: const Key('previous-levels'),
+        icon: Icons.chevron_left_rounded,
+        label: Texts.of(context).previousLevels,
+        to: _page - 1,
+      ),
+      const SizedBox(width: 28),
+      _arrow(
+        key: const Key('next-levels'),
+        icon: Icons.chevron_right_rounded,
+        label: Texts.of(context).nextLevels,
+        to: _page + 1,
+      ),
+    ],
+  );
+
+  /// A round arrow, named [label], that slides the board to page [to];
+  /// greyed out, and doing nothing, when there is no such page.
+  Widget _arrow({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required int to,
+  }) {
+    final open = to >= 0 && to < _pageCount;
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: open,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: open ? () => _turnTo(to) : null,
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _look.board,
+            border: Border.all(
+              color: open ? _look.boardRim : _look.cellEdge,
+              width: 1.5,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 30,
+            color: open
+                ? Colors.white
+                : _look.mutedText.withValues(alpha: 0.35),
+          ),
         ),
       ),
     );
+  }
+
+  /// Slides the board to page [number]; a phone set to reduce motion jumps
+  /// there.
+  void _turnTo(int number) {
+    if (MediaQuery.of(context).disableAnimations) {
+      _pages.jumpToPage(number);
+    } else {
+      _pages.animateToPage(
+        number,
+        duration: _slide,
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   /// The level at [index], [width] wide, its type drawn at [scale]: a

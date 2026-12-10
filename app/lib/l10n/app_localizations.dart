@@ -470,6 +470,18 @@ abstract class AppLocalizations {
   /// **'Levels'**
   String get levels;
 
+  /// No description provided for @previousLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous levels'**
+  String get previousLevels;
+
+  /// No description provided for @nextLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Next levels'**
+  String get nextLevels;
+
   /// No description provided for @levelNumber.
   ///
   /// In en, this message translates to:
