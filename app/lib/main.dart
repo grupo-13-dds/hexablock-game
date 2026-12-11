@@ -141,7 +141,10 @@ import 'screens/lines_screen.dart';
 import 'screens/merge_screen.dart';
 import 'screens/settings_screen.dart';
 import 'theme/effects_switch.dart';
+import 'theme/fit_palette.dart';
 import 'theme/game_theme.dart';
+import 'theme/lines_palette.dart';
+import 'theme/merge_palette.dart';
 import 'audio/audio_players_output.dart';
 import 'audio/screen_music.dart';
 import 'widgets/account_button.dart';
@@ -947,7 +950,7 @@ Future<Widget> _setUpApp() async {
       GameEntry(
         id: linesGame.gameId.value,
         title: 'Hexa Lines',
-        color: look.linesPieces[4],
+        color: linesPalette[4],
         // Lines' own board, radius 4, with a few pieces placed.
         previewCells: _previewCells(layout, _hexagonOf(4)),
         previewFills: {
@@ -956,29 +959,30 @@ Future<Widget> _setUpApp() async {
             HexCoord(1, 0),
             HexCoord(2, 0),
           ])
-            CellKey(c): look.linesPieces[4],
+            CellKey(c): linesPalette[4],
           for (final c in const [HexCoord(-2, 1), HexCoord(-1, 1)])
-            CellKey(c): look.linesPieces[1],
+            CellKey(c): linesPalette[1],
           for (final c in const [
             HexCoord(1, -2),
             HexCoord(2, -2),
             HexCoord(1, -1),
           ])
-            CellKey(c): look.linesPieces[3],
+            CellKey(c): linesPalette[3],
           for (var q = -1; q <= 3; q++)
-            CellKey(HexCoord(q, -3)): look.linesPieces[5],
+            CellKey(HexCoord(q, -3)): linesPalette[5],
           for (final c in const [
             HexCoord(-3, 2),
             HexCoord(-2, 2),
             HexCoord(-3, 3),
           ])
-            CellKey(c): look.linesPieces[2],
-          const CellKey(HexCoord(0, 3)): look.linesPieces[0],
+            CellKey(c): linesPalette[2],
+          const CellKey(HexCoord(0, 3)): linesPalette[0],
         },
         // Its presenter starts the game's music once the match is read,
         // lowered when the match reopens paused (APP-10).
         open: (_) => LinesScreen(
           look: look,
+          pieces: linesPalette,
           help: dragHelp,
           showBest: (view) => HighScorePresenter(
             loadProgress,
@@ -1009,16 +1013,16 @@ Future<Widget> _setUpApp() async {
       GameEntry(
         id: mergeGame.gameId.value,
         title: 'Hexa Merge',
-        color: look.mergeTiles[7],
+        color: mergePalette[7],
         // Merge's own board, radius 2, with a few numbered tiles.
         previewCells: _previewCells(layout, _hexagonOf(2)),
         previewFills: {
-          const CellKey(HexCoord(-1, 0)): look.mergeTiles[0],
-          const CellKey(HexCoord(1, -1)): look.mergeTiles[1],
-          const CellKey(HexCoord(0, 1)): look.mergeTiles[2],
-          const CellKey(HexCoord(1, 1)): look.mergeTiles[3],
-          const CellKey(HexCoord(-2, 2)): look.mergeTiles[0],
-          const CellKey(HexCoord(2, -2)): look.mergeTiles[5],
+          const CellKey(HexCoord(-1, 0)): mergePalette[0],
+          const CellKey(HexCoord(1, -1)): mergePalette[1],
+          const CellKey(HexCoord(0, 1)): mergePalette[2],
+          const CellKey(HexCoord(1, 1)): mergePalette[3],
+          const CellKey(HexCoord(-2, 2)): mergePalette[0],
+          const CellKey(HexCoord(2, -2)): mergePalette[5],
         },
         previewLabels: {
           const CellKey(HexCoord(-1, 0)): '2',
@@ -1032,6 +1036,7 @@ Future<Widget> _setUpApp() async {
         // lowered when the match reopens paused (APP-10).
         open: (_) => MergeScreen(
           look: look,
+          tiles: mergePalette,
           help: swipeHelp,
           showBest: (view) => HighScorePresenter(
             loadProgress,
@@ -1068,7 +1073,7 @@ Future<Widget> _setUpApp() async {
       GameEntry(
         id: fitGame.value,
         title: 'Hexa Fit',
-        color: look.fitPieces[0],
+        color: fitPalette[0],
         // Level 6's figure in play: three of its four pieces placed, as
         // its own pieces tile it; the last piece's cells still empty.
         previewCells: _previewCells(
@@ -1077,8 +1082,7 @@ Future<Widget> _setUpApp() async {
         ),
         previewFills: {
           for (var piece = 0; piece < 3; piece++)
-            for (final c in _fitPreview[piece])
-              CellKey(c): look.fitPieces[piece],
+            for (final c in _fitPreview[piece]) CellKey(c): fitPalette[piece],
         },
         open: (_) => music.play(
           menuTrack,
@@ -1091,6 +1095,7 @@ Future<Widget> _setUpApp() async {
               fitTrack,
               FitScreen(
                 look: look,
+                pieces: fitPalette,
                 help: fitHelp,
                 level: level.number,
                 startMatch: (view) async => UndoControls(

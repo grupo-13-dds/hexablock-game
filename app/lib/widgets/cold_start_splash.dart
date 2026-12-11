@@ -273,7 +273,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// them, all breathing while the app loads.
   Widget _logo() {
     final look = widget.look;
-    final colors = [look.accent, look.linesPieces[5], look.linesPieces[0]];
+    final colors = [look.accent, look.brandColors[5], look.brandColors[0]];
     const spots = [Offset(37, 0), Offset(0, 64), Offset(74, 64)];
     return DecorativeLoop(
       effects: look.effects,
@@ -329,8 +329,8 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
           gradient: RadialGradient(
             colors: [
               widget.look.accent.withValues(alpha: 0.24),
-              widget.look.linesPieces[5].withValues(alpha: 0.13),
-              widget.look.linesPieces[5].withValues(alpha: 0),
+              widget.look.brandColors[5].withValues(alpha: 0.13),
+              widget.look.brandColors[5].withValues(alpha: 0),
             ],
             stops: const [0, 0.55, 1],
           ),
@@ -380,7 +380,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
           decoration: TextDecoration.none,
           shadows: [
             Shadow(
-              color: widget.look.linesPieces[5].withValues(alpha: 0.45),
+              color: widget.look.brandColors[5].withValues(alpha: 0.45),
               blurRadius: 16,
             ),
           ],
@@ -547,11 +547,11 @@ final class _FloatingHexes extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = [
       look.accent,
-      look.linesPieces[5],
-      look.linesPieces[0],
-      look.linesPieces[4],
-      look.linesPieces[2],
-      look.linesPieces[1],
+      look.brandColors[5],
+      look.brandColors[0],
+      look.brandColors[4],
+      look.brandColors[2],
+      look.brandColors[1],
     ];
     return IgnorePointer(
       child: LayoutBuilder(

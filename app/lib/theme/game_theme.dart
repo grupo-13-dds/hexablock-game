@@ -10,10 +10,9 @@ import '../widgets/neon_cell_style.dart';
 ///
 /// Built once in `main`, which gives it to every screen and to the app's
 /// Material theme ([materialTheme]), so no screen keeps colors of its own;
-/// a screen built on its own, as in a test, draws in [neonArcade]. Each
-/// game's pieces keep their own list, in the order its rules name them:
-/// Lines' six colors follow LIN-03 (red, orange, yellow, green, blue,
-/// purple). [neonArcade] is the look the team chose on 2026-12-02: a violet
+/// a screen built on its own, as in a test, draws in [neonArcade]. A
+/// game's own colors are not part of a look: each game keeps them in its
+/// palette file, so a new game changes no look. [neonArcade] is the look the team chose on 2026-12-02: a violet
 /// arcade glow, glass hexagons with lit outlines and mint accents, inspired
 /// by casual block-puzzle games and credited on the settings screen. Since
 /// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
@@ -30,9 +29,7 @@ final class GameTheme {
     required this.boardRim,
     required this.emptyCell,
     required this.cellEdge,
-    required this.linesPieces,
-    required this.fitPieces,
-    required this.mergeTiles,
+    required this.brandColors,
     required this.accent,
     required this.card,
     required this.text,
@@ -75,35 +72,12 @@ final class GameTheme {
     boardRim: Color(0xFF5B3AA8),
     emptyCell: Color(0xFF4A3E72),
     cellEdge: Color(0xFF3A2670),
-    linesPieces: [
+    brandColors: [
       Color(0xFFFF3D6E),
       Color(0xFFFF9A3D),
       Color(0xFFFFE83D),
       Color(0xFF3DFF8A),
       Color(0xFF3DD2FF),
-      Color(0xFFC46BFF),
-    ],
-    fitPieces: [
-      Color(0xFF3DFFD0),
-      Color(0xFFFF9A3D),
-      Color(0xFF6B7BFF),
-      Color(0xFFFF3D9A),
-      Color(0xFF9DFF3D),
-      Color(0xFFFFD23D),
-      Color(0xFF3DD2FF),
-      Color(0xFFA64DFF),
-    ],
-    mergeTiles: [
-      Color(0xFF3DD2FF),
-      Color(0xFF3DA8FF),
-      Color(0xFF3DFFD0),
-      Color(0xFF3DFF8A),
-      Color(0xFF9DFF3D),
-      Color(0xFFFFE83D),
-      Color(0xFFFFC23D),
-      Color(0xFFFF9A3D),
-      Color(0xFFFF6B3D),
-      Color(0xFFFF3D6E),
       Color(0xFFC46BFF),
     ],
     accent: Color(0xFF3DFFD0),
@@ -171,14 +145,11 @@ final class GameTheme {
   /// The thin line around each cell.
   final Color cellEdge;
 
-  /// Lines' piece colors, in LIN-03's order.
-  final List<Color> linesPieces;
-
-  /// Fit's piece colors, by piece number; past the last, they start again.
-  final List<Color> fitPieces;
-
-  /// Merge's tile colors, from 2 upward; past the last, they start again.
-  final List<Color> mergeTiles;
+  /// The app's own rainbow, which the logo, the icon, the splash and the
+  /// home and account headers draw with: red, orange, yellow, green, blue,
+  /// purple. No game's colors live here; each game keeps its own palette
+  /// file (`lines_palette.dart` and the others).
+  final List<Color> brandColors;
 
   /// Buttons, the best score and other highlights.
   final Color accent;
@@ -275,9 +246,7 @@ final class GameTheme {
     boardRim: boardRim,
     emptyCell: emptyCell,
     cellEdge: cellEdge,
-    linesPieces: linesPieces,
-    fitPieces: fitPieces,
-    mergeTiles: mergeTiles,
+    brandColors: brandColors,
     accent: accent,
     card: card,
     text: text,

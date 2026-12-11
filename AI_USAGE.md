@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 255 entries, numbered 1 to 254 (99 was given twice), from 2026-11-03 to 2026-12-11: 230 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 256 entries, numbered 1 to 255 (99 was given twice), from 2026-11-03 to 2026-12-11: 231 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 150, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 254 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 255 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3508,6 +3508,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Verification:** The import checker reported no violation in 399 Dart files; searches of `packages/` found no nullable shortcut, cast, `!`, `$1`, `DateTime.now` or `Random()` in the domain, and no switch on the game. The backend's unit tests (30 files, 295 tests) and end-to-end tests (9 files, 72 tests) passed after generating its Prisma client locally. Every class and file the changed docs name was checked against the code; `dart format` and `dart analyze --fatal-infos` pass in `packages/domain`.
 - **Team changes:** The member corrected the audit's first wording, "nothing implements `IPendingSaves`": `RetryProgressSaveUseCase` does, and only no adapter does. The member chose to fix all four design gaps on a branch of their own, stacked on this one.
 - **Lessons or limitations:** (draft) Docs written while a feature was half built ("later", "four files", "all sixteen") go stale silently when it lands; a sweep should check each count and each "later" against the code.
+
+### 255. The audit's four design gaps closed: each game's colors in a palette file of its own (2026-12-11, César Sánchez)
+
+- **Task:** Close the design gaps entry 254's audit found, on a branch stacked on pull request 87. First, `GameTheme` named every game's colors (`linesPieces`, `fitPieces`, `mergeTiles`), so a new game had to edit the shared look, and the logo, icon, splash, home and account borrowed Lines' colors from it.
+- **Branch / PR:** `refactor/open-theme-and-pending-saves-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "I care most about explainations on why GameTheme is not extensible and why nothing implements IPendingSave", then "Can't the gameTheme be fixed by something like IGameTheme? How is the real fix for IPendingSaves", then "I want both. Are there any similar issues?", then "Yes, do, then the code fix branch. Run the workflow of checks before putting that PR on top of the docs one (would be 88) […]".
+- **Result:** Each game's colors are a constant in its own file (`app/lib/theme/lines_palette.dart`, `merge_palette.dart`, `fit_palette.dart`), which `main` hands to the game's screen (`pieces:` for Lines and Fit, `tiles:` for Merge) and uses for its home tile. `GameTheme` keeps only `brandColors`, the app's own rainbow, which the logo, icon, splash, home and account read instead of Lines' colors. The extension guide's acceptance check now asks a new game for a palette file instead of an edit to `GameTheme`.
+- **Verification:** `flutter analyze` reports no issues and `flutter test` passes all 218 tests; a search finds no `linesPieces`, `fitPieces` or `mergeTiles` left in `app/`.
+- **Team changes:** The member asked whether an `IGameTheme` interface would fix it; Claude explained that an interface keeps the closed list of games, and the member chose palette files. The member approved every name.
+- **Lessons or limitations:** (draft) A shared object that lists one field per game is closed to a new game whatever interface it hides behind; the game's own data belongs with the game.
 
 ## Critical evaluation
 

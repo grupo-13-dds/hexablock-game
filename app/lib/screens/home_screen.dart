@@ -253,8 +253,8 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
           size: const Size.square(44),
           painter: _LogoPainter(look.cellStyle, [
             look.accent,
-            look.linesPieces[5],
-            look.linesPieces[0],
+            look.brandColors[5],
+            look.brandColors[0],
           ]),
         ),
       ),
@@ -272,7 +272,7 @@ final class _HomeScreenState extends State<HomeScreen> implements IHomeView {
             color: Colors.white,
             shadows: EffectsScope.glows(context, [
               Shadow(
-                color: look.linesPieces[5].withValues(alpha: 0.45),
+                color: look.brandColors[5].withValues(alpha: 0.45),
                 blurRadius: 14,
               ),
             ]),

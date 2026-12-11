@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/texts.dart';
 import '../theme/game_theme.dart';
+import '../theme/merge_palette.dart';
 import '../widgets/board_motion_player.dart';
 import '../widgets/board_painter.dart';
 import '../widgets/cell_image_cache.dart';
@@ -53,6 +54,7 @@ final class MergeScreen extends StatefulWidget {
   const MergeScreen({
     super.key,
     this.look = GameTheme.neonArcade,
+    this.tiles = mergePalette,
     required this.startMatch,
     required this.showBest,
     this.help = const NoGestureHelp(),
@@ -60,6 +62,9 @@ final class MergeScreen extends StatefulWidget {
 
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
+
+  /// The game's tile colors, from 2 upward, given by `main`.
+  final List<Color> tiles;
 
   /// Starts a match shown on the view it is given and gives back its
   /// controls, undo and redo included; `main` builds it.
@@ -379,7 +384,7 @@ final class _MergeScreenState extends State<MergeScreen>
 
   /// The color of a tile showing [value].
   Color _colorOfTile(int value) {
-    final colors = widget.look.mergeTiles;
+    final colors = widget.tiles;
     return colors[(_log2(value) - 1) % colors.length];
   }
 
