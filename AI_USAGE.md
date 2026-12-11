@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 259 entries, numbered 1 to 258 (99 was given twice), from 2026-11-03 to 2026-12-11: 234 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 260 entries, numbered 1 to 259 (99 was given twice), from 2026-11-03 to 2026-12-11: 235 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 153, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 258 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 259 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents; the release key and v1.0.0 |
 
 ## Usage log
 
@@ -3553,6 +3553,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** The member refused a release signed with Flutter's debug key, which the earlier release plan used. The member chose the keystore's name, alias and place, chose a debug fallback over a failing build when the key is missing, and chose this Gradle setup over re-signing each APK by hand with `apksigner`. Switching keys means a phone with an earlier hand-installed build must uninstall it first; the release notes will say so.
 - **Lessons or limitations:** A release plan names the key that signs it, because a debug-signed APK builds, installs and runs without any warning.
 - *Note (2026-12-11):* After the pull request, César Sánchez created the release keystore (`hexablock-release.jks`, alias `hexablock`) with `keytool` and wrote `key.properties` himself; Claude checked only that both exist and that git ignores `key.properties`, listing its entry names, not their values. A release build from the branch was signed `CN=Cesar, OU=grupo-13-dds, O=UCAB, L=Caracas, ST=Caracas, C=VE`, and its certificate's SHA-256 (`65:73:37:5B:…:59:D8:3B:E1`) matched the keystore's, read with `keytool -list -v` run in English (`-J-Duser.language=en`), since keytool's Spanish output crashes on that listing.
+
+### 259. Release v1.0.0 built, tested on a phone and published (2026-12-11, César Sánchez)
+
+- **Task:** Publish the Android app as a GitHub release (DEL-01), signed with the team's key from entry 258, and link it from the docs.
+- **Branch / PR:** `docs/release-v1-cesar-sanchez`; the release is [v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yeah" (to building the release from `main`), then "Also remove previous version from phone and install", then "Worked fine", then "Done. Do the other thing now".
+- **Result:** A clean `flutter build apk --release` from `main` at `14e9a7b`, the merge of pull request 90, gave `HexaBlock-v1.0.0.apk` (version 1.0.0, Android 7.0 or newer). Claude uninstalled the earlier debug-signed build from the member's phone over `adb`, installed this one and launched it. Claude rewrote the release notes from the earlier draft: an earlier test build must be uninstalled first, since Android refuses the key change; the APK is signed with the team's key, not the debug key; and the notes give the APK's SHA-256 and the signing certificate's. Claude created the release as a draft on `14e9a7b` with the APK attached, and the member published it. The README's Description links the release, Getting Started gains an "Install the release" section, and DEL-01 is Done. A dated note under entry 258 records the key's creation and fingerprint check.
+- **Verification:** `apksigner verify --print-certs` on the built APK shows the team's certificate, whose SHA-256 matches the keystore's; `aapt2 dump badging` shows version 1.0.0, `minSdkVersion` 24 and three ABIs. On the phone, `dumpsys package` reports the same signature after the install. The member played the three games in airplane mode, including Fit level 1, then checked sign-in and the leaderboard online: "Worked fine". GitHub reports the uploaded asset's SHA-256 as `8c482075…a5e6f`, the one written in the notes; the published tag points at `14e9a7b`. The first `gh release create` was refused because it named the commit by a short hash; it was run again with the full one.
+- **Team changes:** The member asked Claude to uninstall the old build and install the new one, published the release, and kept it as a full release, not a pre-release.
+- **Lessons or limitations:** A release is checked where it will be used: the signature read from the phone and the checksum read back from GitHub, not only from the build folder.
 
 ## Critical evaluation
 

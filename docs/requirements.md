@@ -122,7 +122,7 @@ Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Op
 | AI-01 | `AI_USAGE.md` at the root: tools and roles; a log per task (task, tool, prompt, result, team changes, lessons); critical evaluation | Done (log started 2026-11-03; every entry has a lesson since 2026-12-10, the file opens with a summary, the prompts that worked best (§7.3) and an index by phase, and the logged mistakes are counted by kind; the team reflection written 2026-12-11) |
 | AI-02 | Cite non-trivial algorithms or explanations that came from AI or third parties (for example the mulberry32 generator) | Done (mulberry32 cited in `SeededRandom`; the pointy-top hexagon formulas (Red Blob Games) in `HexBoardLayout`; the PNPOLY point-in-polygon test in `Polygon`) |
 | REP-03 | The backend repository's own deliverables: its README, its `AI_USAGE.md`, CI and its endpoint integration tests (§2, §3.6) | Done (checked on 2026-12-11: the backend repository has its README, its `AI_USAGE.md`, CI on every pull request and on `main`, 295 unit tests and 72 end-to-end tests of its endpoints) |
-| DEL-01 | A working Android (or iOS) build published as a GitHub release | Not started |
+| DEL-01 | A working Android (or iOS) build published as a GitHub release | Done ([release v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0), published 2026-12-11: `HexaBlock-v1.0.0.apk`, built from `main` at `14e9a7b` with the three games, signed with the team's release key (#90), Android 7.0 or newer; installed on a phone and played in airplane mode before publishing; linked from the README) |
 
 ## Open questions
 
