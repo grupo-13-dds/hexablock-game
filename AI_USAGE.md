@@ -8,7 +8,7 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 
 ## At a glance
 
-As of 2026-12-10:
+As of 2026-12-11:
 
 | | |
 |---|---|
