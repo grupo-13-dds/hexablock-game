@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 258 entries, numbered 1 to 257 (99 was given twice), from 2026-11-03 to 2026-12-11: 233 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 259 entries, numbered 1 to 258 (99 was given twice), from 2026-11-03 to 2026-12-11: 234 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 153, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 257 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 258 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3541,6 +3541,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Verification:** Documentation only. A search of this file, the README and `docs/` finds no "(draft)" or "to confirm" mark left; the remaining mentions describe earlier changes or quote a prompt.
 - **Team changes:** None; the member confirmed the lesson as written and chose to keep the count.
 - **Lessons or limitations:** Who caught a mistake is counted by the kind of step that caught it, a review, the member or a tool, not by whether an AI ran that step.
+
+### 258. Release builds signed with the team's own key (2026-12-11, César Sánchez)
+
+- **Task:** Before the v1.0.0 release (DEL-01), sign release builds with a key of the team's instead of Flutter's debug key, which `flutter create` left in `app/android/app/build.gradle.kts` behind a TODO.
+- **Branch / PR:** `build/release-signing-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "We wait for his merge and then we can try release. I don't want release with default Flutter print", then "How do I make my own key", then "Builds are manual though", then "What is the proper path then?", then "Yes, with these fixes included first".
+- **Result:** `build.gradle.kts` reads `app/android/key.properties` when it exists and signs release builds with the keystore it names; without it, release builds keep the debug key, so César Reyes and anyone else can still build one. The signing TODO and a stale TODO about the application ID, already set, are gone. The README's Getting Started section explains how to create the keystore with `keytool`, what `key.properties` holds, and how `apksigner` shows which key signed an APK. The keystore (`hexablock-release.jks`, alias `hexablock`) lives outside the repository, on the member's machine; Claude gave the `keytool` command for the member to run, so the password never passed through Claude, and Claude does not read `key.properties`. CI builds no APK, so it is unaffected.
+- **Verification:** Two release builds with `flutter build apk --release`, each checked with `apksigner verify --print-certs`: without `key.properties` the APK is signed `CN=Android Debug`; with a throwaway keystore and a temporary `key.properties` in the scratch folder it is signed `CN=Throwaway Test`. Both throwaway files and the test APK were deleted after, and `git status` listed neither file while it existed.
+- **Team changes:** The member refused a release signed with Flutter's debug key, which the earlier release plan used. The member chose the keystore's name, alias and place, chose a debug fallback over a failing build when the key is missing, and chose this Gradle setup over re-signing each APK by hand with `apksigner`. Switching keys means a phone with an earlier hand-installed build must uninstall it first; the release notes will say so.
+- **Lessons or limitations:** A release plan names the key that signs it, because a debug-signed APK builds, installs and runs without any warning.
 
 ## Critical evaluation
 

@@ -1253,6 +1253,21 @@ flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000   # Android emu
 flutter build apk --release                                        # the deployed backend, no flag needed
 ```
 
+A release build is signed with the team's release key when `app/android/key.properties` names it, and with Flutter's debug key otherwise, so anyone can still build one. The keystore and `key.properties` hold the key and its password, so they stay out of git (`app/android/.gitignore`); the member who publishes releases keeps them and a backup. To set one up, create a keystore with the JDK's `keytool` (Android Studio ships one in `jbr/bin`) and write `key.properties` beside `app/android/app`:
+
+```bash
+keytool -genkeypair -v -keystore <path>/hexablock-release.jks -alias hexablock -keyalg RSA -keysize 2048 -validity 10000
+```
+
+```properties
+storePassword=<password>
+keyPassword=<password>
+keyAlias=hexablock
+storeFile=<path>/hexablock-release.jks
+```
+
+`apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk` (Android SDK `build-tools`) shows which key signed an APK: `CN=Android Debug` means the release key was not found.
+
 The deployed backend is `https://hexablock-api-pro5.onrender.com`; `hexablock-api.onrender.com` is another project's service. Its free plan sleeps after 15 minutes idle, so the first call after that can take a minute. Only debug Android builds may use plain `http://`; a release build needs `https://`. A sync needs a signed-in player: the account screen, opened from the home screen, registers, signs in and signs out, and until a player signs in the app never calls the backend.
 
 ## Running Tests
