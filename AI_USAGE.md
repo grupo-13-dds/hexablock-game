@@ -637,7 +637,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `HexBoard.axisLines()` and `ring()` now return `IHexIterator`, so their callers depend on the interface instead of `AxisLineIterator` and `RingIterator`.
   - The README and class diagram updated. 317 domain tests and 13 CLI tests pass.
 - **Team changes:** The member made both decisions.
-- **Lessons or limitations:** None.
+- **Lessons or limitations:** (draft) A method only tests called, `scatter`, sat on the builder interface every builder had to implement; checking who calls each member is what showed it.
 
 ### 47. Architectural issues report, I1 to I10 (2026-11-05, César Sánchez)
 
@@ -945,7 +945,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer.start()` and `MatchTimer.start()` are removed; nothing outside the timer's tests called them, and those now use `resume()`. The engine and class diagrams drop it.
   - 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member chose which advisory findings to act on and reworded correction #38.
-- **Lessons or limitations:** None yet.
+- **Lessons or limitations:** (draft) Undo and redo ignored the history's answer, so an empty history still looked accepted; the review found it because no test asked for the refused case.
 
 ### 69. A shared diagram style (2026-11-10, César Sánchez)
 
@@ -969,7 +969,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer` stays as the engine's view of the clock's controls; `MoveCounter` keeps no control interface, since only the engine calls `increment()`, inside `commit`.
   - The engine and class diagrams drop the two members. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member approved the split of responsibilities Claude Code proposed.
-- **Lessons or limitations:** None yet.
+- **Lessons or limitations:** (draft) The context kept two members after the states stopped reading them; asking who reads each member, not who might, is what showed them unused.
 
 ### 71. The engine names no concrete state (2026-11-10, César Sánchez)
 
@@ -980,7 +980,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `GameEngine`'s `initial` is now a required `IMatchState`: no nullable parameter and no `MenuState` default inside the engine (DIP; hard rule 8). The CLI screens and the tests pass `const MenuState()`.
   - The engine and class diagrams show the new signature. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
-- **Lessons or limitations:** None yet.
+- **Lessons or limitations:** (draft) A default value inside the engine hid a dependency on a concrete state; Claude Code had called it harmless, and the member's DIP question caught it.
 
 ### 72. Results always carry a reason (2026-11-10, César Sánchez)
 
@@ -1368,7 +1368,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The full class diagram draws it in the engine group.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 464 domain tests and 14 terminal tool tests pass; the import checker finds no violations in 114 files (its two guideline notes are the `IScoringPolicy` imports the member chose to keep); the class diagram rendered.
 - **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
-- **Lessons or limitations:** None.
+- **Lessons or limitations:** (draft) A file's folder decides what imports it: `SeededRandom` in `shared/` made `shared/` import `engine/`, and moving it beside its interface removed that import.
 
 ### 98. AGENTS.md gets the layer-crossing rule (2026-11-12, César Sánchez)
 
@@ -1407,6 +1407,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Lessons or limitations:** Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
 - **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
 - **Correction (2026-11-24):** this entry repeats number 99, which entry 99 above already uses. Entries are never renumbered, so both keep it.
+
+*Note (2026-12-10):* this entry and the one above share the number 99, given twice when two branches each added an entry; both keep it, since other documents cite entries by number.
 
 ### 100. Whole-domain audit before the application layer; why MatchPhase is closed (2026-11-12, César Sánchez)
 
@@ -3303,6 +3305,8 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Prompt:** "quiero agregar que el fat screen tarde 1.5seg mas"
 - **Result:** `ColdStartSplash` waits `_hold` (1.5 s) with the logo breathing between the entrance and the hand-over, also when the device asks for less motion, so the splash shows at least about 2.8 s instead of 1.3 s. This departs from the approved motion spec's timing.
 - **Verification:** One new test checks the splash stays while the pause runs; three tests got longer waits. Format, analyze and the 214 app tests pass.
+- **Team changes:** (draft) The member kept the hold under reduced motion too, a departure from the approved motion spec's timing that the pull request (#82) states.
+- **Lessons or limitations:** (draft) A hold that also runs when the device asks for less motion adds 1.5 s to every cold start, so the splash shows at least about 2.8 s.
 
 ### 244. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
 
