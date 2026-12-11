@@ -15,7 +15,7 @@ As of 2026-12-11:
 | Log | 260 entries, numbered 1 to 259 (99 was given twice), from 2026-11-03 to 2026-12-11: 235 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 153, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI mistakes logged | 156, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by our rules and reviews |
 
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 259 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents; the release key and v1.0.0 |
+| Level download and delivery | 12-09 to 12-11 | 243 to 259 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); César Sánchez: Fit levels from the backend, the delivery documents, the release key and v1.0.0 |
 
 ## Usage log
 
@@ -3583,16 +3583,16 @@ Outside the app, all of the following were written or drafted by Claude and revi
 
 ### Incorrect or suboptimal results
 
-The two tables below, this one and the engine redesign's, hold 153 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
+The two tables below, this one and the engine redesign's, hold 156 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
-| Bugs in code or in a plan | 36 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 18, the member 13, Claude 5 |
+| Bugs in code or in a plan | 38 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 20, the member 13, Claude 5 |
 | Claims not checked against the code or the files | 36 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 14, reviews 9, a tool 1 |
 | Over-design: types or patterns the problem did not need | 30 | A first saved-match design of 14 types (150); `MatchStateBase` and `IMatchOriginator` (engine redesign 1, 2); a hexagon-only `HexBoardPainter` (131) | The member, all 30 |
 | Misreading the assignment, the team's decisions or the code | 18 | A time limit that lost the match, a rule nobody asked for (11, 32); dropping Command though §3.3 asks for it (engine redesign 5) | The member 13, Claude 3, reviews 2 |
 | Breaking a project rule | 17 | `!` assertions and a cast (132); names chosen without asking (34, 35); classes written before their tests (42, 153) | The member 12, Claude 3, a tool 1, a review 1 |
-| Process and tooling slips | 16 | Commit bodies over commitlint's limit (134); a writer subagent that ran `git rm` (121) | Reviews 5, the member 4, Claude 4, tools 3 |
+| Process and tooling slips | 17 | Commit bodies over commitlint's limit (134); a writer subagent that ran `git rm` (121) | Reviews 5, the member 4, Claude 4, tools 4 |
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
@@ -3763,6 +3763,9 @@ Each result was found by one of these:
 | 255 | A pending-saves retry that told the store a best was saved inside the save's own `try`, so a store failing right after a save that worked would count the best as failed, retry it and in the end give it up | The `/code-review` run before pull request 88 | The store is told outside the save's `try` |
 | 138, 185, 213, 245 | Diagrams left behind the code: `TEvent` missing from the moves, engine and Fit diagrams (185), `FitLevel` drawn with its old `layout` (138), `SavedMatch`'s parameter still `record` (213), `LevelUnlockRule` never drawn (245); entry 254's audit missed them | Claude, comparing every diagram with the declarations at the member's request (entry 256) | Redrawn and rendered again (entry 256) |
 | 256 | A diagram audit reported complete that missed `states.mmd`'s `TurnResult` with one type argument, since its script compared declarations, not the types drawn in return values | The `extensibility-reviewer` subagent before the pull request | A second script checked every generic argument count in the diagrams; `states.mmd` redrawn (entry 256) |
+| 258 | A release key whose relative `storeFile` was read from `app/android/app`, not from `key.properties`' folder | The `/code-review` run before pull request 90 | The path is resolved from `app/android/` with `rootProject.file` |
+| 258 | A `key.properties` missing an entry that failed with Gradle's unclear null-path error | The `/code-review` run before pull request 90 | Each entry is read through one helper that stops the build naming the missing entry |
+| 259 | A `gh release create` that named the target commit by a short hash, which GitHub refused | GitHub's error (HTTP 422) | Run again with the full hash |
 
 Lessons the member drew from this log:
 
