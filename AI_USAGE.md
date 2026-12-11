@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 253 entries, numbered 1 to 252 (99 was given twice), from 2026-11-03 to 2026-12-11: 228 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 254 entries, numbered 1 to 253 (99 was given twice), from 2026-11-03 to 2026-12-11: 229 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 252 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 253 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3486,6 +3486,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Verification:** Documentation only. Every name in the Team changes of entries 172 to 191 was searched for in `packages/` and `app/` on `main`; the notes list each one not found, and the entries that removed or renamed it were checked in the log and in `git log -S`. A search finds no "to confirm" left in entries 172 to 191 except entry 182's, which entry 183 answers.
 - **Team changes:** The member chose the note on renames over dropping the marks alone.
 - **Lessons or limitations:** A name approved long after it was chosen needs its later history beside it, or the approval reads as if the old name still stood.
+
+### 253. Fit's levels described as generated and kept, not as drafts to tune (2026-12-11, César Sánchez)
+
+- **Task:** A sweep of the docs for leftovers like the "to confirm" marks of entry 252 found three places that still called Fit's levels drafts to tune by hand, though the team had chosen on 2026-12-10 to keep them as they are.
+- **Branch / PR:** `docs/stale-doc-sweep-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Update checklist and check for similar issues on docs. Are there any still?", then "Yes, and do it yourself. Then apk still has to wait"
+- **Result:** The README's status line, APP-05 in `docs/requirements.md` and FIT-15 in `docs/specs/fit.md` say the 15 levels were generated and that the team chose on 2026-12-10 to keep them as they are; APP-05 no longer cites the old checklist item 3.4, and calls `fit-16` to `fit-20` generated levels. No status moved. The level titles in `fit.json` ("Draft 1" and on) stay: the app never reads them, and changing them would mean new revisions and another upload to the backend.
+- **Verification:** Documentation only. A search of `README.md`, `docs/` and `HANDOFF.md` for "to confirm", "(draft)", TBD, TODO and placeholder finds only `HANDOFF.md`'s historical section and `docs/EXTENSIBILITY.md`'s placeholder names, which are meant; every class name the docs cite exists in the code or is marked as replaced or removed. A search of `packages/` and `app/lib` found no code that reads a level's title.
+- **Team changes:** The member asked Claude to make both fixes, this one and the backend's, without further review of the wording.
+- **Lessons or limitations:** A decision to stop a task ends the "to do" wording about it too; the docs that announced the task have to be found and changed with it.
 
 ## Critical evaluation
 
