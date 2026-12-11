@@ -1253,7 +1253,7 @@ flutter run --dart-define=HEXA_API_BASE_URL=http://10.0.2.2:3000   # Android emu
 flutter build apk --release                                        # the deployed backend, no flag needed
 ```
 
-A release build is signed with the team's release key when `app/android/key.properties` names it, and with Flutter's debug key otherwise, so anyone can still build one. The keystore and `key.properties` hold the key and its password, so they stay out of git (`app/android/.gitignore`); the member who publishes releases keeps them and a backup. To set one up, create a keystore with the JDK's `keytool` (Android Studio ships one in `jbr/bin`) and write `key.properties` beside `app/android/app`:
+A release build is signed with the team's release key when `app/android/key.properties` names it, and with Flutter's debug key otherwise, so anyone can still build one. The keystore and `key.properties` hold the key and its password, so they stay out of git (`app/android/.gitignore`); the member who publishes releases keeps them and a backup. To set one up, create a keystore with the JDK's `keytool` (Android Studio ships one in `jbr/bin`) and write `key.properties` in `app/android/`. Its `storeFile` is an absolute path or one relative to `app/android/`, and a missing entry stops the build with its name:
 
 ```bash
 keytool -genkeypair -v -keystore <path>/hexablock-release.jks -alias hexablock -keyalg RSA -keysize 2048 -validity 10000

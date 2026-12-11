@@ -15,6 +15,11 @@ val releaseKey = Properties().apply {
     if (releaseKeyFile.exists()) releaseKeyFile.inputStream().use { load(it) }
 }
 
+// One entry of key.properties, or a build error that names the missing one.
+fun releaseKeyEntry(name: String): String =
+    releaseKey.getProperty(name)
+        ?: throw GradleException("android/key.properties has no $name entry")
+
 android {
     namespace = "com.grupo13dds.hexablock"
     compileSdk = flutter.compileSdkVersion
@@ -42,10 +47,11 @@ android {
     signingConfigs {
         create("release") {
             if (releaseKeyFile.exists()) {
-                storeFile = file(releaseKey.getProperty("storeFile"))
-                storePassword = releaseKey.getProperty("storePassword")
-                keyAlias = releaseKey.getProperty("keyAlias")
-                keyPassword = releaseKey.getProperty("keyPassword")
+                // A relative path starts from android/, beside key.properties.
+                storeFile = rootProject.file(releaseKeyEntry("storeFile"))
+                storePassword = releaseKeyEntry("storePassword")
+                keyAlias = releaseKeyEntry("keyAlias")
+                keyPassword = releaseKeyEntry("keyPassword")
             }
         }
     }
