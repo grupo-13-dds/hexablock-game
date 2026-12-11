@@ -4,7 +4,7 @@ One row per requirement of the assignment ("Proyecto Semestral HexaBlock Suite",
 
 Status values: **Done**, **Designed** (agreed, not yet coded), **Partial**, **Open** (see the open questions below), **Not started**. Update a row in the same commit as the change that moves it.
 
-**Scope:** the teacher confirmed on 2026-12-08 that three games are enough: Hexa Lines, Hexa Merge and Hexa Fit. Hexa Sort is out of scope, so a row whose only gap was Sort is Done; its rules, levels and screens are not built. Hexa Sort still appears in the extensibility diagram, dashed, as a planned variant.
+**Scope:** the teacher confirmed on 2026-12-08 that three games are enough: Hexa Lines, Hexa Merge and Hexa Fit. Hexa Sort is out of scope, so a row whose only gap was Sort is Done; its rules, levels and screens are not built. The extensibility diagram no longer draws Sort; Hexa Fill, the example fifth variant, is its only dashed variant.
 
 ## Generic engine and extensibility (§3.1)
 

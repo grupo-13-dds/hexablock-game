@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 251 entries, numbered 1 to 250 (99 was given twice), from 2026-11-03 to 2026-12-11: 226 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 252 entries, numbered 1 to 251 (99 was given twice), from 2026-11-03 to 2026-12-11: 227 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -50,7 +50,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 
 ## Prompts that worked best
 
-§7.3 asks the team to document the prompts that produced the best results. These seven are quoted from the log, with what each one produced. (draft) Claude chose them from the log; the team confirms or changes the choice.
+§7.3 asks the team to document the prompts that produced the best results. These seven are quoted from the log, with what each one produced. Claude proposed them from the log, and the team confirmed the choice on 2026-12-11.
 
 | Kind of prompt | Prompt (entry) | What it produced |
 |---|---|---|
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 250 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 251 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -682,7 +682,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `HexBoard.axisLines()` and `ring()` now return `IHexIterator`, so their callers depend on the interface instead of `AxisLineIterator` and `RingIterator`.
   - The README and class diagram updated. 317 domain tests and 13 CLI tests pass.
 - **Team changes:** The member made both decisions.
-- **Lessons or limitations:** (draft) A method only tests called, `scatter`, sat on the builder interface every builder had to implement; checking who calls each member is what showed it.
+- **Lessons or limitations:** A method only tests called, `scatter`, sat on the builder interface every builder had to implement; checking who calls each member is what showed it.
 
 ### 47. Architectural issues report, I1 to I10 (2026-11-05, César Sánchez)
 
@@ -990,7 +990,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer.start()` and `MatchTimer.start()` are removed; nothing outside the timer's tests called them, and those now use `resume()`. The engine and class diagrams drop it.
   - 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member chose which advisory findings to act on and reworded correction #38.
-- **Lessons or limitations:** (draft) Undo and redo ignored the history's answer, so an empty history still looked accepted; the review found it because no test asked for the refused case.
+- **Lessons or limitations:** Undo and redo ignored the history's answer, so an empty history still looked accepted; the review found it because no test asked for the refused case.
 
 ### 69. A shared diagram style (2026-11-10, César Sánchez)
 
@@ -1014,7 +1014,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer` stays as the engine's view of the clock's controls; `MoveCounter` keeps no control interface, since only the engine calls `increment()`, inside `commit`.
   - The engine and class diagrams drop the two members. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member approved the split of responsibilities Claude Code proposed.
-- **Lessons or limitations:** (draft) The context kept two members after the states stopped reading them; asking who reads each member, not who might, is what showed them unused.
+- **Lessons or limitations:** The context kept two members after the states stopped reading them; asking who reads each member, not who might, is what showed them unused.
 
 ### 71. The engine names no concrete state (2026-11-10, César Sánchez)
 
@@ -1025,7 +1025,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `GameEngine`'s `initial` is now a required `IMatchState`: no nullable parameter and no `MenuState` default inside the engine (DIP; hard rule 8). The CLI screens and the tests pass `const MenuState()`.
   - The engine and class diagrams show the new signature. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
-- **Lessons or limitations:** (draft) A default value inside the engine hid a dependency on a concrete state; Claude Code had called it harmless, and the member's DIP question caught it.
+- **Lessons or limitations:** A default value inside the engine hid a dependency on a concrete state; Claude Code had called it harmless, and the member's DIP question caught it.
 
 ### 72. Results always carry a reason (2026-11-10, César Sánchez)
 
@@ -1322,7 +1322,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** A comparison table (theirs / ours / what to change). Then: this file's header, the "How we work with AI" section and two new entry fields (branch or pull request, Verification); in the README, a Contents list, a Documentation table, the backend link, the branch rule in Contributing, a Team section, and the AI Usage section corrected to say only César Sánchez uses Engram and gentle-ai; the `hexa-ai-usage-log` and `hexa-readme-structure` skills updated to match. The backend repository received the same format in its own pull request.
 - **Verification:** Documentation only; no code changed, so no tests were run. README headings checked against §6.1 and the skill's skeleton; every new link checked against the files in the tree.
 - **Team changes:** The member decided the backend gets the skeleton directly and this repository a pull request proposing the format, and asked not to copy the other groups' skills or harness, only how they report AI use.
-- **Lessons or limitations:** (draft) Another group's report guides only the form: each borrowed section still had to be checked against §6.1 and §7.2, and the two skills changed to match.
+- **Lessons or limitations:** Another group's report guides only the form: each borrowed section still had to be checked against §6.1 and §7.2, and the two skills changed to match.
 
 ### 92. Fixes from the reviews of the merge event, the square grid and the weight map (2026-11-11, César Sánchez)
 
@@ -1413,7 +1413,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The full class diagram draws it in the engine group.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 464 domain tests and 14 terminal tool tests pass; the import checker finds no violations in 114 files (its two guideline notes are the `IScoringPolicy` imports the member chose to keep); the class diagram rendered.
 - **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
-- **Lessons or limitations:** (draft) A file's folder decides what imports it: `SeededRandom` in `shared/` made `shared/` import `engine/`, and moving it beside its interface removed that import.
+- **Lessons or limitations:** A file's folder decides what imports it: `SeededRandom` in `shared/` made `shared/` import `engine/`, and moving it beside its interface removed that import.
 
 ### 98. AGENTS.md gets the layer-crossing rule (2026-11-12, César Sánchez)
 
@@ -1434,8 +1434,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** (paraphrase) "ODD is how we decide whether a task is small or large and, if large, write a task document first. We keep those documents local for now, but the professor should be able to see the method somewhere, in the AI usage declaration."
 - **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/`.
 - **Verification:** Documentation only; no code changed, so no tests were run. Checked that `odd/` is in `.gitignore` of the game repository.
-- **Team changes:** (draft) None known; César Reyes to confirm.
-- **Lessons or limitations:** (draft) A method kept only in gitignored files is invisible to whoever grades the repository, so it has to be stated where the professor reads.
+- **Team changes:** None.
+- **Lessons or limitations:** A method kept only in gitignored files is invisible to whoever grades the repository, so it has to be stated where the professor reads.
 
 ### 99. Domain simplification audit; createRules takes only what it uses (2026-11-12, César Sánchez)
 
@@ -3350,8 +3350,8 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Prompt:** "quiero agregar que el fat screen tarde 1.5seg mas"
 - **Result:** `ColdStartSplash` waits `_hold` (1.5 s) with the logo breathing between the entrance and the hand-over, also when the device asks for less motion, so the splash shows at least about 2.8 s instead of 1.3 s. This departs from the approved motion spec's timing.
 - **Verification:** One new test checks the splash stays while the pause runs; three tests got longer waits. Format, analyze and the 214 app tests pass.
-- **Team changes:** (draft) The member kept the hold under reduced motion too, a departure from the approved motion spec's timing that the pull request (#82) states.
-- **Lessons or limitations:** (draft) A hold that also runs when the device asks for less motion adds 1.5 s to every cold start, so the splash shows at least about 2.8 s.
+- **Team changes:** The member kept the hold under reduced motion too, a departure from the approved motion spec's timing that the pull request (#82) states.
+- **Lessons or limitations:** A hold that also ran under reduced motion added 1.5 s to every cold start; counting it while the app loads (#84) keeps the minimum without making a slow load longer.
 - **Note (2026-12-10):** Entry 246 changed this timing: the 1.5 s is now counted while the app loads, so a slow load no longer adds it.
 
 ### 244. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
@@ -3441,7 +3441,7 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Result:** Claude built the release APK, installed it over the old one (saves kept), switched the app to English, placed a few pieces in Lines, Merge and Fit, and captured each screen, reading every capture before the next tap. The status and gesture bars were cropped off, the home screen was taken again signed out, and three leaderboards were captured. Six images went into `docs/screenshots/` at 720 px wide (home, the three games, Fit's level grid, the Merge leaderboard) and the README's Demo section shows them in a table. The app's language was set back to the phone's.
 - **Verification:** Each capture was opened and checked before it was kept; the README table's six paths were checked against the files. DOC-01 now lists the screenshots as taken.
 - **Team changes:** The member rejected some first shots, asked for the status bar to be cut and for the home screen without their username, chose a leaderboard shot after Claude said it shows every player's username, and picked the six images from Claude's recommendation.
-- **Lessons or limitations:** (draft) Signing out hides a username on the home screen but not on the leaderboard, which shows every player's name; a screenshot meant for the README needs that check before it is chosen.
+- **Lessons or limitations:** Signing out hides a username on the home screen but not on the leaderboard, which shows every player's name; a screenshot meant for the README needs that check before it is chosen.
 
 ### 250. Release preparation, the Contributing section and the team reflection (2026-12-11, César Sánchez)
 
@@ -3456,7 +3456,18 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
   - **10.8:** the team reflection, written from the member's answers and approved by them.
 - **Verification:** The reflection's figures were checked against the mistakes-by-kind table; the release notes' game descriptions against the specs. The README has no TODO left, so DOC-01 is Done; with the reflection, AI-01 is Done.
 - **Team changes:** The member asked where the assignment asks for 10.7: §6.1 asks for the Contributing section (commits, branches, pull requests), which already existed, while the scope list and the checks before merging were the team's own TODOs. The member chose free scopes, all four merge conditions and the reviewer as the one who merges, rejected the first layout of the reflection as hard to read, and approved the text. The "Learning" paragraph is mostly the member's own view, for César Reyes to confirm in the review.
-- **Lessons or limitations:** (draft) A reflection built from the team's answers to many small questions keeps the team's voice better than a text drafted first and corrected after.
+- **Lessons or limitations:** A reflection built from the team's answers to many small questions keeps the team's voice better than a text drafted first and corrected after.
+
+### 251. The review of pull request 85: the drafts confirmed and the Scope note fixed (2026-12-11, César Sánchez)
+
+- **Task:** César Reyes reviewed pull request 85: one fix in `docs/requirements.md`, and his answer on every draft in his own entries and in the shared sections.
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`, pull request 85
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yes, do all the fixes and drop the drafts"
+- **Result:** The Scope note in `docs/requirements.md` no longer says Hexa Sort is drawn dashed in the extensibility diagram: Hexa Fill is the only dashed variant. Every "(draft)" left in this file is gone: the lessons of entries 46, 68, 70, 71, 97, 249 and 250 (confirmed by this member), of 91 and 99 (confirmed by César Reyes), entry 243's team changes, and the choice of prompts and kinds of mistakes, which both members confirmed. Entry 243's lesson is replaced with César Reyes's wording, since #84 changed the timing it described; entry 99's team changes are "None".
+- **Verification:** A search finds no "(draft)" left in a field of an earlier entry; two mentions describe earlier changes (entries 169 and 248), and this entry's own lesson is a draft. The extensibility diagram's source was checked: Hexa Fill is its only dashed variant.
+- **Team changes:** None; the changes are the reviewer's requests and the member's confirmations.
+- **Lessons or limitations:** (draft) A draft mark is only useful while someone owns closing it; a review that answers every draft at once closes them all in one commit.
 
 ## Critical evaluation
 
@@ -3476,7 +3487,7 @@ Outside the app, all of the following were written or drafted by Claude and revi
 
 ### Incorrect or suboptimal results
 
-The two tables below, this one and the engine redesign's, hold 149 rows, each a result the AI got wrong or could have done better. (draft) Claude sorted them into six kinds; who caught each is read from the row's own wording.
+The two tables below, this one and the engine redesign's, hold 149 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
