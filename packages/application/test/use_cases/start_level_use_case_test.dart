@@ -14,6 +14,8 @@ import 'package:application/use_cases/apply_move_use_case.dart';
 import 'package:application/use_cases/start_game_request.dart';
 import 'package:application/use_cases/start_game_use_case.dart';
 import 'package:application/use_cases/start_level_use_case.dart';
+import 'package:application/use_cases/undo_move_use_case.dart';
+import 'package:application/use_cases/current_match_request.dart';
 import 'package:domain/contracts/i_clock.dart';
 import 'package:domain/engine/action_result.dart';
 import 'package:domain/engine/events/match_won.dart';
@@ -215,6 +217,48 @@ void main() {
       expect(match.current.phase, MatchPhase.victory);
       expect(wins.results.single.levelId, testLevel().id);
     });
+
+    test(
+      'should_lose_a_star_when_the_level_is_won_over_its_minimum_moves',
+      () async {
+        // Rule: FIT-10, FIT-13.
+        // Arrange: the test level, started by its id, its first piece placed
+        // and undone, so the solution makes five moves where four suffice.
+        // The scoring counts the moves the session makes only when the start
+        // gives both the same counter.
+        final wins = _FakeWinCatcher();
+        final match =
+            FakeActiveMatch<
+              UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>
+            >();
+        await StartLevelUseCase(
+          catalog,
+          source,
+          (factory) => StartGameUseCase(
+            factory,
+            _FakeClock(),
+            match,
+            SessionObservers(
+              turns: const <IObserver<IFitEvent>>[],
+              match: [wins],
+              failures: const [],
+            ),
+          ),
+        ).execute(testLevel().id);
+        final applyMove =
+            ApplyMoveUseCase<PieceId, FitPlacement, FitState, IFitEvent>(match);
+        await applyMove.execute(testSolution.first);
+        await UndoMoveUseCase(match).execute(const CurrentMatchRequest());
+
+        // Act
+        for (final move in testSolution) {
+          await applyMove.execute(move);
+        }
+
+        // Assert: two stars, one lost to the fifth move (FIT-13).
+        expect(wins.results.single.score, 2);
+      },
+    );
 
     test('should_refuse_the_start_when_the_id_is_not_in_the_catalog', () {
       // Rule: APP-02.
