@@ -3303,7 +3303,7 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Prompt:** "quiero agregar que el fat screen tarde 1.5seg mas"
 - **Result:** `ColdStartSplash` waits `_hold` (1.5 s) with the logo breathing between the entrance and the hand-over, also when the device asks for less motion, so the splash shows at least about 2.8 s instead of 1.3 s. This departs from the approved motion spec's timing.
 - **Verification:** One new test checks the splash stays while the pause runs; three tests got longer waits. Format, analyze and the 214 app tests pass.
-  - **2026-12-10:** entry 246 changed this timing: the 1.5 s is now counted while the app loads, so a slow load no longer adds it.
+- **Note (2026-12-10):** Entry 246 changed this timing: the 1.5 s is now counted while the app loads, so a slow load no longer adds it.
 
 ### 244. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
 
@@ -3343,10 +3343,10 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 ### 246. The splash's minimum counted while the app loads (2026-12-10, César Reyes)
 
 - **Task:** The 1.5 s pause of entry 243 started once the app was ready, so it added to the load time.
-- **Branch / PR:** `fix/splash-minimum-cesar-reyes`, stacked on #83's branch
-- **Tool:** Claude Code, `claude-sonnet-5-5`.
+- **Branch / PR:** `fix/splash-minimum-cesar-reyes`, #84
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5` (the first version), and Claude Code, `claude-opus-5-5` (the fixes from the code review and from the teammate's review).
 - **Prompt:** "Make the minimum splash length (entrance + 1.5 s) start with the entrance and run while loading: await both the app and the minimum. A slow load adds nothing extra. Reduced motion behaves the same as normal (still waits the minimum)." (paraphrase of the written task)
-- **Result:** `ColdStartSplash` starts a 2.15 s timer on the first frame, cancelled on dispose, and hands over once it, the entrance and the app are done; APP-01's row in `docs/requirements.md` describes the timing.
+- **Result:** `ColdStartSplash` counts a 2.15 s minimum on an `AnimationController` that keeps its length under reduced motion, so it starts with the first frame, and hands over once it and the app are done; APP-01's row in `docs/requirements.md` describes the timing.
 - **Verification:** The new test failed on the old code; the reduced-motion test got a longer wait. Format, analyze, the import check and the app tests pass.
 - **Team changes:** The member chose that the logo lasts as long as the load, with no extra time, and that reduced motion waits the same minimum.
 - **Lessons or limitations:** Now the pause runs while the app gets ready, so the logo does not stay longer than needed when the app loads slowly.

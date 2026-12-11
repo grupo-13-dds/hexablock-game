@@ -115,12 +115,39 @@ void main() {
       // Arrange
       final setup = Completer<Widget>();
 
-      // Act
+      // Act: past the splash's minimum, which counts on frames too.
       await tester.pumpWidget(_splash(setup.future, disableAnimations: true));
       await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
 
       // Assert
       expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('should_keep_the_minimum_when_animations_are_disabled', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange: the phone's setting, which Flutter's controllers read.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        _splash(Future.value(_app), disableAnimations: true),
+      );
+
+      // Act: 2 s, frame by frame.
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      // Assert
+      expect(find.text('the app'), findsNothing);
+
+      // Let the minimum end, so nothing is left pending.
+      await _handOver(tester);
     });
 
     testWidgets('should_show_the_app_when_animations_are_disabled', (

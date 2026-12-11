@@ -124,10 +124,14 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// so a change of that setting never rebuilds the app from scratch.
   static const Animation<double> _unscaled = AlwaysStoppedAnimation(1);
 
-  /// Ends [_shortestSplash]; started on the first frame, when the entrance
-  /// starts to show.
-  Timer? _shortestSplashTimer;
-  final Completer<void> _shortestSplashOver = Completer<void>();
+  /// Counts [_shortestSplash] on the frames, so it starts with the first
+  /// one, as the entrance does. It keeps its length when the device asks
+  /// for less motion, which would otherwise shorten it.
+  late final AnimationController _shortestSplashShown = AnimationController(
+    vsync: this,
+    duration: _shortestSplash,
+    animationBehavior: AnimationBehavior.preserve,
+  );
 
   _Stage _stage = _Stage.loading;
   Widget _app = const SizedBox.shrink();
@@ -146,15 +150,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     super.didChangeDependencies();
     if (_entranceStarted) return;
     _entranceStarted = true;
-    // Counted from the first frame, not from this first build: on a slow
-    // device the first frame can come long after it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _shortestSplashTimer = Timer(
-        _shortestSplash,
-        _shortestSplashOver.complete,
-      );
-    });
+    _shortestSplashShown.forward();
     if (MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
     } else {
@@ -173,11 +169,11 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   static final Duration _shortestSplash = _entranceLength + _hold;
 
   /// Shows [app], which is ready, once the splash has also shown for
-  /// [_shortestSplash] and the entrance has played, fading the splash out.
+  /// [_shortestSplash], fading the splash out. The entrance, shorter and
+  /// counted on the same frames, has played by then.
   Future<void> _handOver(Widget app) async {
-    await _shortestSplashOver.future;
     if (!mounted) return;
-    await _entrance.forward();
+    await _shortestSplashShown.forward();
     if (!mounted) return;
     setState(() {
       _app = app;
@@ -190,7 +186,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
 
   @override
   void dispose() {
-    _shortestSplashTimer?.cancel();
+    _shortestSplashShown.dispose();
     _entrance.dispose();
     _exit.dispose();
     super.dispose();
