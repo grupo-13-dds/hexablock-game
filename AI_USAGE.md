@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite game client (Flutter)
 **Course:** Desarrollo de Software, UCAB, NRC 15671
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
@@ -12,7 +12,7 @@ As of 2026-12-10:
 
 | | |
 |---|---|
-| Log | 249 entries, numbered 1 to 248 (99 was given twice), from 2026-11-03 to 2026-12-10: 224 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 250 entries, numbered 1 to 249 (99 was given twice), from 2026-11-03 to 2026-12-11: 225 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-10 | 243 to 248 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 249 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3431,6 +3431,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Verification:** Each rendered PNG was opened and checked to be drawn whole, and the type parameters in the diagrams were compared with the class declarations in `packages/domain`. Every status was checked before it moved: the backend's Swagger page, error filter, CI and tests on its `main`; all 1,156 test names against the naming rule; the SOLID section's code examples. Each claim in the new pattern sections was checked against the code: the classes implementing each visitor, `NoMotion`'s doc, the settings record's fields; two sentences were corrected before the commit.
 - **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section). Asked about the lessons Claude had drafted and marked "(draft)" for the team to confirm, the member first dropped those of entries 244, 245, 247 and 248, then chose to keep every one; the mark was removed from all 165, so they read as the team's.
 - **Lessons or limitations:** Several rows stayed Partial weeks after their work was done, because each was updated only when its own code changed; a pass over the whole file before delivery caught them.
+
+### 249. README screenshots taken on the phone (2026-12-11, César Sánchez)
+
+- **Task:** Checklist 10.5: the README's Demo section still said TODO; it needed one screenshot per game, taken on the phone in the new look.
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`, pull request 85
+- **Tool:** Claude Code, `claude-opus-5-5`, driving the phone over `adb`.
+- **Prompt:** "Yes, then, install on phone, take the screenshots." Then: "Please, do the cuts on the screenshots, but also, try again with me logged off. Since my user name is visible there." Then: "Main 4 and optional 2. Add them yes."
+- **Result:** Claude built the release APK, installed it over the old one (saves kept), switched the app to English, placed a few pieces in Lines, Merge and Fit, and captured each screen, reading every capture before the next tap. The status and gesture bars were cropped off, the home screen was taken again signed out, and three leaderboards were captured. Six images went into `docs/screenshots/` at 720 px wide (home, the three games, Fit's level grid, the Merge leaderboard) and the README's Demo section shows them in a table. The app's language was set back to the phone's.
+- **Verification:** Each capture was opened and checked before it was kept; the README table's six paths were checked against the files. DOC-01 now lists the screenshots as taken.
+- **Team changes:** The member rejected some first shots, asked for the status bar to be cut and for the home screen without their username, chose a leaderboard shot after Claude said it shows every player's username, and picked the six images from Claude's recommendation.
+- **Lessons or limitations:** (draft) Signing out hides a username on the home screen but not on the leaderboard, which shows every player's name; a screenshot meant for the README needs that check before it is chosen.
 
 ## Critical evaluation
 

@@ -119,7 +119,22 @@ Moves and time take stars on their own: undo and redo never change the move coun
 
 ## Demo / Screenshots
 
-TODO: one screenshot or GIF per game, captured on the phone after the visual polish.
+Captured on an Android phone from the release build, in English.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home screen with the three games"><br>Home</td>
+    <td align="center"><img src="docs/screenshots/lines.png" width="200" alt="Hexa Lines board with three pieces placed"><br>Hexa Lines</td>
+    <td align="center"><img src="docs/screenshots/merge.png" width="200" alt="Hexa Merge board with numbered tiles"><br>Hexa Merge</td>
+    <td align="center"><img src="docs/screenshots/fit.png" width="200" alt="Hexa Fit level 12 with one piece placed"><br>Hexa Fit</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/fit-levels.png" width="200" alt="Hexa Fit level grid with stars"><br>Fit's levels</td>
+    <td align="center"><img src="docs/screenshots/leaderboard-merge.png" width="200" alt="Online leaderboard for Hexa Merge"><br>Leaderboard</td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Architecture
 
