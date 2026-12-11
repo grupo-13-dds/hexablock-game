@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/current_progress_request.dart';
 import 'package:application/use_cases/decorators/retry_progress_save_use_case.dart';
@@ -9,22 +7,22 @@ import 'package:domain/shared/optional.dart';
 import 'package:domain/shared/progress.dart';
 import 'package:test/test.dart';
 
+import '../../support/fake_pending_saves.dart';
+
 /// A disk that has no room left: a failure that can pass.
 final class _FakeDiskFull implements Exception {
   const _FakeDiskFull();
 }
 
-/// A save that keeps what it saved, fails while told to (always, or only
-/// for one result), and can be held until a test lets it go.
+/// A save that keeps what it saved and fails while told to (always, or
+/// only for one result).
 final class _FakeSave implements IUseCase<GameResult, Progress> {
   bool fails = false;
   GameResult failsFor = const GameResult(-1, false, Duration.zero);
-  Completer<void> hold = Completer<void>()..complete();
   final List<GameResult> saved = [];
 
   @override
   Future<Progress> execute(GameResult input) async {
-    await hold.future;
     if (fails || identical(input, failsFor)) throw const _FakeDiskFull();
     saved.add(input);
     return Progress();
@@ -37,27 +35,17 @@ final class _FakeBuggySave implements IUseCase<GameResult, Progress> {
   Future<Progress> execute(GameResult input) async => throw StateError('a bug');
 }
 
-/// A save with a bug on its first call only.
-final class _FakeBuggyOnce implements IUseCase<GameResult, Progress> {
-  bool _calledOnce = false;
-  final List<GameResult> saved = [];
-
-  @override
-  Future<Progress> execute(GameResult input) async {
-    if (!_calledOnce) {
-      _calledOnce = true;
-      throw StateError('a bug');
-    }
-    saved.add(input);
-    return Progress();
-  }
-}
-
 const _first = GameResult(100, true, Duration(seconds: 1));
 const _second = GameResult(200, true, Duration(seconds: 2));
 
 bool _hasProgress(Optional<Progress> answer) =>
     answer.fold(some: (_) => true, none: () => false);
+
+Future<Optional<Progress>> _retry(FakePendingSaves pending, _FakeSave save) =>
+    SavePendingProgressUseCase(
+      pending,
+      save,
+    ).execute(const CurrentProgressRequest());
 
 void main() {
   group('RetryProgressSaveUseCase', () {
@@ -66,64 +54,71 @@ void main() {
       () async {
         // Rule: APP-09.
         // Arrange
-        final save = _FakeSave()..fails = true;
-        final saves = RetryProgressSaveUseCase(save);
+        final pending = FakePendingSaves();
+        final saves = RetryProgressSaveUseCase(
+          _FakeSave()..fails = true,
+          pending,
+        );
 
         // Act
         final answer = await saves.execute(_first);
 
         // Assert
-        expect([_hasProgress(answer), saves.hasPending], [false, true]);
+        expect(
+          [_hasProgress(answer), pending.results],
+          [
+            false,
+            [same(_first)],
+          ],
+        );
       },
     );
 
     test('should_give_back_the_progress_when_the_save_works', () async {
       // Rule: APP-09.
       // Arrange
-      final saves = RetryProgressSaveUseCase(_FakeSave());
+      final pending = FakePendingSaves();
+      final saves = RetryProgressSaveUseCase(_FakeSave(), pending);
 
       // Act
       final answer = await saves.execute(_first);
 
       // Assert
-      expect(_hasProgress(answer), isTrue);
+      expect([_hasProgress(answer), pending.hasPending], [true, false]);
     });
 
-    test(
-      'should_save_the_pending_result_first_when_the_next_one_arrives',
-      () async {
-        // Rule: APP-09.
-        // Arrange
-        final save = _FakeSave()..fails = true;
-        final saves = RetryProgressSaveUseCase(save);
-        await saves.execute(_first);
-        save.fails = false;
-
-        // Act
-        await saves.execute(_second);
-
-        // Assert
-        expect(save.saved, [same(_first), same(_second)]);
-      },
-    );
-
-    test('should_save_what_is_pending_when_savePending_runs', () async {
+    test('should_keep_the_best_pending_when_the_save_has_a_bug', () async {
       // Rule: APP-09.
       // Arrange
-      final save = _FakeSave()..fails = true;
-      final saves = RetryProgressSaveUseCase(save);
-      await saves.execute(_first);
-      save.fails = false;
+      final pending = FakePendingSaves();
+      final saves = RetryProgressSaveUseCase(_FakeBuggySave(), pending);
 
       // Act
-      final answer = await saves.savePending();
+      final answer = await saves.execute(_first);
+
+      // Assert
+      expect([_hasProgress(answer), pending.hasPending], [false, true]);
+    });
+  });
+
+  group('SavePendingProgressUseCase', () {
+    test('should_save_what_is_pending_when_it_runs', () async {
+      // Rule: APP-09.
+      // Arrange
+      final pending = FakePendingSaves();
+      await pending.add(_first);
+      final save = _FakeSave();
+
+      // Act
+      final answer = await _retry(pending, save);
 
       // Assert
       expect(
-        [_hasProgress(answer), save.saved],
+        [_hasProgress(answer), save.saved, pending.hasPending],
         [
           true,
           [same(_first)],
+          false,
         ],
       );
     });
@@ -132,10 +127,9 @@ void main() {
       // Rule: APP-09.
       // Arrange
       final save = _FakeSave();
-      final saves = RetryProgressSaveUseCase(save);
 
       // Act
-      final answer = await saves.savePending();
+      final answer = await _retry(FakePendingSaves(), save);
 
       // Assert
       expect([_hasProgress(answer), save.saved], [false, isEmpty]);
@@ -144,164 +138,64 @@ void main() {
     test('should_keep_it_pending_when_the_retry_fails_again', () async {
       // Rule: APP-09.
       // Arrange
+      final pending = FakePendingSaves();
+      await pending.add(_first);
       final save = _FakeSave()..fails = true;
-      final saves = RetryProgressSaveUseCase(save);
-      await saves.execute(_first);
-      await saves.savePending();
+      await _retry(pending, save);
       save.fails = false;
 
       // Act
-      await saves.savePending();
+      await _retry(pending, save);
 
       // Assert
       expect(save.saved, [same(_first)]);
     });
 
     test(
-      'should_save_each_result_once_when_a_retry_runs_during_a_save',
-      () async {
-        // Rule: APP-09.
-        // Arrange
-        final save = _FakeSave()..hold = Completer<void>();
-        final saves = RetryProgressSaveUseCase(save);
-
-        // Act
-        final running = saves.execute(_first);
-        final retry = saves.savePending();
-        final next = saves.execute(_second);
-        save.hold.complete();
-        await Future.wait([running, retry, next]);
-
-        // Assert
-        expect(save.saved, [same(_first), same(_second)]);
-      },
-    );
-  });
-
-  group('RetryProgressSaveUseCase, a failure that lasts', () {
-    test(
       'should_save_the_next_result_when_an_earlier_one_keeps_failing',
       () async {
         // Rule: APP-09.
         // Arrange
+        final pending = FakePendingSaves();
+        await pending.add(_first);
+        await pending.add(_second);
         final save = _FakeSave()..failsFor = _first;
-        final saves = RetryProgressSaveUseCase(save);
-        await saves.execute(_first);
 
         // Act
-        final answer = await saves.execute(_second);
+        final answer = await _retry(pending, save);
 
         // Assert
         expect(
-          [save.saved, _hasProgress(answer)],
+          [save.saved, pending.results, _hasProgress(answer)],
           [
             [same(_second)],
-            true,
-          ],
-        );
-      },
-    );
-
-    test(
-      'should_give_a_result_up_and_throw_when_it_failed_the_most_attempts',
-      () async {
-        // Rule: APP-09.
-        // Arrange: one failure from the new result, then retries up to one
-        // short of the limit.
-        final save = _FakeSave()..fails = true;
-        final saves = RetryProgressSaveUseCase(save);
-        await saves.execute(_first);
-        for (var i = 2; i < RetryProgressSaveUseCase.maxAttempts; i++) {
-          await saves.savePending();
-        }
-
-        // Act
-        final lastTry = saves.savePending();
-
-        // Assert: the give-up is thrown for the LoggedUseCase around the
-        // pending save, and the result is no longer retried.
-        await expectLater(lastTry, throwsStateError);
-        save.fails = false;
-        await saves.savePending();
-        expect([save.saved, saves.hasPending], [isEmpty, false]);
-      },
-    );
-
-    test('should_keep_the_best_pending_when_the_save_has_a_bug', () async {
-      // Rule: APP-09.
-      // Arrange
-      final saves = RetryProgressSaveUseCase(_FakeBuggySave());
-
-      // Act
-      final answer = await saves.execute(_first);
-
-      // Assert
-      expect([_hasProgress(answer), saves.hasPending], [false, true]);
-    });
-
-    test('should_save_both_results_when_a_save_had_a_bug_once', () async {
-      // Rule: APP-09.
-      // Arrange
-      final buggy = _FakeBuggyOnce();
-      final saves = RetryProgressSaveUseCase(buggy);
-      await saves.execute(_first);
-
-      // Act
-      final answer = await saves.execute(_second);
-
-      // Assert
-      expect(
-        [buggy.saved, _hasProgress(answer)],
-        [
-          [same(_first), same(_second)],
-          true,
-        ],
-      );
-    });
-
-    test(
-      'should_give_back_the_progress_saved_when_a_later_result_fails',
-      () async {
-        // Rule: APP-09.
-        // Arrange
-        final save = _FakeSave()..fails = true;
-        final saves = RetryProgressSaveUseCase(save);
-        await saves.execute(_first);
-        save
-          ..fails = false
-          ..failsFor = _second;
-
-        // Act
-        final answer = await saves.execute(_second);
-
-        // Assert
-        expect(
-          [save.saved, _hasProgress(answer)],
-          [
             [same(_first)],
             true,
           ],
         );
       },
     );
-  });
 
-  group('SavePendingProgressUseCase', () {
-    test('should_save_the_pending_results_when_it_runs', () async {
-      // Rule: APP-09.
-      // Arrange
-      final save = _FakeSave()..fails = true;
-      final saves = RetryProgressSaveUseCase(save);
-      await saves.execute(_first);
-      save.fails = false;
+    test(
+      'should_give_a_result_up_and_throw_when_it_failed_the_most_retries',
+      () async {
+        // Rule: APP-09.
+        // Arrange: retries up to one short of the limit.
+        final pending = FakePendingSaves();
+        await pending.add(_first);
+        final save = _FakeSave()..fails = true;
+        for (var i = 1; i < SavePendingProgressUseCase.maxAttempts; i++) {
+          await _retry(pending, save);
+        }
 
-      // Act
-      await SavePendingProgressUseCase(
-        saves,
-      ).execute(const CurrentProgressRequest());
+        // Act
+        final lastTry = _retry(pending, save);
 
-      // Assert
-      expect(save.saved, [same(_first)]);
-    });
+        // Assert: the give-up is thrown for the LoggedUseCase around the
+        // pending save, and the result is no longer kept.
+        await expectLater(lastTry, throwsStateError);
+        expect(pending.hasPending, isFalse);
+      },
+    );
   });
 }

@@ -1,3 +1,6 @@
+import 'package:application/i_use_case.dart';
+import 'package:domain/engine/game_result.dart';
+import 'package:domain/shared/progress.dart';
 import 'package:application/use_cases/session_observers.dart';
 import 'package:domain/engine/events/i_observer.dart';
 import 'package:domain/variants/fit/events/i_fit_event.dart';
@@ -60,6 +63,7 @@ import 'package:adapters/remote/http_leaderboard_reader.dart';
 import 'package:adapters/remote/http_level_gateway.dart';
 import 'package:adapters/remote/http_progress_sync_gateway.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
+import 'package:adapters/repositories/in_memory_pending_saves.dart';
 import 'package:adapters/repositories/json_file_level_copy_repository.dart';
 import 'package:adapters/repositories/json_file_player_name_store.dart';
 import 'package:adapters/repositories/json_file_progress_repository.dart';
@@ -574,14 +578,17 @@ Future<Widget> _setUpApp() async {
     syncFit,
   );
 
-  // A best that cannot be written (a full disk, say) is kept in memory and
-  // saved again by the retry below, silently, so the move that ended the
-  // match completes normally (APP-09). Each retry that works is followed by
-  // the usual sync, since `saveLines`, `saveMerge` and `saveFit` already
-  // include it.
-  final retryLines = RetryProgressSaveUseCase(saveLines);
-  final retryMerge = RetryProgressSaveUseCase(saveMerge);
-  final retryFit = RetryProgressSaveUseCase(saveFit);
+  // A best that cannot be written (a full disk, say) is kept in the game's
+  // pending saves, in memory, and saved again by the retry below, silently,
+  // so the move that ended the match completes normally (APP-09). Each
+  // retry that works is followed by the usual sync, since `saveLines`,
+  // `saveMerge` and `saveFit` already include it.
+  final pendingLines = InMemoryPendingSaves();
+  final pendingMerge = InMemoryPendingSaves();
+  final pendingFit = InMemoryPendingSaves();
+  final retryLines = RetryProgressSaveUseCase(saveLines, pendingLines);
+  final retryMerge = RetryProgressSaveUseCase(saveMerge, pendingMerge);
+  final retryFit = RetryProgressSaveUseCase(saveFit, pendingFit);
 
   // Each game's actions over its own match. A move, an undo or a redo can
   // end a match, so each one saves the game's progress when it does. Lines
@@ -763,27 +770,35 @@ Future<Widget> _setUpApp() async {
   // is awaited and the player sees nothing. A game's retry runs only while
   // it holds a pending best, so its LoggedUseCase writes nothing every 10
   // seconds; it logs a run that gives a best up. That failure was logged,
-  // so the handler stops it.
-  void Function() savePendingOf(IPendingSaves pending) {
+  // so the handler stops it. A game's run is skipped while its last one is
+  // still going, so two runs never retry the same best at once.
+  void Function() savePendingOf(
+    IPendingSaves pending,
+    IUseCase<GameResult, Progress> gameSave,
+  ) {
+    var running = false;
     final save = LoggedUseCase(
-      SavePendingProgressUseCase(pending),
+      SavePendingProgressUseCase(pending, gameSave),
       logger,
       clock,
       name: 'SavePendingProgress',
     );
     return () {
-      if (!pending.hasPending) return;
+      if (running || !pending.hasPending) return;
+      running = true;
       unawaited(
         save
             .execute(const CurrentProgressRequest())
-            .then<void>((_) {}, onError: (Object _) {}),
+            .then<void>((_) {}, onError: (Object _) {})
+            .whenComplete(() => running = false),
       );
     };
   }
 
   final savePendingRuns = [
-    for (final retry in [retryLines, retryMerge, retryFit])
-      savePendingOf(retry),
+    savePendingOf(pendingLines, saveLines),
+    savePendingOf(pendingMerge, saveMerge),
+    savePendingOf(pendingFit, saveFit),
   ];
   void savePendingProgress() {
     for (final run in savePendingRuns) {

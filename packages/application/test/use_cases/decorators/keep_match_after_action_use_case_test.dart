@@ -18,6 +18,7 @@ import 'package:domain/variants/merge/slide_move.dart';
 import 'package:test/test.dart';
 
 import '../../support/fake_active_match.dart';
+import '../../support/fake_pending_saves.dart';
 import '../../support/fake_saved_match_repository.dart';
 import '../../support/merge_match.dart';
 
@@ -236,7 +237,7 @@ void main() {
                 const GameResult(300, false, Duration(seconds: 42)),
               ),
             ),
-            RetryProgressSaveUseCase(_FakeFullDiskSave()),
+            RetryProgressSaveUseCase(_FakeFullDiskSave(), FakePendingSaves()),
           ),
           mergeMatchIn(const GameOverState()),
           saves,
