@@ -3,6 +3,7 @@ import 'package:application/use_cases/current_settings_request.dart';
 import 'package:application/use_cases/load_settings_use_case.dart';
 import 'package:application/use_cases/save_settings_use_case.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_settings_repository.dart';
@@ -115,7 +116,7 @@ void main() {
       const settings = AppSettings(
         musicMuted: true,
         soundsMuted: true,
-        featured: GameId('fit'),
+        featured: Optional.of(GameId('fit')),
         effects: false,
       );
 
@@ -127,7 +128,7 @@ void main() {
         [
           changed.musicMuted,
           changed.soundsMuted,
-          changed.featured,
+          _featuredIn(changed),
           changed.effects,
           changed.gestureHelp,
         ],
@@ -136,3 +137,9 @@ void main() {
     });
   });
 }
+
+/// The game [settings] feature, or an id no game has when none is picked.
+GameId _featuredIn(AppSettings settings) => settings.featured.fold(
+  some: (game) => game,
+  none: () => const GameId('none'),
+);

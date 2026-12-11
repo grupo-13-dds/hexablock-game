@@ -1,4 +1,5 @@
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 
 import 'app_language.dart';
 
@@ -11,15 +12,15 @@ import 'app_language.dart';
 /// value.
 final class AppSettings {
   /// Creates the settings; the music plays unless [musicMuted] and the
-  /// sound effects unless [soundsMuted], the home screen features Lines
-  /// unless [featured] names another game, the visual effects are on
+  /// sound effects unless [soundsMuted], the home screen features the
+  /// game [featured] names, or the app's first game while it names none, the visual effects are on
   /// unless [effects] is false, the gesture help shows unless
   /// [gestureHelp] is false, and the texts follow the phone's language
   /// unless [language] pins one.
   const AppSettings({
     this.musicMuted = false,
     this.soundsMuted = false,
-    this.featured = const GameId('lines'),
+    this.featured = const Optional<GameId>.none(),
     this.effects = true,
     this.gestureHelp = true,
     this.language = AppLanguage.phone,
@@ -32,8 +33,10 @@ final class AppSettings {
   final bool soundsMuted;
 
   /// The game the home screen shows in its big card: the last one the
-  /// player picked.
-  final GameId featured;
+  /// player picked, or none before the first pick, when the home screen
+  /// shows the game `main` puts first. Which game that is belongs to the
+  /// composition root, so these settings name no game of their own.
+  final Optional<GameId> featured;
 
   /// Whether the decorative visual effects are on: the moving floor and
   /// loops, and every blurred glow and shadow.
@@ -70,7 +73,7 @@ final class AppSettings {
   AppSettings withFeatured({required GameId featured}) => AppSettings(
     musicMuted: musicMuted,
     soundsMuted: soundsMuted,
-    featured: featured,
+    featured: Optional.of(featured),
     effects: effects,
     gestureHelp: gestureHelp,
     language: language,
@@ -108,11 +111,12 @@ final class AppSettings {
 
   /// A short line for the log, such as
   /// `music muted, sounds on, featuring lines, effects on, gesture help on,
-  /// language phone`.
+  /// language phone`; `featuring the first game` before the first pick.
   @override
   String toString() =>
       'music ${musicMuted ? 'muted' : 'on'}, '
-      'sounds ${soundsMuted ? 'muted' : 'on'}, featuring ${featured.value}, '
+      'sounds ${soundsMuted ? 'muted' : 'on'}, '
+      'featuring ${featured.fold(some: (game) => game.value, none: () => 'the first game')}, '
       'effects ${effects ? 'on' : 'off'}, '
       'gesture help ${gestureHelp ? 'on' : 'off'}, '
       'language ${language.name}';
