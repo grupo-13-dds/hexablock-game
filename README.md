@@ -29,6 +29,8 @@ HexaBlock Suite is one mobile app holding three hexagonal puzzle games: Hexa Lin
 
 Status: Hexa Lines, Hexa Merge and Hexa Fit are playable in the Flutter app (`app/`), with saved progress; Fit ships 15 generated levels, which the team chose on 2026-12-10 to keep as they are, and, since 2026-12-10, downloads the levels the backend publishes, five more today. Each game's progress syncs with the backend after every save and at launch once a player is signed in, and an account screen, opened from the home screen, registers, signs in and signs out, and a leaderboard screen ranks each game, and each Fit level; Hexa Sort is out of scope; [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
+**Download:** the Android app is published as [release v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0) (`HexaBlock-v1.0.0.apk`, Android 7.0 or newer); [Getting Started](#install-the-release) says how to install it.
+
 The backend lives in its own repository: [grupo-13-dds/hexablock-backend](https://github.com/grupo-13-dds/hexablock-backend).
 
 ### Features
@@ -1218,6 +1220,10 @@ Future<TOutput> execute(TInput input) async {
 The domain already uses the same technique, for scoring policies instead of use cases: [`ScoringPolicyDecorator`](packages/domain/lib/engine/decorators/scoring_policy_decorator.dart) wraps any `IScoringPolicy` (see the Decorator pattern above). `BonusMultiplierScoring` and `TimedScoring` add behavior without editing the policies they wrap. These are domain decorators, not the AOP aspect the assignment asks for, which wraps use cases.
 
 ## Getting Started
+
+### Install the release
+
+To play without building, download `HexaBlock-v1.0.0.apk` from [release v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0) on an Android phone (Android 7.0 or newer), open it, and allow the browser or file manager to install unknown apps when Android asks. It is signed with the team's release key, so an earlier test build, signed with Flutter's debug key, must be uninstalled first; that deletes its local records. The release notes give the APK's SHA-256 and the signing certificate's.
 
 ### Prerequisites
 

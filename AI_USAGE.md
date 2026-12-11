@@ -12,10 +12,10 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 259 entries, numbered 1 to 258 (99 was given twice), from 2026-11-03 to 2026-12-11: 234 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 260 entries, numbered 1 to 259 (99 was given twice), from 2026-11-03 to 2026-12-11: 235 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 153, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI mistakes logged | 156, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by our rules and reviews |
 
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 258 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 259 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); César Sánchez: Fit levels from the backend, the delivery documents, the release key and v1.0.0 |
 
 ## Usage log
 
@@ -3552,6 +3552,18 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Verification:** Two release builds with `flutter build apk --release`, each checked with `apksigner verify --print-certs`: without `key.properties` the APK is signed `CN=Android Debug`; with a throwaway keystore and a temporary `key.properties` in the scratch folder it is signed `CN=Throwaway Test`. Both throwaway files and the test APK were deleted after, and `git status` listed neither file while it existed. Before the pull request, the `verifier` subagent (`claude-sonnet-5-5`) ran every CI command (format and analyze clean; domain 630, application 123, adapters 287 with 5 skipped, app 218 tests pass) and confirmed git ignores `key.properties` and `*.jks`; the `extensibility-reviewer` found nothing to fix; the import checker found no violation in 404 files. `/code-review` at medium found two gaps, fixed on the branch: a relative `storeFile` was read from `app/android/app`, not from `key.properties`' folder, and a missing entry failed with Gradle's unclear null-path error. After the fix, three more builds: a `key.properties` without `storeFile` stops with "android/key.properties has no storeFile entry"; a throwaway keystore named by a path relative to `app/android/` signs the APK; and with no `key.properties` the APK is signed `CN=Android Debug` again.
 - **Team changes:** The member refused a release signed with Flutter's debug key, which the earlier release plan used. The member chose the keystore's name, alias and place, chose a debug fallback over a failing build when the key is missing, and chose this Gradle setup over re-signing each APK by hand with `apksigner`. Switching keys means a phone with an earlier hand-installed build must uninstall it first; the release notes will say so.
 - **Lessons or limitations:** A release plan names the key that signs it, because a debug-signed APK builds, installs and runs without any warning.
+- *Note (2026-12-11):* After the pull request, César Sánchez created the release keystore (`hexablock-release.jks`, alias `hexablock`) with `keytool` and wrote `key.properties` himself; Claude checked only that both exist and that git ignores `key.properties`, listing its entry names, not their values. A release build from the branch was signed `CN=Cesar, OU=grupo-13-dds, O=UCAB, L=Caracas, ST=Caracas, C=VE`, and its certificate's SHA-256 (`65:73:37:5B:…:59:D8:3B:E1`) matched the keystore's, read with `keytool -list -v` run in English (`-J-Duser.language=en`), since keytool's Spanish output crashes on that listing.
+
+### 259. Release v1.0.0 built, tested on a phone and published (2026-12-11, César Sánchez)
+
+- **Task:** Publish the Android app as a GitHub release (DEL-01), signed with the team's key from entry 258, and link it from the docs.
+- **Branch / PR:** `docs/release-v1-cesar-sanchez`; the release is [v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0)
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Yeah" (to building the release from `main`), then "Also remove previous version from phone and install", then "Worked fine", then "Done. Do the other thing now".
+- **Result:** A clean `flutter build apk --release` from `main` at `14e9a7b`, the merge of pull request 90, gave `HexaBlock-v1.0.0.apk` (version 1.0.0, Android 7.0 or newer). Claude uninstalled the earlier debug-signed build from the member's phone over `adb`, installed this one and launched it. Claude rewrote the release notes from the earlier draft: an earlier test build must be uninstalled first, since Android refuses the key change; the APK is signed with the team's key, not the debug key; and the notes give the APK's SHA-256 and the signing certificate's. Claude created the release as a draft on `14e9a7b` with the APK attached, and the member published it. The README's Description links the release, Getting Started gains an "Install the release" section, and DEL-01 is Done. A dated note under entry 258 records the key's creation and fingerprint check.
+- **Verification:** `apksigner verify --print-certs` on the built APK shows the team's certificate, whose SHA-256 matches the keystore's; `aapt2 dump badging` shows version 1.0.0, `minSdkVersion` 24 and three ABIs. On the phone, `dumpsys package` reports the same signature after the install. The member played the three games in airplane mode, including Fit level 1, then checked sign-in and the leaderboard online: "Worked fine". GitHub reports the uploaded asset's SHA-256 as `8c482075…a5e6f`, the one written in the notes; the published tag points at `14e9a7b`. The first `gh release create` was refused because it named the commit by a short hash; it was run again with the full one.
+- **Team changes:** The member asked Claude to uninstall the old build and install the new one, published the release, and kept it as a full release, not a pre-release.
+- **Lessons or limitations:** A release is checked where it will be used: the signature read from the phone and the checksum read back from GitHub, not only from the build folder.
 
 ## Critical evaluation
 
@@ -3571,16 +3583,16 @@ Outside the app, all of the following were written or drafted by Claude and revi
 
 ### Incorrect or suboptimal results
 
-The two tables below, this one and the engine redesign's, hold 153 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
+The two tables below, this one and the engine redesign's, hold 156 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
-| Bugs in code or in a plan | 36 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 18, the member 13, Claude 5 |
+| Bugs in code or in a plan | 38 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 20, the member 13, Claude 5 |
 | Claims not checked against the code or the files | 36 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 14, reviews 9, a tool 1 |
 | Over-design: types or patterns the problem did not need | 30 | A first saved-match design of 14 types (150); `MatchStateBase` and `IMatchOriginator` (engine redesign 1, 2); a hexagon-only `HexBoardPainter` (131) | The member, all 30 |
 | Misreading the assignment, the team's decisions or the code | 18 | A time limit that lost the match, a rule nobody asked for (11, 32); dropping Command though §3.3 asks for it (engine redesign 5) | The member 13, Claude 3, reviews 2 |
 | Breaking a project rule | 17 | `!` assertions and a cast (132); names chosen without asking (34, 35); classes written before their tests (42, 153) | The member 12, Claude 3, a tool 1, a review 1 |
-| Process and tooling slips | 16 | Commit bodies over commitlint's limit (134); a writer subagent that ran `git rm` (121) | Reviews 5, the member 4, Claude 4, tools 3 |
+| Process and tooling slips | 17 | Commit bodies over commitlint's limit (134); a writer subagent that ran `git rm` (121) | Reviews 5, the member 4, Claude 4, tools 4 |
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
@@ -3751,6 +3763,9 @@ Each result was found by one of these:
 | 255 | A pending-saves retry that told the store a best was saved inside the save's own `try`, so a store failing right after a save that worked would count the best as failed, retry it and in the end give it up | The `/code-review` run before pull request 88 | The store is told outside the save's `try` |
 | 138, 185, 213, 245 | Diagrams left behind the code: `TEvent` missing from the moves, engine and Fit diagrams (185), `FitLevel` drawn with its old `layout` (138), `SavedMatch`'s parameter still `record` (213), `LevelUnlockRule` never drawn (245); entry 254's audit missed them | Claude, comparing every diagram with the declarations at the member's request (entry 256) | Redrawn and rendered again (entry 256) |
 | 256 | A diagram audit reported complete that missed `states.mmd`'s `TurnResult` with one type argument, since its script compared declarations, not the types drawn in return values | The `extensibility-reviewer` subagent before the pull request | A second script checked every generic argument count in the diagrams; `states.mmd` redrawn (entry 256) |
+| 258 | A release key whose relative `storeFile` was read from `app/android/app`, not from `key.properties`' folder | The `/code-review` run before pull request 90 | The path is resolved from `app/android/` with `rootProject.file` |
+| 258 | A `key.properties` missing an entry that failed with Gradle's unclear null-path error | The `/code-review` run before pull request 90 | Each entry is read through one helper that stops the build naming the missing entry |
+| 259 | A `gh release create` that named the target commit by a short hash, which GitHub refused | GitHub's error (HTTP 422) | Run again with the full hash |
 
 Lessons the member drew from this log:
 
