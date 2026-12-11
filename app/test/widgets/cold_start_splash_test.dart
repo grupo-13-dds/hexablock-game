@@ -115,12 +115,39 @@ void main() {
       // Arrange
       final setup = Completer<Widget>();
 
-      // Act
+      // Act: past the splash's minimum, which counts on frames too.
       await tester.pumpWidget(_splash(setup.future, disableAnimations: true));
       await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
 
       // Assert
       expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('should_keep_the_minimum_when_animations_are_disabled', (
+      tester,
+    ) async {
+      // Rule: APP-01.
+      // Arrange: the phone's setting, which Flutter's controllers read.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        _splash(Future.value(_app), disableAnimations: true),
+      );
+
+      // Act: 2 s, frame by frame.
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      // Assert
+      expect(find.text('the app'), findsNothing);
+
+      // Let the minimum end, so nothing is left pending.
+      await _handOver(tester);
     });
 
     testWidgets('should_show_the_app_when_animations_are_disabled', (
@@ -134,7 +161,7 @@ void main() {
       // Act
       setup.complete(_app);
       await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 3));
 
       // Assert
       expect(find.text('the app'), findsOneWidget);
@@ -158,6 +185,24 @@ void main() {
 
         // Let the pause end so no timer is left pending.
         await _handOver(tester);
+      },
+    );
+
+    testWidgets(
+      'should_hand_over_at_once_when_the_app_is_ready_after_the_minimum',
+      (tester) async {
+        // Rule: APP-01.
+        // Arrange: a setup slower than the entrance and the pause.
+        final setup = Completer<Widget>();
+        await tester.pumpWidget(_splash(setup.future));
+        await tester.pump(const Duration(seconds: 3));
+
+        // Act
+        setup.complete(_app);
+        await tester.pump();
+
+        // Assert
+        expect(find.text('the app'), findsOneWidget);
       },
     );
 

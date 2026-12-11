@@ -562,6 +562,38 @@ void main() {
       },
     );
 
+    testWidgets('should_pick_up_a_piece_soon_after_the_tray_page_is_swiped', (
+      tester,
+    ) async {
+      // Rule: FIT-04.
+      // Arrange: a swipe to the second page, 300 ms of frames ago.
+      await _openLevel(tester, _sevenPieceLevel, _FakeClock());
+      await tester.fling(find.byType(PageView), const Offset(-200, 0), 1000);
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      // Act
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('tray-slot-3'))),
+      );
+      await gesture.moveBy(const Offset(0, -20));
+      await tester.pump();
+
+      // Assert: the piece is lifted, dimmed in its slot.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('tray-slot-3')),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Opacity && widget.opacity == 0.3,
+          ),
+        ),
+        findsOneWidget,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('should_give_the_turn_buttons_a_touch_target_when_drawn', (
       tester,
     ) async {

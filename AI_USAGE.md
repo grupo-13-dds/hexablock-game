@@ -12,9 +12,9 @@ As of 2026-12-10:
 
 | | |
 |---|---|
-| Log | 247 entries, numbered 1 to 247 (99 was given twice), from 2026-11-03 to 2026-12-10: 224 by César Sánchez, 24 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 249 entries, numbered 1 to 248 (99 was given twice), from 2026-11-03 to 2026-12-10: 224 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
-| AI-assisted share | 100 % of the Dart code: all 278 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,272 lines; [how it is measured](#ai-assisted-share-of-the-code) |
+| AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [To be written by the team](#team-reflection) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-10 | 243 to 247 | A longer splash (César Reyes), Fit levels from the backend, the delivery documents |
+| Level download and delivery | 12-09 to 12-10 | 243 to 248 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3352,6 +3352,7 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
 - **Verification:** One new test checks the splash stays while the pause runs; three tests got longer waits. Format, analyze and the 214 app tests pass.
 - **Team changes:** (draft) The member kept the hold under reduced motion too, a departure from the approved motion spec's timing that the pull request (#82) states.
 - **Lessons or limitations:** (draft) A hold that also runs when the device asks for less motion adds 1.5 s to every cold start, so the splash shows at least about 2.8 s.
+- **Note (2026-12-10):** Entry 246 changed this timing: the 1.5 s is now counted while the app loads, so a slow load no longer adds it.
 
 ### 244. Fit levels refreshed from the backend (2026-12-09, César Sánchez)
 
@@ -3388,7 +3389,20 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Team changes:** The member chose the rules: won levels stay unlocked (rather than the backend only appending levels), and a download with no playable level is refused. The member asked for the dots fix in this pull request rather than a separate one.
 - **Lessons or limitations:** Entry 244 checked each download on its own but not against what the player already has: saved progress keyed by level id and the bundled file's revisions. No test checks that the bundled revisions are raised when `fit.json` changes; that stays a step in the release routine.
 
-### 246. Five more Fit levels on the backend, to show the level sync (2026-12-10, César Sánchez)
+### 246. The splash's minimum counted while the app loads (2026-12-10, César Reyes)
+
+- **Task:** The 1.5 s pause of entry 243 started once the app was ready, so it added to the load time.
+- **Branch / PR:** `fix/splash-minimum-cesar-reyes`, #84
+- **Tool:** a Claude Code subagent on `claude-sonnet-5-5` (the first version), and Claude Code, `claude-opus-5-5` (the fixes from the code review and from the teammate's review).
+- **Prompt:** "Make the minimum splash length (entrance + 1.5 s) start with the entrance and run while loading: await both the app and the minimum. A slow load adds nothing extra. Reduced motion behaves the same as normal (still waits the minimum)." (paraphrase of the written task)
+- **Result:** `ColdStartSplash` counts a 2.15 s minimum on an `AnimationController` that keeps its length under reduced motion, so it starts with the first frame, and hands over once it and the app are done; Fit's tray pages settle in under 0.3 s (about 1 s before), since a page still moving ignores touches on its pieces; APP-01's row in `docs/requirements.md` describes the timing.
+- **Verification:** The new test failed on the old code; the reduced-motion test got a longer wait. Format, analyze, the import check and the app tests pass.
+- **Team changes:** The member chose that the logo lasts as long as the load, with no extra time, and that reduced motion waits the same minimum. He also asked, in the same pull request, to pick up a piece right after turning a tray page, without waiting for the page to stop moving, and chose a faster settle over writing a page change of our own.
+- **Lessons or limitations:** Now the pause runs while the app gets ready, so the logo does not stay longer than needed when the app loads slowly.
+
+### 247. Five more Fit levels on the backend, to show the level sync (2026-12-10, César Sánchez)
+
+Numbered 247 because entry 246 reached `main` first, in pull request 84.
 
 - **Task:** Publish five new Fit levels on the deployed backend to check, and later demonstrate, that a phone downloads them (FIT-18).
 - **Branch / PR:** None: the levels live only on the backend, by the member's decision, so the repository is unchanged.
@@ -3399,7 +3413,9 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Team changes:** The member chose generated drafts over copies of earlier levels, and kept the five published only on the backend, out of the bundled `fit.json`, so the demo can show the sync: a fresh install shows 15 levels, a relaunch 20. Asked whether a download could show without a relaunch, the member kept FIT-18's "played from the next launch" after Claude laid out the cost (a rule change, a new catalog class) and the one risky case (a level removed while the one before it is played).
 - **Lessons or limitations:** A database password reached the chat during the admin setup; it was reset the same day, and a connection attempt with the old one was refused. The admin login itself stayed with the member: Claude only ever held a session token.
 
-### 247. Delivery docs: requirement statuses, design patterns, diagrams and the example repositories (2026-12-10, César Sánchez)
+### 248. Delivery docs: requirement statuses, design patterns, diagrams and the example repositories (2026-12-10, César Sánchez)
+
+Numbered 248 because entry 246 reached `main` first, in pull request 84.
 
 - **Task:** Checklist 10.1 to 10.3 before the 2026-12-14 delivery, and a structure for the README and this file drawn from two earlier teams' repositories the teacher gave as examples.
 - **Branch / PR:** `docs/delivery-docs-cesar-sanchez`
@@ -3413,7 +3429,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
   - **Structure from the examples (A1 to A4):** this file opens with an at-a-glance summary, the prompts that worked best (§7.3 asks for them) and an index of the log by phase, and the 149 logged mistakes are counted in six kinds above their tables; the share was measured again on `main`. Every entry now has a lesson: the empty or pending ones (46, 68, 70, 71, 91, 97, both 99s, 243) got a drafted one, and a note explains the twice-used 99. The `hexa-ai-usage-log` skill describes the new sections.
   - **README (R2 to R4):** the Description gains a features table with each row's rule IDs, a section on how Fit's levels are bundled, downloaded and played offline (FIT-17, FIT-18), and the tech stack with a tree of the repository; the `hexa-readme-structure` skill describes them. Each fact was checked against the specs, the pubspecs, `HttpLevelGateway`'s route and `BackendApi`'s 10-second timeout.
 - **Verification:** Each rendered PNG was opened and checked to be drawn whole, and the type parameters in the diagrams were compared with the class declarations in `packages/domain`. Every status was checked before it moved: the backend's Swagger page, error filter, CI and tests on its `main`; all 1,156 test names against the naming rule; the SOLID section's code examples. Each claim in the new pattern sections was checked against the code: the classes implementing each visitor, `NoMotion`'s doc, the settings record's fields; two sentences were corrected before the commit.
-- **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section). Asked about the lessons Claude had drafted and marked "(draft)" for the team to confirm, the member first dropped those of entries 244 to 247, then chose to keep every one; the mark was removed from all 165, so they read as the team's.
+- **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section). Asked about the lessons Claude had drafted and marked "(draft)" for the team to confirm, the member first dropped those of entries 244, 245, 247 and 248, then chose to keep every one; the mark was removed from all 165, so they read as the team's.
 - **Lessons or limitations:** Several rows stayed Partial weeks after their work was done, because each was updated only when its own code changed; a pass over the whole file before delivery caught them.
 
 ## Critical evaluation
@@ -3422,7 +3438,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 
 The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/` of `packages/*` and `app/`. As of 2026-12-01, on the head of `fix/audit-findings-cesar-sanchez` (`9db0390`), the method gives 54,679 of 54,679 added Dart lines (100 %): 247 of the 248 non-merge commits carry the trailer, and the one that does not, the repository's initial commit, adds no line under those folders. The count is of lines added over the whole history, so it includes lines later rewritten or deleted; the same folders hold 36,567 Dart lines today. The trailer shows that Claude took part in the commit, not how much of it Claude wrote: every member's sessions on this project ran with Claude Code, and each result was reviewed by the member who ran the session. The command was `git log --no-merges --numstat --format=@@%H -- 'packages/*/lib/*' 'packages/*/test/*' 'app/lib/*' 'app/test/*'`, summing the added lines of `.dart` files, split by the commits `git log --no-merges --grep='Co-Authored-By: Claude'` lists. On 2026-11-05, when the only app code was `packages/domain`, the same count gave 12,233 of 12,233 lines. The temporary play CLI in `tools/play_cli` was also entirely Claude-written. Update this figure as the team writes code of its own.
 
-As of 2026-12-10, on `main` at `abb3cab`, the same method gives 89,272 of 89,272 added Dart lines (100 %): all 278 non-merge commits that touch `packages/` or `app/` carry the trailer. The same folders hold 60,997 Dart lines today.
+As of 2026-12-10, on `main` at `64eef99`, the same method gives 89,427 of 89,427 added Dart lines (100 %): all 282 non-merge commits that touch `packages/` or `app/` carry the trailer. The same folders hold 61,113 Dart lines today.
 
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 

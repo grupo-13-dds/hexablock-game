@@ -11,15 +11,17 @@ import 'neon_hex.dart';
 
 /// The splash shown while the app starts, as the design's `Arranque` board
 /// draws it: the logo's three hexagons drop in one after another, the name
-/// fades in under them and faint hexagons float behind; while [app] is
-/// still being set up the logo breathes, and once it is ready the logo
-/// stays 1.5 s more, then grows and the splash fades out while the app
-/// fades in.
+/// fades in under them and faint hexagons float behind; then the logo
+/// breathes. The splash stays at least as long as the entrance and 1.5 s
+/// more, counted while [app] is being set up, so a slow setup adds nothing
+/// to it. Once both are over, the logo grows and the splash fades out
+/// while the app fades in.
 ///
 /// `main` shows it once, when the app's process starts, around the setup
 /// it runs; coming back to the app from the background never shows it
 /// again. Its loops follow the look's visual effects and stop when the
-/// device asks for less motion; the hand-over then only fades.
+/// device asks for less motion; the splash still stays its minimum, and
+/// the hand-over then only fades.
 final class ColdStartSplash extends StatefulWidget {
   /// Creates the splash in [look] over the [app] `main` is setting up.
   const ColdStartSplash({super.key, required this.look, required this.app});
@@ -52,7 +54,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// from 300 ms to 650 ms.
   late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
+    duration: _entranceLength,
   );
 
   /// The splash fades out in 400 ms while the logo grows for 450 ms; the
@@ -122,6 +124,15 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
   /// so a change of that setting never rebuilds the app from scratch.
   static const Animation<double> _unscaled = AlwaysStoppedAnimation(1);
 
+  /// Counts [_shortestSplash] on the frames, so it starts with the first
+  /// one, as the entrance does. It keeps its length when the device asks
+  /// for less motion, which would otherwise shorten it.
+  late final AnimationController _shortestSplashShown = AnimationController(
+    vsync: this,
+    duration: _shortestSplash,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
   _Stage _stage = _Stage.loading;
   Widget _app = const SizedBox.shrink();
   bool _entranceStarted = false;
@@ -139,6 +150,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     super.didChangeDependencies();
     if (_entranceStarted) return;
     _entranceStarted = true;
+    _shortestSplashShown.forward();
     if (MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
     } else {
@@ -146,17 +158,22 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
     }
   }
 
-  /// How long the logo stays on screen after the entrance has played,
-  /// before the splash fades out.
+  /// How long the logo's hexagons and the name take to come in.
+  static const Duration _entranceLength = Duration(milliseconds: 650);
+
+  /// How long the logo stays on screen at least, once the entrance has
+  /// played.
   static const Duration _hold = Duration(milliseconds: 1500);
 
-  /// Shows [app] once the entrance has played and the logo has stayed
-  /// for [_hold], fading the splash out.
+  /// The shortest the splash shows before it fades out.
+  static final Duration _shortestSplash = _entranceLength + _hold;
+
+  /// Shows [app], which is ready, once the splash has also shown for
+  /// [_shortestSplash], fading the splash out. The entrance, shorter and
+  /// counted on the same frames, has played by then.
   Future<void> _handOver(Widget app) async {
     if (!mounted) return;
-    await _entrance.forward();
-    if (!mounted) return;
-    await Future<void>.delayed(_hold);
+    await _shortestSplashShown.forward();
     if (!mounted) return;
     setState(() {
       _app = app;
@@ -169,6 +186,7 @@ final class _ColdStartSplashState extends State<ColdStartSplash>
 
   @override
   void dispose() {
+    _shortestSplashShown.dispose();
     _entrance.dispose();
     _exit.dispose();
     super.dispose();
