@@ -32,6 +32,7 @@ import '../widgets/match_end_overlay.dart';
 import '../widgets/pause_on_leave.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
+import '../theme/fit_palette.dart';
 import '../widgets/match_stat.dart';
 import '../theme/effects_scope.dart';
 
@@ -55,6 +56,7 @@ final class FitScreen extends StatefulWidget {
   const FitScreen({
     super.key,
     this.look = GameTheme.neonArcade,
+    this.pieces = fitPalette,
     required this.level,
     required this.startMatch,
     required this.nextLabel,
@@ -64,6 +66,9 @@ final class FitScreen extends StatefulWidget {
 
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
+
+  /// The game's piece colors, by piece number, given by `main`.
+  final List<Color> pieces;
 
   /// The level's number, shown on top.
   final int level;
@@ -784,7 +789,7 @@ final class _FitScreenState extends State<FitScreen>
   }
 
   Color _colorOf(int piece) {
-    final colors = widget.look.fitPieces;
+    final colors = widget.pieces;
     return colors[piece % colors.length];
   }
 

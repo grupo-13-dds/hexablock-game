@@ -25,6 +25,15 @@ import '../sound_cue.dart';
 /// pattern: the events are read through [IMergeEventVisitor], so nothing
 /// asks an event its class.
 final class MergeChoreographer implements IObserver<IMergeEvent>, IBeatSource {
+  /// Tiles sliding.
+  static const slide = SoundCue('slide');
+
+  /// Equal tiles merged.
+  static const merge = SoundCue('merge');
+
+  /// A new tile.
+  static const spawn = SoundCue('spawn');
+
   final List<IMergeEvent> _pending = [];
 
   @override
@@ -52,7 +61,7 @@ final class _MergeBeats implements IMergeEventVisitor {
         for (final move in event.moves.entries)
           CellTransfer(CellKey(move.key), CellKey(move.value)),
       ]),
-      SoundCue.slide,
+      MergeChoreographer.slide,
     ),
   );
 
@@ -63,7 +72,7 @@ final class _MergeBeats implements IMergeEventVisitor {
         for (final merged in event.cells.entries)
           CellFill(CellKey(merged.key), merged.value.value),
       ]),
-      SoundCue.merge,
+      MergeChoreographer.merge,
     ),
   );
 
@@ -71,7 +80,7 @@ final class _MergeBeats implements IMergeEventVisitor {
   void visitSpawned(TileSpawned event) => list.add(
     Beat(
       AppearMotion([CellFill(CellKey(event.at), event.tile.value)]),
-      SoundCue.spawn,
+      MergeChoreographer.spawn,
     ),
   );
 

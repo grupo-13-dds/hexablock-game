@@ -26,6 +26,7 @@ import 'package:adapters/presenters/merge/merge_view_model.dart';
 import 'package:adapters/presenters/merge/merge_view_model_mapper.dart';
 import 'package:adapters/presenters/phase_view.dart';
 import 'package:adapters/repositories/in_memory_active_match.dart';
+import 'package:adapters/repositories/in_memory_pending_saves.dart';
 import 'package:adapters/repositories/in_memory_progress_repository.dart';
 import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/apply_move_use_case.dart';
@@ -845,6 +846,7 @@ _start(IMatchView<LinesViewModel> view, InMemoryProgressRepository repository) {
           _factory.gameId,
           _factory.createProgressModel(),
         ),
+        InMemoryPendingSaves(),
       ),
     ),
     pause: PauseGameUseCase(match),

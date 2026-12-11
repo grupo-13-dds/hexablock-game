@@ -17,7 +17,7 @@ void main() {
 
       // Act
       mixer
-        ..play(SoundCue.place)
+        ..play(_place)
         ..beatsOver()
         ..beatsOver();
 
@@ -50,7 +50,7 @@ void main() {
       // Act
       mixer
         ..playMusic(_menu)
-        ..play(SoundCue.place)
+        ..play(_place)
         ..afterBeats(SoundCue.defeat)
         ..beatsOver();
 
@@ -177,7 +177,7 @@ void main() {
       // Act
       mixer
         ..playMusic(_menu)
-        ..play(SoundCue.place);
+        ..play(_place);
 
       // Assert
       expect(output.log, ['music menu']);
@@ -202,3 +202,6 @@ final class _FakeSoundOutput implements ISoundOutput {
   @override
   void pauseMusic() => log.add('pause');
 }
+
+/// A game's cue, as a choreographer declares one.
+const _place = SoundCue('place');

@@ -1,6 +1,5 @@
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/lines/lines_choreographer.dart';
-import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/lines/piece_color.dart';
 import 'package:domain/variants/lines/events/lines_cleared.dart';
@@ -36,7 +35,11 @@ void main() {
         // carries, and the refill only sounds; the events are taken once.
         expect(
           [for (final b in beats) b.sound],
-          [SoundCue.place, SoundCue.combo, SoundCue.refill],
+          [
+            LinesChoreographer.place,
+            LinesChoreographer.combo,
+            LinesChoreographer.refill,
+          ],
         );
         expect(player.log, [
           'appear $at:${PieceColor.blue.index}',

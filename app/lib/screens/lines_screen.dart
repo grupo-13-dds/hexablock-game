@@ -33,6 +33,7 @@ import '../widgets/score_count.dart';
 import '../widgets/score_to_best.dart';
 import '../widgets/victory_overlay.dart';
 import '../theme/game_theme.dart';
+import '../theme/lines_palette.dart';
 import '../theme/effects_scope.dart';
 
 /// The Lines screen: the board, the tray, the score, the streak, pause and
@@ -53,6 +54,7 @@ final class LinesScreen extends StatefulWidget {
   const LinesScreen({
     super.key,
     this.look = GameTheme.neonArcade,
+    this.pieces = linesPalette,
     required this.startMatch,
     required this.showBest,
     this.help = const NoGestureHelp(),
@@ -60,6 +62,9 @@ final class LinesScreen extends StatefulWidget {
 
   /// The colors the screen draws with, given by `main`.
   final GameTheme look;
+
+  /// The game's piece colors, in LIN-03's order, given by `main`.
+  final List<Color> pieces;
 
   /// The gesture help laid over the match, given by `main` with this
   /// game's gesture; none by default.
@@ -157,11 +162,10 @@ final class _LinesScreenState extends State<LinesScreen>
   /// over, and come back if the move is refused.
   final Set<int> _placing = {};
 
-  /// The color a view model names by its index in the look's Lines
-  /// colors, which keep LIN-03's order: red, orange, yellow, green, blue,
-  /// purple.
+  /// The color a view model names by its index in [LinesScreen.pieces],
+  /// which keep LIN-03's order: red, orange, yellow, green, blue, purple.
   Color _colorOf(int fill) {
-    final colors = widget.look.linesPieces;
+    final colors = widget.pieces;
     return colors[fill % colors.length];
   }
 

@@ -12,10 +12,10 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 255 entries, numbered 1 to 254 (99 was given twice), from 2026-11-03 to 2026-12-11: 230 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 256 entries, numbered 1 to 255 (99 was given twice), from 2026-11-03 to 2026-12-11: 231 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 150, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI mistakes logged | 151, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by our rules and reviews |
 
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 254 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 255 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3509,6 +3509,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** The member corrected the audit's first wording, "nothing implements `IPendingSaves`": `RetryProgressSaveUseCase` does, and only no adapter does. The member chose to fix all four design gaps on a branch of their own, stacked on this one.
 - **Lessons or limitations:** (draft) Docs written while a feature was half built ("later", "four files", "all sixteen") go stale silently when it lands; a sweep should check each count and each "later" against the code.
 
+### 255. The audit's four design gaps closed: each game's colors in a palette file of its own, the unsaved bests in a store behind their port, no default game in the settings, and each game's sounds with its choreographer (2026-12-11, César Sánchez)
+
+- **Task:** Close the design gaps entry 254's audit found, on a branch stacked on pull request 87. First, `GameTheme` named every game's colors (`linesPieces`, `fitPieces`, `mergeTiles`), so a new game had to edit the shared look, and the logo, icon, splash, home and account borrowed Lines' colors from it.
+- **Branch / PR:** `refactor/open-theme-and-pending-saves-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "I care most about explainations on why GameTheme is not extensible and why nothing implements IPendingSave", then "Can't the gameTheme be fixed by something like IGameTheme? How is the real fix for IPendingSaves", then "I want both. Are there any similar issues?", then "Yes, do, then the code fix branch. Run the workflow of checks before putting that PR on top of the docs one (would be 88) […]".
+- **Result:** Each game's colors are a constant in its own file (`app/lib/theme/lines_palette.dart`, `merge_palette.dart`, `fit_palette.dart`), which `main` hands to the game's screen (`pieces:` for Lines and Fit, `tiles:` for Merge) and uses for its home tile. `GameTheme` keeps only `brandColors`, the app's own rainbow, which the logo, icon, splash, home and account read instead of Lines' colors. The extension guide's acceptance check now asks a new game for a palette file instead of an edit to `GameTheme`. Second, `IPendingSaves` was implemented only by `RetryProgressSaveUseCase`, an application class that kept the unsaved bests in a list of its own; now the port is the store (`add`, `all`, `saved`, `failed`, `forget`, `hasPending`) of `PendingSave` values, and the adapter `InMemoryPendingSaves` keeps them. `RetryProgressSaveUseCase` saves a new best once and adds it to the store when the save fails; `SavePendingProgressUseCase` retries each stored best and gives one up after 30 failed retries. A new best that fails is no longer saved again at once with the older ones; they all wait for the next run, which changes nothing since a saved progress keeps the best. `JsonFileProgressRepository` already serializes each game's saves, so dropping the retry's own run order loses no update; `main` skips a game's run while its last one is still going. Third, `AppSettings` named Lines as its default featured game, a game named in the application layer: `featured` is now an `Optional<GameId>`, empty before the first pick, and `HomePresenter` takes a `fallback:` game, which `main` gives as the first game of the home screen. Fourth, `SoundCue` was a closed enum that listed every game's sounds; it is now a value class like `MusicTrack`, which keeps only the cues every game shares, and each choreographer declares its game's own (`LinesChoreographer.place`, `MergeChoreographer.slide`), so a new game adds sounds without editing a shared type. Last, a test wins a Fit level in five moves where four suffice, through `StartLevelUseCase`, and expects two stars: it fails if the start gives the scoring a move counter other than the session's, the duplication the README records as a trade-off.
+- **Verification:** `flutter analyze` reports no issues and `flutter test` passes all 218 tests; a search finds no `linesPieces`, `fitPieces` or `mergeTiles` left in `app/`. After the store: `dart analyze --fatal-infos` is clean and `dart test` passes in `packages/application` (122 tests) and `packages/adapters` (286). After the settings change: application 122, adapters 287 and the app 218 tests pass, with analyze clean; the same counts after the sound cues, and application 123 with the new test, which failed (3 stars instead of 2) when the scoring was briefly given a counter of its own. Before the pull request, the `verifier` and `extensibility-reviewer` subagents (`claude-sonnet-5-5`), the import checker (no violations in 404 files) and a `/code-review` at medium ran over the branch; the review's one fix is logged under Incorrect or suboptimal results. At the member's reminder ("Remember to please fix corresponding diagrams"), the layers and extensibility diagrams were brought up to date (the palette files, the choreographers and their sound cues, `IPendingSaves` and `InMemoryPendingSaves`, `HomePresenter`'s fallback) and their PNGs rendered again and opened to check them; the class and adapters diagrams draw none of the changed classes. Asked to show the classes, Claude pointed out doc comments it had left past 80 columns; at the member's "Yeah", it rewrapped them, and moved `AppSettings.toString`'s featured-game text into a private getter to keep that line short too.
+- **Team changes:** The member asked whether an `IGameTheme` interface would fix it; Claude explained that an interface keeps the closed list of games, and the member chose palette files. Claude first proposed renaming the port `IUnsavedResults`; the member asked "Why unsavedResult and not pendingsaves but fixed", and the port kept its name. The member approved every name.
+- **Lessons or limitations:** (draft) A shared object that lists one field per game is closed to a new game whatever interface it hides behind; the game's own data belongs with the game.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3527,11 +3538,11 @@ Outside the app, all of the following were written or drafted by Claude and revi
 
 ### Incorrect or suboptimal results
 
-The two tables below, this one and the engine redesign's, hold 150 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
+The two tables below, this one and the engine redesign's, hold 151 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
-| Bugs in code or in a plan | 35 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 17, the member 13, Claude 5 |
+| Bugs in code or in a plan | 36 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 18, the member 13, Claude 5 |
 | Claims not checked against the code or the files | 34 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 13, reviews 8, a tool 1 |
 | Over-design: types or patterns the problem did not need | 30 | A first saved-match design of 14 types (150); `MatchStateBase` and `IMatchOriginator` (engine redesign 1, 2); a hexagon-only `HexBoardPainter` (131) | The member, all 30 |
 | Misreading the assignment, the team's decisions or the code | 18 | A time limit that lost the match, a rule nobody asked for (11, 32); dropping Command though §3.3 asks for it (engine redesign 5) | The member 13, Claude 3, reviews 2 |
@@ -3704,6 +3715,7 @@ Each result was found by one of these:
 | 244 | A level refresh that could re-lock a level already won when the backend inserts one, that a bundled file at revision 1 would let any download override, and that accepted a download with no playable level | cereandel's review of pull request 83 | Entry 245: won levels stay unlocked (FIT-16), the bundled records carry the backend's revisions, and an empty download is refused (FIT-18) |
 | 241 | Tray dots that animated with a zero duration under reduced motion, which Flutter refuses with an assertion | cereandel's review of pull request 79 | Entry 245: the dots jump to their page under reduced motion, with a test |
 | 254 | Claims left stale by earlier entries: a factory with five type parameters, an extension guide without the event family, the choreographer or the session observers, "Fit uses all sixteen", three engine comments saying `StartGameUseCase` would assemble matches "later", and FIT-02's levels "designed by hand" | Claude's audit of both repositories at the member's request | Fixed in pull request 87 |
+| 255 | A pending-saves retry that told the store a best was saved inside the save's own `try`, so a store failing right after a save that worked would count the best as failed, retry it and in the end give it up | The `/code-review` run before pull request 88 | The store is told outside the save's `try` |
 
 Lessons the member drew from this log:
 

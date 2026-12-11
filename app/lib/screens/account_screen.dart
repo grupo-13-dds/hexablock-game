@@ -307,8 +307,8 @@ final class _AccountScreenState extends State<AccountScreen>
     child: Stack(
       children: [
         Positioned(left: 16.5, top: 0, child: _logoHex(_look.accent)),
-        Positioned(left: 0, top: 28, child: _logoHex(_look.linesPieces[5])),
-        Positioned(left: 33, top: 28, child: _logoHex(_look.linesPieces[0])),
+        Positioned(left: 0, top: 28, child: _logoHex(_look.brandColors[5])),
+        Positioned(left: 33, top: 28, child: _logoHex(_look.brandColors[0])),
       ],
     ),
   );

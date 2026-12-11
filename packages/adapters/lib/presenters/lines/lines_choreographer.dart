@@ -17,12 +17,25 @@ import '../vanish_motion.dart';
 
 /// Turns what each Lines move did into the steps the screen shows.
 ///
-/// Observer pattern: an observer of the session's turn channel, which
-/// `main` gives the use cases that create a match; it only keeps each
-/// event. `MatchPresenter` then takes the steps ([takeBeats]); each names
-/// its cells by their coordinates' keys, so it needs nothing else. Visitor pattern: the events are read through
-/// [ILinesEventVisitor], so nothing asks an event its class.
+/// Observer pattern: an observer of the session's turn channel, which `main`
+/// gives the use cases that create a match; it only keeps each event.
+/// `MatchPresenter` then takes the steps ([takeBeats]); each names its cells by
+/// their coordinates' keys, so it needs nothing else. Visitor pattern: the
+/// events are read through [ILinesEventVisitor], so nothing asks an event its
+/// class.
 final class LinesChoreographer implements IObserver<ILinesEvent>, IBeatSource {
+  /// A piece put on the board.
+  static const place = SoundCue('place');
+
+  /// One line cleared.
+  static const clear = SoundCue('clear');
+
+  /// More than one line cleared by one move.
+  static const combo = SoundCue('combo');
+
+  /// A new tray dealt.
+  static const refill = SoundCue('refill');
+
   final List<ILinesEvent> _pending = [];
 
   @override
@@ -54,7 +67,7 @@ final class _LinesBeats implements ILinesEventVisitor {
         for (final cell in _keysOf(event.cells))
           CellFill(cell, event.fill.index),
       ]),
-      SoundCue.place,
+      LinesChoreographer.place,
     ),
   );
 
@@ -62,11 +75,11 @@ final class _LinesBeats implements ILinesEventVisitor {
   void visitCleared(LinesCleared event) => list.add(
     Beat(
       VanishMotion(_keysOf(event.cells), lines: event.lineCount),
-      event.lineCount > 1 ? SoundCue.combo : SoundCue.clear,
+      event.lineCount > 1 ? LinesChoreographer.combo : LinesChoreographer.clear,
     ),
   );
 
   @override
   void visitTrayRefilled(TrayRefilled event) =>
-      list.add(const Beat(NoMotion(), SoundCue.refill));
+      list.add(const Beat(NoMotion(), LinesChoreographer.refill));
 }

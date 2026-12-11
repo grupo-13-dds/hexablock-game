@@ -12,29 +12,32 @@ import 'no_featured_card.dart';
 /// Shows which game the home screen features and what its card says, and
 /// changes the featured game.
 ///
-/// The featured game is the last one the player picked; it lives in the
-/// app's settings, so it is still featured when the app opens again
-/// (APP-01). It reads and saves the settings through the same use cases as
-/// the settings screen, changing only the featured game. Each game's card
-/// comes from the [IFeaturedCard] `main` gave for its id; a game with none
-/// shows the [NoFeaturedCard]. A newly shown game's card first shows
-/// loading, then its stats; the same game read again keeps its stats until
-/// the new ones arrive; stats read for a game the player has left are
-/// dropped.
+/// The featured game is the last one the player picked; it lives in the app's
+/// settings, so it is still featured when the app opens again (APP-01). Before
+/// the first pick it is the [fallback] game `main` gives, the first of the home
+/// screen. It reads and saves the settings through the same use cases as the
+/// settings screen, changing only the featured game. Each game's card comes
+/// from the [IFeaturedCard] `main` gave for its id; a game with none shows the
+/// [NoFeaturedCard]. A newly shown game's card first shows loading, then its
+/// stats; the same game read again keeps its stats until the new ones arrive;
+/// stats read for a game the player has left are dropped.
 final class HomePresenter {
   /// Creates the presenter that reads the settings with [_load], saves them
-  /// with [_save], reads each game's card from [cards] and shows on
-  /// [_view].
+  /// with [_save], reads each game's card from [cards], features [fallback]
+  /// until the player picks a game, and shows on [_view].
   HomePresenter(
     this._load,
     this._save,
     this._view, {
+    required GameId fallback,
     Map<String, IFeaturedCard> cards = const {},
-  }) : _cards = cards;
+  }) : _fallback = fallback,
+       _cards = cards;
 
   final IUseCase<CurrentSettingsRequest, AppSettings> _load;
   final IUseCase<AppSettings, AppSettings> _save;
   final IHomeView _view;
+  final GameId _fallback;
   final Map<String, IFeaturedCard> _cards;
 
   /// The game shown last, so a late card of another game is dropped.
@@ -62,7 +65,9 @@ final class HomePresenter {
   }
 
   Future<void> _show(AppSettings settings) async {
-    final game = settings.featured.value;
+    final game = settings.featured
+        .fold(some: (picked) => picked, none: () => _fallback)
+        .value;
     if (game != _shown) {
       _shown = game;
       _view.show(HomeViewModel(featured: game));

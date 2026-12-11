@@ -4,6 +4,7 @@ import 'package:adapters/repositories/json_file_settings_repository.dart';
 import 'package:application/use_cases/app_language.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -102,16 +103,16 @@ void main() {
       // Arrange
       await JsonFileSettingsRepository(
         path,
-      ).save(const AppSettings(featured: GameId('merge')));
+      ).save(const AppSettings(featured: Optional.of(GameId('merge'))));
 
       // Act
       final settings = await JsonFileSettingsRepository(path).load();
 
       // Assert
-      expect(settings.featured, const GameId('merge'));
+      expect(_featuredIn(settings), const GameId('merge'));
     });
 
-    test('should_feature_lines_when_the_file_predates_the_choice', () async {
+    test('should_feature_no_game_when_the_file_predates_the_choice', () async {
       // Rule: APP-01.
       // Arrange: a file written before the home screen featured a game.
       await File(path).writeAsString('{"muted": true}');
@@ -121,8 +122,8 @@ void main() {
 
       // Assert
       expect(
-        [settings.musicMuted, settings.featured],
-        [true, const GameId('lines')],
+        [settings.musicMuted, _featuredIn(settings)],
+        [true, const GameId('none')],
       );
     });
 
@@ -184,3 +185,9 @@ void main() {
     });
   });
 }
+
+/// The game [settings] feature, or an id no game has when none is picked.
+GameId _featuredIn(AppSettings settings) => settings.featured.fold(
+  some: (game) => game,
+  none: () => const GameId('none'),
+);

@@ -78,7 +78,7 @@ final class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = [look.accent, look.linesPieces[5], look.linesPieces[0]];
+    final colors = [look.accent, look.brandColors[5], look.brandColors[0]];
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(

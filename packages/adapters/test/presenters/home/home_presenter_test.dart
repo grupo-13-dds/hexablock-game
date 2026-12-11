@@ -10,23 +10,52 @@ import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('HomePresenter', () {
+    test('should_feature_the_fallback_when_no_game_was_picked', () async {
+      // Rule: APP-01.
+      // Arrange
+      final store = _FakeSettingsStore(const AppSettings());
+      final view = _FakeHomeView();
+      final presenter = HomePresenter(
+        store.load,
+        store.save,
+        view,
+        fallback: const GameId('fit'),
+      );
+
+      // Act
+      await presenter.refresh();
+
+      // Assert
+      expect(view.shown.last.featured, 'fit');
+    });
+
     test('should_keep_and_show_the_game_when_it_is_picked', () async {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(const AppSettings(musicMuted: true));
       final view = _FakeHomeView();
-      final presenter = HomePresenter(store.load, store.save, view);
+      final presenter = HomePresenter(
+        store.load,
+        store.save,
+        view,
+        fallback: _first,
+      );
 
       // Act
       await presenter.feature('merge');
 
       // Assert
       expect(
-        [store.kept.featured, store.kept.musicMuted, view.shown.last.featured],
+        [
+          _featuredIn(store.kept),
+          store.kept.musicMuted,
+          view.shown.last.featured,
+        ],
         [const GameId('merge'), true, 'merge'],
       );
     });
@@ -35,13 +64,14 @@ void main() {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(
-        const AppSettings(featured: GameId('lines')),
+        const AppSettings(featured: Optional.of(GameId('lines'))),
       );
       final view = _FakeHomeView();
       final presenter = HomePresenter(
         store.load,
         store.save,
         view,
+        fallback: _first,
         cards: {'lines': _FakeFixedCard(_best)},
       );
 
@@ -60,10 +90,15 @@ void main() {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(
-        const AppSettings(featured: GameId('sort')),
+        const AppSettings(featured: Optional.of(GameId('sort'))),
       );
       final view = _FakeHomeView();
-      final presenter = HomePresenter(store.load, store.save, view);
+      final presenter = HomePresenter(
+        store.load,
+        store.save,
+        view,
+        fallback: _first,
+      );
 
       // Act
       await presenter.refresh();
@@ -79,13 +114,14 @@ void main() {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(
-        const AppSettings(featured: GameId('lines')),
+        const AppSettings(featured: Optional.of(GameId('lines'))),
       );
       final view = _FakeHomeView();
       final presenter = HomePresenter(
         store.load,
         store.save,
         view,
+        fallback: _first,
         cards: {'lines': _FakeFailingCard()},
       );
 
@@ -103,13 +139,14 @@ void main() {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(
-        const AppSettings(featured: GameId('lines')),
+        const AppSettings(featured: Optional.of(GameId('lines'))),
       );
       final view = _FakeHomeView();
       final presenter = HomePresenter(
         store.load,
         store.save,
         view,
+        fallback: _first,
         cards: {'lines': _FakeFixedCard(_best)},
       );
       await presenter.refresh();
@@ -128,7 +165,7 @@ void main() {
       // Rule: APP-01.
       // Arrange
       final store = _FakeSettingsStore(
-        const AppSettings(featured: GameId('lines')),
+        const AppSettings(featured: Optional.of(GameId('lines'))),
       );
       final view = _FakeHomeView();
       final slow = _FakeSlowCard();
@@ -136,6 +173,7 @@ void main() {
         store.load,
         store.save,
         view,
+        fallback: _first,
         cards: {'lines': slow, 'merge': _FakeFixedCard(_best)},
       );
       final first = presenter.refresh();
@@ -226,3 +264,12 @@ final class _FakeSave implements IUseCase<AppSettings, AppSettings> {
   @override
   Future<AppSettings> execute(AppSettings input) async => _store.kept = input;
 }
+
+/// The game [settings] feature, or an id no game has when none is picked.
+GameId _featuredIn(AppSettings settings) => settings.featured.fold(
+  some: (game) => game,
+  none: () => const GameId('none'),
+);
+
+/// The game featured before the player picks one.
+const _first = GameId('lines');

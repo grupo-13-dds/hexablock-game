@@ -8,6 +8,7 @@ import 'package:application/i_use_case.dart';
 import 'package:application/use_cases/app_settings.dart';
 import 'package:application/use_cases/current_settings_request.dart';
 import 'package:domain/shared/game_id.dart';
+import 'package:domain/shared/optional.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexablock/screens/home_screen.dart';
@@ -26,8 +27,13 @@ Future<void> _openHome(
     MaterialApp(
       home: HomeScreen(
         look: GameTheme.neonArcade.withEffects(ValueNotifier(false)),
-        presenterFor: (view) =>
-            HomePresenter(store.load, store.save, view, cards: cards),
+        presenterFor: (view) => HomePresenter(
+          store.load,
+          store.save,
+          view,
+          fallback: _first,
+          cards: cards,
+        ),
         games: [
           GameEntry(
             id: 'lines',
@@ -82,7 +88,9 @@ void main() {
     testWidgets('should_feature_the_kept_game_when_it_opens', (tester) async {
       // Rule: APP-01.
       // Arrange
-      final store = _FakeSettingsStore(const AppSettings(featured: _merge));
+      final store = _FakeSettingsStore(
+        AppSettings(featured: const Optional.of(_merge)),
+      );
 
       // Act
       await _openHome(tester, store);
@@ -105,7 +113,10 @@ void main() {
 
       // Assert
       expect(
-        [_featuredTitle('Hexa Merge').evaluate().length, store.kept.featured],
+        [
+          _featuredTitle('Hexa Merge').evaluate().length,
+          _featuredIn(store.kept),
+        ],
         [1, _merge],
       );
     });
@@ -306,3 +317,12 @@ final class _FakeSave implements IUseCase<AppSettings, AppSettings> {
   @override
   Future<AppSettings> execute(AppSettings input) async => _store.kept = input;
 }
+
+/// The game [settings] feature, or an id no game has when none is picked.
+GameId _featuredIn(AppSettings settings) => settings.featured.fold(
+  some: (game) => game,
+  none: () => const GameId('none'),
+);
+
+/// The game featured before the player picks one.
+const _first = GameId('lines');

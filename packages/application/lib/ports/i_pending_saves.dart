@@ -1,18 +1,33 @@
-import 'package:domain/shared/optional.dart';
-import 'package:domain/shared/progress.dart';
+import 'package:domain/engine/game_result.dart';
 
-/// Results a game could not save yet, which can be saved again (APP-09).
+import 'pending_save.dart';
+
+/// The results of one game whose save failed, kept until a retry saves
+/// them (APP-09).
 ///
-/// `SavePendingProgressUseCase` depends on this abstraction, not on the
-/// class that keeps the results (`RetryProgressSaveUseCase`), so the
-/// retry can change without touching the use case (DIP).
+/// `RetryProgressSaveUseCase` adds a result whose save failed, and
+/// `SavePendingProgressUseCase` retries each one and tells the store how it
+/// went. Neither keeps the results itself: where they are kept is this
+/// port's adapter (`InMemoryPendingSaves` in `main`, which closing the app
+/// forgets), so a store that survives a restart is a new adapter and no use
+/// case changes (DIP).
 abstract interface class IPendingSaves {
   /// Whether a result is still waiting to be saved, so a caller that runs
   /// on a timer can skip a run with nothing to do (and log nothing).
   bool get hasPending;
 
-  /// Saves the results still unsaved, oldest first. Gives back the last
-  /// progress saved, or nothing when none was pending or no save worked.
-  /// Throws a [StateError] when it gave up a result that kept failing.
-  Future<Optional<Progress>> savePending();
+  /// Keeps [result], whose save failed, with no failed retry yet.
+  Future<void> add(GameResult result);
+
+  /// The results still waiting, oldest first.
+  Future<List<PendingSave>> all();
+
+  /// Forgets [save], whose retry worked.
+  Future<void> saved(PendingSave save);
+
+  /// Counts one more failed retry of [save], which stays waiting.
+  Future<void> failed(PendingSave save);
+
+  /// Forgets [save], which is given up.
+  Future<void> forget(PendingSave save);
 }

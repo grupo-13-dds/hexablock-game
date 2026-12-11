@@ -35,7 +35,11 @@ void main() {
         // Assert
         expect(
           [for (final beat in beats) beat.sound],
-          [SoundCue.slide, SoundCue.merge, SoundCue.spawn],
+          [
+            MergeChoreographer.slide,
+            MergeChoreographer.merge,
+            MergeChoreographer.spawn,
+          ],
         );
         expect(player.log, [
           'move ${CellKey(a)}>${CellKey(b)}',
