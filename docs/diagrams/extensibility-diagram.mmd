@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-12-10
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-12-11
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
@@ -31,7 +31,7 @@ flowchart LR
         end
     end
 
-    Root["Composition root: app/lib/main.dart<br/>chooses the factory, its input and view-model mappers, its board layout<br/>and the game's active-match slot;<br/>for a game without levels, its record mapper;<br/>StartGameUseCase builds the board and pieces, asks the factory<br/>for the parts, builds GameEngine, then asks createSession"]:::frameworks
+    Root["Composition root: app/lib/main.dart<br/>chooses the factory, its input and view-model mappers, its choreographer, its board layout,<br/>its palette<br/>and the game's active-match slot;<br/>for a game without levels, its record mapper;<br/>StartGameUseCase builds the board and pieces, asks the factory<br/>for the parts, builds GameEngine, then asks createSession"]:::frameworks
 
     subgraph VIEW["Presentation and saved-match extension points - packages/adapters"]
         direction TB
@@ -39,8 +39,11 @@ flowchart LR
         Input["IInputMapper&lt;TState, TInput, TMove&gt;<br/>one per variant: LinesInputMapper,<br/>MergeInputMapper, FitInputMapper;<br/>the screen's input of indexes to the move"]:::ext
         Mapper["IViewModelMapper&lt;TState, TViewModel&gt;<br/>one per variant: LinesViewModelMapper,<br/>MergeViewModelMapper, FitViewModelMapper"]:::ext
         Layout["IBoardLayout<br/>one per grid: HexBoardLayout;<br/>cells as polygons, so widgets know no shape"]:::ext
+        Choreographer["IObserver&lt;TEvent&gt;, IBeatSource: the choreographer<br/>one per variant: LinesChoreographer, MergeChoreographer, FitChoreographer;<br/>the move's events, read with the variant's visitor, to beats;<br/>declares the game's own SoundCues, SoundCue keeps the shared ones"]:::ext
         Record["ISavedMatchJsonMapper&lt;TMove, TState&gt;<br/>one per variant without levels: LinesSavedMatchJsonMapper,<br/>MergeSavedMatchJsonMapper; the state and the move as JSON<br/>for the generic JsonFileSavedMatchRepository"]:::ext
     end
+
+    Palette["A palette file per game, app/lib/theme:<br/>linesPalette, mergePalette, fitPalette;<br/>given by main to the game's screen, so no game's colours live in GameTheme"]:::ext
 
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
     Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
@@ -77,6 +80,13 @@ flowchart LR
     Root -->|chooses| Input
     Root -->|chooses, to match the geometry| Layout
     Root -->|chooses, for a game without levels| Record
+    Root -->|subscribes to each new match's turns| Choreographer
+    Root -->|hands to the game's screen| Palette
+    Presenter -->|takes the beats from| Choreographer
+    Choreographer -->|reads| Events
+    Lines -->|LinesChoreographer| Choreographer
+    Merge -->|MergeChoreographer| Choreographer
+    Fit -->|FitChoreographer| Choreographer
     Presenter -->|asks for the view model| Mapper
     Presenter -->|asks for the move| Input
     Mapper -->|asks for each cell's corners| Layout
