@@ -1303,23 +1303,34 @@ The team uses Claude Code (models `claude-opus-5-5` and `claude-fable-5-2`) and 
 
 ## Contributing
 
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), written in English. For example:
+### Commits
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), written in English: `type(scope): description`. The scope, the word in parentheses, names the part of the project that changed. Scopes are free; the usual ones are `engine`, `domain`, `application`, `adapters`, `app`, `lines`, `merge`, `fit`, `audio`, `readme`, `diagrams`, `ai-usage`, `specs` and `ci`. For example:
 
 - `feat(engine): add generic Board with axial coordinates`
 - `test(engine): add unit tests for GameEngine with fake cell type`
 - `docs(readme): add extensibility guide`
 
-On every pull request, CI checks each commit message with [commitlint](https://commitlint.js.org) (`commitlint.config.mjs`). To check a message locally, run `npm ci` once, then:
+On every pull request, CI checks each commit message with [commitlint](https://commitlint.js.org) (`commitlint.config.mjs`): the type and the format, not the scope. No local commit-msg hook is installed. To check a message by hand, run `npm ci` once, then:
 
 ```bash
 echo "feat(engine): add generic Board" | npx commitlint
 ```
 
-Every change reaches `main` through a pull request; nobody pushes to `main` directly. Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`, `ci/…`, and `merge/…` for a branch that joins stacks of pull requests.
+### Branches
 
-Scopes are not restricted yet. On every pull request CI runs three jobs: format, analyze and test every Dart package; the layer check and the same for the Flutter app; and commitlint on each commit message. A member reviews every pull request before it merges. No local commit-msg hook is installed; check a message by hand with `npx commitlint` as above.
+Every change reaches `main` through a pull request; nobody pushes to `main` directly. Branch names start with the change's type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`, `perf/…`, `chore/…`, `ci/…`, and `merge/…` for a branch that joins stacks of pull requests. The member's name at the end is optional (`feat/remote-fit-levels-cesar-sanchez`).
 
-TODO: the team's list of allowed scopes, and which checks are required before merging.
+### Pull requests
+
+A pull request is merged only when it has all four:
+
+1. **CI green.** Three jobs: format, analyze and test every Dart package; the layer check and the same for the Flutter app; commitlint on each commit message.
+2. **The pre-PR checks of [`AGENTS.md`](AGENTS.md#before-opening-a-pull-request)**, run by the author over the whole branch before opening it: the `verifier`, the `extensibility-reviewer`, the Clean Architecture check and a bug review. Every finding the author chose to keep is listed in the description, with its reason.
+3. **Tried on a phone**, when the change touches what the player sees or hears.
+4. **One approval** from the other member.
+
+The reviewer who approves it merges it.
 
 ## Team
 

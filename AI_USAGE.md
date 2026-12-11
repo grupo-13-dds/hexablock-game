@@ -12,12 +12,12 @@ As of 2026-12-10:
 
 | | |
 |---|---|
-| Log | 250 entries, numbered 1 to 249 (99 was given twice), from 2026-11-03 to 2026-12-11: 225 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 251 entries, numbered 1 to 250 (99 was given twice), from 2026-11-03 to 2026-12-11: 226 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
-| Team reflection | [To be written by the team](#team-reflection) |
+| Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by our rules and reviews |
 
 ## Tools
 
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 249 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 250 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3443,6 +3443,21 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** The member rejected some first shots, asked for the status bar to be cut and for the home screen without their username, chose a leaderboard shot after Claude said it shows every player's username, and picked the six images from Claude's recommendation.
 - **Lessons or limitations:** (draft) Signing out hides a username on the home screen but not on the leaderboard, which shows every player's name; a screenshot meant for the README needs that check before it is chosen.
 
+### 250. Release preparation, the Contributing section and the team reflection (2026-12-11, César Sánchez)
+
+- **Task:** Before the 2026-12-14 delivery: prepare the GitHub release (10.4), finish the README's Contributing section (10.7) and write the team reflection (10.8, §7.2).
+- **Branch / PR:** `docs/delivery-docs-cesar-sanchez`, pull request 85
+- **Tool:** Claude Code, `claude-opus-5-5`, with `adb` for the phone.
+- **Prompt:** "Yeah, it's fine, do it. Test the things you said on phone too. Queue the download link after publishing the v1, so wait for now. Then, explain 10.7 and 10.8 and how we can do them now." Then: "Make a set of many questions to ask, we answer and then you make a clean draft based on it."
+- **Result:**
+  - **Release:** release notes drafted outside the repository (what is inside, install steps, offline use, the sleeping server, the debug key); the APK's minimum Android version (7.0) read from the APK. On the phone in airplane mode the app started, each game played a move, Fit level 1 opened and the leaderboard showed its "can't connect" message.
+  - **Questions:** Claude asked the member about scopes, the conditions before merging, who merges and branch names, then about AI's effect on speed, quality and learning, its main costs, what helped and what to change; the member answered, often in their own words.
+  - **10.7:** the README's Contributing section is split into Commits, Branches and Pull requests: scopes are free with the usual ones listed, the member's name in a branch is optional, and a pull request merges with CI green, the `AGENTS.md` pre-PR checks, a phone check when the player sees or hears the change, and one approval; the reviewer merges. `commitlint.config.mjs`'s comment says scopes are free.
+  - **10.8:** the team reflection, written from the member's answers and approved by them.
+- **Verification:** The reflection's figures were checked against the mistakes-by-kind table; the release notes' game descriptions against the specs. The README has no TODO left, so DOC-01 is Done; with the reflection, AI-01 is Done.
+- **Team changes:** The member asked where the assignment asks for 10.7: §6.1 asks for the Contributing section (commits, branches, pull requests), which already existed, while the scope list and the checks before merging were the team's own TODOs. The member chose free scopes, all four merge conditions and the reviewer as the one who merges, rejected the first layout of the reflection as hard to read, and approved the text. The "Learning" paragraph is mostly the member's own view, for César Reyes to confirm in the review.
+- **Lessons or limitations:** (draft) A reflection built from the team's answers to many small questions keeps the team's voice better than a text drafted first and corrected after.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3647,4 +3662,10 @@ Lessons the member drew from this log:
 
 ### Team reflection
 
-_To be written by the team before delivery: the effect of AI on productivity and code quality (§7.2)._
+**Productivity.** AI made us faster, but not from the start. The first integrations were rough: the AI hallucinated, claimed work it had not checked and proposed designs nobody asked for, and reviewing that took much of the time it saved. That changed once we set up a workflow in which the design came from our own reasoning instead of being produced by prompting. With the specs, the rules and the design decided by us, it became easy to point out a mistake, and to see how and when it was really fixed. The design work stayed slow and was hard on the agentic tooling, but once it was in place, building on it became far faster and smoother.
+
+**Quality.** We saw every outcome: code better than we would have written in the time, code that was over-designed, and code that was only as good as our review. Under the guidelines we ended with (the hard rules in `AGENTS.md`, the `hexa-*` skills and the log, independent checks and peer review), the first won, and designing first did the most. Of the 149 mistakes in this log, unchecked claims (33), over-design (30) and broken rules (17) cost us the most; bugs (35) became rare once we had code-review guidelines and reviewed each other's pull requests. The member running the session caught 84 of them, reviews 33, the AI itself 27 and tools 5.
+
+**Learning.** Because the team answers for every line (§7.1), AI mostly taught us by making us defend each choice: a pattern, a generic or a layer went in only once we could explain it. It also explained and compared designs well, but we learned from that only when we challenged what it proposed.
+
+**Our take.** AI works very well when it follows a design and rules of your own; used for quick results, it hides mistakes and bad design under fancy names. We designed before prompting and refused unverified claims from the start, and would keep both. Next time we would set up the rest of the workflow (rules, skills and review) from day one instead of after a rough start, and work in smaller pull requests reviewed sooner.
