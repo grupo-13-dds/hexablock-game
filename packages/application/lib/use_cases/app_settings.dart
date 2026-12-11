@@ -11,12 +11,12 @@ import 'app_language.dart';
 /// the language of the texts (APP-11). Immutable: a change gives a new
 /// value.
 final class AppSettings {
-  /// Creates the settings; the music plays unless [musicMuted] and the
-  /// sound effects unless [soundsMuted], the home screen features the
-  /// game [featured] names, or the app's first game while it names none, the visual effects are on
-  /// unless [effects] is false, the gesture help shows unless
-  /// [gestureHelp] is false, and the texts follow the phone's language
-  /// unless [language] pins one.
+  /// Creates the settings; the music plays unless [musicMuted] and the sound
+  /// effects unless [soundsMuted], the home screen features the game [featured]
+  /// names, or the app's first game while it names none, the visual effects are
+  /// on unless [effects] is false, the gesture help shows unless [gestureHelp]
+  /// is false, and the texts follow the phone's language unless [language] pins
+  /// one.
   const AppSettings({
     this.musicMuted = false,
     this.soundsMuted = false,
@@ -116,8 +116,11 @@ final class AppSettings {
   String toString() =>
       'music ${musicMuted ? 'muted' : 'on'}, '
       'sounds ${soundsMuted ? 'muted' : 'on'}, '
-      'featuring ${featured.fold(some: (game) => game.value, none: () => 'the first game')}, '
+      'featuring $_featuredName, '
       'effects ${effects ? 'on' : 'off'}, '
       'gesture help ${gestureHelp ? 'on' : 'off'}, '
       'language ${language.name}';
+
+  String get _featuredName =>
+      featured.fold(some: (game) => game.value, none: () => 'the first game');
 }

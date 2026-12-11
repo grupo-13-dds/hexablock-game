@@ -17,11 +17,12 @@ import '../vanish_motion.dart';
 
 /// Turns what each Lines move did into the steps the screen shows.
 ///
-/// Observer pattern: an observer of the session's turn channel, which
-/// `main` gives the use cases that create a match; it only keeps each
-/// event. `MatchPresenter` then takes the steps ([takeBeats]); each names
-/// its cells by their coordinates' keys, so it needs nothing else. Visitor pattern: the events are read through
-/// [ILinesEventVisitor], so nothing asks an event its class.
+/// Observer pattern: an observer of the session's turn channel, which `main`
+/// gives the use cases that create a match; it only keeps each event.
+/// `MatchPresenter` then takes the steps ([takeBeats]); each names its cells by
+/// their coordinates' keys, so it needs nothing else. Visitor pattern: the
+/// events are read through [ILinesEventVisitor], so nothing asks an event its
+/// class.
 final class LinesChoreographer implements IObserver<ILinesEvent>, IBeatSource {
   /// A piece put on the board.
   static const place = SoundCue('place');

@@ -9,18 +9,17 @@ import '../widgets/neon_cell_style.dart';
 /// Every color the app's screens draw with, in one look.
 ///
 /// Built once in `main`, which gives it to every screen and to the app's
-/// Material theme ([materialTheme]), so no screen keeps colors of its own;
-/// a screen built on its own, as in a test, draws in [neonArcade]. A
-/// game's own colors are not part of a look: each game keeps them in its
-/// palette file, so a new game changes no look. [neonArcade] is the look the team chose on 2026-12-02: a violet
-/// arcade glow, glass hexagons with lit outlines and mint accents, inspired
-/// by casual block-puzzle games and credited on the settings screen. Since
-/// 2026-12-08 it follows the approved neon 2.5D design (`hexa-ui-reference`
-/// skill): its colors come from the design's `Main` board, and its cells
-/// have volume. The decorative [effects] (every colored glow, the moving
-/// floor and the decorative loops) follow the player's setting;
-/// [neonArcade] keeps them on, and `main` gives the setting with
-/// [withEffects].
+/// Material theme ([materialTheme]), so no screen keeps colors of its own; a
+/// screen built on its own, as in a test, draws in [neonArcade]. A game's own
+/// colors are not part of a look: each game keeps them in its palette file, so
+/// a new game changes no look. [neonArcade] is the look the team chose on
+/// 2026-12-02: a violet arcade glow, glass hexagons with lit outlines and mint
+/// accents, inspired by casual block-puzzle games and credited on the settings
+/// screen. Since 2026-12-08 it follows the approved neon 2.5D design
+/// (`hexa-ui-reference` skill): its colors come from the design's `Main` board,
+/// and its cells have volume. The decorative [effects] (every colored glow, the
+/// moving floor and the decorative loops) follow the player's setting;
+/// [neonArcade] keeps them on, and `main` gives the setting with [withEffects].
 final class GameTheme {
   /// Creates a look from its colors.
   const GameTheme({

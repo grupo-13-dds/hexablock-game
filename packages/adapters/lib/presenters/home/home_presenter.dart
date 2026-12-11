@@ -12,16 +12,15 @@ import 'no_featured_card.dart';
 /// Shows which game the home screen features and what its card says, and
 /// changes the featured game.
 ///
-/// The featured game is the last one the player picked; it lives in the
-/// app's settings, so it is still featured when the app opens again
-/// (APP-01). Before the first pick it is the [fallback] game `main` gives,
-/// the first of the home screen. It reads and saves the settings through the same use cases as
-/// the settings screen, changing only the featured game. Each game's card
-/// comes from the [IFeaturedCard] `main` gave for its id; a game with none
-/// shows the [NoFeaturedCard]. A newly shown game's card first shows
-/// loading, then its stats; the same game read again keeps its stats until
-/// the new ones arrive; stats read for a game the player has left are
-/// dropped.
+/// The featured game is the last one the player picked; it lives in the app's
+/// settings, so it is still featured when the app opens again (APP-01). Before
+/// the first pick it is the [fallback] game `main` gives, the first of the home
+/// screen. It reads and saves the settings through the same use cases as the
+/// settings screen, changing only the featured game. Each game's card comes
+/// from the [IFeaturedCard] `main` gave for its id; a game with none shows the
+/// [NoFeaturedCard]. A newly shown game's card first shows loading, then its
+/// stats; the same game read again keeps its stats until the new ones arrive;
+/// stats read for a game the player has left are dropped.
 final class HomePresenter {
   /// Creates the presenter that reads the settings with [_load], saves them
   /// with [_save], reads each game's card from [cards], features [fallback]
