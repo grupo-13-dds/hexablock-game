@@ -1,11 +1,11 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers - updated 2026-12-10
+title: HexaBlock Suite - Clean Architecture layers - updated 2026-12-11
 ---
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
         direction TB
         Screens["Screens and widgets: HexaBlockApp, HomeScreen (FeaturedGameCard, GamePicker, GameTile, HomeNavBar, NeonFloor), LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, MatchEndOverlay (VictoryOverlay, DefeatOverlay), MatchCard,<br/>BoardPainter, ICellStyle, NeonCellStyle and EffectsCellStyle (how a look draws a cell), GameTheme and EffectsSwitch (the look and its effects setting, from main), DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu), SettingsScreen (NeonSwitch),<br/>GestureHelp and GestureHelpSwitch (the idle pointing hand and its setting, from main; IGestureHelp, NoGestureHelp, IHandGesture: DragGesture, SwipeGesture; PointingHand),<br/>AudioPlayersOutput, ScreenMusic (each screen's music),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
-        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsed with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a SavedMatchConverter, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
+        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsedTime with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a SavedMatchConverter, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>the only file of app/ that imports the inner layers"]
         Plugins["Flutter plugins: path_provider, the app's folder;<br/>audioplayers, the sounds and music"]
 
         subgraph AD["Interface adapters - packages/adapters, pure Dart"]
@@ -22,10 +22,10 @@ flowchart TB
             subgraph AP["Application - packages/application"]
                 direction TB
                 StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match;<br/>LoadSettings, SaveSettings over ISettingsRepository"]
-                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsed, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
+                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsedTime, SaveProgress, LoadProgress,<br/>ListLevels; all implement IUseCase"]
                 Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>SaveProgressOnMatchEndUseCase, saves a match's end;<br/>KeepMatchAfterActionUseCase, saves the match after each accepted action, clears it on a win"]
                 Ports["Ports: IActiveMatch, IActiveMatchSetter,<br/>IProgressRepository, ISavedMatchRepository,<br/>ILevelCatalog, ILogger"]
-                Sync["For the backend: Login, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard, RefreshLevels; SyncProgressAfterSaveUseCase follows<br/>each save with a sync, SyncProgressAfterSignInUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>ILevelGateway, ILevelCopyRepository, answering RemoteResult"]
+                Sync["For the backend: LogIn, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard, RefreshLevels; SyncProgressAfterSaveUseCase follows<br/>each save with a sync, SyncProgressAfterSignInUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>ILevelGateway, ILevelCopyRepository, answering RemoteResult"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction TB
