@@ -50,7 +50,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "what was the AGENTS.md file going to have inside? i feel like we left that stashed. Try again", then "We also talked about a Claude.md that imports it", and finally "for now, create the AGENTS.md file".
 - **Result:** Claude found the plan in an earlier session's transcript and proposed seven hard rules, each with its source in the assignment. After the member's answers it wrote `AGENTS.md`: a project summary, the repository map with each package's allowed dependencies, the per-package commands, six hard rules, the naming and test conventions, and an "Ask before" list.
 - **Team changes:** The member approved the seven rules ("i approve them"), had rules 1 and 4 merged into one (leaving six), added naming to the "Ask before" list, and chose one spec file per variant ("explain which option would be recommended for 1, and yes for 2 and 3"). The spec folder and the rule-ID format are still undecided, and the file says so.
-- **Lessons or limitations:** (draft) Plans discussed but not written down are easy to lose between sessions; Claude could only recover this one from an old transcript.
+- **Lessons or limitations:** Plans discussed but not written down are easy to lose between sessions; Claude could only recover this one from an old transcript.
 
 ### 2. Repository setup and README skeleton (2026-11-03, César Sánchez)
 
@@ -59,7 +59,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "[…] this is the new place, do it. Also please modiy the README.md to have all points asked by the projects file, and whichever part is incomplete so far just leave the title and a TODO on parts we dont have as to keep the stucture"
 - **Result:** The project files (agent instructions, the domain package shell, docs and the project's Claude Code skills) were copied into this repository and checked with `dart pub get` and `dart analyze` in `packages/domain`. `dart test` reported "No tests ran", as expected for a package with no code yet. `README.md` was rewritten with the 13 sections of §6.1, filled where facts existed and marked TODO elsewhere.
 - **Team changes:** None recorded; the member reviewed the README in the next session (entry 3).
-- **Lessons or limitations:** (draft) Claude's memory and session history are tied to the folder path, so a move needs them copied or aliased; Claude explained this before copying.
+- **Lessons or limitations:** Claude's memory and session history are tied to the folder path, so a move needs them copied or aliased; Claude explained this before copying.
 
 ### 3. README completeness review (2026-11-03, César Sánchez)
 
@@ -68,7 +68,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "please evaluate the state of the README.md file and check on it's completeness, if any part is incomplete i should have a clear TODO on it. Please inform if there are any whole blocks missing where there is no even a title or a TODO", then "read the whole project for context files which should completely answer most questions, if you found a missing TODO block then add it, also confirm the usage of gentle-ai".
 - **Result:** No §6.1 section was missing. Claude found two TODOs hidden in HTML comments (invisible on GitHub) and four gaps no TODO covered: the per-pattern code snippet (§3.3), the class and reason behind each SOLID example (§3.2), install steps for the packages that have no `pubspec.yaml` yet, and the missing explanation of Hexa Merge's absence. It added those TODOs. It also confirmed that gentle-ai 4.3.1 is installed, that its hooks run in this repository, and that its review gate is on by default.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The README showed only three games while the assignment requires four; the reduction still needs the teacher's written confirmation.
+- **Lessons or limitations:** The README showed only three games while the assignment requires four; the reduction still needs the teacher's written confirmation.
 
 ### 4. This file, AI_USAGE.md (2026-11-03, César Sánchez)
 
@@ -87,7 +87,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "Now please help with the installation of the CI/CD pipeline for github and how to properly setup"
 - **Result:** `.github/workflows/ci.yml` with two jobs. `analyze-and-test` runs `dart pub get`, `dart format`, `dart analyze --fatal-infos` and `dart test` for every package under `packages/`, on Dart 3.11.0 and stable. `commitlint` checks every commit message of a pull request, set up in `package.json`, `package-lock.json` and `commitlint.config.mjs`. Before writing it, Claude found that `dart test` fails on a package with no tests, so the workflow skips it until the first test exists. It also ran the checks on a downloaded Dart 3.11.0 SDK to confirm the minimum version works.
 - **Team changes:** The member chose the file name (`ci.yml`), the job name (`analyze-and-test`), the SDK matrix (3.11.0 and stable) and adding commitlint on pull requests, from options Claude offered.
-- **Lessons or limitations:** The pipeline was only tested locally; its first real run happens after the push. (draft) An independent review caught a setting a single pass missed (see the table below).
+- **Lessons or limitations:** The pipeline was only tested locally; its first real run happens after the push. An independent review caught a setting a single pass missed (see the table below).
 
 ### 6. Branches, commits and pull requests #1 and #2 (2026-11-03, César Sánchez)
 
@@ -123,7 +123,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "Re-scan the project. Secondly, begin the implementation of the following elements using the described patterns for the domain layer, on each variable case make at least two variants." This was followed by 18 points, among them: "Abstract Factory pattern (IGameVariantFactory<TCell,TMove,TPiece,TState>) for the production of the family of games, Fit, Lines, Sort and Merge (As a team we decided to do all 4 to have a more robust defence)" and "Flyweight is only encouraged to optimize the use of the HexCoords, analyze if it's necessary and if the contribution is substantial".
 - **Result:** Claude compared the request with the baseline and listed where they conflicted: immutable states (D-06), Menu and Resolving outside the domain (D-12), the iterator as board methods (D-18), and inheritance only in `TurnTemplate` (D-19). It also found that `FileBoardBuilder` can't live in the domain (no `dart:io`), and that the `@nonVirtual` annotation needs a package. It asked the member six questions: variants, mutability, states, decorator base, folders and names. Then it recorded D-25…D-37 in `docs/design-baseline.md`, rewrote its section 4 as the design the code follows, closed OPEN-01, 06, 09 and 10, and opened OPEN-12. It also updated the architecture checker and the code-conventions skill for the new folders.
 - **Team changes:** The member chose Lines and Merge, mutable objects with `IClonable`, layered folders and the decorator base class. The member approved the name list after asking for an explanation of the new geometry and board classes. On the states, the member left the choice to Claude provided it was defensible: all six states are in the domain. The member also had their name and an iteration number added to the branch name, to compare this take with the other members' takes.
-- **Lessons or limitations:** (draft) Several of the request's examples contradicted earlier recorded decisions; listing each conflict before coding kept the baseline as the single design. The scoring values, piece catalog and spawn weights are left to the team (OPEN-12), so the code marks its defaults as TENTATIVE.
+- **Lessons or limitations:** Several of the request's examples contradicted earlier recorded decisions; listing each conflict before coding kept the baseline as the single design. The scoring values, piece catalog and spawn weights are left to the team (OPEN-12), so the code marks its defaults as TENTATIVE.
 
 ### 10. Domain core, part 1: contracts, capabilities, geometry and board (2026-11-04, César Sánchez)
 
@@ -132,7 +132,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** (paraphrase) Implement baseline sections 4.1–4.4 exactly as named, in pure Dart with no packages, one public type per file, tests first, and run format, analyze, the tests and the import checker; this followed the member's request quoted in entry 9.
 - **Result:** `lib/contracts` (`IClonable`, `IMergeable`), `lib/capabilities` (`IUndoable`, `ITimed`, `IRandomSeeded`, `IRotatable`), `lib/geometry` (`HexCoord`, `HexAxis`, `IHexShapeComponent`, `HexCell`, `CompositeShape`, `ShapeOutlines`) and `lib/board` (`HexBoard`, `IHexIterator`, `AxisLineIterator`, `RingIterator`, `IBoardBuilder`, `ShapeBoardBuilder`, `LayoutBoardBuilder`), with tests. They include a radius-4 hexagon with 61 cells and 27 lines over the three axes, outlines with gaps split into separate lines, and iterators unaffected by later board changes. Claude re-ran the suite before committing: 138 tests passed in the whole core.
 - **Team changes:** None yet; the member reviews this take and compares it with the other members' takes.
-- **Lessons or limitations:** (draft) Fixing every name and folder in the baseline before delegating let the writer work without inventing names.
+- **Lessons or limitations:** Fixing every name and folder in the baseline before delegating let the writer work without inventing names.
 
 ### 11. Domain core, part 2: the engine (2026-11-04, César Sánchez)
 
@@ -155,7 +155,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
   The tests use a stub random source for the weighted pick.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) Dart's integers are 64-bit, so the 32-bit generator needs explicit masking to match the reference.
+- **Lessons or limitations:** Dart's integers are 64-bit, so the 32-bit generator needs explicit masking to match the reference.
 
 ### 13. Hexa Lines variant (2026-11-04, César Sánchez)
 
@@ -164,7 +164,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** (paraphrase) Implement the Lines column of baseline section 4.7, reusing the core. That means `AxisLineIterator` for full lines, `WeightedPieceSource`, `SeededRandom`, `TurnTemplate`, and `BonusMultiplierDecorator` for the streak. The prompt quoted the assignment's §1.1 rules.
 - **Result:** `lib/variants/lines`: `Color`, `LinesConfig`, `LinesState`, `PlacePiece`, `LinesRules`, `LinesScoring`, `LinesFactory`, and the events `PiecePlaced`, `LinesCleared`, `TrayRefilled`. The rules test lines cleared on each of the three axes, a combo, a cell shared by two lines cleared once, rejections, the tray refill, game over and the streak multiplier. `lines_factory_test.dart` plays a 7-move game to an expected score of 38, with the arithmetic in comments, plus edge cases that end in `GameOverState` with `MatchLost`. The scoring values and the piece catalog are marked TENTATIVE (OPEN-12). Claude re-ran the full suite before committing: 220 tests passed.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) A full line clears at once, so a Lines board never fills completely. A test of losing needs a multi-cell piece and isolated empty cells.
+- **Lessons or limitations:** A full line clears at once, so a Lines board never fills completely. A test of losing needs a multi-cell piece and isolated empty cells.
 
 ### 14. Hexa Merge variant (2026-11-04, César Sánchez)
 
@@ -178,7 +178,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 
   `merge_factory_test.dart` plays a five-slide game to an expected score of 56 and `VictoryState`, plus edge cases: undo restores the exact state, a second undo fails, redo replays the same spawn, and a blocked board ends in `GameOverState`. The spawn weights and the number of starting tiles are marked TENTATIVE (OPEN-12).
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) The core's lines run along each axis's positive step, so a slide in that direction must read each line backwards to start at the leading edge.
+- **Lessons or limitations:** The core's lines run along each axis's positive step, so a slide in that direction must read each line backwards to start at the leading edge.
 
 ### 15. Bounded generics re-checked, and review fixes (2026-11-04, César Sánchez)
 
@@ -237,7 +237,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** (paraphrase) Fix the review's warnings after the member approved the review.
 - **Result:** The engine resets its last turn result before each command, so a command that reports no result fails fast instead of replaying the previous turn. `LayoutBoardBuilder.withShape` no longer drops cells silently: a cell left outside the new outline makes `build()` throw, as in `ShapeBoardBuilder`. Two tests pin that behavior. 251 tests pass. The review's third note is left open: `undo` still publishes `StateRestored` before the match state changes, unlike play and redo after D-39, and fixing it would change `IMatchControl` again.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) A fix that makes one case convenient (dropping cells so that the board builds) can silently lose data in another case; failing loudly was the safer rule.
+- **Lessons or limitations:** A fix that makes one case convenient (dropping cells so that the board builds) can silently lose data in another case; failing loudly was the safer rule.
 
 ### 19. Class diagram of the domain layer (2026-11-04, César Sánchez)
 
@@ -246,7 +246,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "give me the class diagram"
 - **Result:** `docs/class-diagram.mmd` and `docs/class-diagram.svg`. They show all 86 public types of `packages/domain`, one namespace per folder, with generics in the class names and how Lines and Merge instantiate them. They use every relationship kind: inheritance, implementation, association, aggregation, composition and dependency. Pattern roles are in notes, and a legend note marks the domain-layer color. A script checked that every class in the code appears in the diagram and that every class in the diagram exists in the code: the only missing class, `GameId`, was added.
 - **Team changes:** Claude offered to add three smaller focused diagrams next to the complete one. The member chose to keep only the complete diagram.
-- **Lessons or limitations:** (draft) With about 150 relationships, Mermaid's automatic layout routes long edges across the whole canvas, so the SVG has to be read zoomed in. Bounds aren't drawn (a Mermaid limit accepted in D-21); baseline section 4.9 lists them.
+- **Lessons or limitations:** With about 150 relationships, Mermaid's automatic layout routes long edges across the whole canvas, so the SVG has to be read zoomed in. Bounds aren't drawn (a Mermaid limit accepted in D-21); baseline section 4.9 lists them.
 
 ### 20. States that only decide, and fewer builders (2026-11-04, César Sánchez)
 
@@ -319,7 +319,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "Evaluate the current state of the domain layer, what is left to implement, like repositories and the such. […] And please provide a temporary "play" CLI interface for lines, sort, merge and fit, please include an ascii board in it".
 - **Result:** `tools/play_cli/` is a separate Dart package, outside the Clean Architecture packages, that depends on the domain by path. It shows a menu of the four games and draws the hexagonal board in ASCII with coordinate guides. Lines is played with `<slot> <q> <r>` and shows its tray; Merge uses six direction keys and one-move undo. Sort and Fit print "not implemented yet", since their rules don't exist. Each game is assembled only from its factory's products and the engine. The CLI has two renderer tests, and Claude ran a Merge session itself.
 - **Team changes:** The member chose to list Sort and Fit as not implemented rather than invent their rules, and chose `tools/play_cli/` as the location.
-- **Lessons or limitations:** (draft) Merge's victory and game over, and Lines' game over, were not played through the CLI. The tool is temporary and outside CI, which only checks `packages/*`.
+- **Lessons or limitations:** Merge's victory and game over, and Lines' game over, were not played through the CLI. The tool is temporary and outside CI, which only checks `packages/*`.
 
 ### 24. Composite renamed into one family, and stale names in the skills (2026-11-04, César Sánchez)
 
@@ -646,7 +646,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** "How would option b look on the factories code and interface, what is the issue with it. Why os the CommandHistory handled that way. What are better options? [...] What is the method take()? Who uses it"; then "List all current unresolved issues, consult with 3 subagents and come back with a report ono best practices for each issue, what each issue is in layman terms. Also explain them completely without skipping parts of flows. I need to fix this issues correctly by collecting all the information i can as they are architectural"
 - **Result:** A report of ten issues, I1 to I10. Each has its explanation in plain terms, its options, a recommendation and a suggested order. Nothing was changed in the code. The member then stashed the report ("stash the report's issues for now. We'll tackle them later"); it was kept in Claude Code's memory for the refactor of entry 50.
 - **Team changes:** The member decided to fix the issues on a separate branch, after gathering all the information.
-- **Lessons or limitations:** (draft) The I6 recommendation reached the code unchanged in the refactor; others (I1, I2, I4) were reshaped by the member's own redesign (entry 50).
+- **Lessons or limitations:** The I6 recommendation reached the code unchanged in the refactor; others (I1, I2, I4) were reshaped by the member's own redesign (entry 50).
 
 ### 48. Pull request #5 for the domain engine (2026-11-05, César Sánchez)
 
@@ -659,7 +659,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - A review of the whole branch, granted by the member, stopped because the branch was larger than the reviewers can read at once; the per-commit reviews already stood.
   - The member merged the pull request as #5.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) A whole-branch review is too large for the review tool; reviewing commit by commit is what works.
+- **Lessons or limitations:** A whole-branch review is too large for the review tool; reviewing commit by commit is what works.
 
 ### 49. Class notes and PlantUML diagrams for the class session (2026-11-06, César Sánchez)
 
@@ -671,7 +671,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Two private web pages: the summarized reports with twelve questions for the teacher, and PlantUML renders of the class and architecture diagrams, converted from the Mermaid sources by a one-off script.
   - These renders led to the switch of entry 51.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The full class diagram clipped at 300 dpi; it fit with a left-to-right layout at 200 dpi.
+- **Lessons or limitations:** The full class diagram clipped at 300 dpi; it fit with a left-to-right layout at 200 dpi.
 
 ### 50. Engine redesign: spec review and plan (2026-11-06 to 2026-11-09, César Sánchez)
 
@@ -717,7 +717,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - New tests: the template adds the points once and sets the outcome, the decorators, the same points for the same move in Lines and Merge, and deterministic stars in Fit for given moves and time, with time counted once. 322 domain tests and 13 CLI tests pass; the CLI is updated.
   - The README, `docs/EXTENSIBILITY.md`, the specs' Code columns and PAT-06 describe the decorators on the scoring policy, as the teacher allowed.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
+- **Lessons or limitations:** The writer named some private test helpers and two temporary CLI classes (`_NoMoves`, `_NoTime`) without asking, against the naming rule; they are listed for the member to confirm. The `random` parameter of `createRules` stays unused until the generator leaves the game state (section E).
 
 *Note (2026-11-09):* gentle-ai's review of commit 94dd599 (readability and reliability lenses), granted by the member, approved it. A first request that also covered the PlantUML commit stopped because it exceeded the reviewers' context budget. The review left seven non-blocking findings. Four were fixed in the next commits: the README paragraph that still said `MoveCommand` adds the points (found by both lenses), a CLI comment that named the wrong section, and a missing warning that Fit's caller must pass the same history as its move count. Three suggestions were left as they are: `createRules`' unused parameters are temporary, the streak constants stay on `LinesRules`, and the shape of `FakeRules`' parameters stays.
 
@@ -731,7 +731,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `FitRules` and `FitState.initial` deal through `next` with a generator they are given. This is option A2 of the issues report, in a narrow form: `IPieceSource` keeps `next(IRandomSource)`, the fixed source keeps its position in the cloned state, and no source owns a generator (A1, with derived seeds, was rejected).
   - New tests for `isExhausted` and the exhausted `next`. Fit's behavior is unchanged.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) The CLI's event log also has a method called `take()`, unrelated to piece sources, so a text search for `take()` alone can't prove the piece method is gone.
+- **Lessons or limitations:** The CLI's event log also has a method called `take()`, unrelated to piece sources, so a text search for `take()` alone can't prove the piece method is gone.
 
 ### 54. Merge without tile equality, and a copying level builder (2026-11-09, César Sánchez)
 
@@ -745,7 +745,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `FixedBoardBuilder.place` checks the coordinate at once (`ArgumentError` outside the figure, `StateError` before a layout), and `build` gives each board its own copies.
   - The README's bounded-generics paragraph is updated. 329 domain tests and 13 CLI tests pass.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) The old change check only worked because the board's iterator handed back the same clone objects for tiles that didn't move; the new check doesn't depend on that.
+- **Lessons or limitations:** The old change check only worked because the board's iterator handed back the same clone objects for tiles that didn't move; the new check doesn't depend on that.
 
 ### 55. A generator that can be put back (2026-11-09, César Sánchez)
 
@@ -754,7 +754,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** Answer Q2 of the approval: "keep mulberry32. Section D adds only `restoreFrom()` (`clone()` already exists). Every seeded sequence and expected test value must stay the same."
 - **Result:** `SeededRandom.restoreFrom(other)` copies another generator's position into this one, without replacing the object, so every holder keeps drawing from the restored sequence. A copy from another seed is refused with `ArgumentError`. Three new tests (the next draws repeat after a restore, the saved copy stays unchanged, another seed is refused) failed first because the method didn't exist. The reference mulberry32 values are unchanged, and 332 domain tests pass.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) Claude's first edit put the new tests inside the last existing test's body; the full suite caught it ("Can't call test() once tests have begun running") before the commit.
+- **Lessons or limitations:** Claude's first edit put the new tests inside the last existing test's body; the full suite caught it ("Can't call test() once tests have begun running") before the commit.
 
 ### 56. Undo and redo with snapshots, and one generator (2026-11-09, César Sánchez)
 
@@ -771,7 +771,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 340 domain tests and 13 CLI tests pass.
 - **Team changes:** None yet.
 - **Lessons or limitations:**
-  - (draft) Two existing tests now expect the opposite of before, as the spec asks: undo after a win returns to playing, and a late redo restores and ends the match.
+  - Two existing tests now expect the opposite of before, as the spec asks: undo after a win returns to playing, and a late redo restores and ends the match.
   - A constructor parameter for the generator, and concrete history return types in the Fit and Merge factories, are temporary until sections C and A.
   - The writer named several test helpers and private fields without asking (listed for the member).
 
@@ -787,7 +787,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The CLI's temporary stand-ins are gone.
   - 338 domain tests and 13 CLI tests pass.
 - **Team changes:** While section C was being written, the member decided that Victory and GameOver are final ("so the match is in VictoryState. This is final."), and that only Playing accepts undo and redo. The four timer tests that undid out of Victory or GameOver were dropped, one of them older than the refactor; section B reverses the section E code that still accepts undo there.
-- **Lessons or limitations:** (draft) Until the engine is built from the factory (section A), its caller creates the counter and the timer, because the scoring policy and the rules need them first.
+- **Lessons or limitations:** Until the engine is built from the factory (section A), its caller creates the counter and the timer, because the scoring policy and the rules need them first.
 
 ### 58. Match states that return transitions (2026-11-09, César Sánchez)
 
@@ -803,7 +803,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - A parametrised test covers the whole table. 375 domain tests and 13 CLI tests pass.
 - **Team changes:** The member replaced the spec's `refuse` helper and shortcut extension, and the helper Claude proposed, with the hand-over to `ResolvingState`. The member also made Victory and GameOver final, and added the rule that `validate` has no side effects. The writer kept the rules' own reason for an invalid move instead of `Transition.refused`, and the member approved it ("Keep the rules' reason").
 - **Lessons or limitations:**
-  - (draft) Once Playing validates first, a refused move is never evaluated, so a game over can only come from an accepted move.
+  - Once Playing validates first, a refused move is never evaluated, so a game over can only come from an accepted move.
   - The turn's events are now heard in the next phase, not while resolving.
 
 ### 59. Temporary CLI code listed and fenced off (2026-11-09, César Sánchez)
@@ -816,7 +816,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Every CLI file and those spots carry the `TEMPORARY(cli)` marker. No domain code was CLI-only, so none moved.
   - The import checker reports, as ARC-02, a relative import that leaves a package's `lib/`. A probe importing `tools/play_cli` from the domain was caught, and the real tree shows only the three known FOLDERS findings.
 - **Team changes:** The member added the three notes on the reason-text coupling, `StopwatchClock` and the composition root.
-- **Lessons or limitations:** (draft) The checker's first version compared Windows paths as strings and flagged every relative import; comparing normalized URIs fixed it before the commit.
+- **Lessons or limitations:** The checker's first version compared Windows paths as strings and flagged every relative import; comparing normalized URIs fixed it before the commit.
 
 ### 60. The engine built from a factory, behind IGameEngine (2026-11-10, César Sánchez)
 
@@ -831,7 +831,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 376 domain tests and 13 CLI tests pass.
 - **Team changes:** The member chose the test double's name, `FakeVariantFactory`, and the CLI parameter's name, `factory:`, and approved two additions the writer reported: the CLI test helpers renamed to `_linesFactory` and `_mergeFactory`, and the fake factory serving as its own placeholder scoring policy when a test passes none ("Keep it").
 - **Lessons or limitations:**
-  - (draft) The engine now imports the factory interface and `SeededRandom` from `shared/`, two more findings of the folder rule the import checker reports; the folder rule is reviewed with section I.
+  - The engine now imports the factory interface and `SeededRandom` from `shared/`, two more findings of the folder rule the import checker reports; the folder rule is reviewed with section I.
   - The CLI compares phase names as text (`engine.phase == 'game over'`), which is acceptable only in the temporary CLI.
 
 *Note (2026-11-10):* the member revised Q10 after this entry: the engine no longer receives or uses the factory, and the constructor parameters this entry says were removed are the permanent constructor. Entry 61 records the change.
@@ -847,7 +847,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `FakeVariantFactory` is removed from the domain tests, which build the engine from its parts; the tests of a real factory assemble the match in the same order. The CLI test keeps `_FakeVariantFactory`, since the screens still take a factory.
   - 376 domain tests and 13 CLI tests pass.
 - **Team changes:** The member caught that the design assistant's answer to Q10 mixed creation with orchestration in the engine (correction #34).
-- **Lessons or limitations:** (draft) The assembly is now written once per CLI screen and in the factory tests, until the use case exists.
+- **Lessons or limitations:** The assembly is now written once per CLI screen and in the factory tests, until the use case exists.
 
 *Note (2026-11-10):* the member granted one gentle-ai review per section (G+H, D+E, C, B, and A with this revision), after a review of the whole branch exceeded the reviewers' context budget. All five were approved with non-blocking findings. Claude Code checked each against the current code: the findings about undo out of Victory and GameOver, the copied undo and redo steps and the separately wired generator and counter no longer applied after sections B and A. It fixed the ones that needed no new name or interface in the commit `test(engine): apply the section reviews' advisory fixes` (two weak tests, a stale test name, three doc comments and the finding count in entry 52's note), and left the rest to the member.
 
@@ -862,7 +862,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `AGENTS.md` gains hard rules 7 ("No language shortcuts, only SOLID design") and 8 (a parameter asks only for what the method uses), repeated in the `hexa-code-conventions` skill.
   - 379 domain tests and 13 CLI tests pass.
 - **Team changes:** The member rejected Claude Code's suggestions (a narrowed override, named record fields, a doc line on a whole-object parameter) and the design assistant's alternatives (a capability check, a separate argument, a Builder, a Visitor) in favour of Null Object (corrections #35 and #36, and three rows in the main table).
-- **Lessons or limitations:** (draft) With a Null Object, "no history" and "empty history" are the same case, so Lines' undo is refused as "nothing to undo"; the README states this trade-off.
+- **Lessons or limitations:** With a Null Object, "no history" and "empty history" are the same case, so Lines' undo is refused as "nothing to undo"; the README states this trade-off.
 
 *Note (2026-11-10):* the member's two Merge decisions followed in the next commit: "Compute the change check inline during the slide: keep a single `changed` flag, set when a merge happens or a tile is written to an index different from the one it was read from", and "MergeRules.standard({int target = 2048})". The slide keeps no `(int, TTile)` records, tiles are still never compared with `==` (the fake-tile tests for MRG-03, MRG-08 and MRG-09 pass), and the factory relies on the default. 379 domain tests and 13 CLI tests pass.
 
@@ -876,7 +876,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Five new iterator tests (PAT-14). The last review's advisories on two tests were applied.
   - 383 domain tests and 13 CLI tests pass.
 - **Team changes:** The member rejected the spec's Iterables and dart:core's iterator protocol as language shortcuts (correction #37) and chose the methods. A first version with Iterables was stopped and reverted before any commit.
-- **Lessons or limitations:** (draft) Without `for-in`, every walk is a `while` loop over `hasNext()` and `next()`.
+- **Lessons or limitations:** Without `for-in`, every walk is a `while` loop over `hasNext()` and `next()`.
 
 ### 64. The patterns' alternatives and trade-offs, and the fifth-variant check (2026-11-10, César Sánchez)
 
@@ -888,7 +888,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Stale claims fixed: the `TCommand` bound (gone with `CommandHistory`'s type parameter), the old DIP snippet, the rules decorator in `IGameRules`' doc comment, and EXTENSIBILITY's steps on the generator, the scoring and `NoHistory`.
   - `docs/EXTENSIBILITY.md` gains an acceptance checklist: a fifth variant adds files only under `variants/<name>/` and its tests, and `packages/domain/lib/engine/**` stays untouched. No fifth variant was built to prove it.
 - **Team changes:** none beyond the decisions already logged in entries 60 to 63.
-- **Lessons or limitations:** (draft) The fifth-variant check is a checklist backed by a `git diff`, not a test; it has not been tried on a throwaway variant (GEN-07 stays partial).
+- **Lessons or limitations:** The fifth-variant check is a checklist backed by a `git diff`, not a test; it has not been tried on a throwaway variant (GEN-07 stays partial).
 
 *Note (2026-11-10):* the member granted a gentle-ai review of section I (readability and reliability). It was approved with two suggestions, both applied in the next commit: the fifth-variant check now also diffs the other variants' folder, and the iterator test states that its shape has a single line along q.
 
@@ -902,7 +902,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The layer diagram shows `tools/play_cli` as the temporary composition root and `StartGameUseCase` dashed as the planned one; the extensibility diagram adds `ICommandHistory`, the `TCell` bound and the optional events as extension points, matching `docs/EXTENSIBILITY.md`.
   - No removed type appears in any diagram (checked by a search for each).
 - **Team changes:** The member chose the six areas and their names.
-- **Lessons or limitations:** (draft) The implemented-variants diagram has 24 classes, above the skill's 12 to 15, because it shows the three variants side by side; the full class diagram renders at 16945 by 13156 pixels and could only be checked whole, not zoomed.
+- **Lessons or limitations:** The implemented-variants diagram has 24 classes, above the skill's 12 to 15, because it shows the three variants side by side; the full class diagram renders at 16945 by 13156 pixels and could only be checked whole, not zoomed.
 
 *Note (2026-11-10):* the member kept the diagram writer's added boxes and extension points but had the `«sealed»`, `«typedef»` and `«extension type»` labels removed ("remove those labels, i dont understand them"). The member also ruled that the folder order inside the domain is "a guideline for best practice not a hardrule, only layer imports are a hard rule": the import checker now reports it as advice that never fails the check, and the three engine-to-`shared/` imports stay where they are.
 
@@ -918,7 +918,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The state × action table in the README and its test follow the member's table; the test also fails when a phase has no state or row, or a listed action has no column.
   - 378 domain tests and 13 CLI tests pass.
 - **Team changes:** The member designed the lifecycle and relayed an external review (corrections #38 to #40); Claude Code asked how a rejected move leaves Resolving, what happens when the rules throw, and what the shared exit of Resolving is called, and the member decided each.
-- **Lessons or limitations:** (draft) A test can check only the actions it lists: Dart can't list an interface's implementations without reflection, so a new action class nobody adds to the table test goes unchecked. With an open interface, the compiler no longer lists the states to update.
+- **Lessons or limitations:** A test can check only the actions it lists: Dart can't list an interface's implementations without reflection, so a new action class nobody adds to the table test goes unchecked. With an open interface, the compiler no longer lists the states to update.
 
 *Note (2026-11-10):* the member then had the seven action types put in one file, `match_actions.dart` (one class per action, no enum), and asked why the factories import the actions: no factory or rules code does; only the three factory tests do, to play a match. The states, moves, engine, class and layer diagrams were redrawn for the new lifecycle.
 
@@ -932,7 +932,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `MatchTimer` already started on a first `resume()` and ignored a repeated `resume()` or `pause()`; its contract now says so, and tests pin it.
   - New tests: Menu to Playing starts the clock; a move through Resolving never pauses it; Paused, Victory and GameOver stop it; `resume()` and `pause()` twice change nothing; only Playing and Resolving run the clock. 386 domain tests and 13 CLI tests pass.
 - **Team changes:** The member caught that Claude Code's `transitionTo` (entry 66) switched on the entered phase, which the engine must not do.
-- **Lessons or limitations:** (draft) `IMatchTimer.start()` is no longer called by the engine; only the timer's own tests use it.
+- **Lessons or limitations:** `IMatchTimer.start()` is no longer called by the engine; only the timer's own tests use it.
 
 ### 68. Undo and redo check the history; the timer loses start() (2026-11-10, César Sánchez)
 
@@ -945,7 +945,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer.start()` and `MatchTimer.start()` are removed; nothing outside the timer's tests called them, and those now use `resume()`. The engine and class diagrams drop it.
   - 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member chose which advisory findings to act on and reworded correction #38.
-- **Lessons or limitations:** (draft) None yet.
+- **Lessons or limitations:** None yet.
 
 ### 69. A shared diagram style (2026-11-10, César Sánchez)
 
@@ -957,7 +957,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The undo and redo refusals read "no move to undo" and "no move to redo", in Playing and in Resolving; correction #38 no longer mentions a row that does not exist.
   - 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member supplied the style and chose each fix after Claude Code showed the rendered diagrams.
-- **Lessons or limitations:** (draft) The layer colours by stereotype apply to no class yet: no diagram tags its classes with `<<application>>` and the others.
+- **Lessons or limitations:** The layer colours by stereotype apply to no class yet: no diagram tags its classes with `<<application>>` and the others.
 
 ### 70. The match context no longer exposes the clock or the counter (2026-11-10, César Sánchez)
 
@@ -969,7 +969,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `IMatchTimer` stays as the engine's view of the clock's controls; `MoveCounter` keeps no control interface, since only the engine calls `increment()`, inside `commit`.
   - The engine and class diagrams drop the two members. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member approved the split of responsibilities Claude Code proposed.
-- **Lessons or limitations:** (draft) None yet.
+- **Lessons or limitations:** None yet.
 
 ### 71. The engine names no concrete state (2026-11-10, César Sánchez)
 
@@ -980,7 +980,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `GameEngine`'s `initial` is now a required `IMatchState`: no nullable parameter and no `MenuState` default inside the engine (DIP; hard rule 8). The CLI screens and the tests pass `const MenuState()`.
   - The engine and class diagrams show the new signature. 392 domain tests and 13 CLI tests pass.
 - **Team changes:** The member spotted the DIP problem in a default Claude Code had treated as harmless.
-- **Lessons or limitations:** (draft) None yet.
+- **Lessons or limitations:** None yet.
 
 ### 72. Results always carry a reason (2026-11-10, César Sánchez)
 
@@ -992,7 +992,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `TurnResult.rejection` is renamed `reason`, and `TurnResult` gets the `accepted` and `rejected` constructors that `ActionResult` and `Validation` already had, so a refused turn cannot be built without its reason. `TurnTemplate` no longer needs a `?? 'move rejected'` fallback.
   - Two tests pin that an accepted result says `'accepted'`. The class, rules and states diagrams show the non-null fields. 393 domain tests and 13 CLI tests pass.
 - **Team changes:** The member rejected Claude Code's first proposal (a `when` callback, in effect an Either) as too convoluted and chose an always-present reason.
-- **Lessons or limitations:** (draft) The word `'accepted'` carries no information; it exists only so the field is never null.
+- **Lessons or limitations:** The word `'accepted'` carries no information; it exists only so the field is never null.
 
 *Note (2026-11-10):* the review of this change found that Claude Code had replaced a reason check in a Lines test with a duplicate of the line above it, so the test no longer checked the reason; the next commit restores it.
 
@@ -1007,7 +1007,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Three history tests that checked the history refusing a failed command were removed, since that decision moved to `ResolvingState`; the engine tests `should_not_record_a_rejected_move_when_history_is_present` and `should_redo_when_a_rejected_move_follows_an_undo` keep covering it. 390 domain tests and 13 CLI tests pass.
   - The README's Command, Memento and Null Object sections and the moves, engine and class diagrams follow.
 - **Team changes:** The member asked for a way without new classes and chose option C over a throwing getter (option A).
-- **Lessons or limitations:** (draft) `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
+- **Lessons or limitations:** `_before` and `_after` stay nullable inside `MoveCommand`: a snapshot does not exist before the move runs.
 
 ### 74. A grid abstraction: coordinates, axes and directions behind interfaces (2026-11-11, César Sánchez)
 
@@ -1021,7 +1021,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Nothing uses the abstractions yet. 400 domain tests and 13 CLI tests pass.
 - **Verification:** `dart test`: 400 domain tests and 13 terminal tool tests pass.
 - **Team changes:** The member corrected the plan several times before approving it: `ICoord` must not be generic; shapes stay plain sets of coordinates; the hexagon region does not belong on the geometry; each factory chooses its geometry.
-- **Lessons or limitations:** (draft) "Both coordinates belong to the same grid" is a runtime check, not a compile-time fact; two grids with the same number of components would not trip it.
+- **Lessons or limitations:** "Both coordinates belong to the same grid" is a runtime check, not a compile-time fact; two grids with the same number of components would not trip it.
 
 ### 75. The board, shapes and iterators hold ICoord, and each factory chooses the geometry (2026-11-11, César Sánchez)
 
@@ -1037,7 +1037,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - No behaviour change. 398 domain tests and 13 CLI tests pass.
 - **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass.
 - **Team changes:** The member decided that shapes stay plain sets of coordinates and that the hexagon rule stays in its builder, against two designs Claude Code proposed (a hexagon method on the geometry, and a separate hexagon shape class).
-- **Lessons or limitations:** (draft) The terminal tool is hex-specific: it converts each coordinate with `HexCoord.from` to draw it. `HexCoord.from` and the tool's use of it were not named in the approved plan.
+- **Lessons or limitations:** The terminal tool is hex-specific: it converts each coordinate with `HexCoord.from` to draw it. `HexCoord.from` and the tool's use of it were not named in the approved plan.
 
 ### 76. A slide names a direction of the grid (2026-11-11, César Sánchez)
 
@@ -1052,7 +1052,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The test of the invalid-direction refusal is removed with the case. 397 domain tests and 13 CLI tests pass.
 - **Verification:** `dart test`: 397 domain tests and 13 terminal tool tests pass.
 - **Team changes:** The member asked for the direction abstraction instead of the smaller fix Claude Code first proposed (a check in `validate` and a throwing lookup).
-- **Lessons or limitations:** (draft) `SlideMove` accepts any `IDirection`, so a direction of another grid would compile; a match has one grid, so none exists to pass.
+- **Lessons or limitations:** `SlideMove` accepts any `IDirection`, so a direction of another grid would compile; a match has one grid, so none exists to pass.
 
 ### 77. The board gives a cell or says it is empty (2026-11-11, César Sánchez)
 
@@ -1069,7 +1069,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 398 domain tests and 13 CLI tests pass, with the same game results as before.
 - **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass, with the same game results as before. The `gentle-ai` review of this commit approved it.
 - **Team changes:** The member chose to read the merged values from the state in the terminal tool instead of keeping them on the event.
-- **Lessons or limitations:** (draft) A search-and-replace Claude Code ran over the tests turned one assertion into its opposite; the test run caught it. `validate` and `evaluate` now clone the whole state to try a slide, which costs more than the old read-only pass on a large board.
+- **Lessons or limitations:** A search-and-replace Claude Code ran over the tests turned one assertion into its opposite; the test run caught it. `validate` and `evaluate` now clone the whole state to try a slide, which costs more than the old read-only pass on a large board.
 
 ### 78. A history is created unlimited or limited (2026-11-11, César Sánchez)
 
@@ -1083,7 +1083,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 398 domain tests pass.
 - **Verification:** `dart test`: 398 domain tests pass. The `gentle-ai` review of entries 78 to 80 approved them.
 - **Team changes:** None; the member approved the two constructors as proposed.
-- **Lessons or limitations:** (draft) A private nullable field still remembers "no limit" inside the class. No caller passes or reads it.
+- **Lessons or limitations:** A private nullable field still remembers "no limit" inside the class. No caller passes or reads it.
 
 ### 79. The engine reports a listener's error instead of rethrowing it (2026-11-11, César Sánchez)
 
@@ -1099,7 +1099,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 398 domain tests and 13 CLI tests pass.
 - **Verification:** `dart test`: 398 domain tests and 13 terminal tool tests pass. The `gentle-ai` review of entries 78 to 80 approved them.
 - **Team changes:** The member questioned whether swallowing the error suits an app before approving. They also asked which layer the logging sink Claude Code had sketched belonged to, so only the port and the terminal tool's sink were built.
-- **Lessons or limitations:** (draft) The engine trusts the sink not to throw and does not guard the call. The names `FakeListenerErrorSink` and `PrintingListenerErrorSink` were chosen by Claude Code and are pending the member's approval.
+- **Lessons or limitations:** The engine trusts the sink not to throw and does not guard the call. The names `FakeListenerErrorSink` and `PrintingListenerErrorSink` were chosen by Claude Code and are pending the member's approval.
 
 ### 80. A result always names its level (2026-11-11, César Sánchez)
 
@@ -1114,7 +1114,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 402 domain tests pass (four new ones for `LevelId` and the default).
 - **Verification:** `dart test`: 402 domain tests pass. The `gentle-ai` review of entries 78 to 80 approved them and flagged the weakened progress test, fixed in entry 84.
 - **Team changes:** The member rejected Claude Code's other proposal, a leaderboard key given by each factory, and chose to keep the level in the result.
-- **Lessons or limitations:** (draft) `FitLevel.id` is still a `String`; whoever builds a `GameResult` wraps it in a `LevelId`. A result with stars and no level would be stored under `LevelId.none`; no variant produces one.
+- **Lessons or limitations:** `FitLevel.id` is still a `String`; whoever builds a `GameResult` wraps it in a `LevelId`. A result with stars and no level would be stored under `LevelId.none`; no variant produces one.
 
 ### 81. The tray keeps its pieces and records the used slots (2026-11-11, César Sánchez)
 
@@ -1130,7 +1130,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 405 domain tests and 13 CLI tests pass (three new ones: both clones copy the used slots, and a short level gets a short tray).
 - **Verification:** `dart test`: 405 domain tests and 13 terminal tool tests pass. The `gentle-ai` review of entries 81 and 82 approved them.
 - **Team changes:** The member asked for options without a new class and chose the set of used slots, naming the field `usedSlots`.
-- **Lessons or limitations:** (draft) A Fit level with fewer pieces than the tray size now starts with a shorter tray, so a move on a slot past it is refused as "not in the tray" where it used to be "empty". A used slot still lists the piece played from it, so a reader must check `usedSlots` first.
+- **Lessons or limitations:** A Fit level with fewer pieces than the tray size now starts with a shorter tray, so a move on a slot past it is refused as "not in the tray" where it used to be "empty". A used slot still lists the piece played from it, so a reader must check `usedSlots` first.
 
 ### 82. Three test suggestions from the reviews (2026-11-11, César Sánchez)
 
@@ -1145,7 +1145,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 407 domain tests pass.
 - **Verification:** `dart test`: 407 domain tests pass. The `gentle-ai` review of entries 81 and 82 approved them.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The suggestions were not blocking, so they waited two commits; the member had to ask what they were before approving them.
+- **Lessons or limitations:** The suggestions were not blocking, so they waited two commits; the member had to ask what they were before approving them.
 
 ### 83. Docs and diagrams for the grid abstraction and the cleanup (2026-11-11, César Sánchez)
 
@@ -1160,7 +1160,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Seven diagram sources updated and all nine images rendered again; the extensibility diagram shows the grid as an extension point.
 - **Verification:** Documentation and diagrams only: every diagram rendered with `tools/render-diagrams` and its image checked. The `gentle-ai` review of entries 83 and 84 approved them.
 - **Team changes:** The member decided the section's name: a grid abstraction, not Bridge, unless it properly fit the pattern. Claude Code judged that it does not and wrote why in the section.
-- **Lessons or limitations:** (draft) The diagrams were left stale through entries 74 to 82 and fixed here in one pass, against the rule that a diagram changes in the same commit as the code. The square-grid path is described but not tested, and the README says so.
+- **Lessons or limitations:** The diagrams were left stale through entries 74 to 82 and fixed here in one pass, against the rule that a diagram changes in the same commit as the code. The square-grid path is described but not tested, and the README says so.
 
 ### 84. Fixes after the reviews of entries 77 to 82 (2026-11-11, César Sánchez)
 
@@ -1176,7 +1176,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 411 domain tests pass.
 - **Verification:** `dart test`: 411 domain tests pass; removing both clones in `MergeRules` was tried and made 24 tests fail. The `gentle-ai` review of entries 83 and 84 approved them.
 - **Team changes:** The member rejected the `assert` as a language shortcut and asked for the tests. The listener error sink stays as it is until the member picks one of the options Claude Code listed.
-- **Lessons or limitations:** (draft) The review said removing a clone in `MergeRules` would fail no test; removing both made 24 existing tests fail, so that claim was wrong and the new tests only make the intent explicit. Claude Code had weakened a test to make a behavior change pass, and a reviewer caught it, not Claude Code.
+- **Lessons or limitations:** The review said removing a clone in `MergeRules` would fail no test; removing both made 24 existing tests fail, so that claim was wrong and the new tests only make the intent explicit. Claude Code had weakened a test to make a behavior change pass, and a reviewer caught it, not Claude Code.
 
 ### 85. A sink that throws no longer cuts the announcement short (2026-11-11, César Sánchez)
 
@@ -1191,7 +1191,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 414 domain tests pass.
 - **Verification:** `dart test`: 414 domain tests and 13 terminal tool tests pass, the two new sink tests failing before the fix; `dart analyze --fatal-infos` and `dart format` clean; the import checker reports no violations. The `gentle-ai` review of this commit approved it.
 - **Team changes:** The member chose this option over the one Claude Code recommended (ignore what the sink throws), so a broken sink stays visible.
-- **Lessons or limitations:** (draft) The engine stores a failure between the announcement and the end of `dispatch` again, as it did before entry 79, now only for the sink's own errors. The limitation noted in entry 79 (an unguarded sink call) no longer holds.
+- **Lessons or limitations:** The engine stores a failure between the announcement and the end of `dispatch` again, as it did before entry 79, now only for the sink's own errors. The limitation noted in entry 79 (an unguarded sink call) no longer holds.
 
 ### 86. The merge event carries the merged tiles (2026-11-11, César Sánchez)
 
@@ -1206,7 +1206,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 414 domain tests and 13 terminal tool tests pass.
 - **Verification:** `dart test`: the changed merge tests failed first and then passed, with 414 domain tests and 13 terminal tool tests; `dart analyze --fatal-infos` and `dart format` clean; the class diagram rendered again and checked. No review: the `gentle-ai` assessment found it under the review budget.
 - **Team changes:** Claude Code had proposed a named position-and-tile class; the member asked why one was needed, and a map made it unnecessary. The member also first asked for a result without a level to earn no stars, then corrected it to keep counting them; that change was reverted before the commit.
-- **Lessons or limitations:** (draft) This partly reverses entry 77, where the event lost its tiles and the scoring read the board instead.
+- **Lessons or limitations:** This partly reverses entry 77, where the event lost its tiles and the scoring read the board instead.
 
 ### 87. A square grid proves the geometry is extensible (2026-11-11, César Sánchez)
 
@@ -1222,7 +1222,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - 462 domain tests pass.
 - **Verification:** `dart format --set-exit-if-changed` and `dart analyze --fatal-infos` clean; `dart test`: 462 domain tests pass, run by the subagent and again by Claude Code, which also checked the fakes for type checks, nullables and records. The member skipped the offered review.
 - **Team changes:** The member approved the fake names; the subagent added the tests to existing files so no other name was needed.
-- **Lessons or limitations:** (draft) The doc comments of `IRotatable` and `FitPlacement` still say a rotation step is 60 degrees, which is true only of the hexagonal grid.
+- **Lessons or limitations:** The doc comments of `IRotatable` and `FitPlacement` still say a rotation step is 60 degrees, which is true only of the hexagonal grid.
 
 ### 88. The diagrams move back to Mermaid, with a sequence diagram per game (2026-11-11, César Sánchez)
 
@@ -1237,7 +1237,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README, `docs/EXTENSIBILITY.md`, `docs/requirements.md` (DIA-01, DIA-03, DIA-04, ARC-06) and the `hexa-diagrams`, `hexa-design-docs` and `hexa-generic-engine-docs` skills point to the new files; the README explains the move back to Mermaid.
 - **Verification:** All fourteen diagrams rendered with `tools/render-diagrams`; Claude Code opened the engine, extensibility and Merge sequence images and checked that every diagram link in the README and `docs/EXTENSIBILITY.md` resolves. The member skipped the offered review.
 - **Team changes:** The member chose Mermaid with the pinned CLI over restyling PlantUML, approved every file name, and chose game over as the end of the Lines sequence.
-- **Lessons or limitations:** (draft) The first renders were shrunk to about 2,350px wide, which left the full class diagram unreadable; a subagent worked around it by hand for one file, and Claude Code fixed the script for every file instead. The full class diagram keeps about 85 of its relationships and replaces the rest with notes, so it stays legible.
+- **Lessons or limitations:** The first renders were shrunk to about 2,350px wide, which left the full class diagram unreadable; a subagent worked around it by hand for one file, and Claude Code fixed the script for every file instead. The full class diagram keeps about 85 of its relationships and replaces the rest with notes, so it stays legible.
 
 ### 89. Pattern audit and branch status before the upper layers (2026-11-11, César Sánchez)
 
@@ -1251,7 +1251,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The domain blocks no use case. `packages/application` and `packages/adapters` are empty, and `IUseCase` does not exist yet.
 - **Verification:** Read-only work. Claude Code checked the main claims in the code: the `$1`/`$2` records in `WeightedPieceSource`, the nullable snapshots in `MoveCommand`, and that the resolving and playing phases both keep the clock running.
 - **Team changes:** None yet; the fixes and the names for the upper layers wait for the member.
-- **Lessons or limitations:** (draft) The audit called `ResolvingState` "not a real state"; that is the design the team agreed earlier (playing hands moves to resolving), not a defect.
+- **Lessons or limitations:** The audit called `ResolvingState` "not a real state"; that is the design the team agreed earlier (playing hands moves to resolving), not a defect.
 
 ### 90. The weighted piece source takes a map instead of positional records (2026-11-11, César Sánchez)
 
@@ -1265,7 +1265,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - No `$1` or `$2` is left in the domain's `lib/`. 462 domain tests and 13 terminal tool tests pass.
 - **Verification:** `dart test` failed first (the changed tests no longer compiled) and then passed: 462 domain tests and 13 terminal tool tests; `dart analyze --fatal-infos` and `dart format` clean; no `$1` or `$2` left in `lib/`. The member skipped the offered review.
 - **Team changes:** The member asked for a fix that touches only this class; the map was Claude Code's answer, and the member approved it.
-- **Lessons or limitations:** (draft) The same piece can no longer be listed twice: equal pieces share one entry, and a repeated key keeps only its last weight, so a catalog that wants a piece more often lists it once with the summed weight. Neither catalog repeats a piece. (Corrected on 2026-11-11: the first wording said a repeated piece takes its summed weight, which a review showed was wrong.)
+- **Lessons or limitations:** The same piece can no longer be listed twice: equal pieces share one entry, and a repeated key keeps only its last weight, so a catalog that wants a piece more often lists it once with the summed weight. Neither catalog repeats a piece. (Corrected on 2026-11-11: the first wording said a repeated piece takes its summed weight, which a review showed was wrong.)
 - **Note (2026-11-11):** The member chose to keep `MoveCommand` as it is (it plays its own move; its private snapshots stay nullable and can't be read empty). The full class diagram and the Lines and Merge diagrams now show `WeightedPieceSource(Map<TPiece, int> weights)`.
   
 ### 91. AI-usage report format and README sections from other groups' examples (2026-11-10, César Reyes)
@@ -1294,7 +1294,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Entry 90's lesson is corrected (a repeated key keeps its last weight; nothing is summed), and the README's Documentation table now links `docs/diagrams/`, where the diagram sources and their PNGs are.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 462 domain tests and 14 terminal tool tests pass. The new terminal tool test failed when the merge line's case was removed from `event_text.dart`, and passed with it restored.
 - **Team changes:** The member chose to fix the findings on the open pull request's branch.
-- **Lessons or limitations:** (draft) Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
+- **Lessons or limitations:** Three findings were left as they are: the fake accepts any two-number coordinate (the run-time check entry 74 accepts), entry 87's "no domain code changed" is true of its own commit, and the test named for refusing another grid's coordinate tries only a three-number fake.
 - **Note (2026-11-11):** The `gentle-ai` reliability review of this entry approved it and flagged two gaps, now fixed: the Fit tests that play several moves built new rules for each move (they now play one match), and nothing proved the weight total (a test with an identity map holding two equal pieces now does; it fails against the source before this entry). 463 domain tests pass.
 
 ### 93. The engine holds its move counter through IMoveCounter (2026-11-11, César Sánchez)
@@ -1309,7 +1309,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - No behaviour change.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
 - **Team changes:** The member named the interface. Of the other two findings, the member chose to keep `IScoringPolicy` in `shared/` ("shared is implied to work in many places") and asked why `SeededRandom` needs a new interface before deciding.
-- **Lessons or limitations:** (draft) The engine still names `SeededRandom` until the member decides how the generator is saved and put back.
+- **Lessons or limitations:** The engine still names `SeededRandom` until the member decides how the generator is saved and put back.
 
 ### 94. The engine holds its random generator through IRestorableRandom (2026-11-11, César Sánchez)
 
@@ -1325,7 +1325,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Every random source the tests use is repeatable: `SeededRandom` with fixed seeds, or scripted fakes; nothing reads `dart:math`'s `Random` or the clock.
 - **Verification:** The three new `SeededRandom` tests failed first (no `position` or `moveTo`) and then passed; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 463 domain tests and 14 terminal tool tests pass; both diagrams rendered and the engine diagram checked as an image.
 - **Team changes:** The member asked why the counter has two interfaces and whether rewinding was any different from holding the history before approving the separate interface, and placed it with the engine's other control interfaces.
-- **Lessons or limitations:** (draft) `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
+- **Lessons or limitations:** `restoreFrom` refused a saved copy from another seed; a position is a plain number and carries no seed, so that refusal is gone with it (its test became the 32-bit range test). Only the engine calls `moveTo`, with numbers its own generator gave.
 - **Note (2026-11-11):** The `gentle-ai` reliability review approved this entry. It flagged the lost seed check as a warning (a snapshot from an engine with another seed would now be put back silently; only misuse reaches it) and suggested a test that `moveTo` accepts the edges 0 and 0xFFFFFFFF, now added: it fails if the range check uses `>=`. 464 domain tests pass.
 
 ### 95. Every random source reports its seed (2026-11-11, César Sánchez)
@@ -1341,7 +1341,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's randomness paragraph and the engine and full class diagrams show the seed on `IRandomSource`.
 - **Verification:** The three stubs failed to compile against the new port first; `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; both diagrams rendered.
 - **Team changes:** Claude Code recommended keeping the seed off `IRandomSource` (no code reads it through the port, and the scripted stubs have no real seed); the member decided every source must have one, citing §1.4, GEN-04 and §3.6.
-- **Lessons or limitations:** (draft) `IRandomSeeded` now repeats a getter that every random source already has; it stays because §3.2 names it as a separate capability.
+- **Lessons or limitations:** `IRandomSeeded` now repeats a getter that every random source already has; it stays because §3.2 names it as a separate capability.
 
 ### 96. IRandomSeeded is removed (2026-11-11, César Sánchez)
 
@@ -1354,7 +1354,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's capability list names four interfaces and says a seed is not a capability; the `hexa-design-docs` skill's interface-segregation example notes that §3.2 names `IRandomSeeded` and why the team removed it; the full class diagram drops it.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean; `dart test`: 464 domain tests and 14 terminal tool tests pass; the class diagram rendered.
 - **Team changes:** The member removed it; Claude Code had kept it because §3.2 names it.
-- **Lessons or limitations:** (draft) The assignment's interface-segregation example (§3.2) names `IRandomSeeded`; the README now explains why the seed sits on `IRandomSource` instead, in case the jury asks.
+- **Lessons or limitations:** The assignment's interface-segregation example (§3.2) names `IRandomSeeded`; the README now explains why the seed sits on `IRandomSource` instead, in case the jury asks.
 
 ### 97. SeededRandom moves to engine/ (2026-11-12, César Sánchez)
 
@@ -1368,7 +1368,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The full class diagram draws it in the engine group.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` clean in both packages; `dart test`: 464 domain tests and 14 terminal tool tests pass; the import checker finds no violations in 114 files (its two guideline notes are the `IScoringPolicy` imports the member chose to keep); the class diagram rendered.
 - **Team changes:** The member approved the move and stated the layer rule for the upper layers: an adapter may import application and domain types, but a driving adapter never creates or calls `GameEngine` itself, and going one layer at a time is strongly preferred.
-- **Lessons or limitations:** (draft) None.
+- **Lessons or limitations:** None.
 
 ### 98. AGENTS.md gets the layer-crossing rule (2026-11-12, César Sánchez)
 
@@ -1379,7 +1379,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** Hard rule 9 in `AGENTS.md`: an adapter may import application and domain types, a driving adapter never creates or calls `GameEngine` and sends every action through a use case, and skipping a layer is discussed with the team first.
 - **Verification:** Documentation only; the rule was read back against the member's wording and the repository map it refers to.
 - **Team changes:** The member set the rule after rejecting a view-model sketch by Claude Code that sent moves straight to the engine.
-- **Lessons or limitations:** (draft) The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
+- **Lessons or limitations:** The import checker cannot see run-time calls, so rule 9 is checked by review, not by script.
   
 ### 99. ODD method documented in the AI usage rules (2026-11-12, César Reyes)
 
@@ -1404,7 +1404,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Item 5, documentation only: the comment on `IGameRules.validate` and step 7 of `docs/EXTENSIBILITY.md` no longer say the playing state calls `validate`.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass). The five diagrams were re-rendered and `variants.png` was opened to confirm the new signature.
 - **Team changes:** The member accepted item 4 and the documentation fix, left item 1 undone ("if removing it is more trouble than not, then don't"), asked for an explanation of item 7 before deciding, and said the audit was meant to look at an explosion of interfaces.
-- **Lessons or limitations:** (draft) Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
+- **Lessons or limitations:** Several items rested on premises the code no longer matched: item 5 said nothing in the engine calls `evaluate`, but `ResolvingState` calls it on undo and redo. Claude Code recommended item 4 before reading `docs/EXTENSIBILITY.md`, which offered those two parameters to rules that need the moves or the time; after this change, rules with a move or time limit would need `createRules` widened again.
 - **Note (2026-11-12):** The member undid item 4 the same day: "I'd like to keep the door open". `createRules(scoring, moves, time, random)` is back, with a sentence in its comment saying why the two parameters stay, and the five diagrams are back to their 2026-11-11 versions. The documentation fix of item 5 stays. The member also kept `IUndoable` as the ISP example and left item 7 as it is. Checked with `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 pass) and `tools/play_cli` (14 pass).
 - **Correction (2026-11-24):** this entry repeats number 99, which entry 99 above already uses. Entries are never renumbered, so both keep it.
 
@@ -1425,7 +1425,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
     - Three stale documents: the `StateMemento` note in `docs/diagrams/moves.mmd` ("a copy of the generator"; the code keeps its position), the `MergeRules.standard` snippet in the README (it lacks the `directions` parameter), and the README and `docs/EXTENSIBILITY.md` saying the square-grid path is not tested (the tests run the board, `FixedBoardBuilder` and the three rules on a fake square grid).
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass). Line coverage computed from `dart test --coverage`: 839 of 883 lines, 95.0 %. The import checker reports no violation in 114 files and two `FOLDERS` guidelines. A throwaway script outside the repository played Merge and Lines with random moves for 300 seeds each (about 147,000 and 6,000 accepted moves), checking that a refused move changes nothing, that undo and redo restore the exact board and score, that the move count equals the accepted moves, that the same seed repeats the same game and that a Merge game with undo and redo ends like one without; no check failed. Class names of every diagram source were matched against the code by script.
 - **Team changes:** The member agreed to the comment before it was written. The audit's findings wait for the member's decisions; none was applied.
-- **Lessons or limitations:** (draft) The random-play script first passed `const MenuState()` from a generic function and failed at run time, which is how the first finding was found: the analyzer accepts it. The audit read every file of `lib/` but only sampled the tests (names, rule citations, coverage and the script above), and it checked the four diagrams the member named plus class names in the others. Fit was not played by the script.
+- **Lessons or limitations:** The random-play script first passed `const MenuState()` from a generic function and failed at run time, which is how the first finding was found: the analyzer accepts it. The audit read every file of `lib/` but only sampled the tests (names, rule citations, coverage and the script above), and it checked the four diagrams the member named plus class names in the others. Fit was not played by the script.
 
 ### 101. Fit's level id becomes a LevelId; stale diagrams and README text fixed (2026-11-12, César Sánchez)
 
@@ -1441,7 +1441,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - README: the `MergeRules.standard` snippet has its `directions` parameter again, and the grid section says the tests run the board, its iterators and the three games' rules on a test square grid. `docs/EXTENSIBILITY.md` says the same in its table of small rule changes.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (464 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports no violation. The three diagrams were rendered with `bash tools/render-diagrams fit moves class-diagram`; `fit.png` and `moves.png` were opened and show the changes, and `class-diagram.png` was checked to be a PNG of 24,376 by 12,196 pixels, too large to open here. No new test was written: the change is a type, and a wrong id type no longer compiles.
 - **Team changes:** The member chose these two fixes and put the `Score` value object on hold.
-- **Lessons or limitations:** (draft) A check of class names alone did not catch a field the diagram showed and the code lacked; a diagram check has to compare members too. `FitLevel` still accepts `LevelId.none` as its id; whether a level may have that id was not decided.
+- **Lessons or limitations:** A check of class names alone did not catch a field the diagram showed and the code lacked; a diagram check has to compare members too. `FitLevel` still accepts `LevelId.none` as its id; whether a level may have that id was not decided.
 
 ### 102. The generator in the state, one method per request, and no session (2026-11-12, César Sánchez)
 
@@ -1461,7 +1461,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The three sequence diagrams are deleted, with their README section and their place in the diagrams skill. The engine, states and moves diagrams still show the old request classes and engine members; the member asked for diagrams to be updated only when instructed.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (471 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports no violation and the same two `FOLDERS` guidelines as before. A throwaway script outside the repository played Merge with random moves, undo and redo, and Lines, over 300 seeds each, on the base commit and on the new code: both give the same digest of every final board, score and move count (2340884860), so no seeded game changed. New tests cover `NoRandom`, `MergeState.initial`, the copies of both piece sources, and the clock not stopping while a move is resolved.
 - **Team changes:** The member approved the generator in the state, the clonable piece source and the session (entry 100's report), then proposed that the session hold the match state, objected that the engine reached through the session to its state (Law of Demeter), and finally set the rule that decided against the session: keep it only if it leaves fewer classes. The member chose the classical State pattern if it was cleaner, dropped the sequence diagrams and asked for diagrams to be updated only when instructed.
-- **Lessons or limitations:** (draft) The session looked like a separation of memory from processing, but counting classes and members showed it only moved the same fields behind twelve forwarding members. Removing the request classes makes the set of requests closed: a new request edits `IMatchState`, `IGameEngine` and all six states.
+- **Lessons or limitations:** The session looked like a separation of memory from processing, but counting classes and members showed it only moved the same fields behind twelve forwarding members. Removing the request classes makes the set of requests closed: a new request edits `IMatchState`, `IGameEngine` and all six states.
 
 ### 103. One turn flow for every game: validation in Playing and a replenish step (2026-11-12, César Sánchez)
 
@@ -1477,7 +1477,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The spec rows FIT-04, LIN-02 and MRG-05 name `replenish` as the place of their rule; README, `docs/EXTENSIBILITY.md` and PAT-13 describe the new order.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (470 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New test: the last slot of a Lines tray that completes a line clears it before the new tray is dealt. The two tests of Resolving's second undo and redo check were removed with the check; Playing's refusals keep their tests.
 - **Team changes:** The member chose the field name `verdict`.
-- **Lessons or limitations:** (draft) Validating in Playing and again in `takeTurn` runs `validate` twice for an accepted move; it was kept because `validate` has no side effects and `takeTurn` is a public contract.
+- **Lessons or limitations:** Validating in Playing and again in `takeTurn` runs `validate` twice for an accepted move; it was kept because `validate` has no side effects and `takeTurn` is a public contract.
 
 ### 104. Scoring reads typed facts, and each scoring rule lives in its scoring class (2026-11-12, César Sánchez)
 
@@ -1493,7 +1493,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Spec rows FIT-01, FIT-13 and LIN-08 name the new owners; the README's Strategy and Decorator snippets show the new signatures.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (472 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860), so every score is unchanged. New tests cover `streakApplies`, `starsAfterTime` (the time brackets, the one-star floor, zero on a non-winning turn) and two equal merges in one turn; FitLevel's two star tests moved to FitScoring.
 - **Team changes:** The member chose the record in the state over a fourth type parameter, kept the decorators, and asked that the level hold only its brackets.
-- **Lessons or limitations:** (draft) A rule's facts are now kept twice, in `lastTurn` and in the turn's events: the events tell listeners, the record tells the scoring.
+- **Lessons or limitations:** A rule's facts are now kept twice, in `lastTurn` and in the turn's events: the events tell listeners, the record tells the scoring.
 
 ### 105. The rules build the result of a finished match (2026-11-12, César Sánchez)
 
@@ -1508,7 +1508,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The CLI prints the score from the result. FIT-14 names `FitRules.conclude`.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and in `tools/play_cli` (14 tests pass); the import checker reports the same two `FOLDERS` guidelines. New and changed tests check a won Fit level's result (score, won, stars, level id, playing time), a lost Lines game's result and a won Merge game's result.
 - **Team changes:** None beyond the member's decision that the rules build the result.
-- **Lessons or limitations:** (draft) `conclude` evaluates the state again to know whether it was won, although `ResolvingState` already knows the outcome; it keeps the method's signature to the state and the time.
+- **Lessons or limitations:** `conclude` evaluates the state again to know whether it was won, although `ResolvingState` already knows the outcome; it keeps the method's signature to the state and the time.
 
 ### 106. One tray class and one placement event for the tray games (2026-11-12, César Sánchez)
 
@@ -1522,7 +1522,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - LIN-02 and FIT-04 name `PieceTray` among their owners.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (478 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests cover the tray: dealing stops when the source runs out, spent once every slot is played, a refilled slot is offered again, the slots it holds, and a copy that does not share the played slots.
 - **Team changes:** The member chose the names.
-- **Lessons or limitations:** (draft) The cell checks of a placement (inside the board, on empty cells) are still written in both `LinesRules.validate` and `FitRules.validate`.
+- **Lessons or limitations:** The cell checks of a placement (inside the board, on empty cells) are still written in both `LinesRules.validate` and `FitRules.validate`.
 
 ### 107. Any game on any grid: the factories receive their geometry (2026-11-12, César Sánchez)
 
@@ -1538,7 +1538,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - README and `docs/EXTENSIBILITY.md` describe playing an existing game on another grid; PAT-02 and the test conventions' example use the new builder's name.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as the base commit (2340884860). New tests play a whole Merge match through `MergeFactory` on the test square grid (a 5 by 5 board, two starting tiles, accepted slides that spawn), build a square with `RadialBoardBuilder`, and deal Lines' six pieces on the square grid.
 - **Team changes:** The member chose `RadialBoardBuilder` over keeping `HexagonBoardBuilder` and asked that `LinesPieceSource` depend on `ICoord`.
-- **Lessons or limitations:** (draft) The full class diagram still shows `HexagonBoardBuilder` with `scatter`; the member asked for diagrams to be updated only when instructed.
+- **Lessons or limitations:** The full class diagram still shows `HexagonBoardBuilder` with `scatter`; the member asked for diagrams to be updated only when instructed.
 
 ### 108. Sweep for comments that described the old design (2026-11-12, César Sánchez)
 
@@ -1549,7 +1549,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** Six doc comments corrected: `FixedBoardBuilder` names `RadialBoardBuilder`; `IUndoable`, `IListenerErrorSink`, `MoveRejected` and `ICommand` speak of requests instead of `dispatch` and actions; `LinesState`'s comment rewrapped. A search for `IRestorableRandom`, `moveTo`, `dispatch`, `IMatchAction`, `Validation`, `scatter`, `HexagonBoardBuilder`, `FitPiecePlaced`, `IMoveCounter`, `IMatchTimer` and "engine's generator" finds nothing left in `lib/` or the CLI.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (481 tests pass); comments only, so no test changed.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The diagrams `engine`, `states`, `moves` and `class-diagram` still show the old design; the member asked for diagrams to be updated only when instructed.
+- **Lessons or limitations:** The diagrams `engine`, `states`, `moves` and `class-diagram` still show the old design; the member asked for diagrams to be updated only when instructed.
 
 ### 109. Diagrams redrawn after the rebuild, a board diagram, and the State pattern's trade-offs (2026-11-12, César Sánchez)
 
@@ -1564,7 +1564,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The member's "HexaBlock Diagrams" artifact shows the current diagrams.
 - **Verification:** All twelve sources rendered with `bash tools/render-diagrams` (exit 0); `board.png` was opened and shows every class, and every image is several hundred KB, not an error render. A search of the sources finds none of the retired names.
 - **Team changes:** The member chose to update every diagram and add a board diagram.
-- **Lessons or limitations:** (draft) The full class diagram is about 18,900 by 14,700 pixels; it was checked by size, not opened.
+- **Lessons or limitations:** The full class diagram is about 18,900 by 14,700 pixels; it was checked by size, not opened.
 
 ### 110. Hexa Merge written for its own tile instead of any mergeable tile (2026-11-13, César Sánchez)
 
@@ -1580,7 +1580,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - README: the `TTile` row of the bounds table is gone and the Merge passage explains the change and its trade-off; MRG-08 names `MergeRules` and its target. Diagrams `merge`, `rules`, `class-diagram` and `extensibility-diagram` redrawn; the member's "HexaBlock Diagrams" artifact shows them.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (476 tests pass) and in `tools/play_cli` (14 tests pass). The 300-seed random-play script gives the same digest as before (2340884860). The four diagrams rendered; `merge.png` was opened and shows the concrete types.
 - **Team changes:** The member chose to keep `IMergeable`.
-- **Lessons or limitations:** (draft) Another mergeable tile type would now need its own rules or the type parameter back.
+- **Lessons or limitations:** Another mergeable tile type would now need its own rules or the type parameter back.
 
 ### 111. Domain audit and its follow-up: injected counter and clock, no shared weighted source, one result field less (2026-11-13, César Sánchez)
 
@@ -1600,7 +1600,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Explanations with code of five flow findings, why `ICoord` is `Comparable`, and what a self-bounded `ICoord` would cost (about 45 files and a fourth engine type parameter), which was reported back and not done.
 - **Verification:** `dart format --set-exit-if-changed`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations; the seven diagrams rendered and were opened.
 - **Team changes:** The member kept the observer as it is ("Observer pattern does not automatically demand for a class that mediates between the observable and observers"), chose a fake piece source for the tests ("Lines and Merges have their own implementations and odds"), confirmed the name `FakeRepeatingPieceSource`, rejected an `is` guard in `HexCoord.from`, and asked for the diagrams only once every finding is resolved.
-- **Lessons or limitations:** (draft) The project's review tool rated the uncommitted change high-risk but needed an input whose format it does not document, so the review was moved to after the commit.
+- **Lessons or limitations:** The project's review tool rated the uncommitted change high-risk but needed an input whose format it does not document, so the review was moved to after the commit.
 
 ### 112. A transition's events are heard before its new phase (2026-11-13, César Sánchez)
 
@@ -1614,7 +1614,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - A test reads the engine's phase as each event of a winning move arrives; the expected lists of 20 engine and state tests were reordered, and two Merge tests and three state tests now look for `MatchWon` or `MatchLost` among the events instead of at the end.
 - **Verification:** Red first (the new phase test failed with the old order), then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass).
 - **Team changes:** The member chose to change the order rather than let the UI queue its animations.
-- **Lessons or limitations:** (draft) The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
+- **Lessons or limitations:** The diagrams' notes on the order wait until every finding of the audit is resolved, as the member asked.
 
 > Note (2026-11-13): once the member asked for them, the notes of `states.mmd` and `class-diagram.mmd` were updated to this order and re-rendered, and the member's "HexaBlock Diagrams" page shows them.
 
@@ -1630,7 +1630,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - A test checks that the board lists its cells ring by ring in walking order; the ordering test and the `compareTo` assertions were removed.
 - **Verification:** The suite was first run with the two sorts removed (473 pass), then the change was made; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (14 tests pass); the import checker reports no violations.
 - **Team changes:** The member rejected the `is` guard and asked for no type from outside the domain's own contracts.
-- **Lessons or limitations:** (draft) `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
+- **Lessons or limitations:** `Comparable` belongs to `dart:core`, the library every Dart file imports, not to a package; it was removed because the domain did not need an order once the grid's walk was fixed.
 
 > Note (2026-11-13): the removal of `Comparable` was undone in entry 115; the narrower doc of `ICoord` stays.
 
@@ -1646,7 +1646,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Answers: the new Merge spawns are only different, since every empty cell stays equally likely; a domain `IComparable` would not work with Dart's `List.sort()` without a comparator, which casts to `Comparable` (checked with a scratch program that threw `type 'C' is not a subtype of type 'Comparable<dynamic>'`).
 - **Verification:** The test was run against a copy of `startMatch` that gave the scoring a second `MoveCounter`: it failed (the level was not reported solved with one star). With the real `startMatch`: `dart format`, `dart analyze --fatal-infos` and `dart test` in `tools/play_cli` (15 tests pass).
 - **Team changes:** The member keeps the engine change as an open concern, and keeps `GameResult` as it is, also as a concern.
-- **Lessons or limitations:** (draft) The test guards only the assembly it runs; another place that assembles a match would need its own.
+- **Lessons or limitations:** The test guards only the assembly it runs; another place that assembles a match would need its own.
 
 ### 115. Comparable is back on coordinates (2026-11-13, César Sánchez)
 
@@ -1660,7 +1660,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `ICoord`'s doc keeps entry 113's narrower promise about other grids and says why `Comparable` is not a dependency.
 - **Verification:** The restored code matches the version before entry 113 except `ICoord`'s doc; `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain` (473 tests pass) and `tools/play_cli` (15 tests pass); the import checker reports no violations.
 - **Team changes:** The member first asked to remove `Comparable` as an outside library, then asked to bring it back once it was clear it comes from `dart:core`.
-- **Lessons or limitations:** (draft) Claude Code removed `Comparable` without first saying it was part of `dart:core`; saying so before acting would have saved a change and its reversal.
+- **Lessons or limitations:** Claude Code removed `Comparable` without first saying it was part of `dart:core`; saying so before acting would have saved a change and its reversal.
 
 ### 116. Why Lines still has an IUndoable, documented as a trade-off (2026-11-13, César Sánchez)
 
@@ -1674,7 +1674,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's ISP section now says the history, not a game's classes, implements `IUndoable`, and records the trade-off against §3.2's example and the rejected design. `IUndoable`'s doc comment no longer says only variants with undo have a history. SOL-01's status mentions it.
 - **Verification:** Documentation only: `dart analyze --fatal-infos` in `packages/domain` for the doc comment; the README section was reread against `lines_factory.dart`, `no_history.dart` and `i_command_history.dart`.
 - **Team changes:** The member chose to document the trade-off rather than change the engine ("Might be a trade off, document it for now").
-- **Lessons or limitations:** (draft) Claude Code's first design only hid undo behind a narrower type; the member saw that it would still refuse rather than be absent, which led to the honest comparison.
+- **Lessons or limitations:** Claude Code's first design only hid undo behind a narrower type; the member saw that it would still refuse rather than be absent, which led to the honest comparison.
 
 ### 117. A session that holds undo, evaluated and parked for the teacher (2026-11-13, César Sánchez)
 
@@ -1690,7 +1690,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Verdict: defendable and closer to §3.2's example than the Null Object, at the cost of five interface changes, more classes, and combined interfaces if a second capability appears. Every name is a placeholder.
 - **Verification:** Design only; nothing on disk changed. The claims were checked against `game_engine.dart`, `i_match_context.dart`, `playing_state.dart`, `resolving_state.dart`, `move_command.dart`, `command_history.dart`, `i_game_variant_factory.dart`, `lines_factory.dart`, `fit_factory.dart` and the CLI's `start_match.dart`.
 - **Team changes:** The member pushed for a type instead of a documented Null Object ("I believe this is the best, actual design choice that isn't just relying on a null object […]"), asked that `IGameSession` be an interface and that the factories build the sessions, and parked the proposal until the teacher is consulted, for its own branch and pull request.
-- **Lessons or limitations:** (draft) Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
+- **Lessons or limitations:** Claude Code first described the sessions only in prose and bound the factory's session type to a concrete class; the member's questions brought out the full class and the interface binding. Adopting the proposal reverses entry 116's documented trade-off, so the README would have to say why.
 
 ### 118. Undo as a session capability: options, report and decisions (2026-11-23, César Sánchez)
 
@@ -1705,7 +1705,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Decisions: two independent sessions, each owning its phase; undo and redo handlers receive the history; each factory binds its own session class; `createSession` receives the starting phase; outcomes become objects; the start code assembles the factory's parts; the factory keeps passing the move count and time (the per-match factory was dropped); resuming a saved match is compatible with the design but not planned.
 - **Verification:** Design and documentation only. The claims were checked against `i_game_variant_factory.dart`, `fit_scoring.dart`, `timed_scoring.dart`, `hex_coord.dart`, `i_coord.dart`, `game_engine.dart`, the README's recorded decisions and the teammate's branch `origin/feat/application-use-cases`.
 - **Team changes:** The member rejected the combined `IUndoableGameSession`, the `IUndoableMatchContext`, the `MatchStateMachine`, a private context and a wrapper session; dropped the per-match factory; and asked that every mistake be recorded with how it was resolved ("remember to state the mistakes and how they were made", then "I meant resolved not made").
-- **Lessons or limitations:** (draft) Claude Code proposed several new types and pattern labels before checking the README's recorded decisions and the code's own contracts; each was caught by the member's questions. The ten cases are in the table of incorrect or suboptimal results.
+- **Lessons or limitations:** Claude Code proposed several new types and pattern labels before checking the README's recorded decisions and the code's own contracts; each was caught by the member's questions. The ten cases are in the table of incorrect or suboptimal results.
 
 ### 119. Outcome objects instead of a closed enum (2026-11-23, César Sánchez)
 
@@ -1720,7 +1720,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's State section, its trade-offs row and `docs/EXTENSIBILITY.md` describe the open outcomes. The diagrams are updated once at the end of the refactor.
 - **Verification:** RED first: the two new tests failed to compile before `IOutcome` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 475 tests pass. In `tools/play_cli`: analyzer clean, 15 tests pass.
 - **Team changes:** The member chose that the outcome tells `conclude` whether the match was won, over comparing const values or postponing the task.
-- **Lessons or limitations:** (draft) The plan had not counted that `conclude` also compared outcomes; it was found while implementing, and Claude Code asked before changing `IGameRules` further.
+- **Lessons or limitations:** The plan had not counted that `conclude` also compared outcomes; it was found while implementing, and Claude Code asked before changing `IGameRules` further.
 
 ### 120. The temporary command-line tool removed (2026-11-23, César Sánchez)
 
@@ -1734,7 +1734,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The writer working on the sessions was told to stop editing the tool before it was deleted, so no update to it was committed.
 - **Verification:** A search for the tool's path, `TEMPORARY.md` and `TEMPORARY(cli)` outside `AI_USAGE.md` finds nothing; `packages/domain` doesn't depend on the tool. The layers diagram's image is re-rendered with the other diagrams at the end of the refactor.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The AI log's earlier entries still describe the tool; they are history and stay as written.
+- **Lessons or limitations:** The AI log's earlier entries still describe the tool; they are history and stay as written.
 
 ### 121. Sessions own the match, the engine owns the board (2026-11-23, César Sánchez)
 
@@ -1749,7 +1749,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's Architecture section opens with "Who owns what in a match": the three facts that justify the split, the owner of every responsibility, why the undoable session (not the game state, the engine or the application layer) owns the history, how a move and an undo travel, and the costs accepted. The other sections, `docs/EXTENSIBILITY.md`, the specs' "where" column and the requirement statuses follow the new design.
 - **Verification:** The code writer reported RED first (the new session tests failed to compile before the classes existed). The parent re-ran `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 523 tests pass (the shared match scenarios run once per session class). The parent reviewed the writers' diffs against their edit surfaces.
 - **Team changes:** The member asked for the ownership case before approving it, and asked for it to be documented "very up the README".
-- **Lessons or limitations:** (draft) The code writer staged a file deletion with `git rm` although the parent owned git, and unstaged it at once; the index was clean when the parent checked. It also found that the engine's old doc comment said `MatchStateChanged` came before a transition's events, while the code announced it after them; the sessions' comments say "after".
+- **Lessons or limitations:** The code writer staged a file deletion with `git rm` although the parent owned git, and unstaged it at once; the index was clean when the parent checked. It also found that the engine's old doc comment said `MatchStateChanged` came before a transition's events, while the code announced it after them; the sessions' comments say "after".
 
 ### 122. The start code assembles the factory's parts (2026-11-23, César Sánchez)
 
@@ -1764,7 +1764,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's Abstract Factory and Null Object sections, `docs/EXTENSIBILITY.md` and PAT-01's status describe the new assembly; the trade-off row about the two products having no caller is removed.
 - **Verification:** RED first: the new test failed to compile ("Too many positional arguments"). Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The test helper's name, `initialStateOf`, is new and still needs the member's approval.
+- **Lessons or limitations:** The test helper's name, `initialStateOf`, is new and still needs the member's approval.
 
 *Note (2026-11-23):* The member approved the name `initialStateOf`.
 
@@ -1779,7 +1779,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's diagram captions and alt texts and the extensibility caption in `docs/EXTENSIBILITY.md` follow; DIA-01 and DIA-04 in `docs/requirements.md` are corrected (DIA-04 said fourteen diagrams; there are twelve).
 - **Verification:** The render script ran for the eleven diagrams with no error, and the PNGs are full size; a search of the sources for `NoHistory`, `createHistory`, `play_cli` and `Outcome.` finds nothing; the image and source links resolve. The parent looked at the rendered engine diagram against the code.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) The engine diagram holds about 21 classes, above the skill's guide of 12 to 15; splitting it would need a new file name, which the team hasn't chosen.
+- **Lessons or limitations:** The engine diagram holds about 21 classes, above the skill's guide of 12 to 15; splitting it would need a new file name, which the team hasn't chosen.
 
 ### 124. Diagram notes replaced by stereotypes, and a blank class diagram fixed (2026-11-23, César Sánchez)
 
@@ -1793,7 +1793,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The full class diagram's PNG, drawn at twice its natural width (about 28,000 px), came out mostly blank: the headless Chrome behind the Mermaid CLI draws nothing past about 16,000 px. `tools/render-diagrams` now draws a diagram that wide at scale 1, so `class-diagram.png` is complete at 13,985 × 8,427 px. DIA-04's status and the skill describe the cap.
 - **Verification:** No `note` line is left in any source; the ten diagrams re-rendered with exit status 0. The parent compared downscaled copies of the scale-2 and scale-1 renders of the class diagram (the first mostly blank, the second complete), re-rendered it with the changed script and checked its size.
 - **Team changes:** The member asked what the stereotypes would be before they were kept.
-- **Lessons or limitations:** (draft) The class diagram committed in 023c064 was already mostly blank; the diagram writer had reported every PNG as "full size" and the parent had viewed only the engine diagram, so nobody looked at the largest image until the notes writer compared renders.
+- **Lessons or limitations:** The class diagram committed in 023c064 was already mostly blank; the diagram writer had reported every PNG as "full size" and the parent had viewed only the engine diagram, so nobody looked at the largest image until the notes writer compared renders.
 
 ### 125. A listener's error announced as an event; the error sink removed (2026-11-23, César Sánchez)
 
@@ -1808,7 +1808,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's Observer, Abstract Factory and DIP sections and `docs/EXTENSIBILITY.md` follow; the engine, variants, Lines, Fit, Merge and full class diagrams lose the sink (the full class diagram gains `ListenerFailed`) and were re-rendered, and the member's diagrams page got the new images.
 - **Verification:** RED first: the session tests failed to compile before `ListenerFailed` existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/domain`: 524 tests pass. The six diagrams re-rendered; the parent looked at the engine diagram.
 - **Team changes:** The member chose to announce the error rather than drop it, and not to split the engine diagram. He approved the names `ListenerFailed` and `FakeListenerFailures` afterwards (entry 127).
-- **Lessons or limitations:** (draft) The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
+- **Lessons or limitations:** The member took the name `ListenerFailed` and the test fake `FakeListenerFailures` without objecting; both names were proposed by Claude Code.
 
 ### 126. The application layer's first use cases (2026-11-23, César Sánchez)
 
@@ -1825,7 +1825,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's layer table, package dependencies, Abstract Factory, DIP and setup sections, and ARC-03's status, describe the started layer.
 - **Verification:** RED first: every test failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/application`: 10 tests pass. The `hexa-clean-architecture-check` import checker finds no violation in either package.
 - **Team changes:** The member approved the branch name, the names, the package's dependencies, and an asynchronous `execute`.
-- **Lessons or limitations:** (draft) `StartGameUseCase` creates the domain's `MoveCounter`, `MatchTimer`, `SeededRandom`, `GameEngine` and `MenuState` itself, as the README already describes; the seed comes from the caller, and the app will draw it through a port. Fit's level is fixed by the factory, so one start use case serves one level until a level port exists.
+- **Lessons or limitations:** `StartGameUseCase` creates the domain's `MoveCounter`, `MatchTimer`, `SeededRandom`, `GameEngine` and `MenuState` itself, as the README already describes; the seed comes from the caller, and the app will draw it through a port. Fit's level is fixed by the factory, so one start use case serves one level until a level port exists.
 
 ### 127. Redo, pause and resume, and the integration handoff (2026-11-23, César Sánchez)
 
@@ -1842,7 +1842,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `HANDOFF.md` at the root, temporary: what exists, how to drive a match, the backend contract seen from the client, and the ports, adapters and open questions ahead.
 - **Verification:** RED first: the three new test files failed to load before the use cases existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in both packages: 18 application tests and 524 domain tests pass. The import checker finds no violation. The re-rendered engine diagram was looked at.
 - **Team changes:** The member approved the three use-case names, `IPausable` and the handoff's name and place, and corrected the wording "extends" to "implements": in Dart an `abstract interface class` takes on another interface with `implements`. He also approved `ListenerFailed` and `FakeListenerFailures` (entry 125).
-- **Lessons or limitations:** (draft) Choosing a level, saving progress and syncing are designed in the handoff but not built; the unlock rule for levels is not in any spec, so it is listed as a question for the team, not as a rule.
+- **Lessons or limitations:** Choosing a level, saving progress and syncing are designed in the handoff but not built; the unlock rule for levels is not in any spec, so it is listed as a question for the team, not as a rule.
 
 ### 128. The level unlock rule, aspects and ports without the backend (2026-11-23, César Sánchez)
 
@@ -1856,7 +1856,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's AOP section no longer says the application layer has no code; APP-02's and AOP-01's statuses updated.
 - **Verification:** Documentation only; the claims were checked against the code (`StartGameUseCase` passes `SeededRandom`, `FitFactory`'s comment says `NoRandom`).
 - **Team changes:** The member set the unlock rule and chose the level catalog design.
-- **Lessons or limitations:** (draft) The answer found a stale claim in the README's AOP section ("no code yet") that the previous two commits had made false; it was fixed here. The assignment's list of aspects (§3.5) is not in the repository, so the aspects proposed are logging, the assignment's own example, and the login check the member asked about.
+- **Lessons or limitations:** The answer found a stale claim in the README's AOP section ("no code yet") that the previous two commits had made false; it was fixed here. The assignment's list of aspects (§3.5) is not in the repository, so the aspects proposed are logging, the assignment's own example, and the login check the member asked about.
 
 ### 129. Tier 1 of the application layer, and the factory making the generator from a seed (2026-11-24, César Sánchez)
 
@@ -1876,7 +1876,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first: three new tests (Lines and Merge seed their generator with the seed, LIN-11 and MRG-11; Fit gets `NoRandom` whatever the seed, FIT-03) failed to compile against the old signature. Then `dart format`, `dart analyze --fatal-infos` and `dart test`: 527 domain tests and 18 application tests pass. The import checker finds no violation (two existing guideline notes: `capabilities/` importing `ActionResult` from `engine/`).
 - **Team changes:** The member proposed passing the seed to the factory, approved every Tier 1 name, chose to reuse `StartGameUseCase` for starting a level, and kept the work on this branch. He stopped the start-a-level work until it was agreed, weighed three alternatives (the factory received as a parameter, its level changed at runtime, a level parameter on every factory method) and chose the level factory source.
 - **Progress and Fit's time (follow-up):** the member chose no level titles (a tile shows its number) and the tie rule "more stars, or the same stars in less time" for FIT-14. Asked whether one `Progress` for every game breaks SOLID, he got the honest answer (SRP, ISP and OCP strain from fields only some games use) and a design that removes it: `Progress` keeps the best `GameResult` of each stage (`LevelId.none` for Lines and Merge), and `IProgressModel` narrows from `record(saved, result)` to `beats(candidate, best)`, the per-game ranking. LIN-12 and MRG-12 were added for the high score, which had no rule ID, and every progress test now cites a rule. A first proposal of a new `BestResult` type was dropped when the member pointed out it repeated `GameResult`.
-- **Lessons or limitations:** (draft) Explaining why a level needs something that builds its factory later took several rounds: the first explanations named the options before showing the timeline (main runs before the player picks a level, and only main may name `FitFactory`), which is the actual reason.
+- **Lessons or limitations:** Explaining why a level needs something that builds its factory later took several rounds: the first explanations named the options before showing the timeline (main runs before the player picks a level, and only main may name `FitFactory`), which is the actual reason.
 
 ### 130. The adapters package: a clock and the progress stores (2026-11-24, César Sánchez)
 
@@ -1892,7 +1892,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Verification:** RED first: the four new test files failed to load before their classes existed. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/adapters`: 15 tests pass, among them a progress read back by a new store from the same folder (a restart) and a save over an existing file on Windows. The import checker finds no violation in 144 files of 3 packages (two existing guideline notes).
 - **Team changes:** The member chose pure Dart adapters, the JSON file, and the names `JsonFileProgressRepository`, `StopwatchClock`, `InMemoryProgressRepository`, `ProgressJsonMapper` and the branch name. The member accepted folders by role on the condition that the Flutter app gets its own folder outside `packages/adapters`, since "presenters" in the adapters had been confusing, and skipped the review of the Tier 1 commits.
 - **Integration tests (follow-up):** after the member chose the file name, `packages/adapters/test/integration/save_and_restore_progress_test.dart` plays a whole Lines game and a whole Merge game through the use cases, saves each result with `SaveProgressUseCase` into `InMemoryProgressRepository` and loads the high score back with `LoadProgressUseCase` (LIN-12, MRG-12; TST-05 notes it). They test parts that already work together, so there was no RED step; instead, the saved scores were printed once (141 and 9780) to confirm the tests don't pass on an empty progress. 17 adapters tests pass. The member also chose Block 2's design: one generic match presenter plus a view-model mapper per game, the Flutter app in a top-level `app/` folder as package `hexablock`, and `path_provider` in the app only ("Does this live in the framework layer? If yes, then add it").
-- **Lessons or limitations:** (draft) "Store" and "presenter" were used before being explained; the member asked what each one was. Showing a player's day with the app before naming the classes made the choice clear.
+- **Lessons or limitations:** "Store" and "presenter" were used before being explained; the member asked what each one was. Showing a player's day with the app before naming the classes made the choice clear.
 
 ### 131. A match presenter that draws any game on any grid shape (2026-11-24, César Sánchez)
 
@@ -1906,7 +1906,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Citations (AI-02): the pointy-top hexagon formulas (Red Blob Games) in `HexBoardLayout` and the PNPOLY ray-casting test in `CellView.contains`.
 - **Verification:** RED first: the four new test files failed to load. Then `dart format`, `dart analyze --fatal-infos` and `dart test` in `packages/adapters`: 34 tests pass, among them the Lines mapper drawing squares with a test-only `FakeSquareLayout` (every cell and piece gets 4 corners), and a whole Lines match played through the presenter whose high score is then loaded back (LIN-12). The import checker finds no violation in 153 files.
 - **Team changes:** The member asked for drag and drop in every game that places pieces (not Merge), approved the names on the condition that any game can take another grid shape, and chose the triangle placement rule. A proposed doc change to `ICoord` turned out unnecessary: `HexCoord.from` already exists for code that draws a hexagonal board.
-- **Lessons or limitations:** (draft) The first presentation proposal named a `HexBoardPainter`, which would have tied the Flutter app to hexagons; the member's question about square and triangle boards exposed it before any code was written.
+- **Lessons or limitations:** The first presentation proposal named a `HexBoardPainter`, which would have tied the Flutter app to hexagons; the member's question about square and triangle boards exposed it before any code was written.
 
 ### 132. The Flutter app and a playable Lines (2026-11-24, César Sánchez)
 
@@ -1921,7 +1921,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `AGENTS.md`'s repository map gained `app/` (only it may import Flutter); the README, `HANDOFF.md` and the requirements were updated to say the app exists.
 - **Verification:** RED first for `ConsoleLogger` (its test failed to load). Then `dart test` in `packages/adapters`: 35 tests pass. In `app/`: `flutter analyze` finds no issues, and `flutter test --no-pub` passes 3 widget tests: the board and tray render, a piece dragged from the tray onto the board uses its slot (LIN-02, LIN-04), and pause shows the match paused. `flutter pub get` resolved the packages but could not create the Windows plugin links without Developer Mode, so the Windows build was not tried.
 - **Team changes:** The member chose the app id, the platforms and the `ConsoleLogger` adapter. The logger writes with `print` rather than `dart:developer`'s `log`, which was first offered, because `print` shows in `flutter run` and can be tested.
-- **Lessons or limitations:** (draft) A first draft of the screen introduced an unapproved type alias and `!` assertions; both were removed before the commit. The app has not been run on a device or on Windows yet.
+- **Lessons or limitations:** A first draft of the screen introduced an unapproved type alias and `!` assertions; both were removed before the commit. The app has not been run on a device or on Windows yet.
 - **Note (2026-11-24):** the commit still had `_boardKey.currentContext!.findRenderObject()! as RenderBox` in `LinesScreen._drop`, and private names chosen without asking (`_MatchEndings`, the test doubles `_FakeView`, `_FakeEndCatcher`, `FakeSquareLayout`, the data file name `<gameId>_progress.json`). Claude reported both; the member approved the names ("the names are approved") and asked for the fix: the board's box is now found with `findAncestorRenderObjectOfType<RenderBox>()` from a keyed child, and a drop before the board is laid out plays nothing. The drag-and-drop widget test still passes.
 
 ### 133. An independent check of the app's dependency, a Flutter CI job and the diagrams redrawn (2026-11-24, César Sánchez)
@@ -1936,7 +1936,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Diagrams: `layers-diagram` redrawn from the code of all four layers; `extensibility-diagram` draws `main` as built and adds the presentation's extension points (`IViewModelMapper` per variant, `IBoardLayout` per grid). The class diagrams cover only the domain, which did not change, so they were left alone. `docs/EXTENSIBILITY.md` steps 15 and 16 now describe the presenter, the screen and `main`, which exist.
 - **Verification:** The verifier's own runs: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 3 passed, `dart test` in `packages/adapters` 35 passed. Both PNGs were rendered with `tools/render-diagrams` and opened to confirm every node rendered. `dart format` on the app passes. The new CI job was not run before the commit; it runs on the next push.
 - **Team changes:** None.
-- **Lessons or limitations:** (draft) A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
+- **Lessons or limitations:** A YAML check through `npx` was blocked because it would download an unvetted package; the workflow was checked by reading it against the existing jobs instead.
 
 ### 134. Commit messages fixed for commitlint, and the first run on a phone (2026-11-24, César Sánchez)
 
@@ -1951,7 +1951,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The three Windows plugin files Flutter generates once Developer Mode is on (`app/windows/flutter/generated_plugin_registrant.*`, `generated_plugins.cmake`) committed on the new branch.
 - **Verification:** `npx commitlint --from <base> --to <head>` gave 0 errors on each of the five pull-request ranges; `git diff --stat` between each old and new branch showed only the one `AI_USAGE.md` line. `flutter build apk --release` built a 43.3 MB APK, `flutter install` installed it, and the phone's log showed the app starting a match with no errors.
 - **Team changes:** The member asked to drop the tiers and blocks and keep only the checklist.
-- **Lessons or limitations:** (draft) Wrap commit bodies at 72 characters; CI's commitlint only runs on pull requests, so a long line is caught after the push. On Windows, `sdkmanager.bat` splits package names at the `;`, so packages are passed in a file.
+- **Lessons or limitations:** Wrap commit bodies at 72 characters; CI's commitlint only runs on pull requests, so a long line is caught after the push. On Windows, `sdkmanager.bat` splits package names at the `;`, so packages are passed in a file.
 
 ### 135. The level format agreed, the home screen, and the victory and defeat screens (2026-11-24, César Sánchez)
 
@@ -1965,7 +1965,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `VictoryScreen` (score, "New game", "Menu") and `DefeatScreen` (score, "Retry", "Menu"). `LinesScreen` opens the one its match's phase calls for (`victory` or `gameOver`), once, when the phase changes.
 - **Verification:** RED first: the three new test files failed to load and the Lines defeat test found no "Retry". Then in `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 14 tests pass (new: four for the home screen, three each for victory and defeat, and a Lines match played to its end through the presenter that opens the defeat screen, LIN-09).
 - **Team changes:** The member chose every name (`HomeScreen`, `GameEntry`, `VictoryScreen`, `DefeatScreen`), the level format's choices, and showing unfinished games disabled. The member also spotted that `FixedBoardBuilder` ties the domain to a text format, just as a JSON builder would; the fix (the builder takes cells, the text drawing moves to a test helper) is planned for the level reader.
-- **Lessons or limitations:** (draft) The first proposal for the format wrote figures as text rows because the domain already read them; the member's choice of explicit coordinates showed that the text reader itself was a format living in the domain.
+- **Lessons or limitations:** The first proposal for the format wrote figures as text rows because the domain already read them; the member's choice of explicit coordinates showed that the text reader itself was a format living in the domain.
 
 ### 136. A playable Merge screen with swipes (2026-11-24, César Sánchez)
 
@@ -1979,7 +1979,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `main` wires Merge with the same generic `MatchPresenter`, use cases and logging aspect as Lines, and the home screen now lists it; only Fit is "Coming soon".
 - **Verification:** RED first in the adapters: the new mapper test and the `CellView.center` test failed to load. Then `dart analyze --fatal-infos` no issues and `dart test` 44 pass in `packages/adapters` (new: eight for the Merge mapper, among them MRG-01, MRG-03 and MRG-06, and one for the center). In `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 18 pass (new: the board with two tiles, a swipe that plays a slide, a too-short swipe that plays nothing, pause). The screen's tests were written before the screen but first run after it, so no RED was observed for them. The app was not run on a device.
 - **Team changes:** The member chose the names and the branch.
-- **Lessons or limitations:** (draft) Merge's one-move undo (MRG-10) is not on screen: the presenter has no undo, and giving it one without a type check waits for the parked session-holds-undo design. `LinesScreen` and `MergeScreen` repeat the same switch that opens the victory or defeat screen; moving it to one shared place needs a name the team has not chosen yet.
+- **Lessons or limitations:** Merge's one-move undo (MRG-10) is not on screen: the presenter has no undo, and giving it one without a type check waits for the parked session-holds-undo design. `LinesScreen` and `MergeScreen` repeat the same switch that opens the victory or defeat screen; moving it to one shared place needs a name the team has not chosen yet.
 - **Note (2026-11-24):** the claim above about undo was wrong. The sessions were already typed (`UndoableGameSession` is `IUndoable`, Lines' `GameSession` is not) and `StartGameUseCase` already returns that type; only `MatchPresenter` threw it away. The member pointed it out ("Is this not the issue we were trying to solve long ago"); entry 137 fixes the presenter.
 
 ### 137. Undo and redo on the Merge screen (2026-11-24, César Sánchez)
@@ -1993,7 +1993,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `MergeScreen` takes `undo` and `redo` as required actions on an `UndoableGameSession` and shows their buttons while the match is playing. `main` writes them as `(session) => undoMove.execute(session)` over `LoggedUseCase`-wrapped `UndoMoveUseCase` and `RedoMoveUseCase`. `LinesScreen` has no such parameter.
 - **Verification:** RED first: the new presenter tests and screen tests failed to compile. Then `dart analyze --fatal-infos` no issues and `dart test` 47 pass in `packages/adapters` (new: undo takes the slide back, redo plays it again, a refused undo shows nothing new; MRG-10). In `app/`: `flutter analyze --no-pub` no issues, `flutter test --no-pub` 20 pass (new: the undo and redo buttons). A probe file that hands a Lines `GameSession` to `UndoMoveUseCase` was analyzed and refused ("can't be assigned to the parameter type 'IUndoable'"), then deleted.
 - **Team changes:** The member rejected the first proposal, which made `UndoMoveUseCase` and `RedoMoveUseCase` generic over the session type; the use cases keep depending on `IUndoable` alone, and the presenter carries the type instead. The member chose both buttons.
-- **Lessons or limitations:** (draft) Claude first blamed the parked session redesign without checking that the typed sessions already existed; reading the application tests (`apply_and_undo_move_use_case_test.dart`) would have shown it.
+- **Lessons or limitations:** Claude first blamed the parked session redesign without checking that the typed sessions already existed; reading the application tests (`apply_and_undo_move_use_case_test.dart`) would have shown it.
 
 ### 138. Level figures reach the domain as cells (2026-11-24, César Sánchez)
 
@@ -2007,7 +2007,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - README, `docs/EXTENSIBILITY.md` and the board and Fit class diagrams (sources and PNGs) describe the builder's new input.
 - **Verification:** `dart analyze --fatal-infos` no issues in domain and application; `dart test`: domain 535, application 34, adapters 47 pass. The builder's new tests were run only after the change, so no RED was observed for them. Both PNGs were rendered with `tools/render-diagrams` and opened.
 - **Team changes:** The member spotted the coupling and chose the helper's name.
-- **Lessons or limitations:** (draft) The same rule (no written format in the domain) had been applied to JSON but not to the text layout, because the text format lived in the domain from the start.
+- **Lessons or limitations:** The same rule (no written format in the domain) had been applied to JSON but not to the text layout, because the text format lived in the domain from the start.
 
 ### 139. The level reader and 15 draft Fit levels (2026-11-24, César Sánchez)
 
@@ -2021,7 +2021,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `app/assets/levels/fit.json`: 15 draft levels, generated by a script that places the pieces without overlap and stores each piece in another rotation, from 5 cells and 2 pieces to 25 cells and 7 pieces, with limits that tighten (FIT-15). Titles say "Draft"; the team is to replace or tune them (item 3.4).
 - **Verification:** RED first: the two new test files failed to load. Then `dart analyze --fatal-infos` no issues and `dart test` 63 pass in `packages/adapters` (new: 8 for the mapper, 8 for the catalog, among them one that reads the bundled file and one that solves all 15 levels by search with the domain's `Piece.rotated`, FIT-02 and FIT-06).
 - **Team changes:** The member asked for the flow before accepting three types, and set the rule that every generic must come with a reason. A first catalog draft had a nullable return, a cast, `!` assertions and a private helper class nobody had named; they were removed before the commit.
-- **Lessons or limitations:** (draft) Generated levels are solvable but not designed: their shapes are random within a radius of 4. A broken level is left out silently; nothing tells the designer which one, beyond the bundled-file test.
+- **Lessons or limitations:** Generated levels are solvable but not designed: their shapes are random within a radius of 4. A broken level is left out silently; nothing tells the designer which one, beyond the bundled-file test.
 
 ### 140. The Fit screen and the level grid (2026-11-24, César Sánchez)
 
@@ -2035,7 +2035,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - App: `LevelGridScreen` (numbers, best stars, locks; read again on the way back), `FitScreen` (turn a piece left or right before placing it, FIT-06, drag it onto the figure, undo, redo, pause), and `openMatchEnd` in `match_end.dart`, now the one place where a match's phase opens the victory or defeat screen for Lines, Merge and Fit. `VictoryScreen` takes its result line and its action, so Fit shows its stars and "Next level" ("Levels" after the last). `main` reads the bundled levels with `JsonLevelCatalog` and lists Fit on the home screen; nothing is "Coming soon" any more.
 - **Verification:** RED first: the new adapters and screen tests failed to load. Then `dart analyze --fatal-infos` no issues and `dart test` 71 pass in `packages/adapters`; in `app/`, `flutter analyze --no-pub` no issues and `flutter test --no-pub` 28 pass (new: four for the level grid, FIT-16 included, and four for the Fit screen: figure and tray, a turn, undo, and the win with "Next level" and three stars). A new integration test reads the agreed example level from JSON, starts it by id with `StartLevelUseCase`, wins it in its minimum moves, saves its three stars and loads them back (TST-05, item 1.7); it passed on its first run, since every part it uses existed. The turn test caught a real overflow when a turned piece was taller than the room under the board; the screen now scrolls. `flutter build apk --debug` built the app with the bundled level file. The Fit screen's drop with a turned piece has no widget test; the app has not been run on a phone.
 - **Team changes:** The member refused a new generic on `MatchPresenter.start` until its reason was clear, and asked whether two start methods broke SRP; the start action keeps open/closed with no generic. Live moves and time are not shown on the Fit screen: the view-model mapper only receives the state and the phase, and changing `IViewModelMapper` is the member's decision.
-- **Lessons or limitations:** (draft) Test files briefly held two type aliases and a cast, which the team removed from earlier code; they were written out before the first run.
+- **Lessons or limitations:** Test files briefly held two type aliases and a cast, which the team removed from earlier code; they were written out before the first run.
 
 ### 141. Moves and time on the Fit screen through a match snapshot, and the open gaps closed (2026-11-24, César Sánchez)
 
@@ -2049,7 +2049,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `FitFactory.id`, a constant `GameId`, is what `gameId` returns and what `main` names Fit with, so the id is written once.
 - **Verification:** RED first: the Fit mapper test and the domain id test failed to load; the screen test found no "Moves: 1". Then domain 536, adapters 74 and app 32 tests pass, with analysis clean. New tests that passed on their first run, because the behavior already existed: the presenter's move count and refresh, a turned piece dragged onto the board and won (FIT-06), the same piece refused unturned (FIT-05), and the time ticking to "1:05" with a clock the test moves (FIT-11).
 - **Team changes:** The member chose the parameter object over two more parameters, and asked for the `startGame` change to be explained with snippets before going on.
-- **Lessons or limitations:** (draft) Lines and Merge receive moves and time they do not show; that is the parameter object's price, chosen so the signature stops changing. A draft helper briefly took a nullable parameter as a default, which rule 8 forbids; it was split into two helpers.
+- **Lessons or limitations:** Lines and Merge receive moves and time they do not show; that is the parameter object's price, chosen so the signature stops changing. A draft helper briefly took a nullable parameter as a default, which rule 8 forbids; it was split into two helpers.
 - **Note (2026-11-24):** the member asked that the tick redraw only the clock ("The tick rebuilds the whole Fit view model every second yeah make it only do the header"). `refresh()` was replaced by `MatchPresenter.elapsed`, which reads the playing time without mapping or showing the match; `FitScreen` keeps the time in a `ValueNotifier` that only the clock's text listens to. RED first: a new widget test found the board's painter rebuilt after a tick and the presenter test failed to load; then adapters 74 and app 33 pass. The test checks that the board keeps the same painter while the clock moves to 0:07.
 
 ### 142. Ten Lines shapes in every turn (2026-11-24, César Sánchez)
@@ -2064,7 +2064,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - README's Lines table updated.
 - **Verification:** RED first: three piece-source tests failed (the ten 1-in-10 picks followed by 1-in-6 turns, a line of 2 laid six ways over 600 seeded draws, and the square grid's ten sizes). Then domain 537, application 34, adapters 74 and app 33 pass, analysis clean; the seeded tests that play Lines to its end still pass with the new deals.
 - **Team changes:** The member chose the ten shapes with each shape equally likely, and asked that the turn come from the seed as well.
-- **Lessons or limitations:** (draft) Equal odds per shape make the line of 5 as common as one cell; whether that feels right is for the next phone run.
+- **Lessons or limitations:** Equal odds per shape make the line of 5 as common as one cell; whether that feels right is for the next phone run.
 
 ### 143. Pieces held by their middle above the finger, and a margin around the board (2026-11-24, César Sánchez)
 
@@ -2079,7 +2079,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Two overflows the new 360-dp-wide test found on Fit: the tray (a small figure's large scale drew pieces wider than the screen), now one equal share per slot with pieces shrunk to fit; and the header, whose counters now shrink before the buttons do.
 - **Verification:** RED first: the new `DraggablePiece` tests did not compile and the Lines margin test failed at phone width. Then `flutter analyze --no-pub` no issues and `flutter test --no-pub` 39 pass (new: three for the hold point, a margin test per screen at 360 dp; the Fit drag test now aims with the new helpers and wins). Not yet felt on the phone.
 - **Team changes:** The member found the cause by playing; the margin's size (4% each side) and the 40-pixel lift are Claude's values, to tune on the phone.
-- **Lessons or limitations:** (draft) The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
+- **Lessons or limitations:** The first draft of the Fit drag test reached into the board's painter with a type check and a cast; it was rewritten to compute the scale from the board's known width.
 - **Note (2026-11-24):** the member asked that turning a piece not move the others ("when a piece rotates sometimes the 3 pieces on the tray move"). Each tray slot drew its piece at the piece's own height, and the row centered the slots, so a taller turned piece moved them all. Each slot now draws its piece in a fixed square (at most 140 pixels, shrunk to fit). RED first: a widget test saw the second piece move 29 pixels when the first turned; then 40 app tests pass.
 
 ### 144. Layer audit before Run and Polish (2026-11-24, César Sánchez)
@@ -2096,7 +2096,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Seven of the ten stashed issues (I1–I7) are already resolved in the code, and nine README sentences still describe the app as unbuilt.
 - **Verification:** Run on disk: the import checker (exit 0, two folder advisories), `dart analyze --fatal-infos` in the three packages and `flutter analyze` in the app (no issues), and the tests (domain 537, application 34, adapters 74, app 40, all pass).
 - **Team changes:** None yet. The proposed checklist items and the fixes for F1 and F2 wait for the member's decision.
-- **Lessons or limitations:** (draft) The import checker scans the three packages but not `app/`, so the frameworks layer's imports were checked only by reading them.
+- **Lessons or limitations:** The import checker scans the three packages but not `app/`, so the frameworks layer's imports were checked only by reading them.
 - **Note (2026-11-24):** The member extended the audit to the documents: "look for incosistencies, contradictions or currently wrong statements on the different docs which hold rules and whether they are hurting or deserve to remain there, and documentation in the readme which might be old or useless", then "If any more issues are found update the artifact draft". Two read-only reviewer subagents read the rule documents and the whole README; three of their claims were checked by hand (`.claude/CLAUDE.md` is gitignored, FIT-01's hexagon sentence, the import checker's three-package list). The result, added to the same artifact: fifteen rule-document findings, R1 to R15, seven of them judged hurting (for example the architecture skill forbidding the design the code uses on purpose), and a README pass with 13 wrong statements, including a Dependency Inversion snippet whose constructor no longer existed. Entry 146 records how they were fixed.
 
 ### 145. The home menu as a carousel (2026-11-24, César Sánchez)
@@ -2111,7 +2111,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - `GameEntry` became a card face: the game's title over a play icon. The coming-soon games follow as greyed-out cards, drawn by a private method, so no new class was named.
 - **Verification:** RED first: the new test `should_show_the_games_in_a_carousel_when_it_opens` (APP-01) found no title inside a carousel. Then `flutter analyze` reported no issues and `flutter test` passed 41. The existing tests show that tapping a game still opens it and tapping a coming-soon card does nothing.
 - **Team changes:** None yet. The card size, the play icon and the left-aligned layout are Claude's choices, to tune on the phone.
-- **Lessons or limitations:** (draft) The built-in Material carousel covered the request without a package; reading its `enableSplash` documentation in the installed SDK showed how to keep each card's own tap.
+- **Lessons or limitations:** The built-in Material carousel covered the request without a package; reading its `enableSplash` documentation in the installed SDK showed how to keep each card's own tap.
 - **Note (2026-11-24):** The member granted Gentle AI's review of the commit (one reliability lens). It approved and added two non-blocking notes. The first: a coming-soon card's title was not greyed, because the `headlineSmall` style carries its own color, which overrode the inherited grey. The old list had greyed both lines. A new test, `should_grey_out_the_title_when_a_game_is_coming_soon`, failed first. The title now sets the grey on top of the headline style. The second note asked for coverage, so the carousel test now also finds the coming-soon card inside the carousel. Then `flutter analyze` reported no issues and `flutter test` passed 42. The app on the phone shows no coming-soon card, because `main` lists none.
 - **Note (2026-11-24):** On the phone, the member found that the carousel "has no cards like i imagined it, it only has text and a play button on a seamless wide bar", and asked to "fix the carrousel and make it have proper cards and reinstall". The cause, read in the installed SDK: `CarouselView` paints each card in `ColorScheme.surface`, which is also the page's color, with no shadow, so the cards and their gaps disappeared. A new test, `should_draw_each_game_card_apart_from_the_page_when_it_opens`, failed first, because the card's color equaled the page's. The changes:
   - Each game card is tinted with a hexagon, its title and a play button. Coming-soon cards stay grey. The cards have a shadow, are about three quarters of the screen wide (the next card peeks in), and keep their full face when they narrow at the edge.
@@ -2132,7 +2132,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - Six stale lines the audit had missed were fixed, among them `FixedBoardBuilder` "reading text positions" in `docs/EXTENSIBILITY.md` and a missing `assets` step for level files. A private cross-reference page matches every finding with its decision and status.
 - **Verification:** Documentation only, so no test suite was run. Every relative link and Markdown anchor in the edited files was checked by a script (none broken), each marker key was counted against the table, and each claim written was read against its class, constructor, pubspec or CI step. The layer and extensibility PNGs were not re-rendered.
 - **Team changes:** The member chose the recommended fix in every round except two: the diagram sources were edited but their images left for a later render, and diagrams are updated only when the team asks (R9), not with every change.
-- **Lessons or limitations:** (draft) An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
+- **Lessons or limitations:** An audit item that describes a document is worth re-reading against the code before it is fixed: the same pass turned up stale lines next to the ones reported. References to a checklist kept outside the repository mean nothing to a reader of the repository.
 - **Note (2026-11-24):** The member granted Gentle AI's review of commit 143308e. The first candidate, three commits long, was over the reviewer's context budget, so the docs commit was reviewed alone, with the risk and readability lenses. It approved. The risk lens found nothing; the readability lens noted that DOC-01 in `docs/requirements.md` still listed the test badges as TODO, which the next commit corrects, and suggested that static test badges can look like live status.
 
 ### 147. A still tray and a bigger handle for small pieces (2026-11-25, César Sánchez)
@@ -2147,7 +2147,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The Lines tray takes the height left under the board, so on a short screen its squares shrink instead of overflowing. The first version overflowed the 800 × 600 test screen by 18 pixels, which is how this was found.
 - **Verification:** RED first: `should_keep_the_other_pieces_still_when_a_piece_leaves_the_tray` (LIN-02) failed with the slots moved, and `should_give_every_piece_the_same_drag_area_when_the_tray_is_shown` (LIN-02) failed with different areas. Then `dart format --set-exit-if-changed`, `flutter analyze` (no issues) and `flutter test` (45 pass, Fit's drop and turn tests included, which go through the changed `DraggablePiece`).
 - **Team changes:** None yet; to be felt on the phone.
-- **Lessons or limitations:** (draft) A layout whose slots take their content's size moves whenever the content changes; fixed slots fix the whole class of bug, not only the turning case fixed in 393d8e5.
+- **Lessons or limitations:** A layout whose slots take their content's size moves whenever the content changes; fixed slots fix the whole class of bug, not only the turning case fixed in 393d8e5.
 
 ### 148. Clean boundaries: the use cases own the match and the screens speak only adapter types (2026-11-25, César Sánchez)
 
@@ -2163,7 +2163,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The last commit of the branch: the README (Architecture, Design Patterns, SOLID with three new trade-offs, AOP, Running Tests), `docs/EXTENSIBILITY.md` (steps 14 to 16, the open outcomes, the acceptance check on `app/`), `docs/requirements.md` (ARC-05 and AOP-01 to Done, and the other rows the change moved), four skills, and the layers, extensibility and class diagrams, re-rendered. Every `doc-owed` marker and the "Doc updates owed by pending code changes" table are gone.
 - **Verification:** RED seen before each code change. After the last code commit: domain 545, application 42, adapters 88 and app 45 tests pass; `check_imports.dart` reports no violations in 198 Dart files of the three packages and the app (two folder advisories), and a probe screen importing the domain was flagged ARC-05 before it was removed. For the documents: a script checked every relative link and anchor in the README, `docs/EXTENSIBILITY.md` and `docs/requirements.md`, and the three PNGs were opened after rendering.
 - **Team changes:** The member chose every name (`IActiveMatch`, `IActiveMatchHolder`, `InMemoryActiveMatch`, `CurrentMatch`, `ReadMatchUseCase`, `UseCaseDecorator`, `ProgressSavingUseCase`, `IMatchEndListener`, `IInputMapper` and the three inputs and mappers, `IMatchControls`, `IUndoControls`, `UndoControls`, `PhaseView`) and approved the engine change for `IMatchEndListener`. The order changed to 0.2 first, because without a session the presenter could not hear the end of a match. `LevelView` was approved as it is, with its `LevelId` relay recorded as a trade-off. Writer deviations were accepted, among them `IUndoControls` implementing `IMatchControls` instead of extending it. The member skipped Gentle AI's review of the 0.1 candidate.
-- **Lessons or limitations:** (draft) Marking every document line that a planned change will make false (`doc-owed`) let the final documentation pass find each spot with one search. Taking the session out of the presenter needed the end-of-match channel first, so the order of the fixes followed their dependencies, not their numbers.
+- **Lessons or limitations:** Marking every document line that a planned change will make false (`doc-owed`) let the final documentation pass find each spot with one search. Taking the session out of the presenter needed the end-of-match channel first, so the order of the fixes followed their dependencies, not their numbers.
 - **Note (2026-11-25):** The member asked to finish the remaining items on Claude's side ("Fix the ones on your side, and move the things waiting on my team to after the polish in order to not forget them"). Commit 3f184c2 renamed the last six tests to `should_[expected]_when_[condition]` (one was added by this branch); the docs commit records why `capabilities` imports `ActionResult` from `engine` (D2) and softens `IGameVariantFactory`'s "the use cases only see this interface" (I9); I8's wording already held. The team's items (README screenshots, the Contributing scope list and required checks) moved after the polish in the checklist.
 
 ### 149. The second audit's findings: a clock that reads only the time, and the smaller fixes (2026-11-25, César Sánchez)
@@ -2181,7 +2181,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's `NoHistory` paragraph now states only the current design. The README, `docs/EXTENSIBILITY.md` and `docs/requirements.md` (ARC-03, AOP-01) name the new query and its exception to the logging aspect.
 - **Verification:** RED seen first: the new use case's test failed to load, and the presenter tests failed to compile on the missing `elapsed` parameter. After the change: domain 545, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 200 Dart files. The three PNGs were opened after rendering.
 - **Team changes:** The member chose option A for N1 over not logging the reads, and chose the names `ReadElapsedUseCase` and `IMatchPresenter`. The member rejected keeping the history in the README's `NoHistory` paragraph: "i dont see why you need to mention the mistakes there? Just what it is i believe is good."
-- **Lessons or limitations:** (draft) Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
+- **Lessons or limitations:** Routing every read through one whole-match query was correct for the layers but brought back a cost an earlier commit (cb1d5cc) had removed; a query should ask for the one capability its caller needs, as the use cases that act on the match already do.
 
 ### 150. Saved matches designed, checklist reordered, Sort dropped from the plan (2026-11-25, César Sánchez)
 
@@ -2192,7 +2192,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** An approved design of 10 new types (domain: the wide history view, the match record, the recorder; application: the saved-match port, the open-the-game use case, the saving decorator; adapters: the record-mapper interface, the Lines and Merge mappers, the JSON file repository), 18 design rules and 8 known risks, each with what to build, test and document. The checklist was reordered by priority, and Sort was removed after checking that the generic engine, the level machinery and the EXTENSIBILITY guide already cover a fifth game.
 - **Verification:** The design was checked against the code at e956095 by reading the cited files (`IRandomSource`/`SeededRandom`/`NoRandom`, `CommandHistory`/`MoveCommand`/`StateMemento`, the sessions, the factories, the states' history calls, `StartGameUseCase`, `MatchPresenter`, the screens' `_newGame`, `LinesState`/`MergeState`/`PieceTray`/`Board`). No code changed.
 - **Team changes:** The member cut the first design from 14 types to 10: a step on `IRandomSource` instead of a position type, the commands themselves instead of a recorded-move interface, and the saved-move DTO and the memento-reading engine role questioned and removed. The member chose the narrow/wide history split, chose "Kept" (back from a lost game-over keeps the save), chose that automatic changes must run as commands (nothing built now), and decided Sort is likely not implemented.
-- **Lessons or limitations:** (draft) A member's "can this be smaller?" removed four types and the only Memento trade-off. Mapping the outer layers found a real bug the domain-only design missed: retry would have reloaded a lost save.
+- **Lessons or limitations:** A member's "can this be smaller?" removed four types and the only Memento trade-off. Mapping the outer layers found a real bug the domain-only design missed: retry would have reloaded a lost save.
 
 ### 151. Names for the saved matches, and one `Optional<T>` for every "maybe nothing" (2026-11-26, César Sánchez)
 
@@ -2203,7 +2203,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** The names `IHistoryRecord`, `MatchRecord`, `MatchRecorder`, `ISavedMatchRepository`, `OpenGameUseCase`, `MatchSavingUseCase`, `IMatchRecordJsonMapper`, `LinesMatchRecordJsonMapper`, `MergeMatchRecordJsonMapper`, `JsonFileSavedMatchRepository` and `PauseOnLeave`, all chosen by the member. A new [`Optional<T>`](packages/domain/lib/shared/optional.dart) with only `fold(some:, none:)` and a private Null Object for its empty case. It replaces the private "no ending" types of `ActionResult` (three) and the private "no match" types of `InMemoryActiveMatch` (three), and the nullable fields of `MoveCommand`, `MatchTimer` and `CommandHistory`; no public or engine interface changed. AGENTS.md rule 7, the code-conventions skill, the README's Null Object entry and row, and PAT-15 now name it. The saved-match port will return an `Optional`, so no `SavedMatch` type is needed.
 - **Verification:** RED seen first: the new `optional_test.dart` failed to load. Two tests now pin that a `MoveCommand` undone or redone before it was played throws a `StateError`. After the change: domain 550, application 44, adapters 90 and app 45 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
 - **Team changes:** The member asked whether `MatchRecorder`'s throwaway engine breaks SOLID or Clean Architecture ("Does it break SOLID or Clean in any way?") and kept it after the answer. The member rejected the proposed visitor as unclear and proposed optionals instead; then asked "Explain how much is saved" and "I meant if it deletes classes, not just fields or parameters", and chose "Optional, private swaps" once told that no public class or file is deleted.
-- **Lessons or limitations:** (draft) Asking for the plain count of deleted classes separated what a change removes from what it only tidies; the visitor and the optional were the same idea, and the familiar name made it clear.
+- **Lessons or limitations:** Asking for the plain count of deleted classes separated what a change removes from what it only tidies; the visitor and the optional were the same idea, and the familiar name made it clear.
 
 ### 152. The engine ready to save a match: a resumable generator, a two-view history, already-played commands (2026-11-26, César Sánchez)
 
@@ -2220,7 +2220,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README (ownership table, Prototype, Command and Memento, the ISP trade-off row) and `docs/EXTENSIBILITY.md` describe the two views.
 - **Verification:** RED seen first: the new tests failed to compile on the missing members. After the change: domain 572 (22 new), application 44 and adapters 90 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged.
 - **Team changes:** None in this step; the member approved these engine-interface changes in the design (entry 150) and chose the names (entry 151).
-- **Lessons or limitations:** (draft) Typing the history by its commands moved one line of each session test from `CommandHistory()` to `CommandHistory<MoveCommand<…>>()`; the states' tests did not change, as the narrow view promised.
+- **Lessons or limitations:** Typing the history by its commands moved one line of each session test from `CommandHistory()` to `CommandHistory<MoveCommand<…>>()`; the states' tests did not change, as the narrow view promised.
 
 ### 153. A match recorded as a timeline and put back paused (2026-11-26, César Sánchez)
 
@@ -2236,7 +2236,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - The README's Command and Memento section explains the throwaway engines and the timeline rule.
 - **Verification:** The recorder was written before its tests, so no RED was observed first. Instead, three deliberate breaks in a copy of `restore` (move count reset, no redo list) made three of the new tests fail; the file was then restored. After the change: domain 583 tests pass (11 new, run with a fake factory over the fake cell, no variant imported); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
 - **Team changes:** None in this step.
-- **Lessons or limitations:** (draft) The recorder came before its tests; breaking it on purpose showed the tests can fail, but a test-first RED would have shown it at no extra cost.
+- **Lessons or limitations:** The recorder came before its tests; breaking it on purpose showed the tests can fail, but a test-first RED would have shown it at no extra cost.
 
 ### 154. Opening a game continues the kept match, and every accepted action keeps it (2026-11-26, César Sánchez)
 
@@ -2247,7 +2247,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** [`ISavedMatchRepository<TMove, TState>`](packages/application/lib/ports/i_saved_match_repository.dart), whose `load` returns an `Optional` of the record (nothing kept, or unreadable, is nothing). [`OpenGameUseCase`](packages/application/lib/use_cases/open_game_use_case.dart) restores the kept match into the slot, or runs the start it is given. [`MatchSavingUseCase`](packages/application/lib/use_cases/match_saving_use_case.dart), a decorator, saves the match after an accepted action and clears it when the action won the match; a refused action saves nothing. Restart stays the start itself, so it replaces the kept match. The README's Decorator entry and row name the third decorator.
 - **Verification:** The use cases were written before their tests, so no RED was observed first. Breaking them on purpose (opening always starts; saving after refusals and never clearing) made 4 of the 8 new tests fail; the files were then restored. After the change: application 52 tests pass; `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
 - **Team changes:** None in this step.
-- **Lessons or limitations:** (draft) A first draft of a test helper returned a record with `dynamic` fields, which AGENTS.md rule 7 forbids; it was rewritten to take the repository as a parameter before the commit.
+- **Lessons or limitations:** A first draft of a test helper returned a record with `dynamic` fields, which AGENTS.md rule 7 forbids; it was rewritten to take the repository as a parameter before the commit.
 
 ### 155. Saved matches on the device: one JSON file per game, written in turn (2026-11-26, César Sánchez)
 
@@ -2262,7 +2262,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
   - One change from the written design: the mapper converts a state and a move rather than a whole record, so the record's envelope lives once, in the repository.
 - **Verification:** The adapters were written before their tests, so no RED was observed first. Removing the write queue on purpose made the overlapping-saves test fail three runs out of three; the file was then restored. Two guard tests over the real Lines and Merge rules compare each command's after snapshot with the next one's before snapshot through the mappers' JSON (R5). End-to-end tests save a match to a file, read it with a new store, restore it, and play both on to the same JSON (R8). After the change: adapters 112 tests pass (22 new); `dart analyze --fatal-infos` clean; `dart format` leaves the package unchanged.
 - **Team changes:** None in this step.
-- **Lessons or limitations:** (draft) A test of overlapping writes is only worth keeping if removing the lock makes it fail; checking that took one run.
+- **Lessons or limitations:** A test of overlapping writes is only worth keeping if removing the lock makes it fail; checking that took one run.
 
 _Note (2026-11-26):_ an independent verifier (a separate Claude Code subagent that ran the suite and its own probes in a scratch clone) found every spec item met and raised four advisories. Two were fixed in the next commit: a save file with no `version` key loaded instead of reading as nothing saved (a test now pins it; it failed on the earlier code), and a mapper error in `save` was thrown before the returned future existed (`save` is now `async`). The other two need no change: a leftover `.tmp` file is overwritten by the next save, and writes are serialized per repository instance, so `main` builds one per game file.
 
@@ -2281,7 +2281,7 @@ _Note (2026-11-26):_ the member then granted the native Gentle AI review of thes
   - The README (`main`'s row, the AOP strategy and snippet), APP-09 and the `main` step of `docs/EXTENSIBILITY.md` describe the wiring.
 - **Verification:** RED seen first for `restart`: the new presenter and `UndoControls` tests failed to compile. After the change: domain 583, application 52, adapters 118 and app 49 tests pass; `dart analyze --fatal-infos` and `flutter analyze` clean; `dart format` leaves every package unchanged; `check_imports.dart` reports no violations in 212 Dart files.
 - **Team changes:** None in this step; the member will test the build on a phone.
-- **Lessons or limitations:** (draft) A Merge loss takes too many moves for a widget test, so the Merge screen's restart is covered one layer down, by the `UndoControls` test.
+- **Lessons or limitations:** A Merge loss takes too many moves for a widget test, so the Merge screen's restart is covered one layer down, by the `UndoControls` test.
 
 ### 157. The saved match in the diagrams, after the member's review (2026-11-26, César Sánchez)
 
@@ -2295,7 +2295,7 @@ _Note (2026-11-26):_ the member then granted the native Gentle AI review of thes
   - The full class diagram has its own layout setting, because with the shared config it rendered blank below two thirds. The README's caption and DIA-01 now say it draws the saved match's application and adapter classes.
 - **Verification:** `bash tools/render-diagrams` rendered all 12 diagrams without errors; only the five edited PNGs changed, and the other seven came out byte-identical. The subagent opened the five PNGs; the parent opened the full class diagram (9965×12993) and saw it complete to its last row. The member's phone test of the build: "the saves on the matches seems to be working, going back and closing the app works the same, also the losing screen being there until a new match is manually selected, i could not test the victory one, if a test says it worked then I'd trust it."
 - **Team changes:** The member approved every departure, including `late final` in `MatchRecorder` ("Approved all, i got it"), and declined a review of the whole branch against main ("Skip this time"). The member found that the high score is saved but never shown; it was added to the checklist as item 4.4 (APP-04).
-- **Lessons or limitations:** (draft) Showing the original design beside the built one, with a reason per row, let the member approve eleven departures in one pass. The `engine` diagram now has about 30 boxes, above the 12–15 the diagram skill suggests; splitting the saved match into its own diagram would need a new file and a name from the member.
+- **Lessons or limitations:** Showing the original design beside the built one, with a reason per row, let the member approve eleven departures in one pass. The `engine` diagram now has about 30 boxes, above the 12–15 the diagram skill suggests; splitting the saved match into its own diagram would need a new file and a name from the member.
 
 ### 158. Follow-ups from the PR reviews and the design questions (2026-11-26, César Sánchez)
 
@@ -2310,7 +2310,7 @@ _Note (2026-11-26):_ the member then granted the native Gentle AI review of thes
   - Rule FIT-17 in `docs/specs/fit.md`, then `JsonLevelCatalog` (#22): it takes the `ILogger` port and logs each level it leaves out (a malformed record by its position, a refused content and a repeated `levelId` with the reason); the first record with a `levelId` keeps it; an unpublished level still logs nothing. `ILogger`'s comment and the README's AOP section now say an adapter may log what it refuses, which is not an aspect.
 - **Verification:** the four screen test files pass (21 tests). Five FIT-17 tests were added first and failed to compile against the old constructor; two deliberate breaks (dropping the repeated-id check, dropping the log calls) each failed two of them. Format, analyze and tests clean in `application` (52), `adapters` (123) and `app` (49). An independent verifier then found FIT-17 promised a malformed record's `levelId` while the code logged only its position, and that a refused first record also keeps its id from a later one; the code now logs the id when the record has one, FIT-17 states both cases, and the malformed-record test was split in two (`adapters` 126). The native Gentle AI review (risk, readability and reliability lenses) then approved both branches but noted that a malformed record carrying a `levelId` did not claim it, while a refused one did. Asked to choose, the member decided: "I think the 'first well-formed claims the id' is better, the priority is to keep levels". Now only the first level that loads owns its id, so a later valid copy of a malformed or refused record stays playable; FIT-17 says so and three tests pin it (`adapters` 128).
 - **Team changes:** The member chose two stacked branches, "keep the first, log the rest" for a repeated `levelId`, the engine interface change for the score, and the proposed method names.
-- **Lessons or limitations:** (draft) Reading the review comments before answering showed the anemic-state concern was the member's own, not a reviewer's.
+- **Lessons or limitations:** Reading the review comments before answering showed the anemic-state concern was the member's own, not a reviewer's.
 
 _Note (2026-11-27): the "engine interface change for the score" and "the proposed method names" in Team changes belong to the work of entry 159 (#29), not to this pull request (#27); the member's review of #27 pointed it out. Entry 165 records the fix of that review._
 
@@ -2326,7 +2326,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Verification:** three `MatchPhase` tests were written first and failed to compile; with the getter they pass, and the existing `MatchSavingUseCase` tests (a won match cleared, a lost one kept) still pass. Ten state tests (`lines_state_test.dart`, three in `merge_state_test.dart`) were written first and failed to compile. Format, analyze and tests clean in `domain` (596), `application` (52), `adapters` (123) and `app` (49); the existing rule, scoring, record-mapper and template tests passed unchanged apart from the tests that had set the fields themselves. An independent verifier ran seeded Lines and Merge matches (seeds 7, 11 and 42, 60 moves each) on the base and on this branch and found the output identical, 360 of 360 saved-match round trips equal, and no direct write to `score`, `streak` or `lastTurn` left outside the states; its one note on this branch, a doc comment past 80 columns in `MatchSavingUseCase`, was rewrapped.
 - **Team changes:** The member accepted the names proposed for every new method (`canContinue`, `placed`, `cleared`, `clearedNothing`, `slid`, `withLinesCleared`, `addPoints`) and approved changing the engine interface `IGameState`.
 - **Diagrams:** at the member's request ("Update the diagrams and commit"), `addPoints` was added to `IGameState` in `class-diagram`, `engine` and `variants`; `placed`, `cleared`, `clearedNothing` and `addPoints` to `LinesState` and `withLinesCleared` to `LinesTurn` (`class-diagram`, `lines`); `slid` and `addPoints` to `MergeState` (`class-diagram`, `merge`); `canContinue` to `MatchPhase` (`class-diagram`, `states`); and the adapters-to-ports edge of `layers-diagram` now says `JsonLevelCatalog` logs through `ILogger`. `bash tools/render-diagrams` re-rendered the seven; `lines`, `states` and the full class diagram were opened and are complete.
-- **Lessons or limitations:** (draft) `score`, `streak` and `lastTurn` stay drawn as attributes, which is true of read-only getters.
+- **Lessons or limitations:** `score`, `streak` and `lastTurn` stay drawn as attributes, which is true of read-only getters.
 
 ### 160. The backend connection's application layer: network ports, a result type and the sync use case (2026-11-26, César Reyes)
 
@@ -2461,7 +2461,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `ITokenStore.read` answers `Optional<AccessToken>`; `AccessToken` lost `none`, its private constructor and `isPresent`, so a token always has a value; `JsonFileTokenStore` answers `Optional.none()` for a missing, broken or empty file and `Optional.of(token)` otherwise; `ReadSessionUseCase` and `SyncProgressUseCase` use `fold` (`SyncProgressUseCase` moved the signed-in steps to a private `_syncAs`). No new type: the application layer already depends on the domain, so it imports the domain's `Optional`. Behavior is unchanged: no token still means nobody signed in and `NOT_SIGNED_IN`. The tests read the kept token through `FakeTokenStore.keptValue`.
 - **Verification:** The changed tests failed to compile before the change (RED). Then, in `packages/application` and `packages/adapters`: `dart format`, `dart analyze --fatal-infos` and `dart test` pass (89 and 179 tests); in `app/`: `dart format`, `flutter analyze` and `flutter test` pass (66 tests); the import checker reports no violations.
 - **Team changes:** None; the member decided the design before it was written.
-- **Lessons or limitations:** A Special Case that stands for "absent" (`AccessToken.none` with `isPresent`) was a nullable under another name; the domain's `Optional` already modeled it, and the layer rule allowed the import. (draft)
+- **Lessons or limitations:** A Special Case that stands for "absent" (`AccessToken.none` with `isPresent`) was a nullable under another name; the domain's `Optional` already modeled it, and the layer rule allowed the import.
 
 ### 172. Audit fixes for the sync, the stores and the presenters (2026-12-01, César Sánchez)
 
@@ -2472,7 +2472,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The token and username stores' `clear()` no longer fails on a file already gone (three launch syncs can clear at once), and their `read()` treats an unreadable file as nothing kept; the launch syncs in `main` log a failure instead of leaving an uncaught error (I-02, I-06). `MatchSavingUseCase` now sits inside `ProgressSavingUseCase` for Lines' move and Merge's move, undo and redo, so keeping the match does not wait behind the progress save (I-04). `ProgressSyncingUseCase` starts the sync once the local save is done without waiting for it and logs its failure, and `SignInSyncingUseCase` logs a sync that throws instead of failing a sign-in that succeeded; both take an `ILogger` (I-05 and the code-review finding). `AccountPresenter` and `LeaderboardPresenter` end an action that throws as a non-busy view with a plain message (I-08). `SyncProgressUseCase` forgets a refused token only when the token kept is still the one it sent, compared by value (I-07). `JsonFileProgressRepository` queues each game's loads and saves, as `JsonFileSavedMatchRepository` does (I-03). `OpenGameUseCase` logs and goes on when forgetting a broken save fails, so a new match still starts, and takes an `ILogger` for it (I-10). `BackendApi` has one deadline for a whole call, body included (I-09). The README and `docs/requirements.md` (API-01, API-02) say the sync is not waited for; no requirement status moved and no diagram changed.
 - **Verification:** Each new test was run against the old code where it compiled: the name store's concurrent clear and undecodable file, the token store's undecodable file, the progress repository's overlapping saves and load after save, the three account presenter tests, the two leaderboard presenter tests, the backend deadline test and the newer-token test failed; the tests of the changed constructors (`ProgressSyncingUseCase`, `SignInSyncingUseCase`, `OpenGameUseCase`) could not compile against the old ones. After the change, in `packages/application` and `packages/adapters`: `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` pass (95 and 194 tests, 5 live-backend tests skipped); in `app/`: `dart format`, `flutter analyze` and `flutter test` pass (66 tests); the import checker reports no violations in 262 Dart files.
 - **Team changes:** The member delegated the names and asked for the list; they are below, to confirm on review. The new names: a second `ILogger` parameter on `ProgressSyncingUseCase`, `SignInSyncingUseCase` and `OpenGameUseCase` (last in the constructor); private methods `_syncWithoutFailing` (both syncing decorators), `_forgetIfStill` (`SyncProgressUseCase`), `_forgetBrokenSave` (`OpenGameUseCase`), `_guarded` and the message "Something went wrong. Try again." (`AccountPresenter`), `_unreadable` (`LeaderboardPresenter`, the existing text "The ranking could not be read. Try again later."), `_afterPending` and `_pending` (`JsonFileProgressRepository`) and `_exchange` (`BackendApi`); and in the tests `FakeProgressSyncGateway.onSync` and the doubles `_FakeSlowSync`, `_FakeThrowingSync`, `_FakeProgressSave`, `_FakeFailingUseCase` and `_FakeFailingRead`.
-- **Lessons or limitations:** A decorator that follows a save with a network call must say whether it waits for it: `ProgressSyncingUseCase` waited by default, and the wait only showed at a match's end. The token comparison reads then clears, so it is not atomic; a new port method would be needed to close the remaining window, and was not added. (draft)
+- **Lessons or limitations:** A decorator that follows a save with a network call must say whether it waits for it: `ProgressSyncingUseCase` waited by default, and the wait only showed at a match's end. The token comparison reads then clears, so it is not atomic; a new port method would be needed to close the remaining window, and was not added.
 - *Note (2026-12-01):* the logger this entry gave `OpenGameUseCase` made the README's "Business code contains no logger call" false; entry 180 took it out again and stated which classes may log.
 
 ### 173. Audit fixes for the mappers, the sign-in, the screens and the backend tests (2026-12-01, César Sánchez)
@@ -2484,7 +2484,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The mark mappers refuse impossible values: a negative score, stars or time in `fromMetrics`, a play with no level in Fit's `toMark`; `LevelStarsResultLabel` writes a negative time as 0:00 (I-13). `LoginUseCase` and `RegisterPlayerUseCase` keep the token and the name through `SignInKeeper`, which puts the old token back when the name cannot be kept; the account screen clears the password after a sign-in and turns off autocorrect and suggestions on it (I-12, I-11). The Lines and Merge screens tell the player when play, pause, resume, undo or redo fails, instead of an uncaught error; `AccountButton` shortens a long username; `LinesState.placed`'s comment names both calls that finish a turn; `FakeState.addPoints` refuses negative points like the real states (I-14). Tests: Merge's new-game failure, AAA markers and no `print` in the live-backend test, a `// Rule:` line on the backend-connection tests that lacked one, a save arriving during the sync, malformed answers of the auth gateway and the leaderboard reader, and a batch failing partway (I-15 to I-18). `FitScreen` stops its clock when the level failed to start and starts it again on restart, and no longer calls `setState` after it closed; `stageFrom` trims the id. `docs/specs/fit.md` (FIT-17) and `docs/requirements.md` (API-01) say so; no status moved.
 - **Verification:** Each fix's new test was run against the old code and failed: the mappers, the label, the two use cases, the account screen's password and field flags, the ellipsis, the Lines and Merge failure messages, the Fit clock and `setState` tests and `stageFrom`; the Merge new-game test and the added backend cases describe behavior that already worked, so they passed from the start. After the change, in `packages/domain`, `packages/application` and `packages/adapters`: `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` pass; in `app/`: `dart format`, `flutter analyze` and `flutter test` pass; the import checker reports no violations.
 - **Team changes:** The member delegated the names and asked for the list; they are below, to confirm on review. `SignInKeeper` (file `sign_in_keeper.dart`, in `use_cases`); the private method `_guard` (Lines and Merge screens) and its texts "The piece could not be placed", "The slide could not be played", "The slide could not be taken back", "The slide could not be played again", "The match could not resume"; `_startClock` (`FitScreen`); the error texts of the mappers; and in the tests `_FakeNameStoreThatFails`, `_FakeFailingMoveControls` (Lines and Merge), `_openFailingScreen`, `_FakeLateControls`, `_unchanged`, `_moveLimit` (Merge), `_FakeCountingView.last` and `malformed_answers_test.dart`.
-- **Lessons or limitations:** A label that cannot refuse its input clamps it, while a mapper reading the backend's data refuses it: the first only draws, the second decides what the progress holds. (draft)
+- **Lessons or limitations:** A label that cannot refuse its input clamps it, while a mapper reading the backend's data refuses it: the first only draws, the second decides what the progress holds.
 
 ### 174. Documentation brought up to date with the code after the audit (2026-12-01, César Sánchez)
 
@@ -2495,7 +2495,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The README no longer says the sign-in screen is not built (the account screen registers, signs in and signs out), counts five use case decorators instead of three (adding `ProgressSyncingUseCase` and `SignInSyncingUseCase`), lists the saved-match repository, the record mappers and the HTTP gateways among the adapters instead of "pending: per-variant state serialization", adds the network classes and three Strategy interfaces to the pattern table and keeps only the analytics adapter as planned, and names the `merge/…` branch prefix. `docs/requirements.md`: ARC-04's table row has its three columns again; ARC-03, ARC-04, PAT-06, PAT-15, TST-05 and AOP-01 name what the code now holds (no status moved: ARC-04 keeps waiting for Sort's mappers and presenters, TST-05 for Sort). `HomeScreen`'s comment names both buttons it receives. `AI_USAGE.md`'s AI-assisted share is recomputed from git as of 2026-12-01 (54,679 of 54,679 added Dart lines under `lib/` and `test/`), and "Incorrect or suboptimal results" has rows for entries 164 to 166 and 169 to 173. `HANDOFF.md` says it is historical: only its section 3, Fit's agreed level format, is still cited by code and tests.
 - **Verification:** Each README and requirements claim was checked against the code with a search or a read (`main.dart`, the use cases' doc comments, the adapters' folders, `saved_match_end_to_end_test.dart`); the requirements tables have the same number of columns in every row; the share was computed with the `git log --numstat` command in the critical evaluation. Documentation only, except one doc comment in `home_screen.dart`.
 - **Team changes:** None yet; to confirm on review.
-- **Lessons or limitations:** (draft) A claim like "three decorators" or "not built yet" outlives the commit that made it false unless the commit that adds the fifth decorator or the screen searches the README for the old count. The share counts commits that carry the Claude trailer, so it stays at 100 % while every member works with Claude Code; it measures assistance, not authorship.
+- **Lessons or limitations:** A claim like "three decorators" or "not built yet" outlives the commit that made it false unless the commit that adds the fifth decorator or the screen searches the README for the old count. The share counts commits that carry the Claude trailer, so it stays at 100 % while every member works with Claude Code; it measures assistance, not authorship.
 
 ### 175. A Fit level pauses when the player leaves it, and the pre-PR bug review runs at medium (2026-12-01, César Sánchez)
 
@@ -2506,7 +2506,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** FIT-11 in `docs/specs/fit.md` now says that leaving the level's screen or hiding the app pauses the level, so time spent away never counts; `FitScreen` wraps its body in `PauseOnLeave`, as the Lines and Merge screens do, and a pause that fails is shown to the player ("The level could not pause"). `PauseOnLeave`'s doc cites FIT-11. `AGENTS.md`'s "Before opening a pull request" names `/code-review medium` instead of `high`.
 - **Verification:** `should_pause_the_level_when_the_app_is_hidden` was written first and failed (no resume button after hiding the app); with the change it passes. In `app/`: `dart format` unchanged, `flutter analyze` no issues, `flutter test` 79 pass.
 - **Team changes:** The member decided the rule ("background does not count for time") and the review level. The team had agreed the rule's text with `/code-review high` the same day, so the change to medium is for the team to confirm.
-- **Lessons or limitations:** (draft) A rule about time is only as good as what stops the clock: the Lines and Merge screens paused on leaving because they keep a match, and Fit, which keeps none, had been left out.
+- **Lessons or limitations:** A rule about time is only as good as what stops the clock: the Lines and Merge screens paused on leaving because they keep a match, and Fit, which keeps none, had been left out.
 
 ### 176. Fixes for the problems the code review found in the earlier fixes (2026-12-01, César Sánchez)
 
@@ -2517,7 +2517,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `IProgressRepository` gains `update(gameId, change)`, which loads, changes and saves as one unit: `JsonFileProgressRepository` runs it inside its per-game queue, and `SaveProgressUseCase` and `SyncProgressUseCase` use it, so neither overwrites the other; an update that changes nothing saves nothing. `ITokenStore` gains `forget(token)`, which `JsonFileTokenStore` serializes with its other operations (a pending-future queue) and `SyncProgressUseCase` uses in place of its read-compare-clear. `main` puts `MatchSavingUseCase` outside `ProgressSavingUseCase` again for the moves, undos and redos of Lines and Merge. `FitScreen` guards its five actions with a private `_guard`; `SignInKeeper` rethrows the original error when restoring also fails; `HttpProgressSyncGateway` leaves out a best its mapper cannot write; the two presenters log through an `ILogger`.
 - **Verification:** Each test was written first. Failing before the change: the sync merge that overlapped a save lost the new Fit level's best (expected 2, got 0), the keeper rethrew the restore failure, the gateway threw `ArgumentError` for the best with no level, and the Fit screen showed no message for a failing play. The new `forget` tests, the order test and the logging tests pin behavior added or restored. `SaveProgressUseCase`'s test of a worse play now expects one save, not two, since an update that changes nothing writes nothing. Packages: `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `packages/application` and `packages/adapters`; in `app/`, `dart format`, `flutter analyze` and `flutter test` (80) pass; the import checker finds no violation.
 - **Team changes:** Names chosen under the member's delegation, to confirm on review: `IProgressRepository.update` with its `change` parameter; `ITokenStore.forget`; `_guard` and its `what`/`action` parameters in `FitScreen`; the `logger` constructor parameter of `AccountPresenter` and `LeaderboardPresenter`; the private `_read`, `_write`, `_keep`, `_clear`, `_pending` and `_afterPending` of the two JSON stores; `SignInKeeper._restore`; `HttpProgressSyncGateway._writable`; the tests `should_keep_a_best_saved_meanwhile_when_the_merge_overlaps_a_save`, `should_leave_the_kept_match_in_place_when_the_progress_save_fails` (replacing `should_keep_the_match_first_when_it_runs_inside_the_progress_save`), `should_show_a_message_when_placing_a_piece_fails` and the others in the diff; the doubles `_FakeSlowLoadRepository`, `_FakeFailingProgressSave`, `_FakeTokenStoreThatBreaksAfterOneKeep`, `_FakeFailingPlayControls` and `_FakeLogger`; the log texts "The account action failed", "The levels could not be read" and "The ranking could not be read"; and the failure texts of the Fit screen ("The piece could not be placed", "...taken back", "...placed again", "The level could not pause", "The level could not resume").
-- **Lessons or limitations:** (draft) A fix that moved work into the background without making the shared write atomic created a new race: moving the sync out of the move's path was right, but it then needed a single load-change-save step to be safe.
+- **Lessons or limitations:** A fix that moved work into the background without making the shared write atomic created a new race: moving the sync out of the move's path was right, but it then needed a single load-change-save step to be safe.
 - *Note (2026-12-01):* a last `/code-review medium` of this entry's commit found that `HttpProgressSyncGateway._writable` modeled "a mark or nothing" as a zero-or-one list (AGENTS.md rule 7) and that `AccountPresenter` logged the full text of an error that could carry an email or a token; the gateway now returns an `Optional` and the presenter logs only the error's kind (`account_presenter_test.dart` checks the text is left out). In `packages/adapters`: `dart format` unchanged, `dart analyze` no issues, `dart test` 212 pass, 5 skipped. Its other findings were taken to the member.
 
 ### 177. A best left out of the sync and a token that cannot come back are logged (2026-12-01, César Sánchez)
@@ -2529,7 +2529,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `HttpProgressSyncGateway` takes an `ILogger` and logs "A best was left out of the sync: …" with the mapper's reason. `SignInKeeper` takes an `ILogger` and logs "The token kept before could not come back: …" with the error's kind only, never its text. `LoginUseCase` and `RegisterPlayerUseCase` now receive the keeper instead of building it from the two stores, so they ask only for what they use (AGENTS.md rule 8) and `main` builds one keeper with the app's logger. Tests: the gateway's level-less test and the keeper's failed-restore test also check the log; every construction in the tests passes a fake logger or a keeper.
 - **Verification:** `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (101) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations.
 - **Team changes:** The member chose to fix these two and asked for an explanation of the third finding (a failed progress save after a win leaves the saved match one move behind) before deciding on it. Under the member's delegation, to confirm on review: the `ILogger` parameters on `HttpProgressSyncGateway` and `SignInKeeper`, the `SignInKeeper` parameter replacing the two stores on `LoginUseCase` and `RegisterPlayerUseCase`, and the two log texts.
-- **Lessons or limitations:** (draft) A helper a use case builds for itself cannot be given the app's logger; passing it in from `main` is what made the log possible, and it also removed two parameters the use cases only handed on.
+- **Lessons or limitations:** A helper a use case builds for itself cannot be given the app's logger; passing it in from `main` is what made the log possible, and it also removed two parameters the use cases only handed on.
 
 ### 178. A best that cannot be saved is retried silently every 10 seconds (2026-12-01, César Sánchez)
 
@@ -2540,7 +2540,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `RetryingSaveUseCase` keeps the results a game could not save, saves them oldest first at each run, logs only the kind of a failure and never throws; runs are serialized so a timer retry and a new result never drain the list together. `SavePendingProgressUseCase` is the request that runs the retry. `ProgressSavingUseCase` now takes a save that answers `Optional<Progress>`. `main` builds one retrying save per game over the save that already includes the sync, so a retry that works also reaches the leaderboard, and runs the three retries every 10 seconds and when the app resumes. Pending bests live in memory only. `MatchSavingUseCase` is unchanged: since the save no longer throws, the match is kept or cleared as the specs say.
 - **Verification:** `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (109) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations. The new tests were written together with the code, so there is no recorded failing run before it.
 - **Team changes:** The member chose silent, every 10 seconds, and the retry over options A and B. The names `RetryingSaveUseCase`, `SavePendingProgressUseCase` and `savePending` are placeholders to confirm.
-- **Lessons or limitations:** (draft) A use case that changes the output type of what it wraps is not a decorator; saying so in its comment kept the Decorator entry honest.
+- **Lessons or limitations:** A use case that changes the output type of what it wraps is not a decorator; saying so in its comment kept the Decorator entry honest.
 - *Note (2026-12-01):* on review of the subagent's change, the parent session left the 10-second retry out of `LoggedUseCase` (it would have logged three lines every 10 seconds; a failed retry is already logged by `RetryingSaveUseCase`), named it with `ReadElapsedUseCase` as the use cases AOP-01 and the README leave unwrapped, and dropped an unused variable kept only to hold the lifecycle listener, which the app's binding already keeps. `flutter analyze` no issues, `flutter test` 80 pass, `dart test` in `application` 109 pass.
 
 ### 179. The silent retry never stalls, gives up after five minutes, and runs when the app is hidden (2026-12-01, César Sánchez)
@@ -2552,7 +2552,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `RetryingSaveUseCase` tries every pending result on each run, so one that keeps failing no longer blocks the others; after `maxAttempts` (30, five minutes at one try every 10 seconds) a result is given up with a log line; only an `Exception` is retried, and an `Error` goes through; it gives back the last progress saved even when a later result fails. `main` also retries when the app is hidden. The gateway logs a fixed sentence with the error's kind only. The test double's hold is a non-null, already completed `Completer`. The README says the progress save never fails the move, so the match is kept or forgotten as LIN-13 and MRG-13/14 say; its AOP sentence about `StartLevelUseCase` reads whole again; README and APP-09 name the hidden trigger and the give-up.
 - **Verification:** four new tests (a later result saved while an earlier one keeps failing, the give-up after the most attempts, an `Error` let through, the progress given back after a partial save); they were written against the old code's behavior but their failing run was not recorded. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (113) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** None yet. Chosen under the member's delegation, to confirm on review: `maxAttempts` and its value 30, the private `_Unsaved`, and the texts "A best was given up after 30 failed saves: …" and "A best was left out of the sync: its mapper refused it (…)".
-- **Lessons or limitations:** (draft) A retry list needs a way out: without a limit, a failure that cannot pass turns a fix for rare full disks into a silent, permanent loss of every later best.
+- **Lessons or limitations:** A retry list needs a way out: without a limit, a failure that cannot pass turns a fix for rare full disks into a silent, permanent loss of every later best.
 
 ### 180. Business code logs nothing: only failure-policy classes and edge adapters log what they absorb (2026-12-01, César Sánchez)
 
@@ -2563,7 +2563,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `OpenGameUseCase` no longer takes a logger: when a broken save cannot be cleared it still starts the new match, whose own save replaces the broken file (a failure of that save is logged by `MatchSavingUseCase`). `main` stops passing it the logger. The README's AOP section, `ILogger`'s doc and AOP-01 state the rule the code now follows: the aspect traces every use case's calls; beyond it, only failure-policy classes (`MatchSavingUseCase`, `ProgressSyncingUseCase`, `SignInSyncingUseCase`, `RetryingSaveUseCase`, `SignInKeeper`) and adapters at the edge (`JsonLevelCatalog`, `HttpProgressSyncGateway`, the account and leaderboard presenters) log, each only a failure it absorbs on purpose; business code never logs.
 - **Verification:** `should_start_a_new_match_when_forgetting_the_broken_save_fails` still passes without its log assertion. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (113) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** The member chose this option (keep the logger where a failure is absorbed, reword the docs, take it out of the business use case) over moving every log out through result types.
-- **Lessons or limitations:** (draft) A port passed into a class keeps the layers clean but not the design: whether a class may log depends on its job, and a business use case that logs has two reasons to change.
+- **Lessons or limitations:** A port passed into a class keeps the layers clean but not the design: whether a class may log depends on its job, and a business use case that logs has two reasons to change.
 
 ### 181. Two names made clearer: `RetryingProgressSaveUseCase` and `ITokenStore.forgetIfKept` (2026-12-01, César Sánchez)
 
@@ -2574,7 +2574,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `RetryingSaveUseCase` is now `RetryingProgressSaveUseCase` (with its file and test file), since the app has two kinds of save and this one is only for progress, and its name now matches `SavePendingProgressUseCase`. `ITokenStore.forget(token)` is now `forgetIfKept(token)`, since the port also has `clear()`, which forgets unconditionally. Code, tests, the README and `docs/requirements.md` follow; entries 176 to 179 keep the names they were written with.
 - **Verification:** no old name left (`git grep`). `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (113) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations in 265 files.
 - **Team changes:** The member approved both renames and kept every other name chosen under the delegation.
-- **Lessons or limitations:** (draft) A name that leaves out the condition (`forget` beside `clear`) or the object (`Save` where two kinds exist) is the first thing a reviewer stops at.
+- **Lessons or limitations:** A name that leaves out the condition (`forget` beside `clear`) or the object (`Save` where two kinds exist) is the first thing a reviewer stops at.
 
 ### 182. A bug in a save no longer blocks the retry, and no log carries an error's text (2026-12-01, César Sánchez)
 
@@ -2585,7 +2585,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** On an `Error`, the retry drops that result and lets the error through, so it never holds back the others; `maxAttempts`' doc and the README say the five minutes hold for the 10-second retry alone and come sooner when other runs add tries. `LeaderboardPresenter` and `main`'s launch-sync and retry handlers log only the error's kind, like `AccountPresenter`. `SavePendingProgressUseCase`'s doc names the hidden trigger; the comment in `main` is rewrapped. Nothing was pushed: the review left one finding for the member (see Team changes).
 - **Verification:** `should_save_the_next_result_when_an_earlier_save_had_a_bug` (new) passes; the two leaderboard logging tests now check that the kind is logged and the text is not. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (114) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** Not pushed, as the member asked ("push if no issues"). Taken to the member: when the progress save throws an `Error`, `MatchSavingUseCase` (outside it since entry 176) does not keep the match, so the saved match stays one move behind; and, as notes, a level-less Fit best logged on every sync, `SignInKeeper`'s read-keep-restore not being one locked step, `OpenGameUseCase`'s silent failed clear, `SavePendingProgressUseCase` depending on the concrete retry class, and the two new port methods for the team to confirm.
-- **Lessons or limitations:** (draft) Catching only exceptions keeps bugs visible, but whatever holds the failed item must still let go of it, or the bug turns into a permanent stall.
+- **Lessons or limitations:** Catching only exceptions keeps bugs visible, but whatever holds the failed item must still let go of it, or the bug turns into a permanent stall.
 
 ### 183. The match is kept even when the progress save has a bug, and the retry use case depends on an abstraction (2026-12-01, César Sánchez)
 
@@ -2596,7 +2596,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `MatchSavingUseCase` keeps or clears the match as it stands when the action inside it throws, then lets the error go on, so a bug in the progress save never leaves the saved match a move behind. `SavePendingProgressUseCase` depends on the new interface `IPendingSaves`, which `RetryingProgressSaveUseCase` implements (DIP). The member closed the other notes: a Fit best always has a level in production, only one sign-in runs at a time, `OpenGameUseCase`'s silent failed clear is the logging rule approved in entry 180, and the port methods `IProgressRepository.update` and `ITokenStore.forgetIfKept` are approved.
 - **Verification:** `should_still_keep_the_match_when_the_progress_save_throws` (replacing the test that pinned the old behavior) failed against the previous `MatchSavingUseCase` and passes now. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (114) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations in 266 files.
 - **Team changes:** The member decided both changes and closed the remaining notes. Under the member's delegation, to confirm: the name `IPendingSaves` and the private `_keepLogging`.
-- **Lessons or limitations:** (draft) A dependency on a concrete class shows up as soon as a use case needs a method outside `IUseCase`; a one-method interface is the cheap way back to DIP.
+- **Lessons or limitations:** A dependency on a concrete class shows up as soon as a use case needs a method outside `IUseCase`; a one-method interface is the cheap way back to DIP.
 
 ### 184. Every failed progress save is retried the same way, and the match is kept only after the action returns (2026-12-01, César Sánchez)
 
@@ -2607,7 +2607,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `RetryingProgressSaveUseCase` handles every failed save the same way, bug or not: logged by kind, left pending without blocking the others, given up after `maxAttempts`, and it never throws, so no move fails because of a save. `MatchSavingUseCase` is back to keeping or clearing the match only after the action returns (entry 183's change is undone): the save can no longer throw, so a throw there is a bug in the move itself, and the last good match stays on disk. Its log line names only the error's kind. The comments in `main` and the README say the progress save never throws.
 - **Verification:** new or changed tests: a bug is retried and logged like any failed save; a save with a bug once saves both results on the next run; a lost match is kept when its progress cannot be saved yet; an action that throws writes nothing; the match's log line has the kind, not the text. `dart format` unchanged, `dart analyze --fatal-infos` no issues and `dart test` pass in `application` (115) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass; the import checker reports no violations.
 - **Team changes:** The member approved the fix after asking for it to be explained; it undoes the `MatchSavingUseCase` change the member had asked for in entry 183 and reaches its aim (the saved match follows the screen, a won game is never lost) by treating every failed save alike.
-- **Lessons or limitations:** (draft) Handling bugs differently from expected failures multiplied the edge cases; once the save could not throw at all, the code that reacts to its failures had nothing left to special-case.
+- **Lessons or limitations:** Handling bugs differently from expected failures multiplied the edge cases; once the save could not throw at all, the code that reacts to its failures had nothing left to special-case.
 - *Note (2026-12-01):* a `/code-review medium` of this entry's commit found four small items, now fixed: `ProgressSyncingUseCase` and `SignInSyncingUseCase` logged a failed sync's full text (now its kind only); a test double's doc sat on the wrong class; the test of a throwing action used a progress save that can no longer throw (it now uses a move with a bug, and is named `should_write_nothing_when_the_move_has_a_bug`); the README named `SaveProgressUseCase` where `main` passes `RetryingProgressSaveUseCase`. `MatchSavingUseCase`'s doc now says a throw writes nothing on purpose. `dart test`: `application` 115, `adapters` 212 pass. Its other findings (bugs in the save look like a full disk in the log) went to the member.
 
 ### 185. Each game's turn reports its own typed events, with a Visitor per family (2026-12-01, César Sánchez)
@@ -2619,7 +2619,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The engine gains `TEvent extends IDomainEvent` on `TurnResult`, `IGameRules`, `TurnTemplate`, `IGameEngine`, `GameEngine`, `MoveCommand`, `IGameSession`, both sessions, `MatchRecorder`, `IGameVariantFactory` and `ILevelFactorySource`. Each game's events live in `variants/<game>/events/`: `ILinesEvent` (`LinesPiecePlaced`, which now carries the piece's color, `LinesCleared`, `TrayRefilled`), `IMergeEvent` (the new `TilesSlid`, with where each tile went, `TilesMerged`, `TileSpawned`) and `IFitEvent` (`FitPiecePlaced`, which replaces the shared `PiecePlaced`, and the new `FitSlotRefilled`), each with a visitor interface (`ILinesEventVisitor`, `IMergeEventVisitor`, `IFitEventVisitor`). The match states and outcomes are unchanged. The README's Generic Engine section justifies the new bound, and `docs/EXTENSIBILITY.md` makes the event family a step and an extension point and records the engine change.
 - **Verification:** The trial's new tests failed to compile before the Lines family existed (RED), then passed; the Merge and Fit tests (the tiles' paths, the refilled slot, and one visitor-order test per game) were added with their families. `dart format` unchanged, `dart analyze --fatal-infos` no issues, and `dart test` pass in `domain` (606), `application` (115) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** The member approved the engine change ("I'm responsible for client code, so yes accepted"), the event family as an extension point in an `events/` folder per game, events that carry what the animation needs, `FitSlotRefilled`, and every name after asking why each family needs its own visitor interface.
-- **Lessons or limitations:** (draft) Claude's first estimates of this change were wrong several times (the size of the ripple, which use cases depend on the session, a covariance risk that real play cannot reach); the member caught them by asking for the evidence in the code.
+- **Lessons or limitations:** Claude's first estimates of this change were wrong several times (the size of the ripple, which use cases depend on the session, a covariance risk that real play cannot reach); the member caught them by asking for the evidence in the code.
 
 ### 186. Each session announces on three typed channels, and the creating use cases connect the observers (2026-12-01, César Sánchez)
 
@@ -2630,7 +2630,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `IGameSession` implements the new capability `IObservable<TEvent>` (`capabilities/`), with one subscribe and one unsubscribe per channel: turns (`TEvent`), match (`IMatchEvent`) and failures (`ListenerFailed`). `IObserver<TEvent>` replaces `IDomainEventListener`. `IMatchEvent` and `IMatchEventVisitor` make a family of `MatchStarted`, `MatchPaused`, `MatchResumed`, `MoveRejected`, `StateRestored`, `MatchWon` and `MatchLost`. Both sessions announce a move's own events in `playTurn`, right after it is committed and counted; `IMatchContext.transitionTo` and `IOutcome.leave` take only match events, and `ResolvingState` no longer passes the turn's events on. `MatchStateChanged` and `PointsScored` are removed. `StartGameUseCase` and `OpenGameUseCase` take the observers as required constructor parameters, one list per channel, and subscribe them before the match is held or started; `main` passes none for now. The README's Observer, State and Template Method sections, `HANDOFF.md` and `docs/EXTENSIBILITY.md` follow.
 - **Verification:** New tests: moves and match events on separate channels, a move announced after it is committed and counted, each match event handed to its own visit method, the observers hearing a match from its start, a failing observer reported on the failure channel, and a reopened match connected. They failed to compile before the new types existed. The tests that pinned the removed events' order were updated to the new order; the state × action table now checks the phase each request leaves the match in. `dart format` unchanged, `dart analyze --fatal-infos` no issues, and `dart test` pass in `domain` (612), `application` (118) and `adapters` (212, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** The member chose the names `IObservable` ("i like IObservable more as a name") and `IObserver`, the separate failure channel, removing `MatchStateChanged` and `PointsScored`, and the observers as required parameters of the creating use cases. Under the member's delegation, to confirm: the test doubles `FakeObserver` (application), `FakeMatchEventVisitor` and the private `_FakeMatchChannel` (domain), and that `FakeRecordingListener` and `FakeListenerFailures` keep their names.
-- **Lessons or limitations:** (draft) The empty observer lists in tests needed their element type written out: Dart infers a constructor's type arguments before it reads an empty list's context.
+- **Lessons or limitations:** The empty observer lists in tests needed their element type written out: Dart infers a constructor's type arguments before it reads an empty list's context.
 - *Note (2026-12-01):* the pre-PR checks of this branch: the `verifier` (Sonnet subagent) found `dart analyze --fatal-infos` failing in `adapters` on one unused import in a test, now removed; everything else passed (`domain` 612, `application` 118, `adapters` 212 with 5 skipped, `app` 80, no import violations). The `extensibility-reviewer` found no blocker and five doc fixes, now made: the `engine`, `class-diagram`, `lines`, `merge` and `fit` diagrams redrawn with `TEvent`, `IObservable`, `IObserver` and each family's Visitor, the engine diagram's alt text, `StartGameUseCase`'s doc naming a log `main` does not wire yet, and a comment on why `IMatchContext` needs no `TEvent`. Its suggestion to group the three observer lists in one class is left to the member, since it needs a name.
 
 ### 187. Each move plays as animated beats with their sounds (2026-12-02, César Sánchez)
@@ -2642,7 +2642,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** In the adapters: `Beat` (a motion and a `SoundCue`), `IBeatSource`, `IBoardMotion` with `AppearMotion`, `VanishMotion`, `MoveMotion`, `PulseMotion` and the Null Object `NoMotion`, read by an `IMotionPlayer` (Visitor), the values `CellFill` and `CellTransfer`, the Facade `IAudioFacade` with the Null Object `SilentAudio`, `MatchSoundObserver` (match events to sounds, through `IMatchEventVisitor`) and `ObserverFailureLogger`. `LinesChoreographer`, `MergeChoreographer` and `FitChoreographer` keep each move's events and visit them into beats against the board after the move. `MatchPresenter` takes the beats after each action, starts each sound, waits for `IMatchView.play`, reads the match again (a pause may have come meanwhile) and shows it; a move, undo, redo or restart asked for while one is shown is ignored, pause and resume never are. In the app, `BoardMotionPlayer` animates each motion over the board through a new optional overlay of `BoardPainter`; the three screens play it, and `main` connects the observers to every match.
 - **Verification:** New tests: each choreographer's beats in order, the sound observer's cue per match event, the failure log with the event and the error's kind but not its text, the presenter playing each beat with its sound before showing, ignoring a second move while one is shown, and a pause during a move staying shown. The Lines screen test now hears the moves as `main` wires it, so a drop plays the real animation. `dart format` unchanged, `dart analyze --fatal-infos` no issues, `dart test` pass in `domain` (612), `application` (118) and `adapters` (220, 5 live tests skipped); in `app/`, `flutter analyze` no issues and `flutter test` 80 pass.
 - **Team changes:** The member approved every type name above, the visitor interface per family, silent audio until 6.3, undo and redo with a click and no animation, and the busy guard sparing pause and resume. Under the member's delegation, to confirm: the private visitors `_LinesBeats`, `_MergeBeats` and `_FitBeats`, the test double `FakeMotionPlayer`, the `SoundCue` values, and the audio methods `afterBeats` and `beatsOver`.
-- **Lessons or limitations:** (draft) While writing the busy-guard tests Claude found its own bug: a move's show used the match read before its animation, so a pause during it would have been drawn over. The animations were checked only in widget tests, not on a phone.
+- **Lessons or limitations:** While writing the busy-guard tests Claude found its own bug: a move's show used the match read before its animation, so a pause during it would have been drawn over. The animations were checked only in widget tests, not on a phone.
 - *Note (2026-12-02):* a `/code-review medium` of both branches found, and Claude fixed: a closed screen whose next motion ran on a disposed controller (the player now does nothing once disposed); the board falling back to the old position between beats (a finished motion now stays drawn until the screen shows the match, and a moving tile's first cell is drawn empty); pause and resume taking a move's beats and releasing its after-beat sound early (they now only show the match); five test names without a condition; and `ReadMatchUseCase`'s doc counting three type parameters. Left to the member: a move asked for while one is shown returns false like a refused one, with no sound; a choreographer keeps a move's events if the action throws after the move was accepted (a bug path, since the progress save no longer throws); and `IBeatSource.takeBeats` receives the whole game state though the choreographers read only its board (rule 8).
 
 ### 188. Board cells named by their coordinate, and one observer object per game (2026-12-02, César Sánchez)
@@ -2654,7 +2654,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** A screen named a board cell by its place in `outline.cells`, a `Set` whose order nothing promised, and the view-model mappers, input mappers and choreographers each rebuilt that list. Now a `CellKey` (a value object around the cell's `ICoord`) names a board cell in the view models, the inputs, the motions and the painter; the input mappers read the coordinate back and the choreographers make keys from the events, so `IBeatSource.takeBeats()` takes nothing and no class depends on the cells' order. `Polygon` (corners, center, `contains`) is split out of `CellView`, which is now a key and a polygon; a `PieceView` holds polygons only, drawn by the private `_PiecePainter`, so a piece cell can never be sent as a board cell. `BoardPainter` finds a cell by key and throws `StateError` for a key not on its board. `FitPiecePlaced` now carries its piece, as `LinesPiecePlaced` carries its color, because the choreographer had read it from the board. `SessionObservers` (application) holds the turn, match and failure observers and `connect(IObservable)` subscribes them, in place of three lists and a private `_connect` in both `StartGameUseCase` and `OpenGameUseCase`. The save mappers keep their board order: saved files depend on it.
 - **Verification:** New tests: `CellKey` equality, `Polygon` (moved from `CellView`), `SessionObservers.connect`, `FitPiecePlaced` naming its piece, `BoardPainter` finding a cell by key and failing loudly on an unknown one; the Lines and Fit input-mapper tests drop a piece on every cell by its key and check where its first cell lands. `dart analyze --fatal-infos` and `dart test` pass in `domain` (613), `application` (119) and `adapters` (222, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (82).
 - **Team changes:** The member rejected Claude's first proposal (one shared owner of the cell order) and approved coordinate keys after asking why it was the best and whether SOLID and Clean Architecture held. The member confirmed the names `CellKey`, `Polygon`, `SessionObservers`, `_PiecePainter` and the branch. An outside review the member ran on the plan suggested piece cells without keys and a `final class` instead of an `extension type`; both were taken.
-- **Lessons or limitations:** (draft) The first fix Claude proposed moved the fragile order into one place instead of removing it; the cause was the identity, not where it was computed. The drop point of a piece still relies on a footprint's "first" cell, a set's order again, which LIN-04 and FIT-05 name: left for a spec decision.
+- **Lessons or limitations:** The first fix Claude proposed moved the fragile order into one place instead of removing it; the cause was the identity, not where it was computed. The drop point of a piece still relies on a footprint's "first" cell, a set's order again, which LIN-04 and FIT-05 name: left for a spec decision.
 
 ### 189. A pause overlay over every match (2026-12-02, César Sánchez)
 
@@ -2665,7 +2665,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `PauseOverlay` (app): a see-through gray layer, the pause symbol in the middle with "Resume" under it, then Restart and Back to menu. Lines, Merge and Fit lay it over the whole match while it is paused, in place of the header's "Paused: resume" button. Restart deals a new match (Lines, Merge) or starts the level again (Fit); Back to menu leaves the screen with the match paused and kept, as the system's back does.
 - **Verification:** New widget tests: each overlay choice runs only its own action, and Lines' restart from the overlay deals a playing match; the Lines and Merge pause tests now find the overlay. `flutter analyze` no issues, `flutter test` 86 pass.
 - **Team changes:** The member chose layout B and delegated the names (`PauseOverlay`, the branch), to confirm in the step 6 report.
-- **Lessons or limitations:** (draft) Checked only in widget tests, not on a phone.
+- **Lessons or limitations:** Checked only in widget tests, not on a phone.
 
 ### 190. The best score on the Lines and Merge screens (2026-12-02, César Sánchez)
 
@@ -2676,7 +2676,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `HighScorePresenter` (adapters) reads a game's progress through `LoadProgressUseCase`, which `main` now wires with the logging aspect, and shows the best of the stage without a level on an `IHighScoreView`. `LinesScreen` and `MergeScreen` implement it and show "Best: N" under the score, read when the screen opens and each time the match's phase changes, so a new best shows once its match ends. A best that cannot be read leaves the label as it was.
 - **Verification:** New tests: the presenter shows the kept best, and zero when nothing was kept; the Lines screen shows the best it is given. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (224, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (87).
 - **Team changes:** Names delegated by the member (`HighScorePresenter`, `IHighScoreView`, the branch), to confirm in the step 6 report.
-- **Lessons or limitations:** (draft) The label shows the kept best, not a live best that grows with the current score, which would be a new rule for the team to decide.
+- **Lessons or limitations:** The label shows the kept best, not a live best that grows with the current score, which would be a new rule for the team to decide.
 
 ### 191. Sounds, music by context and mute (2026-12-02, César Sánchez)
 
@@ -2687,7 +2687,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Adapters: `AudioMixer` implements `IAudioFacade` over a new port, `ISoundOutput`: it holds a won or lost match's jingle until the move's beats are over, keeps the screen's `MusicTrack`, pauses it with the match and sends nothing while muted; `IAudioFacade.startMusic` became `playMusic(track)`, with `mute` and `unmute`. `MatchSoundObserver` resumes the music when a match starts, and `MatchPresenter` pauses it when a kept match reopens paused, which announces no event. `SettingsPresenter`, `ISettingsView` and `SettingsViewModel` show and change the sound; `JsonFileSettingsRepository` with `SettingsJsonMapper` keeps it. Application: `AppSettings`, `CurrentSettings`, the port `ISettingsRepository`, `LoadSettingsUseCase` and `SaveSettingsUseCase`. App: `AudioPlayersOutput` (the `audioplayers` package, approved by the member for `app/` only) plays the file named after each cue or track and stops the music while the app is in the background; `ScreenMusic` plays each screen's track when it is shown, so leaving a game brings back the menu's music and a reopened match no longer depends on `MatchStarted` for its music; `SettingsDialog` opens from the home screen's cogwheel. `tools/generate_audio.py` synthesizes the 11 sounds and 4 tracks from plain tones, credited in the README. `main` builds one mixer and injects it everywhere, so the Singleton the assignment suggests for an audio manager is met as single-scope DI (PAT-03), with no static instance.
 - **Verification:** New tests: the mixer's held jingles, track changes, mute and unmute (also during a pause); the settings presenter, use cases and JSON file (defaults, round trip, broken file); the music paused when a match opens paused; the cogwheel opening the pop-up; the pop-up's toggle keeping the sound muted; each screen's track played when it is shown again. `dart test` passes in `application` (121) and `adapters` (237, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (89). The sound on a real phone was not checked.
 - **Team changes:** The member chose the package, generated placeholders, a pop-up rather than a screen, and a remembered setting. Names delegated by the member, to confirm in the step 6 report: `AudioMixer`, `ISoundOutput`, `MusicTrack`, `AudioPlayersOutput`, `ScreenMusic`, `SettingsDialog`, `SettingsPresenter`, `ISettingsView`, `SettingsViewModel`, `AppSettings`, `CurrentSettings`, `ISettingsRepository`, `LoadSettingsUseCase`, `SaveSettingsUseCase`, `JsonFileSettingsRepository`, `SettingsJsonMapper`, the track names and the branch.
-- **Lessons or limitations:** (draft) The edge left open by entry 187, a match kept while playing reopening with no event, is closed by letting the screen, not the match, choose the music. The generated sounds are simple tones, meant to be replaced after testing on a phone.
+- **Lessons or limitations:** The edge left open by entry 187, a match kept while playing reopening with no event, is closed by letting the screen, not the match, choose the music. The generated sounds are simple tones, meant to be replaced after testing on a phone.
 - *Note (2026-12-02):* the step 6 checks: the `verifier` (Sonnet subagent) passed every package (`domain` 613, `application` 121, `adapters` 237 with 5 skipped, `app` 89); the `extensibility-reviewer` found no blocker (engine untouched, no game switch outside `main`); the import checker found no violation in 317 files. A `/code-review medium` of the whole stack found five bugs in this entry's audio, which Claude fixed: a match left with the system back paused the menu's music a moment after it started, since its pause arrived late (a pause and a resume now name their game's track, and the mixer ignores one for another track); returning from the background during a match played its music under the pause overlay; an unreadable settings file stopped the app at launch; two quick toggles could share the temporary file (writes now run one after another); and the pop-up's toggle could send a guess before the kept setting was read. Kept as known: a reopened paused match plays its track for a moment before pausing it, and the next Fit level restarts the Fit track after a moment of the menu's.
 
 ### 192. Use cases named for what they do, wrappers for what they add (2026-12-02, César Sánchez)
@@ -2699,7 +2699,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Claude explained the two axes the names mixed (match against progress, device against backend) and listed all 23 use cases with a proposed name. Renamed: `MatchSavingUseCase` to `KeepMatchAfterActionUseCase`, `ProgressSavingUseCase` to `SaveProgressOnMatchEndUseCase`, `ProgressSyncingUseCase` to `SyncProgressAfterSaveUseCase`, `SignInSyncingUseCase` to `SyncProgressAfterSignInUseCase`, `RetryingProgressSaveUseCase` to `RetryProgressSaveUseCase`, `LoginUseCase` to `LogInUseCase`, `LoginRequest` to `LogInRequest` and `ReadElapsedUseCase` to `ReadElapsedTimeUseCase`. The wrappers and their tests moved to `use_cases/decorators/`, and `IPendingSaves` to `ports/`. The README now states the convention (an action is Verb + Noun + `UseCase`; a wrapper is named for the step it adds and when). The code, the tests, the README, `docs/requirements.md`, `docs/EXTENSIBILITY.md`, `docs/specs/merge.md`, `HANDOFF.md`, the `hexa-design-docs` skill and the class and layer diagrams (re-rendered) use the new names. Earlier entries of this file keep the old ones.
 - **Verification:** `dart analyze --fatal-infos` passes in `application` and `adapters`, and `flutter analyze` in `app`; `dart test` passes in `application` (121) and `adapters` (238, 5 skipped).
 - **Team changes:** The member chose the style of the five wrapper names in an earlier session, and approved the three extra renames Claude first recommended keeping.
-- **Lessons or limitations:** (draft) Names that say when a step runs make the nesting in `main` readable without opening each class. `RetryProgressSaveUseCase` sits in `decorators/` though it is not a Decorator, since it changes the output type; its doc comment says so.
+- **Lessons or limitations:** Names that say when a step runs make the nesting in `main` readable without opening each class. `RetryProgressSaveUseCase` sits in `decorators/` though it is not a Decorator, since it changes the output type; its doc comment says so.
 
 ### 193. One logging aspect that logs results, errors and time (2026-12-02, César Sánchez)
 
@@ -2710,7 +2710,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `LoggedUseCase` takes the `IClock` port and logs `<name> started`, `<name> finished in N ms: <result>` and `<name> failed in N ms: <error type>`, then rethrows; it never logs the input. Results describe themselves through a short `toString`: `ActionResult` (`accepted`, `accepted, match ended`, `refused: ` and the reason), `Optional` (`none`, `some(…)`), `GameResult`, `Progress` (`3 bests`), `MatchSnapshot` (phase and moves, no board), `LevelEntry` and `AppSettings`. `main` passes its clock to all 37 `LoggedUseCase`s. The README's AOP sample shows the new method.
 - **Verification:** New test: a sign-in result printed as the aspect prints it never shows the token. The aspect's three tests now check the time, the result and the error's type. `dart analyze --fatal-infos` passes in `domain`, `application` and `adapters`, `flutter analyze` in `app`; `dart test` passes in `domain` (613), `application` (122) and `adapters` (238, 5 skipped), `flutter test` in `app` (89).
 - **Team changes:** The member rejected the first design, which added a describer class per result type ("adding more objects seems wrong"); Claude replaced it with `toString` on the result types, which the member approved.
-- **Lessons or limitations:** (draft) A generic aspect can log a result without knowing its type when each result describes itself, so the only cost is one short method per result type, which also has to keep secrets out.
+- **Lessons or limitations:** A generic aspect can log a result without knowing its type when each result describes itself, so the only cost is one short method per result type, which also has to keep secrets out.
 
 ### 194. The failure-tolerating classes stop logging, and the match keep becomes its own use case (2026-12-02, César Sánchez)
 
@@ -2721,7 +2721,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `SyncProgressAfterSaveUseCase`, `SyncProgressAfterSignInUseCase` and `KeepMatchAfterActionUseCase` catch a failed side step silently; `main` wraps that step in `LoggedUseCase`. The keep step became `KeepMatchUseCase` (`CurrentMatch` in, `MatchPhase` out), which saves the active match or clears it once won, so `KeepMatchAfterActionUseCase` lost its six type parameters and keeps only `TInput`. `RetryProgressSaveUseCase` no longer logs: a failed try is logged by the save's `LoggedUseCase`, and a best that failed 30 times is given up by the next pending run, which throws a `StateError` naming how many. `IPendingSaves` gained `hasPending`, and `main` runs each game's logged `SavePendingProgressUseCase` only while a best is pending. `SignInKeeper` throws the restore's failure when the old token cannot come back. `SignOutUseCase` gives back the session read again after it, and `AccountPresenter` shows it. The account and leaderboard presenters, `HttpProgressSyncGateway` (a best its mapper refuses now fails the sync, since only a bug makes one) and `main`'s launch-sync and retry handlers log nothing. Only `LoggedUseCase`, `ObserverFailureLogger` and `JsonLevelCatalog` (left for checklist 10.4) still write to `ILogger`. The README's Decorator and AOP sections, `ILogger`'s doc, AOP-01, APP-09 and the class diagram (re-rendered) say so.
 - **Verification:** New tests: `KeepMatchUseCase` gives back the phase and lets a failed save through; the retry gives a best up with a throw and keeps a failed one pending; the sign-out gives back nobody, and the account screen still shows a player the sign-out did not forget; a best with no level fails the sync. Tests that checked log lines now check the silent catch. `dart analyze --fatal-infos` passes in `domain`, `application` and `adapters`, `flutter analyze` in `app`; `dart test` passes in `domain` (613), `application` (124) and `adapters` (236, 5 skipped), `flutter test` in `app` (89).
 - **Team changes:** The member approved the design in an earlier session, chose the `hasPending` port change, the phase as the keep's answer and a meaningful sign-out answer, and kept the level catalog's logging out of this work (checklist 10.4).
-- **Lessons or limitations:** (draft) A failure each class logged "just in case" ended up logged two or three times; with one aspect logging results and error types, the tolerating classes only need a silent catch and a comment saying who logged it. A best the sync mapper refuses now fails every later sync of that game until the bug is fixed, which makes the bug loud instead of hidden.
+- **Lessons or limitations:** A failure each class logged "just in case" ended up logged two or three times; with one aspect logging results and error types, the tolerating classes only need a silent catch and a comment saying who logged it. A best the sync mapper refuses now fails every later sync of that game until the bug is fixed, which makes the bug loud instead of hidden.
 - *Note (2026-12-02):* the four checks on this branch, against its base `feat/music-and-mute-cesar-sanchez`: the `verifier` (Sonnet subagent) passed every package (`domain` 613, `application` 124, `adapters` 236 with 5 skipped, `app` 89); the `extensibility-reviewer` found no blocker (the four `toString` overrides in the domain add no member and change no contract); the import checker found no violation in 318 files. A `/code-review medium` found eight points; Claude checked each against the code. Fixed: a `RemoteFailure` printed its backend or network message, which `LoggedUseCase` now logs as a result and which can name an email or a host (it prints the kind and code only, with a new test); the silent catches used `.then(onError:)`, which a synchronous throw slips past (now `try`/`await`/`catch`); two doc comments made false by the change. Not a bug: the leaderboard's level list already goes through the logged `ListLevels`. Left to the member: the sync gateway's refused best, which now fails every later sync of that game; the sign-in keeper's restore error replacing the first one (approved); the sign-out showing a failure when its read-back fails after the stores were cleared; the username appearing in the log; and a give-up run reporting a failure though it saved another best.
 - *Note (2026-12-02):* the member's answers on those five: the restore error and the usernames in the log stay ("Yeah keep it", "Yeah no change"); the two sign-out cases get no code ("Confirmed no code for 3"), since one would need a guess and the other only a bug causes; the give-up line and the retry's bounded noise stay, as worth it and compatible with one generic aspect. For the refused best, Claude traced how a Fit best could lose its level: a play on the phone always carries one (`FitRules.conclude`), but a backend answer with a `null` level was read as "no level" and saved, after which every Fit sync would fail. The member chose to close that door ("Approved D"): `LevelStarsMarkMapper` refuses to read a mark with no level, so the sync leaves it out, with one new test; the sync's failure on such a best stays as designed and can no longer be reached. `adapters` passes 237 tests (5 skipped), `app` 89.
 
@@ -2734,7 +2734,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Claude compared five options and read the backend repository: its `FitLevelContentPolicy` refuses on upload what the client's `FitLevelJsonMapper` refuses, levels are keyed by game and level id, and the client's tests already load and solve every bundled level, while a log line on a phone reaches nobody. FIT-17 was rewritten first: a level left out is left out silently, and the bundled file is checked by its tests. `JsonLevelCatalog` lost its `ILogger`, its four log lines and the helper that named a record's first bad field; `main`, the README's AOP section, `ILogger`'s doc, AOP-01 and the layer diagram (re-rendered) follow. Left for checklist 10.1: good and bad level examples shared by both repositories' CI, so the two validators cannot drift.
 - **Verification:** The catalog's behavior tests stay (order, unpublished, refused, malformed, spaces around ids, repeated ids, the bundled file); its eight tests that only read log lines were removed. A `/code-review medium` of this change found that, with the log gone, the bundled-file test only counted 15 levels, so a broken 16th would ship unseen; a new test checks that every published level in `fit.json` loads, and it failed when Claude broke one level on purpose. Its other points: remote levels wait for the 10.1 fixtures, and two older catalog issues (an unstable sort of levels sharing an `order`, a mapper error other than `FormatException` stopping the app) are listed in the pull request. `dart analyze --fatal-infos` passes in every package and `flutter analyze` in `app`; `dart test` passes in `domain` (613), `application` (125) and `adapters` (230, 5 skipped), `flutter test` in `app` (89).
 - **Team changes:** The member chose silence over a report in the catalog's answer, and asked for the CI fixtures to be planned with the remote levels.
-- **Lessons or limitations:** (draft) A log line that only a developer's console shows protects nothing a test can check earlier; the real gap was two validators written twice, which only shared fixtures close.
+- **Lessons or limitations:** A log line that only a developer's console shows protects nothing a test can check earlier; the real gap was two validators written twice, which only shared fixtures close.
 
 ### 196. A new look proposed after the first phone test (2026-12-02, César Sánchez)
 
@@ -2745,7 +2745,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Claude traced the two code bugs to their cause (the screen starts a track while the presenter pauses it as it loads; Merge's numbers were widgets drawn from the match before the slide while the motion moved only a circle) and published a page with three looks in the casual block-puzzle style, drawn from scratch rather than copied (Jewel Night, Toy Box, Neon Arcade), live place, clear and slide animations for each, three home layouts that replace the carousel, a motion table, the decisions to take and a copyable brief for whoever builds it. The page keeps Lines' piece colors in LIN-03's hue order.
 - **Verification:** The page's script passed a syntax check; the member reviewed the page.
 - **Team changes:** The member chose Neon Arcade with the "Featured + tiles" home, asked for a credits note in the settings saying where the look and the sounds come from ("remember the credits, no usage without credits given, teacher despises plagiarism that way"), chose to bundle the Fredoka font for display text, and chose to keep the music playing lower while paused.
-- **Lessons or limitations:** (draft) A look "following" a named game is safest as the genre's style in the project's own shapes and colors, credited as inspiration; a page with live animations settled the choice faster than a description would have.
+- **Lessons or limitations:** A look "following" a named game is safest as the genre's style in the project's own shapes and colors, credited as inspiration; a page with live animations settled the choice faster than a description would have.
 
 ### 197. Phone-test fixes: quieter music while paused, Merge numbers that slide, credits (2026-12-02, César Sánchez)
 
@@ -2756,7 +2756,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** APP-10 was rewritten first: the music is lowered to a third while the match is paused. `IAudioFacade.pauseMusic`/`resumeMusic` became `lowerMusic`/`raiseMusic`, `ISoundOutput` gained `setMusicVolume` and lost its unused `resumeMusic`, and `AudioMixer` lowers and raises the volume instead of pausing, so unmuting during a pause plays the track lowered and the next screen's track plays at full volume. `AudioPlayersOutput` runs the music's requests one after another, so none lands while a track loads. `BoardPainter` gained `labelOf` and `paintLabel`; Merge's numbers are painted with their tiles, and `BoardMotionPlayer` slides a tile's hexagon and number together (in place of a bare circle) and labels a new tile as it appears. The settings pop-up shows a Credits section (the sounds come from `tools/generate_audio.py`) and a Licenses button that opens Flutter's page of every package's license; the README says the same.
 - **Verification:** New tests: the mixer lowers the music to a third, plays the next track at full volume, and plays the music lowered when unmuted during a pause; the settings pop-up says where the sounds come from (seen failing first). The Merge screen tests now read the numbers from the board's painter. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (232, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (90); the import checker finds no violations. No test draws a slide's frames: the number moving with its tile, and the music on a reopened paused match, are left for the member to check on the phone. A `/code-review medium` of the change found six points; four were fixed: the app-hidden check read the player's state, which the queue can leave behind (it now keeps whether the music should play), a request that never ends would have blocked every later one (each now gives up after 5 seconds), screen readers lost Merge's numbers once they were painted (the board now carries them as a label), and a test kept a stale doc line. Kept and listed in the pull request: a merged tile shows its old number until the spawn ends, about half a second, which the new look's merge pop replaces; and the labels are laid out again on each frame, which costs little on a 19-cell board.
 - **Team changes:** The member picked the names (`lowerMusic`, `raiseMusic`, `setMusicVolume`, `labelOf`, `paintLabel`) and the branch, and made credits a standing rule: nothing from outside the team ships without its line in the settings.
-- **Lessons or limitations:** (draft) Pausing and resuming the same player from two places races when one of them starts a load; lowering the volume removed the second caller, and queuing the requests removed the race.
+- **Lessons or limitations:** Pausing and resuming the same player from two places races when one of them starts a load; lowering the volume removed the second caller, and queuing the requests removed the race.
 
 ### 198. What the phone check of the fixes found (2026-12-02, César Sánchez)
 
@@ -2767,7 +2767,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Faded borders: a motion painted an emptied, appearing or cleared cell without the thin edge every board cell has, so `BoardMotionPlayer` now draws the edge after each fill. Music: the audio package gives every player the device's full audio focus, sound effects included, and on Android a player that takes the focus makes the music's player lose it and pause itself for good (read in `audioplayers_android` 5.3.0, `FocusManager` and `WrappedPlayer`); the sound-effect players now mix in without taking the focus (`AudioContextConfigFocus.mixWithOthers`), and the music keeps it. Credits: shortened to one line, "Sounds and music: our own, made with tools/generate_audio.py."
 - **Verification:** `flutter analyze` and `flutter test` pass in `app` (90). The focus cause was read in the package's source, not seen in the phone's log: the phone disconnected before the log could be read, so the music fix waits for the member's check on the phone.
 - **Team changes:** The member asked for shorter credits.
-- **Lessons or limitations:** (draft) A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
+- **Lessons or limitations:** A bug that happens "sometimes" after the first fix of a race may have a second cause; reading the platform plugin's source found one the Dart side could not show.
 - *Note (2026-12-02):* the member checked the build on the phone: "It held".
 
 ### 199. The Neon Arcade look, step 1: one theme, the Fredoka font, credits (2026-12-02, César Sánchez)
@@ -2779,7 +2779,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `GameTheme` (`app/lib/theme/game_theme.dart`) holds the Neon Arcade colors: the screen's gradient, the board, empty cells, edges, each game's piece or tile colors (Lines' in LIN-03's order), accent, card and text; its `materialTheme()` builds the dark Material theme with display text in Fredoka. `main` gives it to the app and to the Lines, Merge and Fit screens, which lost their own color lists; `BoardMotionPlayer` takes the empty-cell color. Fredoka (`Fredoka.ttf`, from the Google Fonts repository) and its `OFL.txt` are in `app/assets/fonts/`, and `main` adds the license to the license page. The settings Credits gained the look and font lines; the README says the same.
 - **Verification:** `flutter analyze` and `flutter test` pass in `app` (90); the credits test checks the sounds, look and font lines.
 - **Team changes:** The member chose the names and the featured-game rule. Claude first wrote `GameTheme` as a Flutter `ThemeExtension` and changed it before committing: its `lerp` needs a `covariant` override and the lookup returns a nullable value, both against rule 7, so `main` hands the theme to each screen instead.
-- **Lessons or limitations:** (draft) A framework's idiomatic extension point can still break a project rule; constructor injection from the composition root kept the theme explicit.
+- **Lessons or limitations:** A framework's idiomatic extension point can still break a project rule; constructor injection from the composition root kept the theme explicit.
 
 ### 200. The Neon Arcade look, step 2: glass cells on the dark ground, faster Merge (2026-12-02, César Sánchez)
 
@@ -2790,7 +2790,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `ICellStyle` (Strategy) draws one cell from its outline and color; `GlowCellStyle` draws it as opaque dark glass tinted with the color, a bright core, and a lit outline with a soft glow, shrunk a little so neighbours never touch, so any cell shape works. `BoardPainter`, `BoardMotionPlayer` and the tray's `DraggablePiece` draw every cell through the style `GameTheme` carries, and the painter's `edge` is gone. Tile numbers are white Fredoka with a shadow. The Lines, Merge and Fit screens sit on the look's gradient with a see-through app bar, and each board sits in a framed tray (`GameTheme.framed`); the board's size leaves room for the frame (`GameTheme.framing`), which two Fit tests caught when the frame first pushed the rotate buttons off their small test screen. `BoardMotionPlayer` takes each motion's length, and Merge's are 150 ms instead of 220 ms.
 - **Verification:** A new test checks that the board draws every cell through its style. `flutter analyze` and `flutter test` pass in `app` (91).
 - **Team changes:** The member asked for faster Merge animations.
-- **Lessons or limitations:** (draft) A translucent style breaks painting a cell again during a motion, since the old cell shows through; the glass is laid on the board's color so it stays opaque.
+- **Lessons or limitations:** A translucent style breaks painting a cell again during a motion, since the old cell shows through; the glass is laid on the board's color so it stays opaque.
 
 ### 201. What the phone showed of the glass cells (2026-12-02, César Sánchez)
 
@@ -2801,7 +2801,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Sounds: `audioplayers`' low-latency player stays marked as playing after a sound ends, so a second play of the same cue was ignored (read in `audioplayers_android` 5.3.0, `WrappedPlayer.play` and `SoundPoolPlayer.start`); `AudioPlayersOutput.playSound` now stops the cue's player before playing it. Old value: `MergeChoreographer` turns `TilesMerged` into an `AppearMotion` of the merged tiles with their new values instead of a `PulseMotion` outline, and `BoardMotionPlayer` lands a new cell 15% large in full color, settling to its size, instead of growing it from nothing, so the new number covers the old one at once (Lines' placed pieces land the same way, part of step 3). Glow trails: `GlowCellStyle` lays the whole cell in the board's color first and keeps its glow inside the cell's outline, so a cell painted again hides its old glow. Font: the whole app's text is Fredoka now, display text heavier.
 - **Verification:** The Merge choreographer test now expects the merged tile to appear with its value. `dart analyze --fatal-infos` and `dart test` pass in `adapters` (232, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (91). The phone was not connected, so these wait for the member's check.
 - **Team changes:** None; the member reported the problems.
-- **Lessons or limitations:** (draft) The kept "old number for half a second" finding of entry 197 was visible enough to fix; a glow drawn outside a cell needs the cell to own the space it glows in.
+- **Lessons or limitations:** The kept "old number for half a second" finding of entry 197 was visible enough to fix; a glow drawn outside a cell needs the cell to own the space it glows in.
 
 ### 202. The look's branch checked before its pull request (2026-12-02, César Sánchez)
 
@@ -2812,7 +2812,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The README's Strategy row and the layer diagram (re-rendered) name `ICellStyle`, `GlowCellStyle` and `GameTheme`. Fixed from the review: a cleared Lines cell faded again (the empty cell is drawn on a layer whose opacity follows the motion, since a style draws opaque colors only, now stated on `ICellStyle`); a landing cell is clipped to its own cell, so it no longer covers its neighbours' edges; a board's scale never goes below zero on a screen too short for its frame; the Material text theme merges a heavier weight instead of a helper with a nullable parameter (rule 8); tile numbers use `GameTheme.displayFont` instead of the literal; the board's color is written once for the board and its glass; `PulseMotion`'s doc no longer claims merged tiles; the new painter test cites GEN-08 (a new look is a new class), the closest requirement; import order and a long doc line.
 - **Verification:** `verifier`: every CI command passes (`domain` 613, `application` 125, `adapters` 232 with 5 skipped, `app` 91). `extensibility-reviewer`: no blockers; the engine was not touched. Import checker: no violation in 321 files. `/code-review medium`: ten points; seven fixed as above, three kept and listed in the pull request (the whole board repaints its blurred glow on every motion frame; each sound waits for its player's stop before playing; one color list per game in `GameTheme`).
 - **Team changes:** The member accepted the branch and sent the new caveats to the next one, `feat/neon-arcade-screens-cesar-sanchez`.
-- **Lessons or limitations:** (draft) A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
+- **Lessons or limitations:** A style that paints opaque cells changes what a color's alpha means to its callers; saying so on the interface turned a silent regression into a rule.
 
 ### 203. The look's screens, first caveats: tray, Merge swipes, language placeholder, credits (2026-12-02, César Sánchez)
 
@@ -2823,7 +2823,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Lines and Fit empty a tray slot as soon as its piece is dropped on a board cell, instead of when the move's motions end, and show it again if the move is refused. Merge's swipe area is the whole screen under the app bar, with the board centred in the room under the header. The settings pop-up shows a "Language" row with a dropdown greyed out on English, "Spanish coming soon" (APP-11's placeholder, changing nothing), and three short credits: "Look: ours, inspired by Block Blast-style games.", "Sounds: made by the team.", "Font: Fredoka (Open Font License)."
 - **Verification:** New tests: a swipe below Merge's board slides (seen failing on the old screen first), and the language choice shows English and is disabled. `flutter analyze` and `flutter test` pass in `app` (93).
 - **Team changes:** None yet; the home screen, the win screen, the pause card and the line-clear light bar follow on this branch.
-- **Lessons or limitations:** (draft) The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
+- **Lessons or limitations:** The tray waited for the presenter's next view, which comes only after every motion; showing the drop at once is the screen's own state.
 - *Note (2026-12-02):* the member found the centred Merge board too low ("either put it back where it was and just let it accept inputs from outside of it, like the thouch sscreen is extended down, or find a way to center it"); the board is back under the header, and the swipe area still runs to the bottom of the screen.
 
 ### 204. Fit's next level stuck paused (2026-12-02, César Sánchez)
@@ -2835,7 +2835,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** "Next level" pops the won level's screen and opens the next one at once; the old screen is disposed a moment later, after its exit animation, and its `PauseOnLeave` paused "the current match". Every Fit level shares one match slot, so the pause landed on the new level, whose screen was never told: the clock stood still and every drop was refused. Each match screen (Lines, Merge, Fit) now pauses on leaving only a match it shows as playing (its own `_phase`), so a won, lost, paused or not yet shown screen never touches a newer match.
 - **Verification:** A new Fit test wins a level, closes its screen and checks that no pause was asked (it failed first, with one pause). A first try read the view model, which a level that never started does not have; an existing test caught it. `flutter analyze` and `flutter test` pass in `app` (94).
 - **Team changes:** None; the member reported the bug.
-- **Lessons or limitations:** (draft) A shared slot makes "the current match" ambiguous for a screen on its way out; the screen's own phase is the narrowest guard that needs no new type. Leaving a playing level by Back and opening another within the exit animation could still race; no one has seen it.
+- **Lessons or limitations:** A shared slot makes "the current match" ambiguous for a screen on its way out; the screen's own phase is the narrowest guard that needs no new type. Leaving a playing level by Back and opening another within the exit animation could still race; no one has seen it.
 - *Note (2026-12-02):* the member tried that case by hand and found it cannot happen ("there seems to be an input buffer or delay"): a screen takes no touches while its page transition runs, and the old screen is disposed when it ends.
 
 ### 205. The Featured + tiles home screen (2026-12-02, César Sánchez)
@@ -2847,7 +2847,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `AppSettings` gained `featured` (a `GameId`, Lines by default) with `withFeatured`; `SettingsJsonMapper` writes it and reads a file without it as Lines (high-risk item 1: the settings file's format). `HomePresenter` (adapters) shows the featured game and, when a tile is tapped, shows the new one at once and saves it through the settings use cases; `IHomeView` and `HomeViewModel` carry the game's id as text. In the app, `GameEntry` became a plain description of a game (id, title, color, the screen it opens, and its emblem: four hexagons drawn through the look's cell style); `HomeScreen` shows the suite's name, a `FeaturedGameCard` (emblem, name, Play), a `GameTile` per other game and greyed tiles for the games still being built, and a `HomeDock` with the leaderboard, account and settings buttons. `main` gives each entry its game's own id and a color from the look. APP-01 is done; the layer diagram names the new classes.
 - **Verification:** New tests: the settings file keeps the featured game and an older file reads as Lines (adapters), the presenter keeps and shows a picked game, and the home screen opens on the kept game, features and keeps a tapped tile, opens the featured game on Play, ignores a coming-soon tile and opens the settings; the carousel's tests were removed with it. `dart analyze --fatal-infos` and `dart test` pass in `application` (125) and `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (93); the import checker finds no violation in 327 files.
 - **Team changes:** The member chose where the choice is saved and the names. Not done yet: each tile showing the game's best, which the first proposal mentioned.
-- **Lessons or limitations:** (draft) Keeping the screen's game id as text let the home screen stay free of domain types while the id still matches the one each game's progress is kept under.
+- **Lessons or limitations:** Keeping the screen's game id as text let the home screen stay free of domain types while the id still matches the one each game's progress is kept under.
 
 ### 206. Win and defeat screens in the look, with Fit's stars drawn (2026-12-02, César Sánchez)
 
@@ -2858,7 +2858,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** `StarRating` draws a level's three stars, the earned ones lit in the look's accent with a glow, the others dim outlines; they pop in one after another (an overshooting scale), show at once when the phone asks for less motion, and read "2 of 3 stars" to a screen reader. `VictoryScreen` is drawn in the look (the gradient, a glowing "You win!", an accent Play button) and takes an optional `badge` above the result, which Fit fills with its `StarRating`; `DefeatScreen` sits on the same ground. The three match screens pass their look to both. The stars play no sound of their own: the win jingle already plays as the screen opens.
 - **Verification:** A new test checks the stars' label. `flutter analyze` and `flutter test` pass in `app` (94).
 - **Team changes:** The member chose the popping stars and the name.
-- **Lessons or limitations:** (draft) A badge slot kept the victory screen game-agnostic: only Fit knows it has stars.
+- **Lessons or limitations:** A badge slot kept the victory screen game-agnostic: only Fit knows it has stars.
 
 ### 207. The UI and Sound Map report (2026-12-02, César Sánchez)
 
@@ -2869,7 +2869,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** One page with every phone-test finding (P1 to P12) with its cause, fix and commit, and the points kept on purpose; two flow diagrams (a Lines move with its sounds and motions; music, pause and mute) with numbered steps; the three outer layers as they are; and three clickable class maps (frameworks to application, 85 classes; application and domain, 73, read from each application file's imports; the Flutter app's widgets with the Flutter classes and adapter interfaces they use, with notes on how the Flutter side is built). Every arrow is one of three UML arrows (use, implements, inheritance) pointing from the class that depends to the type it depends on; where a call goes outward, the diagram shows the inner layer's interface and the outer class implementing it.
 - **Verification:** A script checks that no map arrow points outward across a layer and that every arrow names a class on its map; the page's script passes a syntax check after each revision.
 - **Team changes:** The member corrected the page six times, listed in the prompt. Claude's mistakes along the way: the first flows drew calls from caller to callee, so some arrows pointed outward, and the first map gave `SessionObservers` two outward arrows, both against the dependency rule the page explains; the small legend icons were stretched by the diagrams' sizing rule; and a request for UML arrows was read as a request for sequence diagrams.
-- **Lessons or limitations:** (draft) A diagram about layers has to draw dependencies, not calls: an outward call is drawn as the interface it goes through and the class that implements it.
+- **Lessons or limitations:** A diagram about layers has to draw dependencies, not calls: an outward call is drawn as the interface it goes through and the class that implements it.
 
 ### 208. Home preview, tiles in place, the game header, and the load stutter (2026-12-02, César Sánchez)
 
@@ -2880,7 +2880,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Stutter: the phone's log showed the use cases are not the cause (a level starts in 5 ms, a match is read in 0 ms, the settings in 13 ms); the board, a blurred glow per cell, was repainted whole on every motion tick and on every frame of a screen's page transition. `BoardMotionPlayer.over` now paints the board once behind a repaint boundary and the motions on a layer of their own, the only one repainted on each tick; `BoardPainter` lost its overlay. Preview: `GameEntry` takes the cells of a small radius-3 board (and Merge's numbers) that `main` gives each game, drawn in the look inside the featured card. Tiles: every game keeps its tile in a fixed order; the featured one is greyed and says "Featured". Header: `MatchHeader` puts the buttons as rounded squares at the top left, a crown and the best score in the accent at the top right, and the score large in the middle (grouped "1,240"); Lines and Merge use all of it, Fit puts its moves and time in the corner, so its header stays one row.
 - **Verification:** A new test checks that a tile keeps its place when its game is featured; the screen tests now read the score and the best by key. `flutter analyze` and `flutter test` pass in `app` (95). Whether the stutter is gone is for the member to see on the phone: no frame timing was measured.
 - **Team changes:** The member asked for the preview, the fixed tiles and the header, and chose the name.
-- **Lessons or limitations:** (draft) Timing the use cases first ruled out the logic in a minute; painting cost is the next suspect when every cell draws a blur.
+- **Lessons or limitations:** Timing the use cases first ruled out the logic in a minute; painting cost is the next suspect when every cell draws a blur.
 
 ### 209. Previews that show each game's real board, and a best score that stays put (2026-12-02, César Sánchez)
 
@@ -2891,7 +2891,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The previews were invented: every game drew Lines' radius-3 hexagon. `GameEntry` now takes the preview's cells as `CellView`s, laid out by the same `HexBoardLayout` as the game's screen, and draws them with the same `BoardPainter`; `main` gives Lines its radius-4 board with a few pieces, Merge its radius-2 board with numbered tiles, and Fit level 6's real figure (`fit-06`) with three of its four pieces placed as its own pieces tile it (a tiling Claude found by a short search over the level's pieces and turns). The best score moved because the header split its free room evenly between a spacer and the corner; the corner now takes all the room and keeps to its right edge.
 - **Verification:** A new test shows a header with three buttons, then one, and checks the best's right edge does not move. `flutter analyze` and `flutter test` pass in `app` (96).
 - **Team changes:** None; the member reported both.
-- **Lessons or limitations:** (draft) A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
+- **Lessons or limitations:** A preview is only honest when it is drawn from the game's real board and painter, not from a stand-in shape.
 
 ### 210. Point 7 of the checklist: the pause card, the other screens, the line clear and the score pop (2026-12-02, César Sánchez)
 
@@ -2902,7 +2902,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The assignment asks for Lines and Merge "en modo partida sin fin" with a high score (APP-04); Merge's spec ends the game at 2048 (MRG-08), so whether Merge should go on after a win is left to the team. `PauseOverlay` became a card over the blurred board: "Paused", a big accent Resume, then Restart and Back to menu (its keys kept). The level grid, account and leaderboard screens sit on the look's ground. A cleared line now empties as a bar of light sweeps across it, each cell flaring white and throwing five sparks as the bar passes, the clear taking twice a motion's length, as on the proposals page. The score shows the points gained rising as "+N" (`MatchHeader`). A phone set to reduce motion shows every board change at once and no rise; the setting is read in `didChangeDependencies`, because a level that never started is disposed before its first build, which an existing test caught.
 - **Verification:** A new test checks the "+N" appears when the score goes up; it also guards a first version that would have thrown at run time (a `Positioned` wrapped in an `AnimatedBuilder` instead of being the `Stack`'s own child), which Claude found reading its own code before any test reached it. `flutter analyze` and `flutter test` pass in `app` (97).
 - **Team changes:** The member asked for the clear animation of the proposals page. Left: combo words for two or more lines (the screen does not know how many lines a move cleared), Merge after 2048, and points 7.2 (screen sizes) and 7.4 (tuning Fit's levels).
-- **Lessons or limitations:** (draft) Reading a framework value in a lazily built field ties it to whenever the field is first touched, which can be during disposal.
+- **Lessons or limitations:** Reading a framework value in a lazily built field ties it to whenever the field is first touched, which can be during disposal.
 
 ### 211. Faster boards, combo words, any screen size (2026-12-02, César Sánchez)
 
@@ -2913,7 +2913,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Performance: Merge's saved match does not grow (one move of history), so the cost was drawing. The pause card's backdrop blur re-blurred the whole board on every frame of a screen's opening, and a kept match opens paused, which is why entering Lines slowed; the card now sits on a plain veil. Each cell's glow is two faint wide strokes instead of a blur. Combo words: `VanishMotion` carries how many lines a clear made (`IMotionPlayer.vanish` gained a `lines` parameter, an adapters interface), `LinesChoreographer` passes `LinesCleared.lineCount`, and the screen shows "Nice!", "Great!" or "Superb!" over a clear of two, three or more lines. 7.2: the app stays in portrait, system text grows up to 1.3 times, and the win and defeat screens scroll on short screens. Merge endless: Claude priced three designs (a Classic/Endless toggle, keeping playing after 2048, endless only); the member picked keeping playing after 2048, an engine change, and moved it to a later branch.
 - **Verification:** The Lines choreographer test now checks the clear carries two lines. `dart test` passes in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97). Screen sizes and the performance are for the member to check on the phone.
 - **Team changes:** The member chose simple combo words, testing 7.2 on the phone only, moving 7.4 and Merge endless to later.
-- **Lessons or limitations:** (draft) A backdrop blur is cheap to write and costly to draw: under a page transition it runs on every frame.
+- **Lessons or limitations:** A backdrop blur is cheap to write and costly to draw: under a page transition it runs on every frame.
 - *Note (2026-12-02):* the member found the clear "not too similar to the one in the artifact" and that "diagonal clears are still horizontal": the bar always swept left to right across the screen. It now runs along the cleared line's own axis (between its two farthest cells), and each cell brightens in its own color, swells and dissolves into sparks as the bar passes, instead of fading under a white glow (7dd3fc2).
 - *Note (2026-12-02):* the member found that two adjacent lines cleared together, or lines on different axes, shared one bar. The cleared cells are now grouped into the lines they make (rows of at least three cells along one of the axes found between neighbouring cells), lines on the same axis lying side by side merge into one wide sweep, and each sweep has its own bar; cells in no line get a sweep of their own. Not yet seen on the phone.
 
@@ -2926,7 +2926,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** The verifier, the import checker (no violations in 329 files) and the extensibility reviewer (no blockers) passed. `/code-review medium` confirmed four bugs, fixed here: the clear grouped any row of three or more cleared cells into a line, so three side-by-side lines also drew bars across them (a row now counts only when it fills a whole row of the board, LIN-05); a screen left while its match was still opening no longer paused it (only a won, lost or already paused screen skips the pause now); Merge's swipe area covered the header, so a drag on its buttons slid the board (it now covers only the area below the header); and the featured game showed before its save, so a failed save showed a choice that was not kept (it shows after the save, or the kept one on failure). Nits: the motion length is a field instead of being read back from the controller, the stars' stagger follows their count, `MatchHeader.best` takes only the accent color (rule 8), two doc comments went back above `_motion`, and the credits say "Sounds and music".
 - **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97); the import checker finds no violations. The clears are for the member to check on the phone.
 - **Team changes:** None yet.
-- **Lessons or limitations:** (draft) A threshold that "looks like a line" fails on the case it was not tried on; comparing against the board's own rows needs no threshold.
+- **Lessons or limitations:** A threshold that "looks like a line" fails on the case it was not tried on; comparing against the board's own rows needs no threshold.
 
 ### 213. Clearer names for the history, the saved match and the requests (2026-12-03, César Sánchez)
 
@@ -2937,7 +2937,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** A one-page explainer of the four layers with a scenario per question (the "HexaBlock Suite, layer by layer" artifact). Claude proposed two names for each confusing type, checked that the assignment names none of them (it names the match states and `GameEngine`, which stay), and listed five more candidates; the member chose. Renamed types and their files: `ICommandHistory` to `IUndoHistory`, `IHistoryRecord` to `IMoveHistory`, `IActiveMatchHolder` to `IActiveMatchSetter`, `MatchRecord` to `SavedMatch`, `MatchRecorder` to `SavedMatchConverter` (and the `recorder` variables and prose to `converter`), the three `…MatchRecordJsonMapper`s to `…SavedMatchJsonMapper`, `CurrentMatch`, `CurrentProgress` and `CurrentSettings` to `…Request`, and Lines' cell type `Color` to `PieceColor`, so `main` no longer imports it under a prefix to dodge Flutter's `Color`. The README, `docs/`, the specs, the hexa-diagrams skill and ten diagram sources follow, and their PNGs were rendered again. Kept on purpose: `IActiveMatch`, `InMemoryActiveMatch`, `CommandHistory`, `CurrentSession`, `GameResult`, `LinesTurn`, `MergeTurn`, and the `holder` variables.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `domain` (613), `application` (125) and `adapters` (235, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (97); the import checker finds no violations. Only names changed: no behavior, and the saved JSON format is the same. The extensibility review (a `sonnet` subagent, effort medium) and `/code-review medium` both caught the `recorder` to `converter` sweep renaming unrelated locals (a Flutter `PictureRecorder`, test views and listeners that record), and `linesRecorder`/`mergeRecorder` left half-renamed; those locals went back to `recorder`, the two became `linesConverter`/`mergeConverter`, a test dropped the `as lines` prefix, and the README's AOP snippet now matches `main`.
 - **Team changes:** The member picked option A of the first table, the request names and `PieceColor`, kept `GameResult` and the turns, and named the branch.
-- **Lessons or limitations:** (draft) A name that is accurate to the pattern (a "record" of a "history") can still hide what a class is for; scenarios showed which names misled before any rename.
+- **Lessons or limitations:** A name that is accurate to the pattern (a "record" of a "history") can still hide what a class is for; scenarios showed which names misled before any rename.
 - *Note (2026-12-03):* the member then chose "i want replace, and yeah change the variables": `IActiveMatchSetter.hold` became `replace` (the in-memory slot, the test fake, the two use cases that call it, the class diagram and the README), and every variable or parameter holding a `SavedMatch` became `savedMatch` (`savedMatches`, `savedMatchAfter` in a test), with the prose that called it "the record" now saying "the saved match". Checks as above, all passing.
 
 ### 214. The teammate's review of the stack: fixes before the merge (2026-12-03, César Sánchez)
@@ -2949,7 +2949,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** Each fix's test was written first and seen failing. (1) `HttpProgressSyncGateway` again leaves out, silently, a best its mapper cannot write, so a Fit best with no level kept by an older build no longer fails every sync; the test that pinned the throw is replaced. (2) `FitScreen` shows the spinner while a restart's level opens, so the left level's Resume cannot be pressed. (3) `MatchPresenter` still pauses or resumes at once, but shows the match only once the change being shown, and any change begun meanwhile, is over, so a winning move's motions and end screen play out first. (4) `MatchPresenter.pause` asks only a match being played, so leaving the app right after a win no longer plays the refusal sound. `AGENTS.md` now says `/code-review` (medium suggested; whoever runs it picks the level for the change). Nits: a doc line rewrapped to 80 columns, a repeated `// Rule: API-01.` removed.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `domain` (613), `application` (125) and `adapters` (237, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (98); the import checker finds no violations. The extensibility review found no blocker. `/code-review medium` confirmed one regression of this branch, fixed here: a pause that found a newer change running relied on that change's show, which a refused change never makes. Kept, with reasons in the pull request: a pause read and a winning move can still interleave in one async gap; a pause during a restart misses the new match and an old Fit presenter can still draw after a restart (both from before this branch); the gateway catches any `ArgumentError` from the mapper.
 - **Team changes:** The member approved the branch name and chose what to fix.
-- **Lessons or limitations:** (draft) A rule built on "only a bug makes this" forgot data written by older builds; a reviewer reading the whole stack at once caught it.
+- **Lessons or limitations:** A rule built on "only a bug makes this" forgot data written by older builds; a reviewer reading the whole stack at once caught it.
 - **Note (2026-12-03):** Entry 215 replaced fix (2) and fixed the findings kept here: Fit restarts through its own controls instead of showing the spinner, the presenter runs its requests one at a time, and the mapper gives back an `Optional` instead of throwing.
 
 ### 215. The kept review findings fixed before the push (2026-12-03, César Sánchez)
@@ -2961,7 +2961,7 @@ _Note (2026-11-27): the "engine interface change for the score" and "the propose
 - **Result:** (1) `MatchPresenter` runs what it asks of the match (a move, an undo or a redo, a restart's deal, a pause, a resume) one request at a time, in order, and a pause or a resume reads the phase and acts in the same turn, so a pause and a winning move can no longer interleave, and a pause asked during a restart pauses the new match. No interface changed: `IPausable` keeps only `pause` and `resume`. (2) Fit restarts through the controls it already holds, and `IMatchControls.restart` gives back whether the restart ran; the Fit screen clears the pieces' turns again once the level is dealt. A screen left or hidden while a restart is under way still sends its pause, which waits for the deal. (3) The Fit level's clock is started once and keeps running across a restart. (4) `IMarkMapper.toMark` gives back an `Optional`, empty for a Fit best with no level, so the gateway no longer catches an `ArgumentError`. The class diagram shows `restart() Future~bool~`.
 - **Verification:** `dart format`, `dart analyze --fatal-infos` and `dart test` pass in `domain` (613), `application` (125) and `adapters` (240, 5 skipped); `flutter analyze` and `flutter test` pass in `app` (99); the import checker finds no violations. The test for a restart hidden meanwhile was first seen passing on the old code, because the deal finished inside the tap; it now holds the deal open, and was seen failing without the fix and passing with it. The `/code-review medium` runs found a closed screen's late pause, turns overwritten after a restart, a stale paused view that Resume could not clear, and a misplaced doc comment, all fixed here. Kept, with reasons in the pull request: a deal from a closed screen can still land on the slot of a newly opened one (from before this branch), and a pause waits behind a move's save.
 - **Team changes:** The member asked for the fixes instead of a follow-up and asked for the reasoning behind the request queue.
-- **Lessons or limitations:** (draft) A widget test that only waits two frames passed on the code it was meant to catch; checking it on the old code first showed that.
+- **Lessons or limitations:** A widget test that only waits two frames passed on the code it was meant to catch; checking it on the old code first showed that.
 
 ### 216. The team's match feedback, built in one unattended night (2026-12-03, César Sánchez)
 
@@ -3293,7 +3293,7 @@ Numbered 218 because entry 217 is on `feat/merge-keep-playing-cesar-sanchez`, no
   - **The report:** a claude.ai doc of what was fixed, six causes still open with their evidence, effort and expected gain, and an order of work.
 - **Verification:** `board_painter_test.dart` checks that same-shape cells draw their look once and that two triangle shapes draw one look each. Format, analyze and the 213 app tests pass. A clean profile build was installed on the member's phone, and each number above comes from the phone.
 - **Team changes:** The member rejected a cache tied to today's board shapes ("If fix one is limiting to newer board shapes the it is not a solution"), so the images are keyed on each cell's corners and any shape works. The member chose the name `CellImageCache` and the branch, asked for each fix to be measured before the next, and allowed the accessibility service to be switched off for one run. Names chosen by Claude: `paintCell` and the `images` parameter.
-- **Lessons or limitations:** (draft) A fix that makes every frame cheaper can leave the visible stutter untouched; only counting the slow frames showed it. A glowing text next to anything that changes needs its own layer. Five guesses were tested and dropped before the trace found the glow. The lost Lines board and the victory count were not measured yet.
+- **Lessons or limitations:** A fix that makes every frame cheaper can leave the visible stutter untouched; only counting the slow frames showed it. A glowing text next to anything that changes needs its own layer. Five guesses were tested and dropped before the trace found the glow. The lost Lines board and the victory count were not measured yet.
 
 ### 243. A longer cold-start splash (2026-12-10, César Reyes)
 
@@ -3322,7 +3322,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
   - **2026-12-10, after the upload:** the backend held `fit-01`…`fit-15` at revision 15, identical to `fit.json`. A throwaway test ran the branch's use case, gateway and copy repository against the deployed server: it downloaded revision 15, wrote the copy, read back 15 levels that all load, and a second run rewrote nothing.
   - **Pre-PR checks:** the verifier passed every CI command; the extensibility review found no blocker (no engine file touched, nothing switches on the game, Sort could reuse every new class); the import checker found no violation. `/code-review medium` found one real bug: a device copy that was not valid text threw a `FileSystemException`, which `main` awaits at startup, so the app would not open. `JsonFileLevelCopyRepository` now falls back to the bundled levels, with a test that failed first (adapters 283). It also corrected the use case's doc, which said every failure comes back as a result. Kept, with reasons in the pull request: a download with no playable level is accepted (a question for the team), a copy kept by an older app version is not re-checked by a newer one, the gateway's refusal paths are tested only through the catalog, and levels sharing an `order` sort unstably (from before this change, and unreachable: the backend refuses a repeated order).
 - **Team changes:** The member settled the open points: the revision decides, the work stays on the app side, and the strict check is a named constructor of the catalog rather than a new class. The member chose every name (`RefreshLevelsUseCase`, `ILevelGateway`, `ILevelCopyRepository`, `LevelFile`, `CurrentLevelsRequest`, `JsonLevelCatalog.strict`, the copy's path and the branch) and kept the 10 s timeout, so a sleeping server delivers the levels on a later launch.
-- **Lessons or limitations:** (draft) FIT-17's silent skipping, right for the bundled file, could not tell whether a download arrived whole, which is why the download needed its own strict reading. New levels show from the next launch, not at once. Uploading the levels needs an admin account on the deployed backend.
+- **Lessons or limitations:** FIT-17's silent skipping, right for the bundled file, could not tell whether a download arrived whole, which is why the download needed its own strict reading. New levels show from the next launch, not at once. Uploading the levels needs an admin account on the deployed backend.
 
 ### 245. Review fixes for the level refresh, and the tray dots under reduced motion (2026-12-10, César Sánchez)
 
@@ -3337,7 +3337,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
   - **README:** the interface adapters row and the level builder row name `HttpLevelGateway`, `JsonFileLevelCopyRepository` and the downloaded copy.
 - **Verification:** RED first for each change: the unlock test failed, the empty-download test failed, and the dots test failed on Flutter's `duration > Duration.zero` assertion. Then format and analyze pass in every package and the app; `dart test` passes in `domain` (630), `application` (127) and `adapters` (284, 5 skipped), and `flutter test` in `app` (215). The bundled records were compared with the deployed backend's: they differ only in `updatedAt`, which the app does not read.
 - **Team changes:** The member chose the rules: won levels stay unlocked (rather than the backend only appending levels), and a download with no playable level is refused. The member asked for the dots fix in this pull request rather than a separate one.
-- **Lessons or limitations:** (draft) Entry 244 checked each download on its own but not against what the player already has: saved progress keyed by level id and the bundled file's revisions. No test checks that the bundled revisions are raised when `fit.json` changes; that stays a step in the release routine.
+- **Lessons or limitations:** Entry 244 checked each download on its own but not against what the player already has: saved progress keyed by level id and the bundled file's revisions. No test checks that the bundled revisions are raised when `fit.json` changes; that stays a step in the release routine.
 
 ### 246. Five more Fit levels on the backend, to show the level sync (2026-12-10, César Sánchez)
 
@@ -3348,7 +3348,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Result:** Five drafts, `fit-16` to `fit-20` ("Draft 16" to "Draft 20", difficulty 5, 26 to 30 cells, 7 or 8 pieces), generated by a script that grows each figure from its own pieces, so a solution exists by construction, then each turned and shuffled. The member logged in on the backend's Swagger page and gave Claude the session token, never the password; Claude uploaded the levels one request each through the admin route. The backend moved from revision 15 to 20.
 - **Verification:** Before the upload, a throwaway test (deleted after) read the five levels with `JsonLevelCatalog.strict` and the app's `FitLevelJsonMapper`, and solved each with the solver of the bundled-level test. After it, the public list held 20 levels at revision 20, the five matched the generated content, and the strict reader loaded all 20. The member saw the five levels on the phone after a relaunch.
 - **Team changes:** The member chose generated drafts over copies of earlier levels, and kept the five published only on the backend, out of the bundled `fit.json`, so the demo can show the sync: a fresh install shows 15 levels, a relaunch 20. Asked whether a download could show without a relaunch, the member kept FIT-18's "played from the next launch" after Claude laid out the cost (a rule change, a new catalog class) and the one risky case (a level removed while the one before it is played).
-- **Lessons or limitations:** (draft) A database password reached the chat during the admin setup; it was reset the same day, and a connection attempt with the old one was refused. The admin login itself stayed with the member: Claude only ever held a session token.
+- **Lessons or limitations:** A database password reached the chat during the admin setup; it was reset the same day, and a connection attempt with the old one was refused. The admin login itself stayed with the member: Claude only ever held a session token.
 
 ### 247. Delivery docs: requirement statuses, design patterns, diagrams and the example repositories (2026-12-10, César Sánchez)
 
@@ -3362,8 +3362,8 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
   - **10.2:** the README's Design Patterns section opens with one summary table, a line per pattern with a link to its code (§6.1 asks for a table with a brief description and a link), and the long explanations moved into each pattern's section. A script compared the table with the pattern-role lines in the code and found Visitor (claimed by 23 classes), Proxy, Facade and Repository missing from it; Visitor, Proxy and Facade gained sections with snippets, Value Object and Repository short ones, and Singleton, Flyweight and an analytics Adapter are listed as considered and not applied. PAT-15 is Done.
   - **10.3:** the layers diagram draws the level download (`RefreshLevels`, `ILevelGateway`, `ILevelCopyRepository`, `HttpLevelGateway`, `JsonFileLevelCopyRepository`) and no longer Hexa Sort's planned screen, so ARC-06 and DIA-02 are Done; the extensibility diagram drops Sort and keeps Hexa Fill, the example fifth variant, dashed. Checking the sources against the code showed the rules, variants and extensibility diagrams still drew the engine's types with three type parameters, while the code has had a fourth, `TEvent`, since 2026-12-03; they now show it, with each game's event family (`ILinesEvent`, `IMergeEvent`, `IFitEvent`). Seven PNGs were rendered again: layers, extensibility, class, merge, rules, states and variants. A new diagram, `docs/diagrams/adapters.mmd` (the name the member approved), draws the outer layers' main classes, the last gap of DIA-01, which is Done.
 - **Verification:** Each rendered PNG was opened and checked to be drawn whole, and the type parameters in the diagrams were compared with the class declarations in `packages/domain`. Every status was checked before it moved: the backend's Swagger page, error filter, CI and tests on its `main`; all 1,156 test names against the naming rule; the SOLID section's code examples. Each claim in the new pattern sections was checked against the code: the classes implementing each visitor, `NoMotion`'s doc, the settings record's fields; two sentences were corrected before the commit.
-- **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section).
-- **Lessons or limitations:** (draft) Several rows stayed Partial weeks after their work was done, because each was updated only when its own code changed; a pass over the whole file before delivery caught them.
+- **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section). Asked about the lessons Claude had drafted and marked "(draft)" for the team to confirm, the member first dropped those of entries 244 to 247, then chose to keep every one; the mark was removed from all 165, so they read as the team's.
+- **Lessons or limitations:** Several rows stayed Partial weeks after their work was done, because each was updated only when its own code changed; a pass over the whole file before delivery caught them.
 
 ## Critical evaluation
 
