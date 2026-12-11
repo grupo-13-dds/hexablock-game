@@ -30,10 +30,10 @@ final class GameEngine<
   /// Creates the board of a match played by [_rules] that starts from
   /// [initialState] (copied, so the caller's object is never changed).
   ///
-  /// The engine does not assemble a match. Today the tests assemble one from
-  /// a variant's factory, and later the application layer's
-  /// `StartGameUseCase` will: it creates the engine and hands it to the
-  /// session the factory creates.
+  /// The engine does not assemble a match. The application layer's
+  /// `StartGameUseCase` assembles a new one, and `SavedMatchConverter` a
+  /// reopened one: each creates the engine and hands it to the session the
+  /// variant's factory creates. The tests assemble matches the same way.
   GameEngine(this._rules, TState initialState) : _state = initialState.clone();
 
   final IGameRules<TCell, TMove, TState, TEvent> _rules;

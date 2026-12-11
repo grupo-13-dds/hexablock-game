@@ -12,10 +12,10 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 254 entries, numbered 1 to 253 (99 was given twice), from 2026-11-03 to 2026-12-11: 229 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 255 entries, numbered 1 to 254 (99 was given twice), from 2026-11-03 to 2026-12-11: 230 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
-| AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| AI mistakes logged | 150, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
 | Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
 | Team reflection | [Written by the team](#team-reflection) on 2026-12-11: faster once the design came from us, and quality held by our rules and reviews |
 
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 253 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 254 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3498,6 +3498,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** The member asked Claude to make both fixes, this one and the backend's, without further review of the wording.
 - **Lessons or limitations:** A decision to stop a task ends the "to do" wording about it too; the docs that announced the task have to be found and changed with it.
 
+### 254. An audit of both repositories' docs and code: stale claims fixed in the README, the requirements, Fit's spec, the extension guide and three engine comments (2026-12-11, César Sánchez)
+
+- **Task:** Check the docs of both repositories for issues and inconsistencies, audit the code for SOLID and Clean Architecture against the recorded decisions and trade-offs, say whether every important trade-off is recorded, then fix the docs that are worth fixing.
+- **Branch / PR:** `docs/stale-doc-sweep-cesar-sanchez`, pull request 87
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check for issues and inconsistencies in docs on both repos. Then make a full code audit for SOLID and Clean architecture. Please take into account recorded decisions and trade-offs for the audit. And analyze if all important and relevant trade-offs are recorded clearly", then "Ranks which fixes are worth doing and which are not", then "Yes, do, then the code fix branch. Run the workflow of checks before putting that PR on top of the docs one (would be 88) and do update the PR on the backend for the docs".
+- **Result:** The audit found no broken layer rule and no language shortcut in the packages, and four design gaps the code fix branch takes on (the per-game colours in `GameTheme`, a pending-saves port no adapter implements, a default game named in the application layer, and a closed list of sounds that names each game's sounds). The docs fixed here: the README says the factory has six type parameters, not five; that `IObservable` imports event types from `engine`, besides `IPausable` and `IUndoable`; that `SavedMatchConverter` names the factory and repeats `StartGameUseCase`'s assembly for a reopened match, now a recorded trade-off; that `MatchPresenter` holds the match's sequencing and phase-gated pause, another recorded trade-off; which decorators are not aspects; and that `OpenGameUseCase` absorbs a failure no `LoggedUseCase` sees. `docs/requirements.md` fixes GEN-06's session bound, DIA-04's diagram count and coverage, TST-06, Q-5, Q-7, APP-01 and REP-03 (295 backend unit tests, counted again). FIT-02 no longer says the levels are designed by hand. `docs/EXTENSIBILITY.md` adds `TEvent`, the choreographer, the session observers and the save chain to its steps, counts seventeen steps, and lists `GameTheme` and the `.arb` files in its acceptance check. Three engine comments no longer say `StartGameUseCase` will assemble matches "later".
+- **Verification:** The import checker reported no violation in 399 Dart files; searches of `packages/` found no nullable shortcut, cast, `!`, `$1`, `DateTime.now` or `Random()` in the domain, and no switch on the game. The backend's unit tests (30 files, 295 tests) and end-to-end tests (9 files, 72 tests) passed after generating its Prisma client locally. Every class and file the changed docs name was checked against the code; `dart format` and `dart analyze --fatal-infos` pass in `packages/domain`.
+- **Team changes:** The member corrected the audit's first wording, "nothing implements `IPendingSaves`": `RetryProgressSaveUseCase` does, and only no adapter does. The member chose to fix all four design gaps on a branch of their own, stacked on this one.
+- **Lessons or limitations:** (draft) Docs written while a feature was half built ("later", "four files", "all sixteen") go stale silently when it lands; a sweep should check each count and each "later" against the code.
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
@@ -3516,12 +3527,12 @@ Outside the app, all of the following were written or drafted by Claude and revi
 
 ### Incorrect or suboptimal results
 
-The two tables below, this one and the engine redesign's, hold 149 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
+The two tables below, this one and the engine redesign's, hold 150 rows, each a result the AI got wrong or could have done better. Claude sorted them into six kinds, and the team confirmed the kinds on 2026-12-11; who caught each is read from the row's own wording.
 
 | Kind | Rows | Examples (entry) | Caught by |
 |---|---|---|---|
 | Bugs in code or in a plan | 35 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 17, the member 13, Claude 5 |
-| Claims not checked against the code or the files | 33 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 12, reviews 8, a tool 1 |
+| Claims not checked against the code or the files | 34 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 13, reviews 8, a tool 1 |
 | Over-design: types or patterns the problem did not need | 30 | A first saved-match design of 14 types (150); `MatchStateBase` and `IMatchOriginator` (engine redesign 1, 2); a hexagon-only `HexBoardPainter` (131) | The member, all 30 |
 | Misreading the assignment, the team's decisions or the code | 18 | A time limit that lost the match, a rule nobody asked for (11, 32); dropping Command though §3.3 asks for it (engine redesign 5) | The member 13, Claude 3, reviews 2 |
 | Breaking a project rule | 17 | `!` assertions and a cast (132); names chosen without asking (34, 35); classes written before their tests (42, 153) | The member 12, Claude 3, a tool 1, a review 1 |
@@ -3692,6 +3703,7 @@ Each result was found by one of these:
 | 242 | A first plan for cell images that worked only for the board shapes the app has today, and a cell-image fix expected to remove the slide stutter on its own | The member rejected the shape limit; the phone measurement showed the stutter unchanged after the cell images | Images keyed on each cell's corners; the stutter traced to the text glows and fixed on its own |
 | 244 | A level refresh that could re-lock a level already won when the backend inserts one, that a bundled file at revision 1 would let any download override, and that accepted a download with no playable level | cereandel's review of pull request 83 | Entry 245: won levels stay unlocked (FIT-16), the bundled records carry the backend's revisions, and an empty download is refused (FIT-18) |
 | 241 | Tray dots that animated with a zero duration under reduced motion, which Flutter refuses with an assertion | cereandel's review of pull request 79 | Entry 245: the dots jump to their page under reduced motion, with a test |
+| 254 | Claims left stale by earlier entries: a factory with five type parameters, an extension guide without the event family, the choreographer or the session observers, "Fit uses all sixteen", three engine comments saying `StartGameUseCase` would assemble matches "later", and FIT-02's levels "designed by hand" | Claude's audit of both repositories at the member's request | Fixed in pull request 87 |
 
 Lessons the member drew from this log:
 

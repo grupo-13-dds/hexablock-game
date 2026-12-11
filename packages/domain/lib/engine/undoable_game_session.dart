@@ -80,10 +80,10 @@ final class UndoableGameSession<
   /// `MenuState`; the caller passes it, so the session names no concrete
   /// state.
   ///
-  /// The session runs a match; it does not assemble one. Today the tests
-  /// assemble one, and later the application layer's `StartGameUseCase`
-  /// will: it makes the parts from the variant's factory, which creates the
-  /// session and chooses its history (Fit keeps every move, Merge one).
+  /// The session runs a match; it does not assemble one. The application
+  /// layer's `StartGameUseCase` assembles a new one and `SavedMatchConverter`
+  /// a reopened one: both make the parts from the variant's factory, which
+  /// creates the session and chooses its history (Fit keeps every move, Merge one).
   /// [moveCounter] and [timer] are the match's count and clock, injected
   /// through their interfaces (Dependency Inversion), so a test can pass
   /// fakes. They must be the same objects the scoring policy and the rules
