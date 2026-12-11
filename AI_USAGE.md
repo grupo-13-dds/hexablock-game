@@ -12,7 +12,7 @@ As of 2026-12-11:
 
 | | |
 |---|---|
-| Log | 257 entries, numbered 1 to 256 (99 was given twice), from 2026-11-03 to 2026-12-11: 232 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Log | 258 entries, numbered 1 to 257 (99 was given twice), from 2026-11-03 to 2026-12-11: 233 by César Sánchez, 25 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
 | Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
 | AI-assisted share | 100 % of the Dart code: all 282 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,427 lines; [how it is measured](#ai-assisted-share-of-the-code) |
 | AI mistakes logged | 153, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
@@ -78,7 +78,7 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 | Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
 | Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
 | Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
-| Level download and delivery | 12-09 to 12-11 | 243 to 256 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
+| Level download and delivery | 12-09 to 12-11 | 243 to 257 | César Reyes: a longer splash, then its minimum counted while the app loads (243, 246); Fit levels from the backend; the delivery documents |
 
 ## Usage log
 
@@ -3529,7 +3529,18 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Result:** The three engine doc-comment lines the review named (`game_session.dart`, `undoable_game_session.dart`) are rewrapped under 80 columns, and the lessons of entries 254 and 255 lose their "(draft)" mark. Of the thirteen diagrams, five had fallen behind the code and are redrawn: `moves.mmd` drew `MoveCommand`, `TurnResult`, `IGameEngine` and both sessions without `TEvent`, and `engine.mmd` drew `IGameRules` the same way; `fit.mmd` drew `ILevelFactorySource` with six type parameters instead of seven; the full class diagram gave `FitLevel` a `layout String` instead of its `figure` and `pieces`, and lacked `LevelUnlockRule` (FIT-16), although the README says it draws every main class of the domain; `board.mmd` named `ICoord`'s `+` and `-` operators `plus` and `minus`; and the class and engine diagrams still called `SavedMatch`'s parameter `record`, renamed `savedMatch`. The pre-PR checks then found a sixth and three smaller gaps, fixed on the same branch: `states.mmd` drew `IMatchContext.playTurn` returning a `TurnResult` with one type argument instead of two (the `extensibility-reviewer`); the class diagram drew `FitLevel`'s new `figure` and `pieces` without edges, and `FitLevel`'s doc comment still called each level hand-designed (`/code-review`); and the class diagram's `MatchPresenter.start` lacked its `beats`, `audio` and `music` parameters (Claude, checking every generic argument count and the presenter's signature after the review). The other seven, among them the layers, extensibility and adapters diagrams, match the code. The review's nit that `linesPalette` repeats `GameTheme.brandColors`' six values is kept as it is: the brand and Lines' pieces are two decisions that match today, and tying them would make a brand recolor repaint Lines or bring a game back into `GameTheme`.
 - **Verification:** `dart format` and `dart analyze --fatal-infos` are clean in `packages/domain`; the change there is comments only. A script compared every class, member and type parameter the diagrams draw with the Dart declarations, then listed each drawn class whose code changed after its diagram's last commit; each flag was read by hand, and the identifiers named in the layers, extensibility and adapters flowcharts were checked to exist. The six PNGs were rendered again with `tools/render-diagrams`; `board.png`, `moves.png` and `states.png` were opened whole, and the class, engine and Fit PNGs were checked to hold drawing in every third. Before the pull request, the `verifier` subagent (`claude-sonnet-5-5`) ran every CI command: format and analyze clean, and domain 630, application 123, adapters 287 (5 skipped) and the app 218 tests pass; the `extensibility-reviewer` found the engine touched in comments only; the import checker found no violation in 404 files; and `/code-review` at medium found the two gaps above.
 - **Team changes:** The member chose to keep `linesPalette` and `brandColors` apart, and chose the branch name.
-- **Lessons or limitations:** (draft) A diagram drawn from the code goes stale silently when a type parameter, field or parameter changes, so an audit compares each diagram with the declarations instead of reading it.
+- **Lessons or limitations:** A diagram drawn from the code goes stale silently when a type parameter, field or parameter changes, so an audit compares each diagram with the declarations instead of reading it.
+
+### 257. The drafted lesson of entry 256 confirmed, and a subagent's catch kept under reviews (2026-12-11, César Sánchez)
+
+- **Task:** César Reyes noted on pull request 89 that entry 256's lesson was still marked "(draft)", and asked whether the `extensibility-reviewer` subagent's catch in mistake row 256 belongs under "reviews" or under "Claude" or "a tool".
+- **Branch / PR:** `build/release-signing-cesar-sanchez`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "Check now, and also he told me: Pendiente de aerolinko: "Lessons" sigue en (draft) en las entradas nuevas de AI_USAGE.md (55 en el backend, 256 en el juego). Se lo dejé en los comentarios." (Spanish: "Pending for aerolinko: 'Lessons' is still (draft) in the new AI_USAGE.md entries (55 in the backend, 256 in the game). I left it in the comments."), then "Which is more reasonable?", then, after reading both entries in full, "Yes, confirm there are no more "draft" anything".
+- **Result:** Entry 256's lesson keeps its wording and no longer carries "(draft)". The subagent's catch stays under "reviews": the log already counts the pre-PR review steps there, such as the `/code-review` runs of rows 188, 191, 212 and 255 and "the extensibility review" of row 213.
+- **Verification:** Documentation only. A search of this file, the README and `docs/` finds no "(draft)" or "to confirm" mark left; the remaining mentions describe earlier changes or quote a prompt.
+- **Team changes:** None; the member confirmed the lesson as written and chose to keep the count.
+- **Lessons or limitations:** Who caught a mistake is counted by the kind of step that caught it, a review, the member or a tool, not by whether an AI ran that step.
 
 ## Critical evaluation
 
