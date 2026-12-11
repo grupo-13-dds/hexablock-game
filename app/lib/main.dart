@@ -176,7 +176,8 @@ import 'widgets/swipe_gesture.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // The cold-start splash shows at once and stays while the app below is
-  // set up; it plays only here, when the process starts.
+  // set up, and no shorter than its own minimum; it plays only here, when
+  // the process starts.
   runApp(ColdStartSplash(look: GameTheme.neonArcade, app: _setUpApp()));
 }
 

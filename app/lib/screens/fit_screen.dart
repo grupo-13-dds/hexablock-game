@@ -587,6 +587,7 @@ final class _FitScreenState extends State<FitScreen>
             height: side + _turnButtonsHeight,
             child: PageView(
               controller: _pages,
+              physics: const _QuickSettlePhysics(),
               onPageChanged: (page) => setState(() => _page = page),
               children: [
                 for (var page = 0; page < _pageCount; page++)
@@ -919,5 +920,24 @@ final class _HudStars extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// Settles a tray page in under 0.3 s, against about 1 s with Flutter's
+/// default spring.
+/// While a page still moves, Flutter ignores touches on its pieces, so a
+/// slow settle made the player wait before picking up a piece (FIT-04).
+final class _QuickSettlePhysics extends ScrollPhysics {
+  const _QuickSettlePhysics({super.parent});
+
+  @override
+  _QuickSettlePhysics applyTo(ScrollPhysics? ancestor) =>
+      _QuickSettlePhysics(parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring => SpringDescription.withDampingRatio(
+    mass: 0.5,
+    stiffness: 1500,
+    ratio: 1.1,
   );
 }
