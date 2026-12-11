@@ -1,5 +1,5 @@
 ---
-title: Engine and sessions - the engine owns the board, a session owns the match, a converter saves it - updated 2026-12-03
+title: Engine and sessions - the engine owns the board, a session owns the match, a converter saves it - updated 2026-12-11
 ---
 classDiagram
 direction TB
@@ -75,7 +75,7 @@ class SavedMatch~TMove, TState~ {
 class SavedMatchConverter~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   +SavedMatchConverter(factory, clock, historyOf)
   +capture(TSession session) SavedMatch~TMove, TState~
-  +restore(SavedMatch record) TSession
+  +restore(SavedMatch savedMatch) TSession
 }
 class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   <<interface · Abstract Factory>>
@@ -134,7 +134,7 @@ class IMatchTimer {
   +pause() void
   +resume() void
 }
-class IGameRules~TCell, TMove, TState~ {
+class IGameRules~TCell, TMove, TState, TEvent~ {
   <<interface · Strategy>>
 }
 class IMatchState~TCell, TMove, TState~ {

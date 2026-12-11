@@ -1,5 +1,5 @@
 ---
-title: Hexa Fit - updated 2026-12-03
+title: Hexa Fit - updated 2026-12-11
 ---
 classDiagram
     direction LR
@@ -42,7 +42,7 @@ classDiagram
     class ScoringPolicyDecorator~TState~ {
         <<abstract>>
     }
-    class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TSession~ {
+    class ILevelFactorySource~TLevel, TCell, TMove, TPiece, TState, TEvent, TSession~ {
         <<interface>>
         +forLevel(TLevel level) IGameVariantFactory
     }

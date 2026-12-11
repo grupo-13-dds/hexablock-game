@@ -1,5 +1,5 @@
 ---
-title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-12-08
+title: HexaBlock Suite domain layer, with the saved match's application and adapter classes, drawn from the code - updated 2026-12-11
 config:
   elk:
     nodePlacementStrategy: NETWORK_SIMPLEX
@@ -274,7 +274,7 @@ namespace engine {
   class SavedMatchConverter~TCell, TMove, TPiece, TState, TEvent, TSession~ {
     +SavedMatchConverter(factory, clock, historyOf)
     +capture(TSession session) SavedMatch~TMove, TState~
-    +restore(SavedMatch record) TSession
+    +restore(SavedMatch savedMatch) TSession
   }
   class SeededRandom
   class NoRandom {
@@ -431,6 +431,9 @@ namespace shared {
     +scoreFor(LevelId stage) int
     +record(GameResult result, IProgressModel model) Progress
   }
+  class LevelUnlockRule {
+    +unlocked(List~LevelId~ levelsInOrder, Set~LevelId~ completed) Set~LevelId~
+  }
   class GameId {
     +value String
   }
@@ -552,7 +555,8 @@ namespace variants_fit {
   }
   class FitLevel {
     +id LevelId
-    +layout String
+    +figure List~ICoord~
+    +pieces List~Piece~PieceId~~
     +brackets StarBrackets
   }
   class StarBrackets {
@@ -605,7 +609,7 @@ namespace application {
   class ISavedMatchRepository~TMove, TState~ {
     <<interface · port>>
     +load() Future~Optional~SavedMatch~~
-    +save(SavedMatch record) Future~void~
+    +save(SavedMatch savedMatch) Future~void~
     +clear() Future~void~
   }
   class OpenGameUseCase~TCell, TMove, TPiece, TState, TEvent, TSession~ {
@@ -797,6 +801,7 @@ IProgressModel <|.. HighScoreProgress
 IProgressModel <|.. LevelStarsProgress
 Progress o-- GameResult : bests, one per stage
 Progress ..> IProgressModel : asks beats
+LevelUnlockRule ..> LevelId : opens the first, each completed and each after a completed one (FIT-16)
 PieceTray o-- "0..*" Piece : by slot
 Optional <|.. _Some
 Optional <|.. _None

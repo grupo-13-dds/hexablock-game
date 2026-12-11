@@ -72,12 +72,12 @@ final class GameSession<
   /// The session runs a match; it does not assemble one. The application
   /// layer's `StartGameUseCase` assembles a new one and `SavedMatchConverter`
   /// a reopened one: both make the parts from the variant's factory, which
-  /// creates the session. [moveCounter] and [timer] are the match's count and clock,
-  /// injected through their interfaces (Dependency Inversion), so a test can
-  /// pass fakes. They must be the same objects the scoring policy and the
-  /// rules read, so the scoring rates the moves this session counts; the
-  /// caller keeps that true, because it creates both and passes them to the
-  /// factory too. Only the session changes them: [playTurn] adds each
+  /// creates the session. [moveCounter] and [timer] are the match's count
+  /// and clock, injected through their interfaces (Dependency Inversion), so
+  /// a test can pass fakes. They must be the same objects the scoring policy
+  /// and the rules read, so the scoring rates the moves this session counts;
+  /// the caller keeps that true, because it creates both and passes them to
+  /// the factory too. Only the session changes them: [playTurn] adds each
   /// accepted move, and [transitionTo] resumes or pauses [timer] as the
   /// entered state's `clockRuns` says.
   GameSession(
