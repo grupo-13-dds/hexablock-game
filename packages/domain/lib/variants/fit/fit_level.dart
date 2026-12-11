@@ -4,8 +4,8 @@ import '../../shared/piece.dart';
 import 'piece_id.dart';
 import 'star_brackets.dart';
 
-/// One hand-designed Hexa Fit level: its figure, its pieces and the brackets
-/// that decide its stars (FIT-01).
+/// One Hexa Fit level: its figure, its pieces and the brackets that decide
+/// its stars (FIT-01).
 ///
 /// Immutable data. Reading a level from a file belongs to the adapters; this
 /// class only holds what was read.

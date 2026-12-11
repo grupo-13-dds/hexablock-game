@@ -1,5 +1,5 @@
 ---
-title: Board - the board, its builders, its iterators and the grid it stands on - updated 2026-11-24
+title: Board - the board, its builders, its iterators and the grid it stands on - updated 2026-12-11
 ---
 classDiagram
 direction TB
@@ -62,8 +62,8 @@ class HexGeometry
 class ICoord {
   <<interface>>
   +components List~int~
-  +plus(ICoord other) ICoord
-  +minus(ICoord other) ICoord
+  +operator +(ICoord other) ICoord
+  +operator -(ICoord other) ICoord
 }
 class HexCoord {
   +q int

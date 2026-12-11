@@ -1,5 +1,5 @@
 ---
-title: States - the phases of a match and how each request and outcome moves between them - updated 2026-12-07
+title: States - the phases of a match and how each request and outcome moves between them - updated 2026-12-11
 ---
 classDiagram
 direction TB
@@ -28,7 +28,7 @@ class ContinuableVictoryState
 class GameOverState
 class IMatchContext~TCell, TMove, TState~ {
   <<interface · State context>>
-  +playTurn(TMove move) TurnResult~TState~
+  +playTurn(TMove move) TurnResult~TState, IDomainEvent~
   +transitionTo(IMatchState next, events) ActionResult
   +reject(String reason) ActionResult
 }

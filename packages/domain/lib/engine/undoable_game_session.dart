@@ -83,12 +83,12 @@ final class UndoableGameSession<
   /// The session runs a match; it does not assemble one. The application
   /// layer's `StartGameUseCase` assembles a new one and `SavedMatchConverter`
   /// a reopened one: both make the parts from the variant's factory, which
-  /// creates the session and chooses its history (Fit keeps every move, Merge one).
-  /// [moveCounter] and [timer] are the match's count and clock, injected
-  /// through their interfaces (Dependency Inversion), so a test can pass
-  /// fakes. They must be the same objects the scoring policy and the rules
-  /// read, so the scoring rates the moves this session counts; the caller
-  /// keeps that true, because it creates both and passes them to the
+  /// creates the session and chooses its history (Fit keeps every move,
+  /// Merge one). [moveCounter] and [timer] are the match's count and clock,
+  /// injected through their interfaces (Dependency Inversion), so a test can
+  /// pass fakes. They must be the same objects the scoring policy and the
+  /// rules read, so the scoring rates the moves this session counts; the
+  /// caller keeps that true, because it creates both and passes them to the
   /// factory too. Only the session changes them: [playTurn] adds each
   /// accepted move, and [transitionTo] resumes or pauses [timer] as the
   /// entered state's `clockRuns` says. Undo and redo never change either
@@ -139,8 +139,8 @@ final class UndoableGameSession<
   /// The history this session records its moves in, for the saved match.
   ///
   /// Only `main` reads it, to hand it to the code that saves and reopens a
-  /// match (`SavedMatchConverter`); no use case, adapter or match state does, so
-  /// the session's other faces stay as narrow as they were (the README's
+  /// match (`SavedMatchConverter`); no use case, adapter or match state does,
+  /// so the session's other faces stay as narrow as they were (the README's
   /// Interface Segregation trade-off). The match states still get only the
   /// narrow [IUndoHistory].
   IMoveHistory<MoveCommand<TCell, TMove, TState, TEvent>> get history =>
