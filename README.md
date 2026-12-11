@@ -83,7 +83,7 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 ![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Dashed boxes and arrows are **planned**: Hexa Sort's screen. The HTTP gateways and the backend's use cases are drawn as built since 2026-11-27. The PNG is rendered from it with `bash tools/render-diagrams`.
+Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Everything drawn is built: the HTTP gateways and the backend's use cases since 2026-11-27, the level download (FIT-18) since 2026-12-10, when Hexa Sort's planned screen was removed with Sort out of scope. The PNG is rendered from it with `bash tools/render-diagrams`.
 
 ### Who owns what in a match
 
@@ -365,7 +365,7 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 ![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). Dashed boxes are variants that are not built, and the presentation's extension points (one input mapper and one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `IUndoHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). The dashed box is Hexa Fill, the example fifth variant of [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), which is not built (Hexa Sort, out of scope since 2026-12-08, was taken out of the diagram on 2026-12-10), and the presentation's extension points (one input mapper and one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `IUndoHistory` of `UndoableGameSession` are among the highlighted extension points.
 
 
 ## Design Patterns
