@@ -203,6 +203,14 @@ Editable source: [docs/diagrams/merge.mmd](docs/diagrams/merge.mmd).
 
 Editable source: [docs/diagrams/fit.mmd](docs/diagrams/fit.mmd).
 
+### The outer layers
+
+The adapters diagram draws the classes of the three outer layers that carry a match and a level between the screen, the use cases, the files and the backend, in one package per folder of `packages/adapters` (green), with the app (blue) and the application's use cases and ports they meet (pink). Lines is the example for the screen and the saved match, and Fit for the level download; the other games bind the same interfaces with their own mappers. The screen's state is the `IMatchView` that `MatchPresenter` shows, and the screen holds only `IMatchControls`; the presenter reaches the match through use cases, and each port is implemented by one adapter that `main` chooses.
+
+![Adapters: a screen's input through MatchPresenter and its mappers to the use cases, and the ports implemented by the file repositories and the HTTP gateway](docs/diagrams/adapters.png)
+
+Editable source: [docs/diagrams/adapters.mmd](docs/diagrams/adapters.mmd).
+
 ### The full class diagram
 
 The class diagram draws every main class of the domain in one package per area, with the generics and how each variant instantiates them, including the engine, the two sessions and the session each factory binds. Since 2026-11-26 it also draws the application and adapter classes of the saved match (pink and green): the port, the two use cases, the mappers, the file repository and the presenter's `restart`. It uses its own layout setting (`nodePlacementStrategy: NETWORK_SIMPLEX`), because with the shared one it rendered too large for the headless browser and came out blank below two thirds. It is large, so it is collapsed here; open the [full-size PNG](docs/diagrams/class-diagram.png) to zoom in.
