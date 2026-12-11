@@ -31,6 +31,50 @@ Status: Hexa Lines, Hexa Merge and Hexa Fit are playable in the Flutter app (`ap
 
 The backend lives in its own repository: [grupo-13-dds/hexablock-backend](https://github.com/grupo-13-dds/hexablock-backend).
 
+### Features
+
+| Feature | Lines | Merge | Fit | Rules |
+|---|---|---|---|---|
+| One generic engine, each game an instantiation of it | yes | yes | yes | [Generic Engine](#generic-engine) |
+| Endless play with a best score kept on the device | yes | yes | | LIN-12, MRG-12 |
+| Hand-made levels that unlock in order, with up to three stars for moves and time | | | yes | FIT-12, FIT-13, FIT-16 |
+| Undo and redo | no undo (§1.5) | one move | without limit | LIN-10, MRG-10, FIT-09 |
+| The match is kept when the player leaves or the app closes, and reopens where it was | yes | yes | a level pauses when left | LIN-13, MRG-13, FIT-11 |
+| Every move animated with its sound; music per screen; separate switches for music, sound effects, visual effects and gesture help | yes | yes | yes | |
+| Spanish and English, following the phone or chosen in the settings | yes | yes | yes | |
+| Levels downloaded from the backend at launch, played offline from the next one | | | yes | FIT-18 |
+| An account (register, sign in, sign out) that syncs the bests, and a leaderboard per game and per Fit level | yes | yes | yes | |
+
+Everything but the account, the leaderboard and the level download works without a network: the app opens, plays and saves in airplane mode.
+
+### Levels: bundled, downloaded and offline
+
+Fit's levels are data, not code. The app ships them in [app/assets/levels/fit.json](app/assets/levels/fit.json), 15 levels whose revisions match the backend's records, and reads them with one generic catalog, `JsonLevelCatalog`, and Fit's mapper, `FitLevelJsonMapper` (FIT-17).
+
+When the app opens, it asks the backend for Fit's levels (`GET /api/v1/games/fit/levels`) without a player signed in and without making the player wait (FIT-18). It keeps the answer only when the backend's revision is higher than the levels in use and every published level in it loads; it writes the copy apart first and then puts it in place in one step, so a failure leaves the previous levels. The levels in use are the newer of the bundled file and that copy, read when the app opens, so a download is played from the next launch. Without a network, or when the backend does not answer within 10 seconds, nothing changes and the app plays the levels it has. Since 2026-12-10 the deployed backend publishes 20 levels, five more than the bundled file, to show the sync: a fresh install shows 15 levels and, after one relaunch with a network, 20.
+
+The classes are `RefreshLevelsUseCase` over two ports, `ILevelGateway` (`HttpLevelGateway`) and `ILevelCopyRepository` (`JsonFileLevelCopyRepository`), drawn in the [adapters diagram](#the-outer-layers).
+
+### Tech stack and project structure
+
+Flutter for the app, with the domain, application and adapters layers as pure Dart packages; the domain and application packages use no package at all, the adapters only `http`, and the app adds `audioplayers`, `path_provider`, `intl` and `flutter_localizations`. The backend, in its own repository, is NestJS in TypeScript with Prisma over PostgreSQL, deployed on Render with the database on Neon. CI runs on GitHub Actions; the diagrams are Mermaid.
+
+```text
+hexablock-game/
+├── packages/
+│   ├── domain/        pure Dart: contracts, capabilities, geometry, board, engine, shared, variants (lines, merge, fit)
+│   ├── application/   use cases, the ports they declare, the aspects over IUseCase
+│   └── adapters/      presenters, mappers, repositories, the HTTP gateways, the clock and the logger
+├── app/               the Flutter app: screens, widgets, theme, audio, translations; main.dart is the composition root
+│   └── assets/        audio, fonts and the bundled levels (levels/fit.json)
+├── docs/              requirements.md, EXTENSIBILITY.md, one rule spec per game (specs/) and the diagrams (diagrams/)
+├── tools/             render-diagrams and the audio generator
+├── .claude/           the project's skills and review agents for Claude Code
+├── .github/workflows/ ci.yml
+├── AGENTS.md          instructions for coding agents
+└── AI_USAGE.md        the AI use log (§7.2)
+```
+
 ### Scoring and rules
 
 The assignment leaves each game's scoring to the team (§5.1.6). These are the team's rules for the three games built so far. The full rules, each with an ID that its tests cite, are in [docs/specs/lines.md](docs/specs/lines.md), [docs/specs/merge.md](docs/specs/merge.md) and [docs/specs/fit.md](docs/specs/fit.md); when a rule changes, the spec changes first.

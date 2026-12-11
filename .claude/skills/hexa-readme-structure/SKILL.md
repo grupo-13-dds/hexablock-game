@@ -35,7 +35,10 @@ The three diagrams of §4 must appear in the README as images. The layer and cla
 ## Writing this skill's sections
 
 - **Badges.** Use shields.io or the CI's own badge URL: the build status of the GitHub Actions workflow, one badge per kind of test the suite has (unit, integration, widget), and the license. A badge must reflect something real; don't add one for tests or a license that doesn't exist yet.
-- **Description.** Three or four sentences: one app with hex-puzzle variants on one generic engine, the variants the team implements, Flutter and Dart with a pure-Dart domain, and the separate NestJS backend repository (linked).
+- **Description.** Three or four sentences: one app with hex-puzzle variants on one generic engine, the variants the team implements, Flutter and Dart with a pure-Dart domain, and the separate NestJS backend repository (linked). Then three subsections, kept true to the code and the specs:
+  - **Features:** a table of what a player can do, one column per game, each row citing its rule IDs; then whether it works offline.
+  - **Levels: bundled, downloaded and offline:** where the levels come from (the bundled file, the backend's copy, FIT-17 and FIT-18), when a download is played, and what happens without a network.
+  - **Tech stack and project structure:** one paragraph with the frameworks and the packages each layer uses, the backend's stack and the tooling; then a tree of the tracked top-level folders, each with what it holds.
 - **Demo / Screenshots.** One image or GIF per variant, stored in the repository. Leave the heading with a short note until the screenshots are taken on the phone, after the visual polish; never use mock-ups as if they were the app.
 - **Getting Started.** The exact SDK versions (Dart 3.11 or later, from `packages/domain/pubspec.yaml`, plus Flutter's version once the app exists), the clone and install steps, and the command that starts the app. Run every command before writing it down.
 - **Running Tests.** One command per package (`dart test` inside each `packages/*`, `flutter test` for the app), or a single script if the team adds one. Run them before writing them down.
