@@ -3346,9 +3346,9 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 - **Branch / PR:** `fix/splash-minimum-cesar-reyes`, #84
 - **Tool:** a Claude Code subagent on `claude-sonnet-5-5` (the first version), and Claude Code, `claude-opus-5-5` (the fixes from the code review and from the teammate's review).
 - **Prompt:** "Make the minimum splash length (entrance + 1.5 s) start with the entrance and run while loading: await both the app and the minimum. A slow load adds nothing extra. Reduced motion behaves the same as normal (still waits the minimum)." (paraphrase of the written task)
-- **Result:** `ColdStartSplash` counts a 2.15 s minimum on an `AnimationController` that keeps its length under reduced motion, so it starts with the first frame, and hands over once it and the app are done; APP-01's row in `docs/requirements.md` describes the timing.
+- **Result:** `ColdStartSplash` counts a 2.15 s minimum on an `AnimationController` that keeps its length under reduced motion, so it starts with the first frame, and hands over once it and the app are done; Fit's tray pages settle in under 0.3 s (about 1 s before), since a page still moving ignores touches on its pieces; APP-01's row in `docs/requirements.md` describes the timing.
 - **Verification:** The new test failed on the old code; the reduced-motion test got a longer wait. Format, analyze, the import check and the app tests pass.
-- **Team changes:** The member chose that the logo lasts as long as the load, with no extra time, and that reduced motion waits the same minimum.
+- **Team changes:** The member chose that the logo lasts as long as the load, with no extra time, and that reduced motion waits the same minimum. He also asked, in the same pull request, to pick up a piece right after turning a tray page, without waiting for the page to stop moving, and chose a faster settle over writing a page change of our own.
 - **Lessons or limitations:** Now the pause runs while the app gets ready, so the logo does not stay longer than needed when the app loads slowly.
 
 ## Critical evaluation
