@@ -12,8 +12,8 @@ import '../../ports/i_pending_saves.dart';
 /// changes the output type, from the progress to "the progress after the
 /// save, or nothing yet". A save that fails, for any reason (a full disk, a
 /// file it cannot read, a bug), is added to the game's [IPendingSaves], so
-/// the move that ended the match completes normally and [execute] never
-/// throws. It logs nothing itself: the `LoggedUseCase` `main` puts around
+/// the move that ended the match completes normally and [execute] does not
+/// throw for it. It logs nothing itself: the `LoggedUseCase` `main` puts around
 /// the save has logged the failure. It keeps nothing: the store keeps the
 /// result, and `SavePendingProgressUseCase` retries it. The save it is given
 /// is the game's own, followed by its sync, so a save that works also
@@ -27,7 +27,9 @@ final class RetryProgressSaveUseCase
   final IPendingSaves _pending;
 
   /// Saves [input]. Gives back the progress saved, or nothing when the save
-  /// failed and [input] was left for a retry. Never throws.
+  /// failed and [input] was left for a retry. Never throws for a failed
+  /// save; it throws only if the store itself cannot keep [input], which
+  /// the in-memory store `main` gives never does.
   @override
   Future<Optional<Progress>> execute(GameResult input) async {
     try {

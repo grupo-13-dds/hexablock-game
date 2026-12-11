@@ -37,13 +37,18 @@ final class SavePendingProgressUseCase
   Future<Optional<Progress>> execute(CurrentProgressRequest input) async {
     Optional<Progress> saved = const Optional.none();
     for (final pending in await _pending.all()) {
+      final Progress progress;
       try {
-        saved = Optional.of(await _save.execute(pending.result));
-        await _pending.saved(pending);
+        progress = await _save.execute(pending.result);
       } catch (_) {
         // Logged by the LoggedUseCase around the save; retried later.
         await _pending.failed(pending);
+        continue;
       }
+      // Outside the save's try: a store that fails here is not taken for a
+      // failed save, so a saved best is never retried or given up.
+      saved = Optional.of(progress);
+      await _pending.saved(pending);
     }
     await _giveUpExhausted();
     return saved;
