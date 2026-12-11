@@ -1,31 +1,31 @@
 ---
-title: Rules - TurnTemplate and how each variant binds it - updated 2026-12-08
+title: Rules - TurnTemplate and how each variant binds it - updated 2026-12-10
 ---
 classDiagram
 direction TB
 
-class IGameRules~TCell, TMove, TState~ {
+class IGameRules~TCell, TMove, TState, TEvent~ {
   <<interface · Strategy>>
   +validate(TState state, TMove move) ActionResult
-  +takeTurn(TState state, TMove move) TurnResult~TState~
+  +takeTurn(TState state, TMove move) TurnResult~TState, TEvent~
   +evaluate(TState state) IOutcome
   +conclude(TState state, Duration elapsed, bool won) GameResult
 }
-class TurnTemplate~TCell, TMove, TState~ {
+class TurnTemplate~TCell, TMove, TState, TEvent~ {
   <<abstract · Template Method>>
   +TurnTemplate(IScoringPolicy scoring)
-  +takeTurn(TState state, TMove move) TurnResult~TState~
+  +takeTurn(TState state, TMove move) TurnResult~TState, TEvent~
   +validate(TState state, TMove move) ActionResult
-  +apply(TState state, TMove move, List events) void
-  +resolve(TState state, List events) void
-  +replenish(TState state, List events) void
+  +apply(TState state, TMove move, List~TEvent~ events) void
+  +resolve(TState state, List~TEvent~ events) void
+  +replenish(TState state, List~TEvent~ events) void
   +evaluate(TState state) IOutcome
   +conclude(TState state, Duration elapsed, bool won) GameResult
 }
-class TurnResult~TState~ {
+class TurnResult~TState, TEvent~ {
   +verdict ActionResult
   +state TState
-  +events List~IDomainEvent~
+  +events List~TEvent~
   +points int
   +outcome IOutcome
 }
@@ -49,20 +49,20 @@ class Lost
 class LinesRules {
   +traySize int
   +LinesRules(IScoringPolicy scoring, List~IAxis~ axes)
-  +apply(LinesState state, PlacePiece move, List events) void
-  +resolve(LinesState state, List events) void
-  +replenish(LinesState state, List events) void
+  +apply(LinesState state, PlacePiece move, List~ILinesEvent~ events) void
+  +resolve(LinesState state, List~ILinesEvent~ events) void
+  +replenish(LinesState state, List~ILinesEvent~ events) void
 }
 class MergeRules {
   +startingTiles int
   +MergeRules(IScoringPolicy scoring, List~IDirection~ directions, int target)
-  +apply(MergeState state, SlideMove move, List events) void
-  +replenish(MergeState state, List events) void
+  +apply(MergeState state, SlideMove move, List~IMergeEvent~ events) void
+  +replenish(MergeState state, List~IMergeEvent~ events) void
 }
 class FitRules {
   +FitRules(IScoringPolicy scoring, LevelId levelId)
-  +apply(FitState state, FitPlacement move, List events) void
-  +replenish(FitState state, List events) void
+  +apply(FitState state, FitPlacement move, List~IFitEvent~ events) void
+  +replenish(FitState state, List~IFitEvent~ events) void
   +conclude(FitState state, Duration elapsed, bool won) GameResult
 }
 class IScoringPolicy~TState~ {
@@ -82,7 +82,7 @@ IOutcome <|.. ContinuableWon
 IOutcome <|.. Lost
 TurnTemplate o-- IScoringPolicy : scoring
 
-TurnTemplate <|-- LinesRules : TCell PieceColor, TMove PlacePiece, TState LinesState
-TurnTemplate <|-- MergeRules : TCell MergeTile, TMove SlideMove, TState MergeState
-TurnTemplate <|-- FitRules : TCell PieceId, TMove FitPlacement, TState FitState
+TurnTemplate <|-- LinesRules : PieceColor, PlacePiece, LinesState, ILinesEvent
+TurnTemplate <|-- MergeRules : MergeTile, SlideMove, MergeState, IMergeEvent
+TurnTemplate <|-- FitRules : PieceId, FitPlacement, FitState, IFitEvent
 MergeRules ..> ContinuableWon : evaluate, first target with a slide left

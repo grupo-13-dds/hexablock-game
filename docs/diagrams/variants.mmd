@@ -1,10 +1,10 @@
 ---
-title: Variants - the abstractions every variant implements - updated 2026-11-27
+title: Variants - the abstractions every variant implements - updated 2026-12-10
 ---
 classDiagram
 direction TB
 
-class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
+class IGameVariantFactory~TCell, TMove, TPiece, TState, TEvent, TSession~ {
   <<interface · Abstract Factory>>
   +gameId GameId
   +createBoardBuilder() IBoardBuilder~TCell~
@@ -15,18 +15,18 @@ class IGameVariantFactory~TCell, TMove, TPiece, TState, TSession~ {
   +createSession(engine, initial, moveCounter, timer) TSession
   +createProgressModel() IProgressModel
 }
-class IGameRules~TCell, TMove, TState~ {
+class IGameRules~TCell, TMove, TState, TEvent~ {
   <<interface>>
   +validate(TState state, TMove move) ActionResult
-  +takeTurn(TState state, TMove move) TurnResult~TState~
+  +takeTurn(TState state, TMove move) TurnResult~TState, TEvent~
   +evaluate(TState state) IOutcome
   +conclude(TState state, Duration elapsed, bool won) GameResult
 }
-class TurnTemplate~TCell, TMove, TState~ {
+class TurnTemplate~TCell, TMove, TState, TEvent~ {
   <<abstract · Template Method>>
-  +apply(TState state, TMove move, List events) void
-  +resolve(TState state, List events) void
-  +replenish(TState state, List events) void
+  +apply(TState state, TMove move, List~TEvent~ events) void
+  +resolve(TState state, List~TEvent~ events) void
+  +replenish(TState state, List~TEvent~ events) void
 }
 class IGameState~TCell, TState~ {
   <<interface>>
@@ -77,11 +77,11 @@ class IBoardBuilder~TCell~ {
 class IGridGeometry {
   <<interface>>
 }
-class IGameSession~TCell, TMove, TState~ {
+class IGameSession~TCell, TMove, TState, TEvent~ {
   <<interface>>
 }
-class GameSession~TCell, TMove, TState~
-class UndoableGameSession~TCell, TMove, TState~
+class GameSession~TCell, TMove, TState, TEvent~
+class UndoableGameSession~TCell, TMove, TState, TEvent~
 class ITimed {
   <<interface>>
 }

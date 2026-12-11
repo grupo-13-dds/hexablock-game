@@ -1,6 +1,6 @@
 # HexaBlock Suite: instructions for coding agents
 
-HexaBlock Suite is a mobile app with four hexagonal puzzle games (Lines, Merge, Fit, Sort; Sort is not built yet) built on **one generic engine**. Each game is an instantiation of the engine, never a copy of it. The app is Flutter/Dart, organized in Clean Architecture layers. The REST backend (NestJS) lives in a separate repository.
+HexaBlock Suite is a mobile app with three hexagonal puzzle games (Lines, Merge, Fit; the assignment's fourth, Sort, is out of scope since 2026-12-08) built on **one generic engine**. Each game is an instantiation of the engine, never a copy of it. The app is Flutter/Dart, organized in Clean Architecture layers. The REST backend (NestJS) lives in a separate repository.
 
 ## Repository map
 

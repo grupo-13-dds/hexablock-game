@@ -1,0 +1,221 @@
+---
+title: Adapters - how a screen reaches the use cases and the use cases reach the files and the backend, with Lines and Fit as examples - updated 2026-12-10
+---
+classDiagram
+direction TB
+
+namespace app {
+  class main {
+    <<composition root>>
+  }
+  class LinesScreen {
+    +createState() State
+  }
+  class _LinesScreenState {
+    +show(LinesViewModel viewModel) void
+    +play(IBoardMotion motion) Future~void~
+  }
+}
+
+namespace presenters {
+  class IMatchControls~TInput~ {
+    <<interface>>
+    +play(TInput input) Future~bool~
+    +pause() Future~void~
+    +resume() Future~void~
+    +elapsed() Future~Duration~
+    +restart() Future~bool~
+  }
+  class IUndoControls~TInput~ {
+    <<interface>>
+    +undo() Future~bool~
+    +redo() Future~bool~
+  }
+  class IMatchPresenter~TInput~ {
+    <<interface>>
+    +apply(IUseCase action) Future~ActionResult~
+  }
+  class MatchPresenter~TInput, TMove, TState, TViewModel~ {
+    <<Observer subject>>
+    +start(open, restart, play, pause, resume, read, elapsed, inputMapper, mapper, view, beats, audio, music)$ Future~MatchPresenter~
+    +play(TInput input) Future~bool~
+    +apply(IUseCase action) Future~ActionResult~
+  }
+  class UndoControls~TInput~ {
+    +UndoControls(IMatchPresenter presenter, IUseCase undo, IUseCase redo)
+    +undo() Future~bool~
+    +redo() Future~bool~
+  }
+  class IMatchView~TViewModel~ {
+    <<interface · Observer>>
+    +show(TViewModel viewModel) void
+    +play(IBoardMotion motion) Future~void~
+  }
+  class IBoardLayout {
+    <<interface · Strategy>>
+    +cornersOf(ICoord cell) List~Point~
+  }
+  class HexBoardLayout {
+    +cornersOf(ICoord cell) List~Point~
+  }
+}
+
+namespace mappers {
+  class IInputMapper~TState, TInput, TMove~ {
+    <<interface · Strategy>>
+    +toMove(TInput input, TState state) TMove
+  }
+  class LinesInputMapper {
+    +toMove(LinesInput input, LinesState state) PlacePiece
+  }
+  class IViewModelMapper~TState, TViewModel~ {
+    <<interface · Strategy>>
+    +toViewModel(MatchSnapshot match) TViewModel
+  }
+  class LinesViewModelMapper {
+    +LinesViewModelMapper(IBoardLayout layout)
+    +toViewModel(MatchSnapshot match) LinesViewModel
+  }
+  class ISavedMatchJsonMapper~TMove, TState~ {
+    <<interface · Strategy>>
+    +stateToJson(TState state) Map
+    +stateFromJson(Map json) TState
+    +moveToJson(TMove move) Map
+    +moveFromJson(Map json) TMove
+  }
+  class LinesSavedMatchJsonMapper {
+    +LinesSavedMatchJsonMapper(factory, IGridGeometry geometry)
+  }
+  class ILevelJsonMapper~TLevel~ {
+    <<interface · Strategy>>
+  }
+  class FitLevelJsonMapper
+}
+
+namespace repositories {
+  class InMemoryActiveMatch~TSession~ {
+    +current TSession
+  }
+  class JsonFileSavedMatchRepository~TMove, TState~ {
+    <<Adapter>>
+    +JsonFileSavedMatchRepository(String path, ISavedMatchJsonMapper mapper)
+    +load() Future~Optional~
+    +save(SavedMatch savedMatch) Future~void~
+    +clear() Future~void~
+  }
+  class JsonFileLevelCopyRepository {
+    <<Adapter>>
+    +JsonFileLevelCopyRepository(String path, String bundledRecords)
+    +current() Future~LevelFile~
+    +keep(LevelFile file) Future~void~
+  }
+}
+
+namespace remote {
+  class BackendApi {
+    <<Adapter>>
+    +baseUrl Uri
+    +get(List path) Future~RemoteResult~
+    +post(List path, Object body) Future~RemoteResult~
+  }
+  class HttpLevelGateway~TLevel~ {
+    <<Adapter>>
+    +latest() Future~RemoteResult~
+  }
+}
+
+namespace application {
+  class IUseCase~TInput, TOutput~ {
+    <<interface>>
+  }
+  class ApplyMoveUseCase~TCell, TMove, TState, TEvent~
+  class OpenGameUseCase~TCell, TMove, TPiece, TState, TEvent, TSession~
+  class RefreshLevelsUseCase
+  class IActiveMatch~TSession~ {
+    <<interface · port>>
+  }
+  class ISavedMatchRepository~TMove, TState~ {
+    <<interface · port>>
+  }
+  class ILevelGateway {
+    <<interface · port>>
+  }
+  class ILevelCopyRepository {
+    <<interface · port>>
+  }
+}
+
+main ..> MatchPresenter : starts each match through start
+main ..> JsonFileSavedMatchRepository : creates, one file per game
+main ..> HttpLevelGateway : creates for Fit
+LinesScreen *-- _LinesScreenState : createState
+IMatchView <|.. _LinesScreenState : LinesViewModel
+_LinesScreenState --> IMatchControls : sends the player's input to
+
+IMatchControls <|-- IMatchPresenter
+IMatchControls <|-- IUndoControls
+IMatchPresenter <|.. MatchPresenter
+IUndoControls <|.. UndoControls
+UndoControls o-- IMatchPresenter : presenter
+UndoControls o-- IUseCase : undo, redo
+MatchPresenter o-- IUseCase : play, pause, resume, read, elapsed
+MatchPresenter o-- IInputMapper : asks for the move
+MatchPresenter o-- IViewModelMapper : asks for the view model
+MatchPresenter --> IMatchView : plays each step, then shows
+
+IInputMapper <|.. LinesInputMapper : LinesState, LinesInput, PlacePiece
+IViewModelMapper <|.. LinesViewModelMapper : LinesState, LinesViewModel
+LinesViewModelMapper o-- IBoardLayout : layout
+IBoardLayout <|.. HexBoardLayout
+
+IUseCase <|.. ApplyMoveUseCase
+IUseCase <|.. OpenGameUseCase
+IUseCase <|.. RefreshLevelsUseCase
+ApplyMoveUseCase --> IActiveMatch : the match it plays on
+OpenGameUseCase --> ISavedMatchRepository : the saved match
+RefreshLevelsUseCase o-- ILevelGateway : gateway
+RefreshLevelsUseCase o-- ILevelCopyRepository : copies
+
+IActiveMatch <|.. InMemoryActiveMatch
+ISavedMatchRepository <|.. JsonFileSavedMatchRepository
+JsonFileSavedMatchRepository o-- ISavedMatchJsonMapper : mapper
+ISavedMatchJsonMapper <|.. LinesSavedMatchJsonMapper : PlacePiece, LinesState
+ILevelCopyRepository <|.. JsonFileLevelCopyRepository
+ILevelGateway <|.. HttpLevelGateway
+HttpLevelGateway o-- BackendApi : api
+HttpLevelGateway o-- ILevelJsonMapper : checks each level with
+ILevelJsonMapper <|.. FitLevelJsonMapper : FitLevel
+
+%% layer colours: frameworks and main, interface adapters, application
+style main fill:#C6DDF8,stroke:#2A5A9A
+style LinesScreen fill:#C6DDF8,stroke:#2A5A9A
+style _LinesScreenState fill:#C6DDF8,stroke:#2A5A9A
+style IMatchControls fill:#C9EBC9,stroke:#3A7A3A
+style IUndoControls fill:#C9EBC9,stroke:#3A7A3A
+style IMatchPresenter fill:#C9EBC9,stroke:#3A7A3A
+style MatchPresenter fill:#C9EBC9,stroke:#3A7A3A
+style UndoControls fill:#C9EBC9,stroke:#3A7A3A
+style IMatchView fill:#C9EBC9,stroke:#3A7A3A
+style IBoardLayout fill:#C9EBC9,stroke:#3A7A3A
+style HexBoardLayout fill:#C9EBC9,stroke:#3A7A3A
+style IInputMapper fill:#C9EBC9,stroke:#3A7A3A
+style LinesInputMapper fill:#C9EBC9,stroke:#3A7A3A
+style IViewModelMapper fill:#C9EBC9,stroke:#3A7A3A
+style LinesViewModelMapper fill:#C9EBC9,stroke:#3A7A3A
+style ISavedMatchJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style LinesSavedMatchJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style ILevelJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style FitLevelJsonMapper fill:#C9EBC9,stroke:#3A7A3A
+style InMemoryActiveMatch fill:#C9EBC9,stroke:#3A7A3A
+style JsonFileSavedMatchRepository fill:#C9EBC9,stroke:#3A7A3A
+style JsonFileLevelCopyRepository fill:#C9EBC9,stroke:#3A7A3A
+style BackendApi fill:#C9EBC9,stroke:#3A7A3A
+style HttpLevelGateway fill:#C9EBC9,stroke:#3A7A3A
+style IUseCase fill:#F8C6C6,stroke:#AA3333
+style ApplyMoveUseCase fill:#F8C6C6,stroke:#AA3333
+style OpenGameUseCase fill:#F8C6C6,stroke:#AA3333
+style RefreshLevelsUseCase fill:#F8C6C6,stroke:#AA3333
+style IActiveMatch fill:#F8C6C6,stroke:#AA3333
+style ISavedMatchRepository fill:#F8C6C6,stroke:#AA3333
+style ILevelGateway fill:#F8C6C6,stroke:#AA3333
+style ILevelCopyRepository fill:#F8C6C6,stroke:#AA3333

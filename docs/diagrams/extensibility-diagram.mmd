@@ -1,32 +1,32 @@
 ---
-title: HexaBlock Suite - the generic engine and its variants - updated 2026-12-03
+title: HexaBlock Suite - the generic engine and its variants - updated 2026-12-10
 ---
 flowchart LR
     subgraph CORE["Generic engine - packages/domain, never edited to add a variant"]
         direction TB
-        GameEngine["GameEngine&lt;TCell, TMove, TState&gt;<br/>the board: the game state and the rules,<br/>snapshots and commit; never sees the factory"]
+        GameEngine["GameEngine&lt;TCell, TMove, TState, TEvent&gt;<br/>the board: the game state and the rules,<br/>snapshots and commit; never sees the factory"]
         Sessions["GameSession, UndoableGameSession<br/>the match: its phase, listeners, clock and move count;<br/>only the undoable one owns a history and is IUndoable"]
         Machinery["Match states, MoveCommand, CommandHistory,<br/>outcomes: IOutcome, StillPlaying, Won, ContinuableWon, Lost;<br/>an ending outcome returns ActionResult.ended;<br/>SavedMatchConverter, SavedMatch: the saved match, generic"]
         Clock["IMoveCounter, IMatchTimer<br/>the match's move count and clock, injected into the session;<br/>MoveCounter, MatchTimer from an IClock"]
         Closed["Closed on purpose: MatchPhase,<br/>the six requests, the fields of GameResult.<br/>A new member edits the engine"]
-        Template["TurnTemplate&lt;TCell, TMove, TState&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]
+        Template["TurnTemplate&lt;TCell, TMove, TState, TEvent&gt;<br/>validate, apply, resolve, score, replenish, evaluate"]
         Decorators["ScoringPolicyDecorator<br/>BonusMultiplierScoring, TimedScoring"]
         Board["Board&lt;TCell&gt;, IShape, IBoardIterator,<br/>RadialBoardBuilder, FixedBoardBuilder, PieceTray"]
 
         subgraph POINTS["Extension points: what a variant supplies"]
             direction TB
-            Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState, TSession&gt;"]:::ext
-            Rules["IGameRules&lt;TCell, TMove, TState&gt;<br/>through TurnTemplate"]:::ext
+            Factory["IGameVariantFactory&lt;TCell, TMove, TPiece, TState, TEvent, TSession&gt;"]:::ext
+            Rules["IGameRules&lt;TCell, TMove, TState, TEvent&gt;<br/>through TurnTemplate"]:::ext
             State["IGameState&lt;TCell, TState&gt;<br/>holds its piece source and generator"]:::ext
             Pieces["IPieceSource&lt;TPiece&gt;<br/>the variant's own odds, or FixedPieceSource;<br/>draws from the state's IRandomSource"]:::ext
             Capabilities["ITimed, IMoveCounted<br/>read-only time and moves,<br/>for a scoring policy or the rules"]:::ext
             Scoring["IScoringPolicy&lt;TState&gt;"]:::ext
             Progress["IProgressModel"]:::ext
             Builder["IBoardBuilder&lt;TCell&gt;"]:::ext
-            Session["IGameSession&lt;TCell, TMove, TState&gt; as TSession<br/>GameSession, or UndoableGameSession;<br/>a variant chooses one and writes none"]:::ext
+            Session["IGameSession&lt;TCell, TMove, TState, TEvent&gt; as TSession<br/>GameSession, or UndoableGameSession;<br/>a variant chooses one and writes none"]:::ext
             History["IUndoHistory, IMoveHistory&lt;TCommand&gt;<br/>the undoable session's history:<br/>CommandHistory() or CommandHistory.limited(n)"]:::ext
             Cell["TCell bound: IClonable&lt;TCell&gt;<br/>IMergeable&lt;T&gt; to merge"]:::ext
-            Events["IDomainEvent, optional"]:::ext
+            Events["TEvent: the variant's event family under IDomainEvent,<br/>ILinesEvent, IMergeEvent, IFitEvent; read with a visitor"]:::ext
             Geometry["IGridGeometry, ICoord, IAxis, IDirection<br/>given to each factory: HexGeometry, or a square grid;<br/>rotations in the grid's own steps"]:::ext
         end
     end
@@ -45,7 +45,6 @@ flowchart LR
     Lines["Hexa Lines<br/>LinesFactory, LinesRules, LinesState,<br/>LinesScoring, LinesPieceSource"]:::built
     Merge["Hexa Merge<br/>MergeFactory, MergeRules, MergeState,<br/>MergeScoring, MergeTileSource"]:::built
     Fit["Hexa Fit<br/>FitFactory, FitRules, FitState,<br/>FitScoring, FitLevel"]:::built
-    Sort["Hexa Sort<br/>planned, not built"]:::planned
     Fill["Hexa Fill, example fifth variant<br/>planned in docs/EXTENSIBILITY.md"]:::planned
 
     Sessions -.->|implement| Session
@@ -94,7 +93,6 @@ flowchart LR
     Lines -->|IGameVariantFactory, TurnTemplate, IGameState,<br/>IScoringPolicy, IPieceSource, IProgressModel, GameSession| POINTS
     Merge -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, IMergeable, UndoableGameSession| POINTS
     Fit -->|IGameVariantFactory, TurnTemplate, IGameState, IScoringPolicy,<br/>IPieceSource, IProgressModel, UndoableGameSession| POINTS
-    Sort -.->|same interfaces| POINTS
     Fill -.->|same interfaces| POINTS
 
     classDef ext fill:#FFD27F,stroke:#C25A00,stroke-width:4px,color:#222

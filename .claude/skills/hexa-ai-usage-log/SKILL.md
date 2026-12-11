@@ -61,18 +61,22 @@ Append each entry to the usage log in the format below. Entries are numbered in 
 - **Team changes.** Record what the member rejected, corrected or redirected, in their own words where possible. If the team changed nothing, say "None".
 - **Branch / PR.** The branch or pull request that holds the change, so the entry can be traced to its commits. Write "None" for a session that changed no file.
 - **Verification.** The checks that were run on disk and their result (for example `dart analyze`, `dart test` with its count), never only an agent's report. For documentation-only changes, say what was checked instead.
-- **Lessons or limitations.** Prefer what the member said. Mark lessons you inferred as "(draft)" so the team confirms or rewrites them.
+- **Lessons or limitations.** Every entry has one, since §7.2 asks for it. Prefer what the member said. Otherwise draft one short sentence (about 30 words) from what happened, often a mistake that was caught, and mark it "(draft)" so the team confirms or rewrites it; never leave the field empty or "None".
 
-### 4. Update the tools table and the critical evaluation
+### 4. Update the summaries, the tools table and the critical evaluation
+
+- **At a glance.** Keep its numbers current and dated: the entry count and date range, the entries per member, the AI-assisted share, the number of logged mistakes and the most common kinds.
+- **Index of the log by phase.** Add each new entry to the last phase, or start a new phase when the work turns to a new part of the project. Name the other members' entries in the row.
+- **Prompts that worked best (§7.3).** When a prompt clearly produced a better result than the usual request (it found a problem, ruled out a shortcut, or set a rule the team kept), add a row with the literal prompt, its entry and what it produced, marked "(draft)" until the team confirms it. Check what the row says it produced against the entry before adding it.
 
 - **Tools.** Add a row only for a tool the evidence shows was actually used, such as the models in the digest or the MCP servers in its "Tools called" line. Name versions exactly as recorded, for example `claude-opus-5-5`.
 - **AI-assisted share.** Compute it from evidence and give its date and method. With git, sum the lines added by commits that carry the Claude trailer and compare them with all added lines in `lib/` and `test/`. Before git exists, state facts instead, such as "every file in `packages/domain` as of 2026-11-02 was written by Claude and reviewed by the team". Never estimate without a basis.
-- **Incorrect or suboptimal results.** Add one row per case, linked to its log entry.
+- **Incorrect or suboptimal results.** Add one row per case, linked to its log entry, and count it in the mistakes-by-kind summary above the table: bugs in code or in a plan; claims not checked against the code or the files; over-design; misreading the assignment, the team's decisions or the code; breaking a project rule; process and tooling slips. Who caught it comes from the row's own wording.
 - **Team reflection.** Only the team writes it. Leave the placeholder until they do. You may suggest points drawn from the evidence, but put them in the conversation, never in the file.
 
 ### 5. Check before finishing
 
-- [ ] The header's **Last updated** date is today's.
+- [ ] The header's **Last updated** date is today's, and so is the date of **At a glance**, whose numbers match the file.
 - [ ] No credentials, tokens, emails or absolute personal paths (`C:\Users\…`) anywhere in the file.
 - [ ] No other projects or courses named. When a HexaBlock session ran in a workspace named after something else, write "an earlier Claude Code session".
 - [ ] Each new entry has all ten fields (the date and member in its heading, plus the eight bullets), and its date falls inside the sessions it cites.
@@ -92,6 +96,19 @@ When the file doesn't exist, create it from this skeleton. Keep its headings: th
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
+## At a glance
+
+As of <YYYY-MM-DD>:
+
+| | |
+|---|---|
+| Log | <entries, date range, entries per member> |
+| Main tool | <tool and model> |
+| AI-assisted share | <share, from the critical evaluation> |
+| AI mistakes logged | <count, the most common kinds, who caught them> |
+| Prompts that worked best | <count, link> |
+| Team reflection | <link> |
+
 ## Tools
 
 | Tool | Version or model | Role in our workflow | Used by |
@@ -103,6 +120,16 @@ How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 r
 |---|---|---|
 
 Rules: <the team's rules for working with AI, short, pointing to AGENTS.md for the full list>
+
+## Prompts that worked best
+
+| Kind of prompt | Prompt (entry) | What it produced |
+|---|---|---|
+
+## Index of the log by phase
+
+| Phase | Dates | Entries | What happened |
+|---|---|---|---|
 
 ## Usage log
 
@@ -126,6 +153,9 @@ Entries are numbered in order and never renumbered. Corrections are added as dat
 <a dated statement, and how it was computed>
 
 ### Incorrect or suboptimal results
+
+| Kind | Rows | Examples (entry) | Caught by |
+|---|---|---|---|
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
