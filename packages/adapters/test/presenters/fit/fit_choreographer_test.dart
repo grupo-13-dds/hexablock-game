@@ -1,6 +1,5 @@
 import 'package:adapters/presenters/cell_key.dart';
 import 'package:adapters/presenters/fit/fit_choreographer.dart';
-import 'package:adapters/presenters/sound_cue.dart';
 import 'package:domain/geometry/hex_coord.dart';
 import 'package:domain/variants/fit/events/fit_piece_placed.dart';
 import 'package:domain/variants/fit/events/fit_slot_refilled.dart';
@@ -31,7 +30,7 @@ void main() {
         // Assert
         expect(
           [for (final beat in beats) beat.sound],
-          [SoundCue.place, SoundCue.refill],
+          [FitChoreographer.place, FitChoreographer.refill],
         );
         expect(player.log, [
           'appear ${CellKey(placed[0])}:1 ${CellKey(placed[1])}:1',

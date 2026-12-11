@@ -22,6 +22,12 @@ import '../sound_cue.dart';
 /// events are read through [IFitEventVisitor], so nothing asks an event
 /// its class.
 final class FitChoreographer implements IObserver<IFitEvent>, IBeatSource {
+  /// A piece put on the figure.
+  static const place = SoundCue('place');
+
+  /// A new piece dealt to a slot.
+  static const refill = SoundCue('refill');
+
   final List<IFitEvent> _pending = [];
 
   @override
@@ -49,11 +55,11 @@ final class _FitBeats implements IFitEventVisitor {
         for (final cell in event.cells)
           CellFill(CellKey(cell), event.piece.value),
       ]),
-      SoundCue.place,
+      FitChoreographer.place,
     ),
   );
 
   @override
   void visitSlotRefilled(FitSlotRefilled event) =>
-      list.add(const Beat(NoMotion(), SoundCue.refill));
+      list.add(const Beat(NoMotion(), FitChoreographer.refill));
 }
