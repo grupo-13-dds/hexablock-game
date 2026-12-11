@@ -662,7 +662,7 @@ namespace adapters {
     +apply(IUseCase action) Future~ActionResult~
   }
   class MatchPresenter~TInput, TMove, TState, TViewModel~ {
-    +start(open, restart, play, pause, resume, read, elapsed, inputMapper, mapper, view)$ Future~MatchPresenter~
+    +start(open, restart, play, pause, resume, read, elapsed, inputMapper, mapper, view, beats, audio, music)$ Future~MatchPresenter~
     +restart() Future~bool~
   }
   class UndoControls~TInput~ {
@@ -861,6 +861,8 @@ ILevelFactorySource ..> IGameVariantFactory : creates
 ILevelFactorySource <|.. FitLevelFactorySource
 FitLevelFactorySource ..> FitFactory : creates one per level
 FitLevel --> LevelId : id
+FitLevel --> "1..*" ICoord : figure
+FitLevel o-- "1..*" Piece : pieces
 FitFactory ..> TimedScoring : wraps FitScoring
 FitFactory ..> UndoableGameSession : createSession, TSession
 FitFactory ..> CommandHistory : unlimited
