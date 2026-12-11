@@ -1240,7 +1240,7 @@ The Flutter app's widget tests run from `app/` with `flutter test`. CI runs them
 
 ## AI Usage Documentation
 
-The team uses Claude Code (models `claude-opus-5-5` and `claude-fable-5-2`) and Claude projects on claude.ai for design consultation and for writing code, tests and documentation. César Sánchez also uses Engram for memory between sessions; the other members work without it. Every result is reviewed by the member who ran the session. The domain package's code and tests were all written with Claude's assistance; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. The full log, prompts and critical evaluation are in [AI_USAGE.md](AI_USAGE.md).
+The team uses Claude Code (models `claude-opus-5-5` and `claude-fable-5-2`) and Claude projects on claude.ai for design consultation and for writing code, tests and documentation. César Sánchez also uses Engram for memory between sessions; the other members work without it. Every result is reviewed by the member who ran the session. As of 2026-12-10 every commit that touches the code carries Claude's trailer, 100 % of the Dart lines added; [AI_USAGE.md](AI_USAGE.md) measures that share from git and logs every use. Outside the app, the two Dart helper scripts of the project's Claude Code skills were written by Claude. [AI_USAGE.md](AI_USAGE.md) opens with a summary, the prompts that worked best and an index of the log by phase, then holds the full log and the critical evaluation, with the AI's mistakes counted by kind.
 
 ## Contributing
 

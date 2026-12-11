@@ -6,6 +6,19 @@
 
 How the team used AI tools on HexaBlock Suite, as the assignment's section 7.2 requires. The team is responsible for all delivered code, whatever wrote it (§7.1).
 
+## At a glance
+
+As of 2026-12-10:
+
+| | |
+|---|---|
+| Log | 247 entries, numbered 1 to 247 (99 was given twice), from 2026-11-03 to 2026-12-10: 224 by César Sánchez, 24 by César Reyes. Grouped by phase in the [index](#index-of-the-log-by-phase) |
+| Main tool | Claude Code on `claude-opus-5-5`, with subagents on `claude-sonnet-5-5`; eight tools in all, in [Tools](#tools) |
+| AI-assisted share | 100 % of the Dart code: all 278 commits on `main` that touch `packages/` or `app/` carry Claude's trailer, adding 89,272 lines; [how it is measured](#ai-assisted-share-of-the-code) |
+| AI mistakes logged | 149, of six kinds, the most common being bugs, unchecked claims and over-design; the member caught 84 of them and every case of over-design. See [mistakes by kind](#incorrect-or-suboptimal-results) |
+| Prompts that worked best | Seven, with what each produced: [Prompts that worked best](#prompts-that-worked-best) |
+| Team reflection | [To be written by the team](#team-reflection) |
+
 ## Tools
 
 | Tool | Version or model | Role in our workflow | Used by |
@@ -34,6 +47,38 @@ Rules for AI use (the coding rules are in [AGENTS.md](AGENTS.md)):
 3. An agent's report is not evidence: the checks are run on disk (entry 17 shows why), and from entry 47 on their result goes in the entry's **Verification** field.
 4. No credentials, keys or personal data in prompts or in this file.
 5. César Sánchez's sessions follow ODD (Organic Driven Development), a personal Claude Code setup (`.claude/CLAUDE.md`, gitignored) that other members don't need: each task is sized first. A small task (the `git diff` explains it) is done directly with its test. A large task gets a written task document (Specs, Tasks, Log) before any code. These task documents are working notes kept locally in `odd/`, outside git; their Log quotes the member's requests and decisions, and the entries below record what each task produced. Where ODD and `AGENTS.md` disagree, `AGENTS.md` wins (its "Ask before" list).
+
+## Prompts that worked best
+
+§7.3 asks the team to document the prompts that produced the best results. These seven are quoted from the log, with what each one produced. (draft) Claude chose them from the log; the team confirms or changes the choice.
+
+| Kind of prompt | Prompt (entry) | What it produced |
+|---|---|---|
+| Ask whether a principle is broken, instead of asking for a fix | "Is it good to call the initial state directly from the engine? does that not make it break DIP?" (71) | The engine lost its hidden dependency on a concrete state, a default Claude Code had called harmless |
+| Ask who is responsible for each part | "Who shouuld be responsible for each?" (70) | Two members of the match context that nothing read were removed |
+| Ask for the reason behind every choice | "Why TLevel, all, and I mean all, generics MUST be specified and given a reason. If it is a strong one, then go with A" (139) | A standing rule: every generic type parameter must come with a stated reason |
+| Name the rule a proposal breaks | "No language shortcuts, this breaks it" (63) | A hand-written GoF iterator instead of wrappers over Dart's own, applying rule 7 that `AGENTS.md` had gained in entry 62 |
+| Ask for a report before any change | "end with a report or plan of what truly has to be fixed in contrast with our rules and current state of the repo. DO NOT COMMIT OR PUSH anything. This is only audit and planning" (229) | A verdict on every claim of an outside audit: its top crash was false, and a probe test found a real bug no review had |
+| Give the constraint that rules out a shortcut | "If fix one is limiting to newer board shapes the it is not a solution" (242) | Cell images that work for any board shape; on the phone, slide hitches went from 27 to 8 |
+| Ask for a plan to judge before building | "Now begin a small draft or report on how it will be done. [...] Is this a justifiable approach?" (118) | A design report comparing four places undo could live, the choice of a type parameter, and a nine-row trade-offs table in the README, before any code |
+
+## Index of the log by phase
+
+| Phase | Dates | Entries | What happened |
+|---|---|---|---|
+| Repository setup | 11-03 to 11-04 | 1 to 8 | Agent instructions, README skeleton, this file, CI, the first pull requests; César Reyes reviewed the setup (8) |
+| First domain | 11-04 to 11-05 | 9 to 48 | The engine, Hexa Lines, Hexa Merge and Hexa Fit in pure Dart, their reviews and fixes, the rule specs, pull request #5 |
+| Engine redesign | 11-06 to 11-10 | 49 to 73 | The change spec from a design assistant (50), GoF State and Command, snapshots for undo, the diagrams |
+| Grid abstraction and audits | 11-10 to 11-13 | 74 to 117 | Coordinates, axes and directions behind interfaces, a square grid as proof, the domain audits; César Reyes adapted the log's format from other groups' examples (91) and documented ODD (99) |
+| Sessions | 11-23 | 118 to 125 | Sessions own the match and the engine owns the board; outcome objects |
+| Use cases, adapters and the app | 11-23 to 11-25 | 126 to 149 | The application and adapters packages, the Flutter app, playable Lines, Merge and Fit, the first Fit levels, two layer audits |
+| Saved matches | 11-25 to 11-27 | 150 to 159 | Each game reopens where the player left it, offline |
+| Backend connection | 11-26 to 11-28 | 160 to 168 | César Reyes: network ports and HTTP gateways, account and leaderboard screens |
+| Audit fixes and failure handling | 12-01 | 169 to 186 | Silent retries, logging only at the edges, typed turn events read with a Visitor |
+| Motion, sound and the first look | 12-02 to 12-03 | 187 to 216 | Animated beats with sounds, music, the Neon Arcade look, the review fixes before the merge |
+| Keep playing, deploy and the neon look | 12-07 to 12-08 | 217 to 228 | Merge goes on after 2048; César Reyes: the deployed backend and the neon 2.5D look in seven phases |
+| Performance and polish | 12-08 to 12-09 | 229 to 242 | An outside audit checked, phone performance, Spanish, music, level pages, the launcher icon, smoother boards |
+| Level download and delivery | 12-09 to 12-10 | 243 to 247 | A longer splash (César Reyes), Fit levels from the backend, the delivery documents |
 
 ## Usage log
 
@@ -1277,7 +1322,7 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Result:** A comparison table (theirs / ours / what to change). Then: this file's header, the "How we work with AI" section and two new entry fields (branch or pull request, Verification); in the README, a Contents list, a Documentation table, the backend link, the branch rule in Contributing, a Team section, and the AI Usage section corrected to say only César Sánchez uses Engram and gentle-ai; the `hexa-ai-usage-log` and `hexa-readme-structure` skills updated to match. The backend repository received the same format in its own pull request.
 - **Verification:** Documentation only; no code changed, so no tests were run. README headings checked against §6.1 and the skill's skeleton; every new link checked against the files in the tree.
 - **Team changes:** The member decided the backend gets the skeleton directly and this repository a pull request proposing the format, and asked not to copy the other groups' skills or harness, only how they report AI use.
-- **Lessons or limitations:** PENDING (to be written by the member).
+- **Lessons or limitations:** (draft) Another group's report guides only the form: each borrowed section still had to be checked against §6.1 and §7.2, and the two skills changed to match.
 
 ### 92. Fixes from the reviews of the merge event, the square grid and the weight map (2026-11-11, César Sánchez)
 
@@ -1389,8 +1434,8 @@ Before development started, the design was ideated with Claude Code (`claude-opu
 - **Prompt:** (paraphrase) "ODD is how we decide whether a task is small or large and, if large, write a task document first. We keep those documents local for now, but the professor should be able to see the method somewhere, in the AI usage declaration."
 - **Result:** One new rule (rule 5) under "How we work with AI" that describes the small/large split, the task document with Specs, Tasks and Log, and that the documents stay local in `odd/`.
 - **Verification:** Documentation only; no code changed, so no tests were run. Checked that `odd/` is in `.gitignore` of the game repository.
-- **Team changes:** PENDING
-- **Lessons or limitations:** PENDING
+- **Team changes:** (draft) None known; César Reyes to confirm.
+- **Lessons or limitations:** (draft) A method kept only in gitignored files is invisible to whoever grades the repository, so it has to be stated where the professor reads.
 
 ### 99. Domain simplification audit; createRules takes only what it uses (2026-11-12, César Sánchez)
 
@@ -3365,6 +3410,7 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
   - **10.1:** `docs/requirements.md` records the three-game scope; the rows whose only gap was Sort, and the ones already met (SOL-01, TST-03, TST-04, TST-06, TST-07 without Pact, DOC-02, the backend's API-01 to API-06 and REP-03), are Done; PAT-07 is Done because the assignment names analytics only as an example; Q-2, Sort's design, is closed. The README and `AGENTS.md` say three games, with Sort out of scope.
   - **10.2:** the README's Design Patterns section opens with one summary table, a line per pattern with a link to its code (§6.1 asks for a table with a brief description and a link), and the long explanations moved into each pattern's section. A script compared the table with the pattern-role lines in the code and found Visitor (claimed by 23 classes), Proxy, Facade and Repository missing from it; Visitor, Proxy and Facade gained sections with snippets, Value Object and Repository short ones, and Singleton, Flyweight and an analytics Adapter are listed as considered and not applied. PAT-15 is Done.
   - **10.3:** the layers diagram draws the level download (`RefreshLevels`, `ILevelGateway`, `ILevelCopyRepository`, `HttpLevelGateway`, `JsonFileLevelCopyRepository`) and no longer Hexa Sort's planned screen, so ARC-06 and DIA-02 are Done; the extensibility diagram drops Sort and keeps Hexa Fill, the example fifth variant, dashed. Checking the sources against the code showed the rules, variants and extensibility diagrams still drew the engine's types with three type parameters, while the code has had a fourth, `TEvent`, since 2026-12-03; they now show it, with each game's event family (`ILinesEvent`, `IMergeEvent`, `IFitEvent`). Seven PNGs were rendered again: layers, extensibility, class, merge, rules, states and variants. A new diagram, `docs/diagrams/adapters.mmd` (the name the member approved), draws the outer layers' main classes, the last gap of DIA-01, which is Done.
+  - **Structure from the examples (A1 to A4):** this file opens with an at-a-glance summary, the prompts that worked best (§7.3 asks for them) and an index of the log by phase, and the 149 logged mistakes are counted in six kinds above their tables; the share was measured again on `main`. Every entry now has a lesson: the empty or pending ones (46, 68, 70, 71, 91, 97, both 99s, 243) got a drafted one, and a note explains the twice-used 99. The `hexa-ai-usage-log` skill describes the new sections.
 - **Verification:** Each rendered PNG was opened and checked to be drawn whole, and the type parameters in the diagrams were compared with the class declarations in `packages/domain`. Every status was checked before it moved: the backend's Swagger page, error filter, CI and tests on its `main`; all 1,156 test names against the naming rule; the SOLID section's code examples. Each claim in the new pattern sections was checked against the code: the classes implementing each visitor, `NoMotion`'s doc, the settings record's fields; two sentences were corrected before the commit.
 - **Team changes:** The member confirmed Sort is out of scope and analytics is not owed, and chose every part of the proposal; Claude recommended a lighter version for the backend (no features table or levels section). Asked about the lessons Claude had drafted and marked "(draft)" for the team to confirm, the member first dropped those of entries 244 to 247, then chose to keep every one; the mark was removed from all 165, so they read as the team's.
 - **Lessons or limitations:** Several rows stayed Partial weeks after their work was done, because each was updated only when its own code changed; a pass over the whole file before delivery caught them.
@@ -3375,6 +3421,8 @@ Numbered 244 because entry 243 reached `main` first, in pull request 82.
 
 The share is computed from git by counting the lines added by commits that carry a `Co-Authored-By: Claude` trailer against all lines added under `lib/` and `test/` of `packages/*` and `app/`. As of 2026-12-01, on the head of `fix/audit-findings-cesar-sanchez` (`9db0390`), the method gives 54,679 of 54,679 added Dart lines (100 %): 247 of the 248 non-merge commits carry the trailer, and the one that does not, the repository's initial commit, adds no line under those folders. The count is of lines added over the whole history, so it includes lines later rewritten or deleted; the same folders hold 36,567 Dart lines today. The trailer shows that Claude took part in the commit, not how much of it Claude wrote: every member's sessions on this project ran with Claude Code, and each result was reviewed by the member who ran the session. The command was `git log --no-merges --numstat --format=@@%H -- 'packages/*/lib/*' 'packages/*/test/*' 'app/lib/*' 'app/test/*'`, summing the added lines of `.dart` files, split by the commits `git log --no-merges --grep='Co-Authored-By: Claude'` lists. On 2026-11-05, when the only app code was `packages/domain`, the same count gave 12,233 of 12,233 lines. The temporary play CLI in `tools/play_cli` was also entirely Claude-written. Update this figure as the team writes code of its own.
 
+As of 2026-12-10, on `main` at `abb3cab`, the same method gives 89,272 of 89,272 added Dart lines (100 %): all 278 non-merge commits that touch `packages/` or `app/` carry the trailer. The same folders hold 60,997 Dart lines today.
+
 Outside the app, all of the following were written or drafted by Claude and reviewed by the member who ran each session:
 
 - the two Dart helper scripts of the project's Claude Code skills, `.claude/skills/hexa-ai-usage-log/scripts/session_digest.dart` and `.claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart`;
@@ -3384,6 +3432,17 @@ Outside the app, all of the following were written or drafted by Claude and revi
 - `README.md`, `AGENTS.md` and this file.
 
 ### Incorrect or suboptimal results
+
+The two tables below, this one and the engine redesign's, hold 149 rows, each a result the AI got wrong or could have done better. (draft) Claude sorted them into six kinds; who caught each is read from the row's own wording.
+
+| Kind | Rows | Examples (entry) | Caught by |
+|---|---|---|---|
+| Bugs in code or in a plan | 35 | A level refresh that could re-lock a won level (244); a Fit restart racing a move (214, 215) | Reviews 17, the member 13, Claude 5 |
+| Claims not checked against the code or the files | 33 | A subagent's report naming a test it never wrote (17); a mostly blank class diagram reported as full size (123); the first explanation of the lag (229) | The member 12, Claude 12, reviews 8, a tool 1 |
+| Over-design: types or patterns the problem did not need | 30 | A first saved-match design of 14 types (150); `MatchStateBase` and `IMatchOriginator` (engine redesign 1, 2); a hexagon-only `HexBoardPainter` (131) | The member, all 30 |
+| Misreading the assignment, the team's decisions or the code | 18 | A time limit that lost the match, a rule nobody asked for (11, 32); dropping Command though §3.3 asks for it (engine redesign 5) | The member 13, Claude 3, reviews 2 |
+| Breaking a project rule | 17 | `!` assertions and a cast (132); names chosen without asking (34, 35); classes written before their tests (42, 153) | The member 12, Claude 3, a tool 1, a review 1 |
+| Process and tooling slips | 16 | Commit bodies over commitlint's limit (134); a writer subagent that ran `git rm` (121) | Reviews 5, the member 4, Claude 4, tools 3 |
 
 | Entry | What the AI produced | How the team detected it | Correction |
 |---|---|---|---|
