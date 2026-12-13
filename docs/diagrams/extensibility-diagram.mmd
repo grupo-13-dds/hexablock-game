@@ -10,51 +10,54 @@ flowchart TB
         GFill["Hexa Fill<br/>planned fifth game"]:::planned
     end
 
+    Factory["IGameVariantFactory"]:::ext
+
     subgraph VIEW["Presentation - packages/adapters"]
         direction TB
         Presenter["MatchPresenter, one for every game"]:::adapters
-        subgraph VPOINTS["Presentation extension points - packages/adapters"]
-            direction TB
+        subgraph VPOINTS["Presentation extension points"]
+            direction LR
             Input["IInputMapper · IViewModelMapper"]:::ext
             Choreo["Choreographer: IObserver · IBeatSource"]:::ext
-            Record["ISavedMatchJsonMapper"]:::ext
+            Record["ISavedMatchJsonMapper, games without levels"]:::ext
             Layout["IBoardLayout, one per grid"]:::ext
         end
     end
 
-    subgraph DOMAIN["packages/domain"]
-        direction TB
-        subgraph CORE["Generic engine - never edited to add a game"]
-            Engine["GameEngine"]:::built
-        end
-        subgraph DPOINTS["Domain extension points"]
-            direction TB
-            Factory["IGameVariantFactory"]:::ext
-            SessionPt["Session, bound as TSession<br/>IGameSession · GameSession · UndoableGameSession<br/>IUndoHistory for undo"]:::ext
-            Rules["IGameRules, through TurnTemplate"]:::ext
-            State["IGameState · IPieceSource"]:::ext
-            Scoring["IScoringPolicy · IProgressModel"]:::ext
-            BoardPts["IBoardBuilder · IGridGeometry"]:::ext
-            Events["Event family under IDomainEvent"]:::ext
-        end
+    subgraph CORE["Generic engine - packages/domain, never edited to add a game"]
+        direction LR
+        Sessions["GameSession · UndoableGameSession"]:::built
+        Engine["GameEngine"]:::built
     end
 
-    GLines -->|implements| DPOINTS
-    GMerge -->|implements| DPOINTS
-    GFit -->|implements| DPOINTS
-    GFill -.->|same interfaces| DPOINTS
-    GLines -->|implements| VPOINTS
-    GMerge -->|implements| VPOINTS
-    GFit -->|implements| VPOINTS
+    subgraph DPOINTS["Domain extension points - packages/domain"]
+        direction LR
+        Rules["IGameRules, through TurnTemplate"]:::ext
+        State["IGameState · IPieceSource<br/>TCell: IClonable · IMergeable"]:::ext
+        Scoring["IScoringPolicy · IProgressModel"]:::ext
+        BoardPts["IBoardBuilder · IGridGeometry"]:::ext
+        History["IUndoHistory"]:::ext
+        Events["Event family under IDomainEvent"]:::ext
+    end
 
+    GLines -->|IGameVariantFactory, binds GameSession| Factory
+    GMerge -->|IGameVariantFactory, binds UndoableGameSession| Factory
+    GFit -->|IGameVariantFactory, binds UndoableGameSession| Factory
+    GFill -.->|a new IGameVariantFactory| Factory
+    GLines -->|IInputMapper, IViewModelMapper, IObserver, ISavedMatchJsonMapper| VPOINTS
+    GMerge -->|IInputMapper, IViewModelMapper, IObserver, ISavedMatchJsonMapper| VPOINTS
+    GFit -->|IInputMapper, IViewModelMapper, IObserver| VPOINTS
+
+    Factory -->|creates in createSession, bound as TSession| Sessions
     Factory -->|creates| Rules
     Factory -->|creates| State
     Factory -->|creates| Scoring
-    Factory -->|creates| BoardPts
-    Factory -->|creates in createSession| SessionPt
-    SessionPt -->|holds| Engine
+    Factory -->|creates IBoardBuilder, is given IGridGeometry| BoardPts
+    Sessions -->|holds| Engine
+    Sessions -->|UndoableGameSession only| History
     Engine -->|calls| Rules
     Engine -->|owns| State
+    Rules -->|reports| Events
     Presenter -->|asks| Input
     Presenter -->|takes beats from| Choreo
     Choreo -->|reads| Events
@@ -64,7 +67,6 @@ flowchart TB
     classDef planned fill:#FFFFFF,stroke:#7A6A00,stroke-dasharray:6 4,color:#222
     classDef adapters fill:#C9EBC9,stroke:#3A7A3A,color:#222
     style GAMES fill:#FFFFFF,stroke:#999999
-    style DOMAIN fill:#FFFDF3,stroke:#7A6A00
     style CORE fill:#FFF2B3,stroke:#7A6A00,stroke-width:3px
     style VIEW fill:#F4FBF4,stroke:#3A7A3A
     style DPOINTS fill:#FFF3DC,stroke:#C25A00,stroke-width:3px
@@ -72,7 +74,7 @@ flowchart TB
 
     subgraph LG["Legend"]
         direction TB
-        K1["Orange, thick border: an extension point"]:::ext
+        K1["Orange, thick border: an extension point a game supplies or chooses"]:::ext
         K2["Yellow: the closed engine, or a game that exists"]:::built
         K3["White, dashed: planned, not built"]:::planned
         K4["Green: interface adapters"]:::adapters

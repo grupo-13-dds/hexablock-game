@@ -2,9 +2,9 @@
 
 This guide says how to add a fifth variant, which files it creates, which files it must never touch, and where a small rule change goes. Every class named here exists in the repository, in [`packages/domain`](../packages/domain/lib) unless the step names another package or `app/`.
 
-![The three games, the extension points they implement, highlighted in orange, and GameEngine, the one closed box](diagrams/extensibility-diagram.png)
+![The three games, the extension points they supply or choose, highlighted in orange, and the closed engine at the center: GameEngine and the two sessions](diagrams/extensibility-diagram.png)
 
-Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). The three built games are at the top, and Hexa Fill, the example fifth variant, is dashed because it is not built. Every orange box is an extension point a game implements: in the domain, the factory and what it creates, including the session it binds as `TSession` (`GameSession`, or `UndoableGameSession` with its `IUndoHistory`) and its event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper and one board layout per grid. `GameEngine` is the one box drawn as closed. The diagram names groups of types; the steps below name every class.
+Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). The three built games are at the top, and Hexa Fill, the example fifth variant, is dashed because it is not built. Each game supplies a factory, which binds one of the two shared sessions as `TSession` and creates the other parts; the closed engine, `GameEngine` and the two sessions, sits between the factory and the parts the engine calls. Every orange box is an extension point a game supplies or chooses: in the domain, the factory, the rules, the state with its piece source and cell bounds, the scoring policy and progress model, the board builder and grid, the undo history and the event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper (only for a game without levels) and one board layout per grid, which every game today reuses. The diagram names groups of types; the steps below name every class.
 
 ## What a variant is
 

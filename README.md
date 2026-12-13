@@ -432,9 +432,9 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) walks through adding a fifth variant, which files are created and which are never touched, and where a small rule change goes.
 
-![The three games, the extension points they implement, highlighted in orange, and GameEngine, the one closed box](docs/diagrams/extensibility-diagram.png)
+![The three games, the extension points they supply or choose, highlighted in orange, and the closed engine at the center: GameEngine and the two sessions](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). The dashed box is Hexa Fill, the example fifth variant of [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), which is not built. Every orange box is an extension point a game implements: in the domain, the factory and what it creates, including the session it binds as `TSession` (`GameSession`, or `UndoableGameSession` with its `IUndoHistory`) and its event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper and one board layout per grid. `GameEngine` is the one box drawn as closed.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). The dashed box is Hexa Fill, the example fifth variant of [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), which is not built. Each game supplies a factory, which binds one of the two shared sessions as `TSession` and creates the other parts; the closed engine, `GameEngine` and the two sessions, sits between the factory and the parts the engine calls. Every orange box is an extension point a game supplies or chooses: in the domain, the factory, the rules, the state with its piece source and cell bounds, the scoring policy and progress model, the board builder and grid, the undo history and the event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper (only for a game without levels) and one board layout per grid, which every game today reuses.
 
 
 ## Design Patterns

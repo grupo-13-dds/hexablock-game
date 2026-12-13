@@ -11,21 +11,20 @@ flowchart TB
         subgraph AD["Interface adapters - packages/adapters"]
             direction LR
             Presenters["Presenters and controls<br/>MatchPresenter · IMatchControls · UndoControls<br/>HomePresenter · LevelGridPresenter · SettingsPresenter<br/>AccountPresenter · LeaderboardPresenter"]
-            Mappers["Per-game mappers and layout<br/>IInputMapper · IViewModelMapper<br/>IBoardLayout · HexBoardLayout"]
+            Mappers["Per-game mappers and layout<br/>IInputMapper · LinesInputMapper · MergeInputMapper · FitInputMapper<br/>IViewModelMapper · LinesViewModelMapper · MergeViewModelMapper<br/>IBoardLayout · HexBoardLayout"]
             Repos["Repositories<br/>InMemoryActiveMatch · JsonFileSavedMatchRepository<br/>JsonFileProgressRepository · JsonFileSettingsRepository<br/>InMemoryPendingSaves · JsonLevelCatalog"]
             Gateways["Gateways and services<br/>HttpAuthGateway · HttpProgressSyncGateway<br/>HttpLeaderboardReader · HttpLevelGateway<br/>StopwatchClock · ConsoleLogger"]
 
             subgraph AP["Application - packages/application"]
                 direction LR
                 Decorators["Decorators over IUseCase<br/>LoggedUseCase · SaveProgressOnMatchEndUseCase<br/>KeepMatchAfterActionUseCase"]
-                UseCases["Use cases, each a ...UseCase implementing IUseCase<br/>StartGame · OpenGame · ApplyMove · UndoMove · RedoMove<br/>PauseGame · SaveProgress · LogIn · SyncProgress"]
+                UseCases["Use cases, each implementing IUseCase<br/>StartGameUseCase · OpenGameUseCase · ApplyMoveUseCase<br/>UndoMoveUseCase · RedoMoveUseCase · PauseGameUseCase<br/>SaveProgressUseCase · LogInUseCase · SyncProgressUseCase"]
                 Ports["Ports<br/>IActiveMatch · ISavedMatchRepository · IProgressRepository<br/>ISettingsRepository · IPendingSaves · ILevelCatalog · ILogger<br/>IAuthGateway · IProgressSyncGateway · ILeaderboardReader · ILevelGateway"]
 
                 subgraph DM["Domain - packages/domain"]
                     direction LR
                     Variants["Variants<br/>LinesFactory · MergeFactory · FitFactory"]
-                    Abstractions["Variant abstractions<br/>IGameVariantFactory · IGameRules<br/>TurnTemplate · IGameState · IScoringPolicy"]
-                    Engine["Engine and session<br/>GameEngine · GameSession<br/>UndoableGameSession · SavedMatchConverter"]
+                    Engine["Engine, sessions and variant abstractions<br/>GameEngine · GameSession · UndoableGameSession · SavedMatchConverter<br/>IGameVariantFactory · IGameRules · TurnTemplate · IGameState · IScoringPolicy"]
                     Board["Board and geometry<br/>Board · RadialBoardBuilder · HexGeometry · ICoord"]
                     DomainPorts["Domain ports<br/>IClock · IRandomSource"]
                 end
@@ -36,19 +35,22 @@ flowchart TB
     Main --> Screens
     Main --> Plugins
     Main -->|composes| AD
+    Main -->|composes| AP
+    Main -->|chooses the factories| Variants
     Screens -->|hold, send input to| Presenters
-    Screens -->|paint| Mappers
     Presenters --> Mappers
+    Presenters -->|ActionResult, MatchPhase| Engine
     Presenters -->|every action through| UseCases
     Repos -->|implement| Ports
     Gateways -->|implement| Ports
     Gateways -->|StopwatchClock implements IClock| DomainPorts
     Mappers -->|moves and states of| Variants
+    Mappers -->|ICoord| Board
     Decorators -->|wrap| UseCases
+    Decorators -->|ILogger| Ports
     UseCases --> Ports
-    UseCases -->|IGameSession| Engine
-    Variants --> Abstractions
-    Abstractions --> Engine
+    UseCases -->|IGameSession, IGameVariantFactory| Engine
+    Variants -->|implement IGameVariantFactory, extend TurnTemplate| Engine
     Engine --> Board
     Engine --> DomainPorts
 
@@ -56,7 +58,7 @@ flowchart TB
     classDef application fill:#F8C6C6,stroke:#AA3333,color:#222
     classDef adapters fill:#C9EBC9,stroke:#3A7A3A,color:#222
     classDef frameworks fill:#C6DDF8,stroke:#2A5A9A,color:#222
-    class Variants,Abstractions,Engine,Board,DomainPorts domain
+    class Variants,Engine,Board,DomainPorts domain
     class Decorators,UseCases,Ports application
     class Presenters,Mappers,Repos,Gateways adapters
     class Main,Screens,Plugins frameworks
