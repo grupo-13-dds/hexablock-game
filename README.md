@@ -144,7 +144,7 @@ HexaBlock Suite follows Clean Architecture: four layers, and every dependency po
 
 ![The four Clean Architecture layers of HexaBlock Suite](docs/diagrams/layers-diagram.png)
 
-Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Everything drawn is built: the HTTP gateways and the backend's use cases since 2026-11-27, the level download (FIT-18) since 2026-12-10, when Hexa Sort's planned screen was removed with Sort out of scope. The PNG is rendered from it with `bash tools/render-diagrams`.
+Editable source: [docs/diagrams/layers-diagram.mmd](docs/diagrams/layers-diagram.mmd). Each box is a group of classes named as in the code, and each arrow points inward; ports sit in the application layer, with the repositories and gateways that implement them one layer out. Everything drawn is built. The PNG is rendered from it with `bash tools/render-diagrams`.
 
 ### Who owns what in a match
 
@@ -432,9 +432,9 @@ The trade-off: "both coordinates belong to the same grid" is checked when the pr
 
 [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md) walks through adding a fifth variant, which files are created and which are never touched, and where a small rule change goes.
 
-![The generic engine at the center, the variants around it and the extension points highlighted](docs/diagrams/extensibility-diagram.png)
+![The three games, the extension points they supply or choose, highlighted in orange, and the closed engine at the center: GameEngine and the two sessions](docs/diagrams/extensibility-diagram.png)
 
-Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). The dashed box is Hexa Fill, the example fifth variant of [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), which is not built (Hexa Sort, out of scope since 2026-12-08, was taken out of the diagram on 2026-12-10), and the presentation's extension points (one input mapper and one view-model mapper per variant, one board layout per grid) are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `IUndoHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [docs/diagrams/extensibility-diagram.mmd](docs/diagrams/extensibility-diagram.mmd). The dashed box is Hexa Fill, the example fifth variant of [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), which is not built. Each game supplies a factory, which binds one of the two shared sessions as `TSession` and creates the other parts; the closed engine, `GameEngine` and the two sessions, sits between the factory and the parts the engine calls. Every orange box is an extension point a game supplies or chooses: in the domain, the factory, the rules, the state with its piece source and cell bounds, the scoring policy and progress model, the board builder and grid, the undo history and the event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper (only for a game without levels) and one board layout per grid, which every game today reuses.
 
 
 ## Design Patterns

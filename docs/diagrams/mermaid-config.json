@@ -23,7 +23,8 @@
   },
   "flowchart": {
     "curve": "linear",
-    "htmlLabels": true
+    "htmlLabels": true,
+    "wrappingWidth": 520
   },
   "sequence": {
     "showSequenceNumbers": true,

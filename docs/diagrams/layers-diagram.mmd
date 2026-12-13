@@ -1,94 +1,67 @@
 ---
-title: HexaBlock Suite - Clean Architecture layers - updated 2026-12-11
+title: HexaBlock Suite - Clean Architecture layers - updated 2026-12-13
 ---
 flowchart TB
     subgraph FW["Frameworks and main - app/, Flutter"]
-        direction TB
-        Screens["Screens and widgets: HexaBlockApp, HomeScreen (FeaturedGameCard, GamePicker, GameTile, HomeNavBar, NeonFloor), LinesScreen,<br/>MergeScreen, LevelGridScreen, FitScreen, MatchEndOverlay (VictoryOverlay, DefeatOverlay), MatchCard,<br/>BoardPainter, ICellStyle, NeonCellStyle and EffectsCellStyle (how a look draws a cell), GameTheme and EffectsSwitch (the look and its effects setting, from main),<br/>linesPalette, mergePalette, fitPalette (each game's colours, one file per game, given to its screen by main), DraggablePiece, PauseOnLeave (pauses a match the player leaves), PauseOverlay (resume, restart, back to the menu), SettingsScreen (NeonSwitch),<br/>GestureHelp and GestureHelpSwitch (the idle pointing hand and its setting, from main; IGestureHelp, NoGestureHelp, IHandGesture: DragGesture, SwipeGesture; PointingHand),<br/>AudioPlayersOutput, ScreenMusic (each screen's music),<br/>AccountScreen, AccountButton, LeaderboardScreen, LeaderboardButton;<br/>they import only the adapters"]
-        Main["main: the composition root; picks LinesFactory, MergeFactory, FitLevelFactorySource,<br/>HexGeometry, HexBoardLayout, one InMemoryActiveMatch per game and the adapters;<br/>wraps every use case but the clock's ReadElapsedTime with LoggedUseCase, and each game's moves, undos and redos<br/>with SaveProgressOnMatchEndUseCase; for Lines and Merge, a JsonFileSavedMatchRepository with the game's record mapper,<br/>a SavedMatchConverter, OpenGameUseCase, and KeepMatchAfterActionUseCase over the start, moves, undos, redos and pauses;<br/>one InMemoryPendingSaves per game for its RetryProgressSaveUseCase and SavePendingProgressUseCase, retried every 10 seconds;<br/>HomePresenter's fallback, the first game of the home screen;<br/>the only file of app/ that imports the inner layers"]
-        Plugins["Flutter plugins: path_provider, the app's folder;<br/>audioplayers, the sounds and music"]
+        direction LR
+        Main["main<br/>composition root"]
+        Screens["Screens and widgets<br/>HomeScreen · LinesScreen · MergeScreen · FitScreen<br/>LevelGridScreen · SettingsScreen · AccountScreen · LeaderboardScreen"]
+        Plugins["Flutter plugins<br/>path_provider · audioplayers"]
 
-        subgraph AD["Interface adapters - packages/adapters, pure Dart"]
-            direction TB
-            Controls["IMatchControls, IUndoControls, UndoControls:<br/>what a screen holds to play, pause, resume, restart, undo and redo"]
-            Presenters["MatchPresenter, IMatchView, HomePresenter and IHomeView (the featured game), IViewModelMapper,<br/>LinesChoreographer, MergeChoreographer, FitChoreographer (IBeatSource: each game's beats and its own SoundCues),<br/>LinesViewModelMapper, MergeViewModelMapper, FitViewModelMapper,<br/>PhaseView, CellView, CellKey, Polygon, DirectionView, PieceView,<br/>LevelGridPresenter, LevelView, HighScorePresenter, IHighScoreView,<br/>IAudioFacade, AudioMixer, ISoundOutput, SilentAudio, MusicTrack, SoundCue (the shared cues),<br/>SettingsPresenter, ISettingsView, IEffectsSwitch, IGestureHelpSwitch,<br/>AccountPresenter, IAccountView, AccountViewModel,<br/>LeaderboardPresenter, RankedGame, IResultLabel,<br/>HighScoreResultLabel, LevelStarsResultLabel"]
-            Inputs["IInputMapper, LinesInputMapper, MergeInputMapper, FitInputMapper:<br/>LinesInput, MergeInput, FitInput (indexes and cell keys only) to the game's move"]
-            Layouts["IBoardLayout, HexBoardLayout:<br/>each cell as a polygon"]
-            Repos["InMemoryActiveMatch: each game's active match,<br/>JsonFileSavedMatchRepository: each game's unfinished match,<br/>JsonFileProgressRepository, InMemoryProgressRepository,<br/>JsonFileSettingsRepository: the settings file,<br/>InMemoryPendingSaves: each game's bests not saved yet,<br/>JsonLevelCatalog, JsonFileLevelCopyRepository:<br/>the levels last downloaded"]
-            Mappers["ProgressJsonMapper: Progress to JSON,<br/>FitLevelJsonMapper: a Fit level from JSON,<br/>ISavedMatchJsonMapper, LinesSavedMatchJsonMapper,<br/>MergeSavedMatchJsonMapper: a saved match's states and moves"]
-            Services["StopwatchClock, ConsoleLogger"]
-            Gateways["BackendApi over package:http; HttpAuthGateway, HttpProgressSyncGateway,<br/>HttpLeaderboardReader, HttpLevelGateway; IMarkMapper per game: HighScoreMarkMapper,<br/>LevelStarsMarkMapper; JsonFileTokenStore, JsonFilePlayerNameStore"]
+        subgraph AD["Interface adapters - packages/adapters"]
+            direction LR
+            Presenters["Presenters and controls<br/>MatchPresenter · IMatchControls · UndoControls<br/>HomePresenter · LevelGridPresenter · SettingsPresenter<br/>AccountPresenter · LeaderboardPresenter"]
+            Mappers["Per-game mappers and layout<br/>IInputMapper · LinesInputMapper · MergeInputMapper · FitInputMapper<br/>IViewModelMapper · LinesViewModelMapper · MergeViewModelMapper<br/>IBoardLayout · HexBoardLayout"]
+            Repos["Repositories<br/>InMemoryActiveMatch · JsonFileSavedMatchRepository<br/>JsonFileProgressRepository · JsonFileSettingsRepository<br/>InMemoryPendingSaves · JsonLevelCatalog"]
+            Gateways["Gateways and services<br/>HttpAuthGateway · HttpProgressSyncGateway<br/>HttpLeaderboardReader · HttpLevelGateway<br/>StopwatchClock · ConsoleLogger"]
 
             subgraph AP["Application - packages/application"]
-                direction TB
-                StartGame["StartGameUseCase: builds a match from a factory and holds it;<br/>StartLevelUseCase: runs the start main gives it for a level's factory;<br/>OpenGameUseCase: reopens the saved match, or runs the start main gives it;<br/>SessionObservers: the observers both connect to a new match;<br/>LoadSettings, SaveSettings over ISettingsRepository"]
-                UseCases["ApplyMove, UndoMove, RedoMove, PauseGame, ResumeGame,<br/>ReadMatch (answers a MatchSnapshot), ReadElapsedTime, SaveProgress, LoadProgress,<br/>RetryProgressSave (a failed save goes to IPendingSaves), SavePendingProgress (retries them),<br/>ListLevels; all implement IUseCase"]
-                Aspects["Decorators over IUseCase: UseCaseDecorator, the base;<br/>LoggedUseCase, the logging aspect (AOP-01);<br/>SaveProgressOnMatchEndUseCase, saves a match's end;<br/>KeepMatchAfterActionUseCase, saves the match after each accepted action, clears it on a win"]
-                Ports["Ports: IActiveMatch, IActiveMatchSetter,<br/>IProgressRepository, ISavedMatchRepository, IPendingSaves (PendingSave),<br/>ILevelCatalog, ILogger"]
-                Sync["For the backend: LogIn, RegisterPlayer, ReadSession, SignOut,<br/>SyncProgress (SyncLeaderboard), ReadLeaderboard, RefreshLevels; SyncProgressAfterSaveUseCase follows<br/>each save with a sync, SyncProgressAfterSignInUseCase each sign-in; ports IAuthGateway,<br/>ITokenStore, IPlayerNameStore, IProgressSyncGateway, ILeaderboardReader,<br/>ILevelGateway, ILevelCopyRepository, answering RemoteResult"]
+                direction LR
+                Decorators["Decorators over IUseCase<br/>LoggedUseCase · SaveProgressOnMatchEndUseCase<br/>KeepMatchAfterActionUseCase"]
+                UseCases["Use cases, each implementing IUseCase<br/>StartGameUseCase · OpenGameUseCase · ApplyMoveUseCase<br/>UndoMoveUseCase · RedoMoveUseCase · PauseGameUseCase<br/>SaveProgressUseCase · LogInUseCase · SyncProgressUseCase"]
+                Ports["Ports<br/>IActiveMatch · ISavedMatchRepository · IProgressRepository<br/>ISettingsRepository · IPendingSaves · ILevelCatalog · ILogger<br/>IAuthGateway · IProgressSyncGateway · ILeaderboardReader · ILevelGateway"]
 
                 subgraph DM["Domain - packages/domain"]
-                    direction TB
-                    Engine["Engine and sessions: IGameEngine, GameEngine (the board),<br/>IGameSession, GameSession, UndoableGameSession (the match),<br/>IMatchContext, match states, outcomes, ActionResult, IMatchEndListener,<br/>commands and history, domain events;<br/>SavedMatch, SavedMatchConverter: a match as it is saved"]
-                    Shared["Variant abstractions: IGameVariantFactory, IGameRules,<br/>TurnTemplate, IGameState, IScoringPolicy, IPieceSource,<br/>IProgressModel, Progress, LevelUnlockRule, Optional"]
-                    Board["Board and geometry: Board, IBoardBuilder, RadialBoardBuilder,<br/>ICoord, IAxis, IDirection, IGridGeometry, HexGeometry"]
-                    DomainPorts["Domain ports: IClock, IRandomSource (SeededRandom, NoRandom)"]
-                    Variants["Variants: LinesFactory, MergeFactory, FitFactory"]
+                    direction LR
+                    Variants["Variants<br/>LinesFactory · MergeFactory · FitFactory"]
+                    Engine["Engine, sessions and variant abstractions<br/>GameEngine · GameSession · UndoableGameSession · SavedMatchConverter<br/>IGameVariantFactory · IGameRules · TurnTemplate · IGameState · IScoringPolicy"]
+                    Board["Board and geometry<br/>Board · RadialBoardBuilder · HexGeometry · ICoord"]
+                    DomainPorts["Domain ports<br/>IClock · IRandomSource"]
                 end
             end
         end
     end
 
-    Screens -->|holds, sends its inputs to| Controls
-    Screens -->|implements IMatchView, shown by| Presenters
-    Screens -->|paints the polygons of| Layouts
     Main --> Screens
-    Main -->|chooses the factory| Variants
-    Main --> Controls
-    Main --> Presenters
-    Main --> Inputs
-    Main --> Repos
-    Main --> Services
-    Main -->|wraps the use cases with| Aspects
     Main --> Plugins
-    Controls -->|MatchPresenter implements IMatchPresenter,<br/>an IMatchControls; UndoControls wraps it| Presenters
-    Presenters -->|asks for the move| Inputs
-    Presenters -->|every action through| UseCases
-    Presenters --> StartGame
+    Main -->|composes| AD
+    Main -->|composes| AP
+    Main -->|chooses the factories| Variants
+    Screens -->|hold, send input to| Presenters
+    Presenters --> Mappers
     Presenters -->|ActionResult, MatchPhase| Engine
-    Presenters -->|signs in, registers and out,<br/>reads the leaderboards through| Sync
-    Inputs -->|PlacePiece, SlideMove, FitPlacement| Variants
-    Layouts -->|ICoord| Board
-    Repos -->|implements| Ports
-    Repos --> Mappers
-    Repos -->|SavedMatch, MatchPhase| Engine
-    Mappers -->|Progress, GameResult| Shared
-    Mappers -->|LinesState, PlacePiece, MergeState, SlideMove| Variants
-    Services -->|StopwatchClock implements IClock| DomainPorts
-    Services -->|ConsoleLogger implements ILogger| Ports
-    Gateways -->|implements| Sync
-    Aspects -->|decorates IUseCase| UseCases
-    Aspects --> Ports
-    Aspects -->|reportEndingTo an IMatchEndListener,<br/>SavedMatchConverter.capture| Engine
-    StartGame -->|IGameVariantFactory| Shared
-    StartGame -->|builds GameEngine and the session,<br/>or restores it with SavedMatchConverter| Engine
-    StartGame -->|IActiveMatchSetter, ISavedMatchRepository| Ports
-    UseCases -->|IActiveMatch| Ports
-    UseCases -->|IGameSession, IUndoable, IPausable, ITimed| Engine
-    Sync --> Ports
+    Presenters -->|every action through| UseCases
+    Repos -->|implement| Ports
+    Gateways -->|implement| Ports
+    Gateways -->|StopwatchClock implements IClock| DomainPorts
+    Mappers -->|moves and states of| Variants
+    Mappers -->|ICoord| Board
+    Decorators -->|wrap| UseCases
+    Decorators -->|ILogger| Ports
+    UseCases --> Ports
+    UseCases -->|IGameSession, IGameVariantFactory| Engine
+    Variants -->|implement IGameVariantFactory, extend TurnTemplate| Engine
     Engine --> Board
     Engine --> DomainPorts
-    Shared --> Engine
-    Variants --> Shared
 
     classDef domain fill:#FFF2B3,stroke:#7A6A00,color:#222
     classDef application fill:#F8C6C6,stroke:#AA3333,color:#222
     classDef adapters fill:#C9EBC9,stroke:#3A7A3A,color:#222
     classDef frameworks fill:#C6DDF8,stroke:#2A5A9A,color:#222
-    class Engine,Shared,Board,DomainPorts,Variants domain
-    class StartGame,UseCases,Aspects,Ports,Sync application
-    class Controls,Presenters,Inputs,Layouts,Repos,Mappers,Services,Gateways adapters
-    class Screens,Main,Plugins frameworks
+    class Variants,Engine,Board,DomainPorts domain
+    class Decorators,UseCases,Ports application
+    class Presenters,Mappers,Repos,Gateways adapters
+    class Main,Screens,Plugins frameworks
     style DM fill:#FFF9DB,stroke:#7A6A00,stroke-width:3px
     style AP fill:#FCE3E3,stroke:#AA3333
     style AD fill:#E6F6E6,stroke:#3A7A3A

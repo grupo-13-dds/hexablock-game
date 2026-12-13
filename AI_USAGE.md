@@ -3565,6 +3565,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** The member asked Claude to uninstall the old build and install the new one, published the release, and kept it as a full release, not a pre-release.
 - **Lessons or limitations:** A release is checked where it will be used: the signature read from the phone and the checksum read back from GitHub, not only from the build folder.
 
+### 260. The slimmed layers and extensibility diagrams checked against the code and fixed (2026-12-13, César Reyes)
+
+- **Task:** Review pull request 92, which slimmed the layers and extensibility diagrams, against the code and fix what the code doesn't back.
+- **Branch / PR:** `docs/fix-slim-diagrams-cesar-reyes`, stacked on `docs/slim-diagrams-cesar-sanchez`
+- **Tool:** Claude Code, `claude-sonnet-5-5` for the review, `claude-opus-5-5` for the fixes.
+- **Prompt:** "hay que aceptar el pr? o que hay que hacer" (Spanish: "Do we accept the PR, or what do we do?"), then "entonces lo arreglamos nosotros" ("then we fix it ourselves"), then "si aprueba" ("yes, approved") to a plan with six decisions.
+- **Result:** Layers: the engine and the variant abstractions share one box, since they import each other; the screens' arrow to the mappers is gone; `main` reaches the application and the domain; the use cases carry their full `…UseCase` names; 14 boxes and 21 arrows, each backed by an import. Extensibility: `GameEngine` and the two sessions are the closed engine at the center, between the factory and the parts it calls; the factory is given the grid instead of creating it; edges name the interfaces each game implements; the cell bounds join the state box. Captions in the README and `docs/EXTENSIBILITY.md` and the ARC-06 and DIA-03 notes follow. Both PNGs come from the pinned Mermaid CLI 12.0.0.
+- **Verification:** Every class name in both sources matches a declaration in `packages/` or `app/`; both PNGs were opened and are complete.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
