@@ -2,9 +2,9 @@
 
 This guide says how to add a fifth variant, which files it creates, which files it must never touch, and where a small rule change goes. Every class named here exists in the repository, in [`packages/domain`](../packages/domain/lib) unless the step names another package or `app/`.
 
-![The generic engine at the center, the variants around it and the extension points highlighted](diagrams/extensibility-diagram.png)
+![The three games, the extension points they implement, highlighted in orange, and GameEngine, the one closed box](diagrams/extensibility-diagram.png)
 
-Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). Solid boxes are the three built variants; dashed boxes are variants that are not built, and the presentation's three extension points, one input mapper and one view-model mapper per variant and one board layout per grid, are drawn beside the engine's. Inside the engine, `GameEngine` owns the board and the two sessions own the match; the session a variant binds as `TSession` and the `IUndoHistory` of `UndoableGameSession` are among the highlighted extension points.
+Editable source: [diagrams/extensibility-diagram.mmd](diagrams/extensibility-diagram.mmd). The three built games are at the top, and Hexa Fill, the example fifth variant, is dashed because it is not built. Every orange box is an extension point a game implements: in the domain, the factory and what it creates, including the session it binds as `TSession` (`GameSession`, or `UndoableGameSession` with its `IUndoHistory`) and its event family; in the adapters, the input and view-model mappers, the choreographer, the saved-match mapper and one board layout per grid. `GameEngine` is the one box drawn as closed. The diagram names groups of types; the steps below name every class.
 
 ## What a variant is
 
