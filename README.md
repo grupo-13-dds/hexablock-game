@@ -27,7 +27,7 @@
 
 HexaBlock Suite is one mobile app holding three hexagonal puzzle games: Hexa Lines, Hexa Merge and Hexa Fit. The assignment describes a fourth, Hexa Sort; the teacher confirmed on 2026-12-08 that three games are enough, so Sort is out of scope, and the [Generic Engine](#generic-engine) shows where it would plug in. All of them run on a **single generic engine**: each game is an instantiation of the engine, never a copy of it. The app is built with Flutter and Dart, with a pure-Dart domain layer organized in Clean Architecture layers. A separate NestJS REST API handles users, progress, leaderboards and level definitions.
 
-Status: Hexa Lines, Hexa Merge and Hexa Fit are playable in the Flutter app (`app/`), with saved progress; Fit ships 15 generated levels, which the team chose on 2026-12-10 to keep as they are, and, since 2026-12-10, downloads the levels the backend publishes, five more today. Each game's progress syncs with the backend after every save and at launch once a player is signed in, and an account screen, opened from the home screen, registers, signs in and signs out, and a leaderboard screen ranks each game, and each Fit level; Hexa Sort is out of scope; [docs/requirements.md](docs/requirements.md) tracks every requirement.
+Status: the three games are playable in the Flutter app (`app/`), with everything in [Features](#features); Fit ships 15 generated levels, which the team chose on 2026-12-10 to keep as they are. Once a player is signed in, each game's progress syncs with the backend after every save and at launch. [docs/requirements.md](docs/requirements.md) tracks every requirement.
 
 **Download:** the Android app is published as [release v1.0.0](https://github.com/grupo-13-dds/hexablock-game/releases/tag/v1.0.0) (`HexaBlock-v1.0.0.apk`, Android 7.0 or newer); [Getting Started](#install-the-release) says how to install it.
 
@@ -104,7 +104,7 @@ The combo and the streak are scored by a [Strategy](#strategy), `LinesScoring`, 
 | End | victory with the game's first 2048 tile, celebrated over the tile; its pop-up offers to keep playing the same game, endless, or a new one. A later 2048 tile is neither celebrated nor a win. Defeat when no slide changes the board |
 | Undo | one move |
 
-**Random, yet repeatable.** Spawns are random but seeded, as §1.4 requires: `main` draws each match's seed with `Random.secure()`, and the same seed with the same moves always replays the same game. A Merge spawn gives a 2 nine times in ten and a 4 otherwise, on a random empty cell. Undo restores the generator with the board, so undo cannot reroll a spawn. How the seed reaches the games without the domain reading the clock or the operating system: [Dependency Inversion](#dependency-inversion-dip) and [Null Object](#null-object).
+**Random, yet repeatable.** Spawns are random but seeded, as §1.4 requires: `main` draws each match's seed with `Random.secure()`, and the same seed with the same moves always replays the same game. Undo restores the generator with the board, so undo cannot reroll a spawn. How the seed reaches the games without the domain reading the clock or the operating system: [Dependency Inversion](#dependency-inversion-dip) and [Null Object](#null-object).
 
 **Hexa Fit** (levels): fill a level's figure exactly with the level's pieces. Its score is its stars.
 
@@ -117,7 +117,7 @@ The combo and the streak are scored by a [Strategy](#strategy), `LinesScoring`, 
 | Moves | only placements by hand count; undo never lowers the count and redo never raises it |
 | Stars | 3, minus 1 over the level's minimum moves (2 over its second move limit), minus 1 over its first time limit (2 over its second); never below 1. Paused time is not counted |
 
-Moves and time take stars on their own: undo and redo never change the move count, and paused time is not counted. `FitScoring`, a [Strategy](#strategy), gives the stars, wrapped in `TimedScoring`, a [Decorator](#decorator) that reads the playing time; the level holds only its limits (`StarBrackets`).
+`FitScoring`, a [Strategy](#strategy), gives the stars, wrapped in `TimedScoring`, a [Decorator](#decorator) that reads the playing time; the level holds only its limits (`StarBrackets`).
 
 ## Demo / Screenshots
 
@@ -283,18 +283,18 @@ The class diagram draws every main class of the domain in one package per area, 
 
 </details>
 
-Editable source: [docs/diagrams/class-diagram.mmd](docs/diagrams/class-diagram.mmd). Every diagram is Mermaid, in [docs/diagrams/](docs/diagrams/), and shares the config in [mermaid-config.json](docs/diagrams/mermaid-config.json); `bash tools/render-diagrams` renders them all.
+Editable source: [docs/diagrams/class-diagram.mmd](docs/diagrams/class-diagram.mmd).
 
-The diagrams are Mermaid, rendered to PNG by the pinned Mermaid CLI 12.0.0 through `bash tools/render-diagrams` (it needs Node.js; the first run downloads the CLI and a headless Chrome), with the shared config [docs/diagrams/mermaid-config.json](docs/diagrams/mermaid-config.json). Generics render as `Board<TCell>` (written `Board~TCell~` in the source). The reason: the team preferred Mermaid's look, and the sources stay text, reviewed in pull requests like code. The PNG is committed beside each source.
+Every diagram is Mermaid, in [docs/diagrams/](docs/diagrams/), rendered to PNG by the pinned Mermaid CLI 12.0.0 through `bash tools/render-diagrams` (it needs Node.js; the first run downloads the CLI and a headless Chrome), with the shared config [docs/diagrams/mermaid-config.json](docs/diagrams/mermaid-config.json). Generics render as `Board<TCell>` (written `Board~TCell~` in the source). The reason: the team preferred Mermaid's look, and the sources stay text, reviewed in pull requests like code. The PNG is committed beside each source.
 
 ### The layers
 
 | Layer | Holds | Repository | Status |
 |---|---|---|---|
-| Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built: Hexa Lines, Hexa Merge and Hexa Fit, with tests; Hexa Sort is out of scope ([ARC-02](docs/requirements.md#clean-architecture-34)) |
-| Application (use cases) | Generic use cases (`StartGame`, `ApplyMove`, `UndoMove`, `SaveProgress`, `SyncLeaderboard`), each implementing `IUseCase<TInput, TOutput>`, their requests and responses, the ports they declare, and the decorators over `IUseCase` | `packages/application` | Built: [`IUseCase`](packages/application/lib/i_use_case.dart) and the generic use cases, among them `StartGameUseCase`, `ApplyMoveUseCase`, `UndoMoveUseCase`, [`ReadMatchUseCase`](packages/application/lib/use_cases/read_match_use_case.dart) (which answers a [`MatchSnapshot`](packages/application/lib/use_cases/match_snapshot.dart)) and `SaveProgressUseCase`, over the ports [`IActiveMatch`](packages/application/lib/ports/i_active_match.dart), [`IActiveMatchSetter`](packages/application/lib/ports/i_active_match_setter.dart), [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart), [`ILevelCatalog`](packages/application/lib/ports/i_level_catalog.dart) and `ILogger`; the decorator base [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), with the logging aspect, [`SaveProgressOnMatchEndUseCase`](packages/application/lib/use_cases/decorators/save_progress_on_match_end_use_case.dart) and [`SyncProgressAfterSaveUseCase`](packages/application/lib/use_cases/decorators/sync_progress_after_save_use_case.dart). For the backend: `LogInUseCase`, `RegisterPlayerUseCase`, `ReadSessionUseCase`, `SignOutUseCase`, the decorator `SyncProgressAfterSignInUseCase` (syncs every game after a sign-in), [`SyncProgressUseCase`](packages/application/lib/use_cases/sync_progress_use_case.dart) (the assignment's `SyncLeaderboard`) and `ReadLeaderboardUseCase`, over the ports `IAuthGateway`, `ITokenStore`, `IPlayerNameStore`, `IProgressSyncGateway` and `ILeaderboardReader`; a network port answers a [`RemoteResult`](packages/application/lib/ports/remote_result.dart), its value or a `RemoteFailure` such as being offline, never null and never an exception |
-| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Built, in pure Dart: the progress stores, each game's active-match slot ([`InMemoryActiveMatch`](packages/adapters/lib/repositories/in_memory_active_match.dart)), [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) for levels, [`JsonFileLevelCopyRepository`](packages/adapters/lib/repositories/json_file_level_copy_repository.dart) for the levels last downloaded from the backend, the JSON mappers (progress, levels and, per game, the match record), [`JsonFileSavedMatchRepository`](packages/adapters/lib/repositories/json_file_saved_match_repository.dart) for each game's unfinished match, the HTTP gateways over [`BackendApi`](packages/adapters/lib/remote/backend_api.dart) (`HttpAuthGateway`, `HttpLeaderboardReader`, `HttpProgressSyncGateway`, [`HttpLevelGateway`](packages/adapters/lib/remote/http_level_gateway.dart)) with `JsonFileTokenStore`, [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) (one for every game) with an input mapper and a view-model mapper per game, the controls a screen holds ([`IMatchControls`](packages/adapters/lib/presenters/i_match_controls.dart), [`IUndoControls`](packages/adapters/lib/presenters/i_undo_controls.dart) and `UndoControls`), `LevelGridPresenter`, `AccountPresenter` (signing in, registering and out), `JsonFilePlayerNameStore`, `LeaderboardPresenter` with one `RankedGame` and one `IResultLabel` per game, the clock and the logger ([ARC-04](docs/requirements.md#clean-architecture-34)); Hexa Sort is out of scope |
-| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires Lines, Merge and Fit, builds one active-match slot per game, wraps every use case but the clock's `ReadElapsedTimeUseCase` with the logging aspect and each game's moves, undos and redos with `SaveProgressOnMatchEndUseCase`, and Lines' and Merge's start, moves, undos, redos and pauses with `KeepMatchAfterActionUseCase`, follows each game's save with `SyncProgressAfterSaveUseCase` and the login and the registration with `SyncProgressAfterSignInUseCase`, opening those two games through `OpenGameUseCase` so they continue where the player left; the screens and widgets import only the adapters and Flutter; [`HomeScreen`](app/lib/screens/home_screen.dart) opens [`LinesScreen`](app/lib/screens/lines_screen.dart), [`MergeScreen`](app/lib/screens/merge_screen.dart) and Fit's [`LevelGridScreen`](app/lib/screens/level_grid_screen.dart), whose levels [`FitScreen`](app/lib/screens/fit_screen.dart) plays, its `AccountButton` opens [`AccountScreen`](app/lib/screens/account_screen.dart) and its `LeaderboardButton` opens [`LeaderboardScreen`](app/lib/screens/leaderboard_screen.dart) ([ARC-05](docs/requirements.md#clean-architecture-34)) |
+| Domain (entities) | The hexagonal geometry, the generic engine and the abstractions every variant implements. Pure Dart, no packages | `packages/domain` | Built: Hexa Lines, Hexa Merge and Hexa Fit, with tests ([ARC-02](docs/requirements.md#clean-architecture-34)) |
+| Application (use cases) | Generic use cases, each implementing [`IUseCase<TInput, TOutput>`](packages/application/lib/i_use_case.dart), their requests and responses, the ports they declare, and the decorators over `IUseCase` | `packages/application` | Built: the match's use cases (start, open, move, undo, redo, pause, read), progress and the backend's (account, [`SyncProgressUseCase`](packages/application/lib/use_cases/sync_progress_use_case.dart), the assignment's `SyncLeaderboard`, and the leaderboard), over the ports of [Ports and adapters](#ports-and-adapters); a network port answers a [`RemoteResult`](packages/application/lib/ports/remote_result.dart), never null and never an exception. The decorators are in [Decorator](#decorator) and [AOP](#aop) |
+| Interface adapters | Repository implementations, mappers (including per-variant state serialization), presenters and view models | `packages/adapters` | Built, in pure Dart: the file repositories, the HTTP gateways over [`BackendApi`](packages/adapters/lib/remote/backend_api.dart), [`MatchPresenter`](packages/adapters/lib/presenters/match_presenter.dart) (one for every game) with each game's mappers, the account and leaderboard presenters, the clock and the logger; drawn in [The outer layers](#the-outer-layers) ([ARC-04](docs/requirements.md#clean-architecture-34)) |
+| Frameworks and `main` | The Flutter app and the composition root, which chooses the factories, repositories, adapters and aspects | `app` | Built: [`main.dart`](app/lib/main.dart) wires the three games and wraps their use cases with the aspect and the decorators ([AOP](#aop)); the screens and widgets, from [`HomeScreen`](app/lib/screens/home_screen.dart), import only the adapters and Flutter ([ARC-05](docs/requirements.md#clean-architecture-34)) |
 
 ### The domain's folders
 
@@ -329,14 +329,14 @@ The domain already follows this idea at its own scale: the rules draw randomness
 
 ## Generic Engine
 
-One engine runs every game. The engine, its rules and the two sessions are written once against `TCell`, `TMove`, `TState` and `TEvent`; the piece source adds `TPiece` and the factory adds `TSession`. Each game fills them in:
+One engine runs every game. The engine, its rules and the two sessions are written once against `TCell`, `TMove`, `TState` and `TEvent`; the piece source adds `TPiece` and the factory adds `TSession`. Each game fills them in; Hexa Sort is out of scope:
 
 | Parameter | Meaning | Lines | Merge | Fit |
 |---|---|---|---|---|
 | `TCell` | what a board cell holds | `PieceColor` | `MergeTile` | `PieceId` |
 | `TMove` | what the player does | `PlacePiece` | `SlideMove` | `FitPlacement` |
 | `TPiece` | what the piece source deals | `Piece<PieceColor>` | `MergeTile` | `Piece<PieceId>` |
-| `TState` | the whole game state | `LinesState` | `MergeState` | `FitState` |
+| `TState` | the whole game state | [`LinesState`](packages/domain/lib/variants/lines/lines_state.dart) | [`MergeState`](packages/domain/lib/variants/merge/merge_state.dart) | [`FitState`](packages/domain/lib/variants/fit/fit_state.dart) |
 | `TEvent` | the family of events a turn reports | `ILinesEvent` | `IMergeEvent` | `IFitEvent` |
 | `TSession` | the session a match runs in | `GameSession<PieceColor, PlacePiece, LinesState, ILinesEvent>` | `UndoableGameSession<MergeTile, SlideMove, MergeState, IMergeEvent>` | `UndoableGameSession<PieceId, FitPlacement, FitState, IFitEvent>` |
 
@@ -378,20 +378,16 @@ The coordinate is not a type parameter. `Board<TCell>` holds [`ICoord`](packages
 
 ### How each variant instantiates the engine
 
-| | Hexa Lines | Hexa Merge | Hexa Fit | Hexa Sort |
-|---|---|---|---|---|
-| `TCell` | `PieceColor` | `MergeTile` | `PieceId` | out of scope |
-| `TMove` | `PlacePiece` | `SlideMove` | `FitPlacement` | out of scope |
-| `TPiece` | `Piece<PieceColor>` | `MergeTile` | `Piece<PieceId>` | out of scope |
-| `TState` | [`LinesState`](packages/domain/lib/variants/lines/lines_state.dart) | [`MergeState`](packages/domain/lib/variants/merge/merge_state.dart) | [`FitState`](packages/domain/lib/variants/fit/fit_state.dart) | out of scope |
-| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`) | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`) | out of scope |
-| Scoring | `LinesScoring`, wrapped in `BonusMultiplierScoring` | `MergeScoring` | `FitScoring` (stars), wrapped in `TimedScoring` | out of scope |
-| Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) | out of scope |
-| Grid | `HexGeometry` | `HexGeometry` | `HexGeometry` | out of scope |
-| Board builder | `RadialBoardBuilder`, radius 4 | `RadialBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure | out of scope |
-| Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` | out of scope |
-| Session (`TSession`) | `GameSession`: no history and no undo | `UndoableGameSession` with `CommandHistory.limited(1)` | `UndoableGameSession` with `CommandHistory()`, unlimited | out of scope |
-| Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) | out of scope |
+| | Hexa Lines | Hexa Merge | Hexa Fit |
+|---|---|---|---|
+| Rules | [`LinesRules`](packages/domain/lib/variants/lines/lines_rules.dart) (a `TurnTemplate`) | [`MergeRules`](packages/domain/lib/variants/merge/merge_rules.dart) (a `TurnTemplate`) | [`FitRules`](packages/domain/lib/variants/fit/fit_rules.dart) (a `TurnTemplate`) |
+| Scoring | `LinesScoring`, wrapped in `BonusMultiplierScoring` | `MergeScoring` | `FitScoring` (stars), wrapped in `TimedScoring` |
+| Piece source | `LinesPieceSource` (weighted) | `MergeTileSource` (weighted) | `FixedPieceSource` (the level's list) |
+| Grid | `HexGeometry` | `HexGeometry` | `HexGeometry` |
+| Board builder | `RadialBoardBuilder`, radius 4 | `RadialBoardBuilder`, radius 2 | `FixedBoardBuilder`, the level's figure |
+| Progress model | `HighScoreProgress` | `HighScoreProgress` | `LevelStarsProgress` |
+| Session (`TSession`) | `GameSession`: no history and no undo | `UndoableGameSession` with `CommandHistory.limited(1)` | `UndoableGameSession` with `CommandHistory()`, unlimited |
+| Factory | [`LinesFactory`](packages/domain/lib/variants/lines/lines_factory.dart) | [`MergeFactory`](packages/domain/lib/variants/merge/merge_factory.dart) | [`FitFactory`](packages/domain/lib/variants/fit/fit_factory.dart) |
 
 All three variants run on the same `GameEngine`, inside one of the two sessions; they differ only through what their factory produces.
 
@@ -1106,8 +1102,6 @@ Two alternatives were rejected:
 
 The trade-off accepted: the concrete `GameSession` and `UndoableGameSession` expose the `IMatchContext` members publicly (the live `state`, `rules`, `elapsed`, `playTurn`, `transitionTo` and `reject`). Outer layers are kept off them only because they hold a role: only `main`, the composition root, should hold a concrete session, and generic code sees `TSession` only through its bound, `IGameSession`. `main` names the concrete session once per game, as the type of its active-match slot; the presenters and screens hold no session at all.
 
-Lines' session, `GameSession`, does not implement `IUndoable`; only `UndoableGameSession`, the session of Merge and Fit, does. So §3.2's example, "Lines doesn't implement `IUndoable`", holds by type, without inheritance ([Who owns what in a match](#who-owns-what-in-a-match)).
-
 ### Dependency Inversion (DIP)
 
 High-level code depends on abstractions, and the abstraction belongs to the layer whose policy needs it. A use case declares the port it saves through, and an adapter implements it: [`SaveProgressUseCase`](packages/application/lib/use_cases/save_progress_use_case.dart) receives the application's [`IProgressRepository`](packages/application/lib/ports/i_progress_repository.dart) and the game's `IProgressModel`, never a storage class or a variant; `main` hands it `JsonFileProgressRepository`, and the integration tests `InMemoryProgressRepository`.
@@ -1165,7 +1159,7 @@ An aspect, in this project, is a cross-cutting concern such as logging, timing o
 ### The strategy
 
 - **No AOP library.** Aspects are decorators over the generic use case. Every use case implements `IUseCase<TInput, TOutput>`, and `LoggedUseCase<TInput, TOutput>` extends [`UseCaseDecorator`](packages/application/lib/use_case_decorator.dart), the Decorator base that implements it too, so it can wrap any of them and the caller cannot tell the difference. `SaveProgressOnMatchEndUseCase`, `KeepMatchAfterActionUseCase`, `SyncProgressAfterSaveUseCase` and `SyncProgressAfterSignInUseCase` extend the same base, but none is an aspect: they apply the application's own rules that a match's end is saved, that an unfinished match is kept and that a save or a sign-in is followed by a sync ([Decorator](#decorator)).
-- **Built in `main`.** The composition root, [`app/lib/main.dart`](app/lib/main.dart), wraps each use case with its aspects when it assembles the app. Business code, the use cases and the domain, contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which [`ConsoleLogger`](packages/adapters/lib/logging/console_logger.dart) implements. The aspect logs each run's start, then its result (as the result describes itself, `toString`) or the kind of error it threw, with the time taken, so it is the one place a use case's run is logged. A class that tolerates a failure on purpose, to keep it from hurting the player, catches it silently, since the `LoggedUseCase` around the step that failed has logged it once: `KeepMatchAfterActionUseCase` (a keep that failed after the move was accepted, LIN-13 and MRG-13), `SyncProgressAfterSaveUseCase` and `SyncProgressAfterSignInUseCase` (a sync that failed after a save or a sign-in), `RetryProgressSaveUseCase` (a save it will try again), and the account and leaderboard presenters (what their catch-all catches, still shown to the player as a plain message). One class tolerates a failure that no `LoggedUseCase` has seen: [`OpenGameUseCase`](packages/application/lib/use_cases/open_game_use_case.dart) forgets a kept match it cannot read or rebuild and starts a new one without logging why (LIN-13, MRG-13), since the player can do nothing about it and a new game is the answer either way. The cost: a bug in rebuilding a saved match would show only as a game that starts fresh. One other class writes to the port: [`ObserverFailureLogger`](packages/adapters/lib/logging/observer_failure_logger.dart), the session's handler for an observer that failed during an event, which no use case sees. [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) leaves a broken level out silently (FIT-17): the player sees only the playable levels, and the tests check that every level bundled with the app loads.
+- **Built in `main`.** The composition root, [`app/lib/main.dart`](app/lib/main.dart), wraps each use case with its aspects when it assembles the app. Business code, the use cases and the domain, contains no logger call: the aspect writes through the [`ILogger`](packages/application/lib/ports/i_logger.dart) port, which [`ConsoleLogger`](packages/adapters/lib/logging/console_logger.dart) implements. The aspect logs each run's start, then its result (as the result describes itself, `toString`) or the kind of error it threw, with the time taken, so it is the one place a use case's run is logged. A class that tolerates a failure on purpose, to keep it from hurting the player, catches it silently, since the `LoggedUseCase` around the step that failed has logged it once: the decorators of [Decorator](#decorator) that keep, retry or sync, and the account and leaderboard presenters (what their catch-all catches, still shown to the player as a plain message). One class tolerates a failure that no `LoggedUseCase` has seen: [`OpenGameUseCase`](packages/application/lib/use_cases/open_game_use_case.dart) forgets a kept match it cannot read or rebuild and starts a new one without logging why (LIN-13, MRG-13), since the player can do nothing about it and a new game is the answer either way. The cost: a bug in rebuilding a saved match would show only as a game that starts fresh. One other class writes to the port: [`ObserverFailureLogger`](packages/adapters/lib/logging/observer_failure_logger.dart), the session's handler for an observer that failed during an event, which no use case sees. [`JsonLevelCatalog`](packages/adapters/lib/repositories/json_level_catalog.dart) leaves a broken level out silently (FIT-17): the player sees only the playable levels, and the tests check that every level bundled with the app loads.
 - **One aspect, every variant.** The use cases are generic, never one per variant, so one decorator covers Lines, Merge and Fit, and would cover any variant added later. That is the placement the assignment recommends. The tests wrap `ApplyMoveUseCase`, §3.5's own example, and play a real Fit move through it.
 - **Why it is SOLID.** The use case stays closed to modification (OCP) and the aspect has one job (SRP). Both depend on the `IUseCase` abstraction (DIP).
 
@@ -1302,11 +1296,7 @@ From the repository root, the layer check:
 dart .claude/skills/hexa-clean-architecture-check/scripts/check_imports.dart
 ```
 
-These are the commands CI runs, so a local pass means a CI pass.
-
-The [CI workflow](.github/workflows/ci.yml) runs `dart format --output=none --set-exit-if-changed .`, `dart analyze --fatal-infos` and `dart test` on every pull request and every push to `main`, for each package under `packages/`, on Dart 3.11.0 (the minimum the packages support) and on the latest stable SDK.
-
-The Flutter app's widget tests run from `app/` with `flutter test`. CI runs them too, in its own job (Flutter 3.47.9): the layer check, format, `flutter analyze` and `flutter test`.
+These are the commands the [CI workflow](.github/workflows/ci.yml) runs on every pull request and every push to `main`, so a local pass means a CI pass: the packages on Dart 3.11.0 (the minimum they support) and on the latest stable SDK, and the app in its own job on Flutter 3.47.9.
 
 ## Documentation
 

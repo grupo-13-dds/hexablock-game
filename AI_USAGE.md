@@ -3576,6 +3576,17 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
+### 261. Repeated text removed from the README (2026-12-13, César Reyes)
+
+- **Task:** Find text the README repeats and remove it without losing anything §6.1 asks for.
+- **Branch / PR:** `docs/slim-readme-cesar-reyes`
+- **Tool:** Claude Code, `claude-opus-5-5`.
+- **Prompt:** "el readme del game hay cosas redundantes que se pueden reducir sin perjudicar lo que se pide?" (Spanish: "Does the game's README have redundant parts that can be cut without hurting what is asked?"), then "hazlo" ("do it") for eight of the eleven proposed cuts.
+- **Result:** The layers table's status cells became one or two sentences with links to the sections that hold the detail; the two generic-engine tables no longer repeat the type parameters, and the Sort column is gone; a repeated ISP paragraph, a repeated diagrams paragraph, the repeated CI paragraphs and the scoring sentences that restated their tables were removed. About 470 words fewer (2 %): the README's weight is its design reasoning, which is not repeated.
+- **Verification:** Every `#` link still resolves to a heading; every class name left was already in the README.
+- **Team changes:** PENDIENTE
+- **Lessons or limitations:** PENDIENTE
+
 ## Critical evaluation
 
 ### AI-assisted share of the code
