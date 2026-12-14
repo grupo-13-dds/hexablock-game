@@ -3578,12 +3578,12 @@ Numbered 248 because entry 246 reached `main` first, in pull request 84.
 
 ### 261. Repeated text removed from the README (2026-12-13, César Reyes)
 
-- **Task:** Find text the README repeats and remove it without losing anything §6.1 asks for.
+- **Task:** Shorten the README without losing anything §6.1 asks for: first the text it repeats, then the design reasoning §6.1 does not ask for, moved to a new document.
 - **Branch / PR:** `docs/slim-readme-cesar-reyes`
 - **Tool:** Claude Code, `claude-opus-5-5`.
-- **Prompt:** "el readme del game hay cosas redundantes que se pueden reducir sin perjudicar lo que se pide?" (Spanish: "Does the game's README have redundant parts that can be cut without hurting what is asked?"), then "hazlo" ("do it") for eight of the eleven proposed cuts.
-- **Result:** The layers table's status cells became one or two sentences with links to the sections that hold the detail; the two generic-engine tables no longer repeat the type parameters, and the Sort column is gone; a repeated ISP paragraph, a repeated diagrams paragraph, the repeated CI paragraphs and the scoring sentences that restated their tables were removed. About 470 words fewer (2 %): the README's weight is its design reasoning, which is not repeated.
-- **Verification:** Every `#` link still resolves to a heading; every class name left was already in the README.
+- **Prompt:** "el readme del game hay cosas redundantes que se pueden reducir sin perjudicar lo que se pide?" (Spanish: "Does the game's README have redundant parts that can be cut without hurting what is asked?"), then "hazlo" ("do it") for eight of the eleven proposed cuts, then "haz el recomendado" ("do the recommended one") to move the reasoning to `docs/` instead of deleting it.
+- **Result:** The layers table's status cells became one or two sentences with links to the sections that hold the detail; the two generic-engine tables no longer repeat the type parameters, and the Sort column is gone; a repeated ISP paragraph, a repeated diagrams paragraph, the repeated CI paragraphs and the scoring sentences that restated their tables were removed. The alternatives rejected and the costs accepted (who owns what in a match, the grid abstraction, Abstract Factory, the application's decorators, Observer, Command and Memento, State, Interface Segregation and the trade-offs table) moved to the new `docs/DESIGN-DECISIONS.md`; each README section keeps a one-line summary of what was rejected and a link. The README went from about 20,700 words to 15,800.
+- **Verification:** Every relative link and anchor in the README and the new document resolves; every sentence removed from the README is in the new document.
 - **Team changes:** PENDIENTE
 - **Lessons or limitations:** PENDIENTE
 
